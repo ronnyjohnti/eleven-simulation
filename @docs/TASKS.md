@@ -27,7 +27,7 @@
 - **Título**: Inicializar monorepo com pnpm workspaces
 - **Descrição**: Criar `pnpm-workspace.yaml`, estrutura de pastas `apps/` e `packages/`, e `package.json` raiz com scripts globais (`dev`, `build`, `test`, `lint`).
 - **Deps**: —
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -36,7 +36,7 @@
 - **Título**: Configurar Turbo pipeline (opcional)
 - **Descrição**: Adicionar `turbo.json` com pipelines de `build`, `test` e `lint`. Garantir cache entre pacotes.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -45,7 +45,7 @@
 - **Título**: Criar skeleton do pacote `shared-types`
 - **Descrição**: Inicializar `packages/shared-types` com `package.json`, `tsconfig.json` (strict), e `src/index.ts` vazio.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -54,7 +54,7 @@
 - **Título**: Criar skeleton do pacote `simulation-engine`
 - **Descrição**: Inicializar `packages/simulation-engine` com `package.json`, `tsconfig.json` (strict, sem lib DOM), Vitest e `src/index.ts`. Adicionar lint rule proibindo imports de `vue`, `pinia` e `window`.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -63,7 +63,7 @@
 - **Título**: Criar skeleton do pacote `database-schema`
 - **Descrição**: Inicializar `packages/database-schema` com `package.json`, `tsconfig.json` e estrutura de pastas `src/schema.ts`, `src/migrations.ts`, `src/seeds/`.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -72,7 +72,7 @@
 - **Título**: Criar skeleton do pacote `localization`
 - **Descrição**: Inicializar `packages/localization` com `package.json`, estrutura de pastas `pt-BR/`, `en-US/`, `es-ES/` e `index.ts` exportando os três idiomas.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -81,7 +81,7 @@
 - **Título**: Inicializar projeto frontend com Vue 3 + Vite + TypeScript
 - **Descrição**: Criar `apps/frontend` via `npm create vue@latest`. Configurar `tsconfig.json` strict, `vite.config.ts` com alias de paths (`@/`), e remover conteúdo boilerplate.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -90,7 +90,7 @@
 - **Título**: Configurar Pinia no frontend
 - **Descrição**: Instalar e registrar Pinia. Criar estrutura de pastas `src/stores/`. Adicionar store vazio de exemplo (`useAppStore`).
 - **Deps**: T-007
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -99,7 +99,7 @@
 - **Título**: Configurar Vue Router no frontend
 - **Descrição**: Instalar e registrar Vue Router. Criar estrutura de pastas `src/router/` e `src/views/`. Definir rotas placeholder para Inbox, Elenco, Táticas, Transferências, Finanças.
 - **Deps**: T-007
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -108,7 +108,7 @@
 - **Título**: Configurar Vue I18n no frontend
 - **Descrição**: Instalar e registrar Vue I18n. Conectar ao pacote `localization`. Configurar locale padrão `pt-BR` e fallback `en-US`.
 - **Deps**: T-007, T-006
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -117,7 +117,7 @@
 - **Título**: Configurar DexieJS no frontend
 - **Descrição**: Instalar DexieJS. Criar `src/db/index.ts` com instância do banco conectada ao `database-schema`. Exportar instância singleton.
 - **Deps**: T-007, T-005
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -126,7 +126,7 @@
 - **Título**: Inicializar projeto Laravel
 - **Descrição**: Criar `apps/backend-api` com Laravel 11. Configurar `.env.example` com variáveis de PostgreSQL e Redis. Instalar Sanctum.
 - **Deps**: T-001
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -135,7 +135,7 @@
 - **Título**: Configurar Docker para backend local
 - **Descrição**: Criar `docker-compose.yml` na raiz com serviços `postgres`, `redis` e `backend-api`. Garantir que `pnpm dev:backend` sobe o ambiente.
 - **Deps**: T-012
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -144,7 +144,7 @@
 - **Título**: Configurar ESLint + Prettier em todos os pacotes
 - **Descrição**: Configurar ESLint com regras TypeScript strict em todos os pacotes. Adicionar regra customizada para detectar strings literais em templates Vue. Configurar Prettier com config unificada na raiz.
 - **Deps**: T-003, T-004, T-005, T-006, T-007
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -153,7 +153,7 @@
 - **Título**: Configurar pipeline de CI básico
 - **Descrição**: Criar workflow GitHub Actions (ou equivalente) que roda `lint`, `typecheck` e `test` em todos os pacotes a cada push/PR.
 - **Deps**: T-014, T-004
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 

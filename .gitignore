@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build outputs
+dist/
+build/
+.output/
+
+# Turbo cache
+.turbo/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Laravel specific
+apps/backend-api/storage/framework/cache/
+apps/backend-api/storage/framework/sessions/
+apps/backend-api/storage/framework/views/
+apps/backend-api/storage/logs/
+apps/backend-api/bootstrap/cache/
+
+# Test coverage
+coverage/
+
+# TypeScript cache
+*.tsbuildinfo
