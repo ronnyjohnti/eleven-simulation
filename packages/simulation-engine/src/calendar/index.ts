@@ -1,0 +1,98 @@
+import type { Round } from '@eleven/shared-types'
+
+export interface CalendarMatch {
+  homeClubId: string
+  awayClubId: string
+  date: string
+}
+
+export interface CalendarRound extends Round {
+  matches: CalendarMatch[]
+}
+
+/**
+ * Generates a double round-robin league calendar.
+ *
+ * @param clubIds List of club IDs participating in the league
+ * @param startDate The starting date of the first round
+ * @returns Array of CalendarRound objects containing scheduled matches
+ */
+export function generateLeagueCalendar(clubIds: string[], startDate: Date): CalendarRound[] {
+  if (clubIds.length < 2) {
+    return []
+  }
+
+  const teams = [...clubIds]
+  // Add a BYE team if the number of clubs is odd
+  if (teams.length % 2 !== 0) {
+    teams.push('BYE')
+  }
+
+  const N = teams.length
+  const numRounds = N - 1
+  const firstHalf: { home: string; away: string }[][] = []
+
+  // Generate first half using polygon method
+  for (let r = 0; r < numRounds; r++) {
+    const roundMatches: { home: string; away: string }[] = []
+
+    for (let i = 0; i < N / 2; i++) {
+      const t1 = teams[i]
+      const t2 = teams[N - 1 - i]
+
+      if (t1 !== 'BYE' && t2 !== 'BYE') {
+        // Alternate home/away for the fixed team (index 0) to avoid streaks
+        if (i === 0 && r % 2 !== 0) {
+          roundMatches.push({ home: t2, away: t1 })
+        } else {
+          roundMatches.push({ home: t1, away: t2 })
+        }
+      }
+    }
+
+    firstHalf.push(roundMatches)
+
+    // Rotate teams: index 0 stays fixed, the rest rotate clockwise
+    const last = teams.pop()!
+    teams.splice(1, 0, last)
+  }
+
+  // Generate second half by mirroring first half with inverted home/away
+  const secondHalf = firstHalf.map((round) =>
+    round.map((match) => ({ home: match.away, away: match.home }))
+  )
+
+  const allRounds = [...firstHalf, ...secondHalf]
+  const calendarRounds: CalendarRound[] = []
+  const currentDate = new Date(startDate)
+
+  allRounds.forEach((matchPairs, index) => {
+    const roundNumber = index + 1
+    const matches: CalendarMatch[] = []
+    const matchIds: string[] = []
+
+    matchPairs.forEach((pair) => {
+      const dateIso = currentDate.toISOString()
+      matches.push({
+        homeClubId: pair.home,
+        awayClubId: pair.away,
+        date: dateIso,
+      })
+
+      // Create a deterministic temporary match ID containing the schedule info
+      // Useful for tests and easily mappable to real Match objects in the game
+      matchIds.push(`match_${roundNumber}_${pair.home}_${pair.away}`)
+    })
+
+    calendarRounds.push({
+      number: roundNumber,
+      matchIds,
+      matches,
+    })
+
+    // Advance date by 7 days for the next round
+    currentDate.setDate(currentDate.getDate() + 7)
+  })
+
+  return calendarRounds
+}

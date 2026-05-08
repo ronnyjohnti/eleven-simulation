@@ -1,11 +1,10 @@
-/**
- * @eleven/simulation-engine
- *
- * Pure TypeScript simulation engine — NO Vue, NO Pinia, NO DOM dependencies.
- * All exports from this package are plain functions and classes.
- *
- * Modules are added progressively per TASKS.md (T-030+).
- */
-
-// Re-export public API as sub-modules are implemented
 export const ENGINE_VERSION = '0.1.0'
+
+export * from './utils/rng'
+export * from './calendar'
+export * from './competition/standings'
+export * from './match/strength'
+export * from './match/tactics'
+export * from './match/events'
+export * from './match/substitutions'
+export * from './match/simulator'

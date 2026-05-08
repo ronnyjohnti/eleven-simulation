@@ -288,7 +288,7 @@ const ptBR = {
       conflict: 'Conflito de Save',
     },
   },
-} as const
+}
 
 export type TranslationSchema = typeof ptBR
 export default ptBR

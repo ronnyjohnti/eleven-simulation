@@ -1,5 +1,8 @@
-// Shared types for eleven-simulation
-// All domain interfaces are exported from here.
-// Populated progressively per TASKS.md (T-016 to T-022).
-
-export type {} // placeholder — will be replaced when types are added
+export * from './player'
+export * from './club'
+export * from './match'
+export * from './competition'
+export * from './save'
+export * from './tactics'
+export * from './finance'
+export * from './staff'

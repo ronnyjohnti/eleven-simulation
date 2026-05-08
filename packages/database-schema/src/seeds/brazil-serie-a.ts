@@ -1,9 +1,3 @@
-/**
- * Série A brasileira — seed data (T-027)
- * 20 clubs with basic profile and AI configuration.
- * Players added separately (T-028).
- */
-
 export interface ClubSeed {
   id: string
   name: string
@@ -14,6 +8,7 @@ export interface ClubSeed {
     type: 'seller' | 'buyer' | 'developer' | 'opportunist'
     spendingAggression: number
     youthFocus: number
+    tacticalPreference: string
   }
 }
 
@@ -24,7 +19,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'FLA',
     gender: 'male',
     reputation: 95,
-    aiProfile: { type: 'buyer', spendingAggression: 85, youthFocus: 40 },
+    aiProfile: { type: 'buyer', spendingAggression: 85, youthFocus: 40, tacticalPreference: 'offensive' },
   },
   {
     id: 'palmeiras',
@@ -32,7 +27,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'PAL',
     gender: 'male',
     reputation: 93,
-    aiProfile: { type: 'buyer', spendingAggression: 80, youthFocus: 50 },
+    aiProfile: { type: 'buyer', spendingAggression: 80, youthFocus: 50, tacticalPreference: 'balanced' },
   },
   {
     id: 'corinthians',
@@ -40,7 +35,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'COR',
     gender: 'male',
     reputation: 90,
-    aiProfile: { type: 'opportunist', spendingAggression: 60, youthFocus: 55 },
+    aiProfile: { type: 'opportunist', spendingAggression: 60, youthFocus: 55, tacticalPreference: 'defensive' },
   },
   {
     id: 'atletico-mg',
@@ -48,7 +43,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'CAM',
     gender: 'male',
     reputation: 88,
-    aiProfile: { type: 'buyer', spendingAggression: 75, youthFocus: 45 },
+    aiProfile: { type: 'buyer', spendingAggression: 75, youthFocus: 45, tacticalPreference: 'offensive' },
   },
   {
     id: 'sao-paulo',
@@ -56,7 +51,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'SAO',
     gender: 'male',
     reputation: 88,
-    aiProfile: { type: 'developer', spendingAggression: 55, youthFocus: 70 },
+    aiProfile: { type: 'developer', spendingAggression: 55, youthFocus: 70, tacticalPreference: 'balanced' },
   },
   {
     id: 'fluminense',
@@ -64,7 +59,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'FLU',
     gender: 'male',
     reputation: 85,
-    aiProfile: { type: 'developer', spendingAggression: 50, youthFocus: 75 },
+    aiProfile: { type: 'developer', spendingAggression: 50, youthFocus: 75, tacticalPreference: 'possession' },
   },
   {
     id: 'gremio',
@@ -72,7 +67,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'GRE',
     gender: 'male',
     reputation: 85,
-    aiProfile: { type: 'developer', spendingAggression: 50, youthFocus: 80 },
+    aiProfile: { type: 'developer', spendingAggression: 50, youthFocus: 80, tacticalPreference: 'balanced' },
   },
   {
     id: 'internacional',
@@ -80,7 +75,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'INT',
     gender: 'male',
     reputation: 84,
-    aiProfile: { type: 'opportunist', spendingAggression: 60, youthFocus: 60 },
+    aiProfile: { type: 'opportunist', spendingAggression: 60, youthFocus: 60, tacticalPreference: 'defensive' },
   },
   {
     id: 'santos',
@@ -88,7 +83,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'SAN',
     gender: 'male',
     reputation: 82,
-    aiProfile: { type: 'developer', spendingAggression: 45, youthFocus: 85 },
+    aiProfile: { type: 'developer', spendingAggression: 45, youthFocus: 85, tacticalPreference: 'offensive' },
   },
   {
     id: 'botafogo',
@@ -96,7 +91,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'BOT',
     gender: 'male',
     reputation: 80,
-    aiProfile: { type: 'seller', spendingAggression: 40, youthFocus: 55 },
+    aiProfile: { type: 'seller', spendingAggression: 40, youthFocus: 55, tacticalPreference: 'balanced' },
   },
   {
     id: 'cruzeiro',
@@ -104,7 +99,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'CRU',
     gender: 'male',
     reputation: 80,
-    aiProfile: { type: 'opportunist', spendingAggression: 55, youthFocus: 50 },
+    aiProfile: { type: 'opportunist', spendingAggression: 55, youthFocus: 50, tacticalPreference: 'possession' },
   },
   {
     id: 'vasco',
@@ -112,7 +107,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'VAS',
     gender: 'male',
     reputation: 78,
-    aiProfile: { type: 'seller', spendingAggression: 35, youthFocus: 60 },
+    aiProfile: { type: 'seller', spendingAggression: 35, youthFocus: 60, tacticalPreference: 'defensive' },
   },
   {
     id: 'fortaleza',
@@ -120,7 +115,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'FOR',
     gender: 'male',
     reputation: 72,
-    aiProfile: { type: 'opportunist', spendingAggression: 50, youthFocus: 55 },
+    aiProfile: { type: 'opportunist', spendingAggression: 50, youthFocus: 55, tacticalPreference: 'balanced' },
   },
   {
     id: 'bahia',
@@ -128,7 +123,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'BAH',
     gender: 'male',
     reputation: 70,
-    aiProfile: { type: 'seller', spendingAggression: 40, youthFocus: 60 },
+    aiProfile: { type: 'seller', spendingAggression: 40, youthFocus: 60, tacticalPreference: 'offensive' },
   },
   {
     id: 'atletico-go',
@@ -136,7 +131,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'ACG',
     gender: 'male',
     reputation: 65,
-    aiProfile: { type: 'seller', spendingAggression: 30, youthFocus: 50 },
+    aiProfile: { type: 'seller', spendingAggression: 30, youthFocus: 50, tacticalPreference: 'balanced' },
   },
   {
     id: 'athletico-pr',
@@ -144,7 +139,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'CAP',
     gender: 'male',
     reputation: 74,
-    aiProfile: { type: 'developer', spendingAggression: 55, youthFocus: 70 },
+    aiProfile: { type: 'developer', spendingAggression: 55, youthFocus: 70, tacticalPreference: 'possession' },
   },
   {
     id: 'bragantino',
@@ -152,7 +147,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'RBB',
     gender: 'male',
     reputation: 70,
-    aiProfile: { type: 'developer', spendingAggression: 65, youthFocus: 75 },
+    aiProfile: { type: 'developer', spendingAggression: 65, youthFocus: 75, tacticalPreference: 'offensive' },
   },
   {
     id: 'goias',
@@ -160,7 +155,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'GOI',
     gender: 'male',
     reputation: 62,
-    aiProfile: { type: 'seller', spendingAggression: 25, youthFocus: 45 },
+    aiProfile: { type: 'seller', spendingAggression: 25, youthFocus: 45, tacticalPreference: 'defensive' },
   },
   {
     id: 'coritiba',
@@ -168,7 +163,7 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'CFC',
     gender: 'male',
     reputation: 63,
-    aiProfile: { type: 'seller', spendingAggression: 25, youthFocus: 50 },
+    aiProfile: { type: 'seller', spendingAggression: 25, youthFocus: 50, tacticalPreference: 'balanced' },
   },
   {
     id: 'america-mg',
@@ -176,6 +171,6 @@ export const BRAZIL_SERIE_A_CLUBS: ClubSeed[] = [
     shortName: 'AME',
     gender: 'male',
     reputation: 62,
-    aiProfile: { type: 'seller', spendingAggression: 20, youthFocus: 55 },
+    aiProfile: { type: 'seller', spendingAggression: 20, youthFocus: 55, tacticalPreference: 'balanced' },
   },
 ]

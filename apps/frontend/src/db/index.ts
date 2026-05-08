@@ -13,6 +13,7 @@ import type Dexie from 'dexie'
 export const db: Dexie = createDatabase()
 
 // Convenience accessors — typed properly when shared-types are wired (T-038)
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export const savesTable = () => (db as any).saves
 export const playersTable = () => (db as any).players
 export const clubsTable = () => (db as any).clubs
@@ -23,3 +24,4 @@ export const staffTable = () => (db as any).staff
 export const transfersTable = () => (db as any).transfers
 export const financesTable = () => (db as any).finances
 export const trainingPlansTable = () => (db as any).training_plans
+/* eslint-enable @typescript-eslint/no-explicit-any */

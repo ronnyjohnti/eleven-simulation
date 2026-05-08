@@ -1,12 +1,24 @@
 <template>
   <div class="game-layout">
     <nav class="game-nav">
-      <RouterLink :to="{ name: 'inbox' }">{{ t('nav.inbox') }}</RouterLink>
-      <RouterLink :to="{ name: 'squad' }">{{ t('nav.squad') }}</RouterLink>
-      <RouterLink :to="{ name: 'tactics' }">{{ t('nav.tactics') }}</RouterLink>
-      <RouterLink :to="{ name: 'transfers' }">{{ t('nav.transfers') }}</RouterLink>
-      <RouterLink :to="{ name: 'finances' }">{{ t('nav.finances') }}</RouterLink>
-      <RouterLink :to="{ name: 'competitions' }">{{ t('nav.competitions') }}</RouterLink>
+      <RouterLink :to="{ name: 'inbox' }">
+        {{ t('nav.inbox') }}
+      </RouterLink>
+      <RouterLink :to="{ name: 'squad' }">
+        {{ t('nav.squad') }}
+      </RouterLink>
+      <RouterLink :to="{ name: 'tactics' }">
+        {{ t('nav.tactics') }}
+      </RouterLink>
+      <RouterLink :to="{ name: 'transfers' }">
+        {{ t('nav.transfers') }}
+      </RouterLink>
+      <RouterLink :to="{ name: 'finances' }">
+        {{ t('nav.finances') }}
+      </RouterLink>
+      <RouterLink :to="{ name: 'competitions' }">
+        {{ t('nav.competitions') }}
+      </RouterLink>
     </nav>
     <main class="game-main">
       <RouterView />

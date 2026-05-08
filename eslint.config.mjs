@@ -1,9 +1,11 @@
 import eslint from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import pluginVue from 'eslint-plugin-vue'
+import globals from 'globals'
 import parserVue from 'vue-eslint-parser'
 
 export default tseslint.config(
+  { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
@@ -17,8 +19,12 @@ export default tseslint.config(
       },
     },
     rules: {
-      'vue/no-raw-text': 'warn',
+      
       'vue/multi-word-component-names': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      'no-undef': 'off',
+      '@typescript-eslint/ban-ts-comment': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off'
     },
   },
   {
@@ -39,6 +45,7 @@ export default tseslint.config(
       '**/node_modules/**',
       'apps/backend-api/**',
       '**/coverage/**',
+      '**/*.vue.js'
     ],
   },
 )

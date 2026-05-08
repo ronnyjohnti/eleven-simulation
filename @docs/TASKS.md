@@ -168,7 +168,7 @@
 - **Título**: Definir interface `Player` em `shared-types`
 - **Descrição**: Criar `src/player.ts` com `Player`, `PlayerPosition`, `PlayerAttributes`, `PlayerHidden`, `PlayerHistoryEntry`. Exportar `PositionCode` como union type.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -177,7 +177,7 @@
 - **Título**: Definir interface `Club` em `shared-types`
 - **Descrição**: Criar `src/club.ts` com `Club`, `ClubAIProfile`, `Stadium`, `YouthAcademy`, `TacticalProfile`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -186,7 +186,7 @@
 - **Título**: Definir interfaces de `Match` em `shared-types`
 - **Descrição**: Criar `src/match.ts` com `Match`, `MatchResult`, `MatchEvent`, `MatchStats`, `MatchTactics`. Incluir campo `seed: number`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -195,7 +195,7 @@
 - **Título**: Definir interfaces de `Competition` em `shared-types`
 - **Descrição**: Criar `src/competition.ts` com `Competition`, `CompetitionRules`, `Round`, `Standing`, `TransferWindow`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -204,7 +204,7 @@
 - **Título**: Definir interface `Save` em `shared-types`
 - **Descrição**: Criar `src/save.ts` com `Save`, `SeasonSnapshot`, `SeasonSummary`. Incluir campo obrigatório `version: string`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -213,7 +213,7 @@
 - **Título**: Definir interfaces de `Tactics` em `shared-types`
 - **Descrição**: Criar `src/tactics.ts` com `TacticalSetup`, `Formation`, `TacticalStyle`, `TacticalInstruction`, `LineupEntry`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -222,7 +222,7 @@
 - **Título**: Definir interfaces de `Finance` e `Staff` em `shared-types`
 - **Descrição**: Criar `src/finance.ts` com `ClubFinances`, `FinanceEntry`, `Sponsorship`, `Debt`. Criar `src/staff.ts` com `StaffMember`, `StaffAttributes`, `StaffRole`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -231,7 +231,7 @@
 - **Título**: Validar que `shared-types` compila sem erros
 - **Descrição**: Criar `src/index.ts` exportando todos os tipos. Rodar `tsc --noEmit` no CI. Garantir que engine e frontend conseguem importar sem erro.
 - **Deps**: T-016, T-017, T-018, T-019, T-020, T-021, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -246,7 +246,7 @@
 - **Título**: Definir schema IndexedDB v1 (tabelas principais)
 - **Descrição**: Em `database-schema/src/schema.ts`, definir DexieJS schema para: `saves`, `players`, `clubs`, `matches`, `competitions`, `seasons`.
 - **Deps**: T-005, T-016, T-017, T-018, T-019, T-020
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -255,7 +255,7 @@
 - **Título**: Definir schema IndexedDB v1 (tabelas secundárias)
 - **Descrição**: Adicionar ao schema: `staff`, `transfers`, `finances`, `training_plans`. Garantir índices secundários para queries frequentes.
 - **Deps**: T-024, T-021, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -264,7 +264,7 @@
 - **Título**: Implementar sistema de migrations DexieJS
 - **Descrição**: Em `database-schema/src/migrations.ts`, estruturar `db.version(1).stores(...)` com upgrade functions. Garantir que versões futuras podem ser adicionadas sem quebrar saves existentes.
 - **Deps**: T-024, T-025
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -273,7 +273,7 @@
 - **Título**: Criar seed de dados: Série A brasileira (clubes)
 - **Descrição**: Em `database-schema/src/seeds/brazil-serie-a.ts`, criar dados de 20 clubes com `id`, `name`, `shortName`, `reputation`, `aiProfile`. Sem dados de jogadores nesta tarefa.
 - **Deps**: T-017
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -282,7 +282,7 @@
 - **Título**: Criar seed de dados: jogadores fictícios (Série A)
 - **Descrição**: Gerar ~500 jogadores fictícios distribuídos nos 20 clubes da Série A. Incluir atributos, posições e contratos básicos. Usar script gerador com seed para reprodutibilidade.
 - **Deps**: T-016, T-027
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -291,7 +291,7 @@
 - **Título**: Testar carregamento de seeds no IndexedDB
 - **Descrição**: Teste automatizado que abre banco DexieJS em memória, insere seeds, e verifica contagem e integridade dos dados.
 - **Deps**: T-026, T-027, T-028
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -306,7 +306,7 @@
 - **Título**: Implementar utilitário de RNG com seed (seeded random)
 - **Descrição**: Em `simulation-engine/src/utils/rng.ts`, implementar classe `SeededRandom` com método `next(): number` (0-1), `nextInt(min, max)`, `shuffle(array)`. Usar algoritmo Mulberry32 ou xorshift.
 - **Deps**: T-004
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -315,7 +315,7 @@
 - **Título**: Testar determinismo do RNG
 - **Descrição**: Garantir que mesma seed gera exatamente a mesma sequência de números. Testar com 10.000 iterações e comparar outputs.
 - **Deps**: T-030
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -324,7 +324,7 @@
 - **Título**: Implementar gerador de calendário de liga
 - **Descrição**: Em `simulation-engine/src/calendar/`, implementar `generateLeagueCalendar(clubs, startDate): Round[]`. Usar round-robin duplo. Respeitar restrições de datas (não jogar mesma semana que copa, etc.).
 - **Deps**: T-030, T-019
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -333,7 +333,7 @@
 - **Título**: Testar gerador de calendário
 - **Descrição**: Verificar que: todos os clubes jogam em casa e fora exatamente uma vez, nenhum clube joga dois jogos no mesmo dia, número total de rodadas está correto.
 - **Deps**: T-032
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -342,7 +342,7 @@
 - **Título**: Implementar calculadora de classificação (standings)
 - **Descrição**: Em `simulation-engine/src/competition/standings.ts`, implementar `calculateStandings(matches): Standing[]`. Suportar critérios: pontos, saldo de gols, gols marcados, confronto direto.
 - **Deps**: T-018, T-019
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -351,7 +351,7 @@
 - **Título**: Testar calculadora de classificação
 - **Descrição**: Testar desempate por saldo de gols e confronto direto. Testar com temporadas parciais e completas.
 - **Deps**: T-034
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -360,7 +360,7 @@
 - **Título**: Implementar simulador de partida (versão stub)
 - **Descrição**: Em `simulation-engine/src/match/simulator.ts`, implementar `simulateMatch(home, away, seed): MatchResult`. Versão inicial: força bruta baseada na média de atributos + random ponderado. Sem táticas ainda.
 - **Deps**: T-030, T-016, T-017, T-018
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -369,7 +369,7 @@
 - **Título**: Testar distribuição de resultados do simulador (versão stub)
 - **Descrição**: Rodar 1.000 partidas com times de força igual e verificar que vitórias casa/fora/empates ficam em distribuição razoável (~45%/30%/25%). Testar que time muito superior vence com mais frequência.
 - **Deps**: T-036
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -384,7 +384,7 @@
 - **Título**: Implementar camada DB no frontend (DexieJS service)
 - **Descrição**: Criar `src/db/index.ts` exportando instância Dexie com schema v1. Criar `src/db/repositories/` com funções tipadas: `savesRepo`, `playersRepo`, `clubsRepo`, `matchesRepo`.
 - **Deps**: T-011, T-024, T-025
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -393,7 +393,7 @@
 - **Título**: Criar store de saves (Pinia)
 - **Descrição**: `useSaveStore` com actions: `createSave()`, `loadSave(id)`, `listSaves()`, `deleteSave(id)`, `exportSave(id)`, `importSave(json)`. Auto-save não incluído nesta tarefa.
 - **Deps**: T-038, T-020
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -402,7 +402,7 @@
 - **Título**: Criar store de calendário e avanço de semana (Pinia)
 - **Descrição**: `useCalendarStore` com state: `currentDate`, `upcomingMatches`, `completedMatches`. Action `advanceWeek()` que chama simulation-engine e persiste via DB layer.
 - **Deps**: T-038, T-032, T-039
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -411,7 +411,7 @@
 - **Título**: Implementar auto-save ao avançar semana
 - **Descrição**: Em `advanceWeek()`, ao final do processamento, persistir estado completo via DexieJS numa transação atômica. Exibir indicador visual de "salvando".
 - **Deps**: T-040
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -420,7 +420,7 @@
 - **Título**: Criar tela de novo save
 - **Descrição**: View `/new-save` com steps: (1) selecionar modo de carreira, (2) selecionar gênero, (3) selecionar liga, (4) selecionar clube. Botão "Iniciar" cria o save e redireciona para Inbox.
 - **Deps**: T-009, T-039, T-027
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -429,7 +429,7 @@
 - **Título**: Criar tela de listagem de saves
 - **Descrição**: View `/` com lista de saves existentes (nome, data in-game, clube, última modificação). Ações: carregar, exportar, deletar. Botão para criar novo save.
 - **Deps**: T-009, T-039
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -438,7 +438,7 @@
 - **Título**: Criar Inbox (tela inicial pós-save)
 - **Descrição**: View `/inbox` com lista de eventos da semana: resultados, notícias, propostas, alertas. Botão "Avançar Semana" integrado. Todos os textos via i18n.
 - **Deps**: T-009, T-010, T-040
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -447,7 +447,7 @@
 - **Título**: Criar tela de Elenco (lista básica)
 - **Descrição**: View `/squad` com tabela de jogadores: nome, posições, atributos principais, moral, condição física. Suporte a ordenação por coluna. Virtualização de lista para elencos grandes.
 - **Deps**: T-009, T-010, T-038, T-016
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -456,7 +456,7 @@
 - **Título**: Criar tela de Tabela de Classificação
 - **Descrição**: View `/standings` exibindo tabela da liga: posição, clube, jogos, pontos, saldo de gols. Atualizar após cada rodada simulada.
 - **Deps**: T-009, T-010, T-034, T-040
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -465,7 +465,7 @@
 - **Título**: Criar tela de Calendário de Jogos
 - **Descrição**: View `/calendar` com listagem de rodadas e partidas. Destacar próxima partida. Exibir resultados de partidas já simuladas.
 - **Deps**: T-009, T-010, T-032, T-040
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -474,7 +474,7 @@
 - **Título**: Testar fluxo completo de criar e avançar save
 - **Descrição**: Teste E2E (Playwright): criar save → selecionar clube → avançar 5 semanas → verificar que tabela foi atualizada → recarregar página → verificar que save persiste.
 - **Deps**: T-041, T-042, T-043, T-044, T-046
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -489,7 +489,7 @@
 - **Título**: Implementar calculadora de força posicional
 - **Descrição**: Em `simulation-engine/src/match/strength.ts`, calcular força efetiva por setor (ataque, meio, defesa) considerando atributos dos jogadores, posição e familiaridade.
 - **Deps**: T-016, T-021
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -498,7 +498,7 @@
 - **Título**: Implementar sistema de modificadores táticos
 - **Descrição**: Em `simulation-engine/src/match/tactics.ts`, mapear cada `TacticalInstruction` para modificadores numéricos (ex: `high_press` aumenta chances de roubar bola em +15%, aumenta fadiga em +10%).
 - **Deps**: T-021, T-049
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -507,7 +507,7 @@
 - **Título**: Testar impacto dos modificadores táticos
 - **Descrição**: Comparar 500 partidas com `high_press` vs sem. Verificar que posse de bola e chances de gol diferem estatisticamente. Testar todos os 6 modificadores definidos no SPEC.
 - **Deps**: T-050
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -516,7 +516,7 @@
 - **Título**: Implementar gerador de eventos de partida (gol)
 - **Descrição**: Em `simulation-engine/src/match/events.ts`, implementar lógica minuto-a-minuto que gera `MatchEvent` de gol. Calcular probabilidade por minuto baseada em força efetiva e modificadores. Usar RNG com seed.
 - **Deps**: T-030, T-049, T-050
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -525,7 +525,7 @@
 - **Título**: Implementar gerador de eventos: cartões e lesões
 - **Descrição**: Adicionar ao event generator: cartão amarelo, cartão vermelho (amarelo duplo + direto), lesão. Probabilidades baseadas em estilo tático (pressão alta aumenta cartões).
 - **Deps**: T-052
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -534,7 +534,7 @@
 - **Título**: Implementar lógica de substituições da IA
 - **Descrição**: IA de substituição: trocar jogador cansado/lesionado por reserva. Aplicar substituição ao lineup e recalcular força dos setores afetados.
 - **Deps**: T-053, T-049
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -543,7 +543,7 @@
 - **Título**: Implementar gerador de highlights táticos
 - **Descrição**: Ao final da partida, gerar 2-4 `MatchEvent` do tipo `tactic_highlight` com chaves i18n. Ex: se posse > 60% → `possession_dominance`. Baseado nas estatísticas compiladas.
 - **Deps**: T-052, T-053
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -552,7 +552,7 @@
 - **Título**: Refatorar simulador: integrar eventos completos
 - **Descrição**: Substituir o stub da T-036 pelo simulador completo com eventos, modificadores táticos, highlights e stats compiladas. `simulateMatch()` retorna `{ result, events, stats, highlights }`.
 - **Deps**: T-052, T-053, T-054, T-055
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -561,7 +561,7 @@
 - **Título**: Testar determinismo completo do simulador
 - **Descrição**: Garantir que `simulateMatch(home, away, seed)` com mesma seed retorna resultado, eventos e stats idênticos em 100% dos casos. Rodar 100 partidas e comparar hashes dos outputs.
 - **Deps**: T-056
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -570,7 +570,7 @@
 - **Título**: Criar tela de narração de partida (texto)
 - **Descrição**: View `/match/:id` exibindo eventos em ordem cronológica com animação de digitação. Mostrar placar atualizado a cada gol. Textos via i18n.
 - **Deps**: T-009, T-010, T-056
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -579,7 +579,7 @@
 - **Título**: Criar painel de estatísticas de partida
 - **Descrição**: Componente lateral na tela de partida: posse de bola (barra), finalizações, cartões, xG simplificado. Atualizar conforme eventos.
 - **Deps**: T-058
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -588,7 +588,7 @@
 - **Título**: Criar componente de highlights táticos
 - **Descrição**: Exibir highlights táticos ao final da partida em cards destacados. Ex: ícone + texto "Sua pressão alta está funcionando". Animação de entrada.
 - **Deps**: T-058, T-055
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
