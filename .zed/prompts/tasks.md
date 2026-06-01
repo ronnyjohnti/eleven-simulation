@@ -4,7 +4,7 @@ Analise:
 @docs/PLAN.md
 @docs/CONSTITUTION.md
 
-Gere ou atualize:
+Atualize:
 @docs/TASKS.md
 
 Regras:

@@ -63,6 +63,7 @@ const ptBR = {
     title: 'Novo Jogo',
     stepCareer: 'Modo de Carreira',
     stepGender: 'Gênero',
+    stepDatabase: 'Base de Dados',
     stepLeague: 'Liga',
     stepClub: 'Clube',
     careerManager: 'Manager',
@@ -74,6 +75,7 @@ const ptBR = {
     genderMale: 'Masculino',
     genderFemale: 'Feminino',
     genderMixed: 'Misto',
+    selectDatabase: 'Selecione uma base de dados',
     selectLeague: 'Selecione uma liga',
     selectClub: 'Selecione um clube',
     start: 'Iniciar',
@@ -108,6 +110,11 @@ const ptBR = {
   // ── Squad ───────────────────────────────────────────────────────
   squad: {
     title: 'Elenco',
+    playerProfile: 'Perfil do Jogador',
+    history: 'Histórico',
+    contract: 'Contrato',
+    stats: 'Estatísticas',
+    attributes: 'Atributos',
     columns: {
       name: 'Nome',
       position: 'Posição',
@@ -272,6 +279,39 @@ const ptBR = {
     },
   },
 
+  // ── Staff ───────────────────────────────────────────────────────
+  staff: {
+    title: 'Comissão Técnica',
+    noStaff: 'Nenhum membro de staff contratado.',
+    candidates: 'Candidatos Disponíveis',
+    contractExpiry: 'Contrato até: {date}',
+    weeklyWage: 'Salário semanal: {value}',
+    hire: 'Contratar',
+    fire: 'Demitir',
+    renew: 'Renovar',
+    fireConfirm: 'Tem certeza que deseja demitir {name}?',
+    columns: {
+      name: 'Nome',
+      role: 'Função',
+      tactical: 'Tát.',
+      technical: 'Téc.',
+      motivating: 'Mot.',
+      physiotherapy: 'Fís.',
+      judgingAbility: 'Hab.',
+      judgingPotential: 'Pot.',
+      salary: 'Salário',
+      contract: 'Contrato',
+    },
+    roles: {
+      head_coach: 'Técnico Principal',
+      assistant: 'Assistente Técnico',
+      goalkeeper_coach: 'Treinador de Goleiros',
+      fitness: 'Preparador Físico',
+      scout: 'Olheiro',
+      doctor: 'Médico',
+    },
+  },
+
   // ── Sync / Auth ──────────────────────────────────────────────────
   auth: {
     login: 'Entrar',
@@ -286,6 +326,64 @@ const ptBR = {
       syncing: 'Sincronizando...',
       offline: 'Offline',
       conflict: 'Conflito de Save',
+    },
+  },
+
+  // ── Training ─────────────────────────────────────────────────────
+  training: {
+    title: 'Treinamento Semanal',
+    focus: 'Foco do Treinamento',
+    impact: 'Impacto Estimado',
+    foci: {
+      physical: 'Físico',
+      technical: 'Técnico',
+      tactical: 'Tático',
+      rest: 'Descanso',
+    },
+    descriptions: {
+      physical: 'Melhora a velocidade e força física. Alto desgaste.',
+      technical: 'Foco em controle de bola, passe e finalização.',
+      tactical: 'Melhora posicionamento e leitura de jogo.',
+      rest: 'Recuperação máxima da condição física.',
+    },
+  },
+
+  // ── Scout ───────────────────────────────────────────────────────
+  scout: {
+    title: 'Centro de Scout',
+    reports: 'Relatórios de Observação',
+    newReport: 'Solicitar Novo Relatório',
+    player: 'Jogador',
+    ability: 'Habilidade Atual',
+    potential: 'Potencial',
+    status: {
+      pending: 'Em observação',
+      completed: 'Concluído',
+    },
+    accuracy: 'Precisão do Relatório: {value}%',
+  },
+
+  // ── Youth Academy ───────────────────────────────────────────────
+  youth: {
+    title: 'Categorias de Base',
+    promote: 'Promover ao Profissional',
+    academyLevel: 'Nível da Academia: {level}',
+    empty: 'Nenhum jovem promissor na academia no momento.',
+    potentialRange: 'Potencial Estimado: {min}-{max}',
+  },
+
+  // ── Settings ────────────────────────────────────────────────────
+  settings: {
+    title: 'Configurações',
+    data: {
+      title: 'Gestão de Dados',
+      exportSave: 'Exportar Save Ativo',
+      exportSaveDesc: 'Baixe o estado atual do seu jogo para backup ou transferência.',
+      importDatabase: 'Importar Base de Dados',
+      importDatabaseDesc: 'Carregue um arquivo JSON com novos clubes e jogadores.',
+      dropFile: 'Solte o arquivo aqui ou clique para selecionar',
+      importSuccess: 'Importação concluída com sucesso!',
+      importError: 'Erro na importação: {error}',
     },
   },
 }

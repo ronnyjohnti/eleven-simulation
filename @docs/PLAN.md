@@ -52,7 +52,7 @@ A internet é opcional. Toda funcionalidade essencial opera localmente via Index
                        │ lê/escreve
 ┌──────────────────────▼─────────────────────────────┐
 │                IndexedDB (DexieJS)                  │
-│  - Saves locais                                     │
+│  - Um banco por save (nome inclui o saveId)         │
 │  - Database de jogadores e clubes                   │
 │  - Snapshots de temporada                           │
 └──────────────────────┬─────────────────────────────┘
@@ -84,15 +84,25 @@ A internet é opcional. Toda funcionalidade essencial opera localmente via Index
 ```
 /
 ├── apps/
-│   ├── frontend/                  # Vue 3 + Vite + Pinia
+│   ├── frontend/                  # Vue 3 + Vite + Pinia + TailwindCSS
 │   │   ├── src/
+│   │   │   ├── core/
+│   │   │   │   ├── theme/         # Lógica do Skin Engine
+│   │   │   │   ├── skins/         # Carregamento de skins
+│   │   │   │   └── ui-schema/     # Definições de layout reativo
 │   │   │   ├── views/             # Páginas (Inbox, Elenco, Táticas…)
-│   │   │   ├── components/        # Componentes reutilizáveis
-│   │   │   ├── stores/            # Pinia stores
+│   │   │   ├── components/
+│   │   │   │   ├── base/          # Componentes genéricos (BaseCard, BaseButton...)
+│   │   │   │   └── football/      # Componentes de domínio (PlayerCard, TacticsBoard...)
+│   │   │   ├── skins/             # Definições de skins (JSON, CSS, Assets)
+│   │   │   │   ├── default/
+│   │   │   │   ├── dark-fm/
+│   │   │   │   └── retro-brasfoot/
+│   │   │   ├── stores/            # Pinia stores (inclui Theme Store)
 │   │   │   ├── composables/       # Lógica de UI reutilizável
 │   │   │   ├── router/            # Vue Router
 │   │   │   ├── i18n/              # Configuração Vue I18n
-│   │   │   └── db/                # Camada DexieJS
+│   │   │   └── db/                # Camada DexieJS (fábrica por save)
 │   │   └── public/
 │   │       └── assets/            # WebP, ícones, uniformes
 │   │
@@ -182,7 +192,7 @@ O pacote central. Deve ser **totalmente isolado** do frontend.
 | `views` | Páginas da aplicação |
 | `stores` (Pinia) | Estado reativo da UI + bridge para simulation-engine |
 | `composables` | Lógica de UI reutilizável (ex: useTactics, useCalendar) |
-| `db` (DexieJS) | Leitura/escrita no IndexedDB |
+| `db` (DexieJS) | Fábrica de instâncias Dexie por save; leitura/escrita no IndexedDB do save selecionado |
 | `components` | Widgets reutilizáveis (campinho tático, card de jogador, etc.) |
 | `router` | Navegação entre seções |
 | `i18n` | Textos traduzidos |
@@ -432,9 +442,21 @@ interface StaffMember {
 
 ### 5.1 IndexedDB (DexieJS) — Fonte Primária
 
-Todas as entidades do jogo vivem localmente no IndexedDB.
+Todas as entidades do jogo vivem localmente no IndexedDB do save ATIVO.
 
-#### Schema das Tabelas
+#### Isolamento por Save (Multi-Database no Frontend)
+
+- Um banco IndexedDB distinto para cada save do usuário.
+- Convenção de nome: `ElevenSimulation__<saveId>` (string estável; pode incluir nome do usuário se desejado).
+- O frontend mantém um "contexto de save selecionado"; todas as queries e writes acontecem contra a instância Dexie aberta para esse save.
+- Lifecycle:
+  - Criar: ao finalizar o wizard de novo save, abrir/criar `ElevenSimulation__<saveId>` e semear dados iniciais.
+  - Alternar: ao trocar de save, fechar a instância atual e abrir a do novo save.
+  - Excluir: ao deletar o save, destruir o banco correspondente.
+- Migrações: cada banco possui seu próprio `version()`; ao abrir um banco legado, a rotina de migrations roda para aquele banco isoladamente.
+- API de acesso: substituir singleton por fábrica `createDb(saveId)` e repassar a instância para os repositories/stores.
+
+#### Schema das Tabelas (por save)
 
 | Tabela | Índices primários | Índices secundários |
 |--------|------------------|---------------------|
@@ -461,19 +483,22 @@ Todas as entidades do jogo vivem localmente no IndexedDB.
 
 ```typescript
 // packages/database-schema/src/migrations.ts
-const db = new Dexie('ElevenSimulation')
+export function bindSchema(db: Dexie) {
+  db.version(1).stores({
+    saves: 'id, updatedAt',
+    players: 'id, clubId, nationality',
+    // ...
+  })
+  db.version(2).stores({
+    // migrações futuras
+  }).upgrade(tx => {
+    // lógica de migração
+  })
+}
 
-db.version(1).stores({
-  saves: 'id, updatedAt',
-  players: 'id, clubId, nationality',
-  // ...
-})
-
-db.version(2).stores({
-  // migrações futuras
-}).upgrade(tx => {
-  // lógica de migração
-})
+// no frontend
+// const db = new Dexie(`ElevenSimulation__${saveId}`)
+// bindSchema(db)
 ```
 
 ### 5.2 Backend (Laravel + PostgreSQL) — Sync Opcional
@@ -632,6 +657,7 @@ Usuário
   → Seleciona gênero (masculino / feminino / misto)
   → Seleciona liga e clube
   → Sistema inicializa Save
+      → Cria banco IndexedDB exclusivo (`ElevenSimulation__<saveId>`) e aplica migrations
       → Gera calendário da temporada (simulation-engine/calendar)
       → Carrega elenco do clube selecionado (IndexedDB)
       → Configura táticas padrão
@@ -655,6 +681,8 @@ Usuário clica "Avançar"
   → DexieJS salva estado atualizado
   → UI atualiza: tabela, resultados, inbox
 ```
+
+Nota: Todo o acesso a dados ocorre no contexto do save selecionado; alternar saves troca a instância Dexie ativa.
 
 ### 8.3 Fluxo: Simular Partida
 
@@ -865,9 +893,23 @@ As seguintes regras derivam da CONSTITUTION.md e são **não negociáveis** na i
 | 8 | i18n obrigatório | ESLint + Vue I18n + chaves em eventos do engine |
 | 9 | Performance é prioridade | Metas de tempo para partida, semana e temporada |
 | 14 | Saves resilientes | Versionamento + migrações + transações ACID |
-| 15 | Modding desde o início | Databases importáveis, schemas extensíveis |
+| 15 | Modding e Skins | Arquitetura desacoplada via CSS Variables e JSON |
 | 16 | Futebol feminino nativo | Campo `gender` em todas as entidades relevantes |
 | 18 | Checklist antes de features | Processo obrigatório no fluxo de desenvolvimento |
+
+---
+
+## 11. Sistema de Skins (UI Architecture)
+
+O projeto adota uma arquitetura de temas baseada em CSS Variables e JSON, permitindo a customização total da interface sem alterar o código Vue.
+
+### Pilares
+1. **Componentes Agnósticos**: Nenhum componente possui estilos fixos (cores/radius/spacing). Eles utilizam tokens (ex: `var(--bg-panel)`).
+2. **CSS Variables**: Toda a identidade visual reside em variáveis no `:root` aplicadas dinamicamente.
+3. **Skin Schema**: Arquivos `skin.json` definem as propriedades de cada tema.
+4. **Theme Store**: Gerencia a troca de skins em tempo real e a preferência do usuário.
+
+Para detalhes técnicos da implementação, consulte [SKINS.md](./SKINS.md).
 
 ---
 

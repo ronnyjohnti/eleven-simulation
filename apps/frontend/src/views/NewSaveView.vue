@@ -1,104 +1,278 @@
 <template>
   <div class="new-save-view">
-    <h1>{{ t('newSave.title') }}</h1>
+    <h1>{{ t('newSave.title') }} ({{ currentStep }}/5)</h1>
 
-    <form @submit.prevent="handleCreate">
-      <div class="form-group">
-        <label>{{ t('newSave.stepCareer') }}</label>
-        <select
-          v-model="careerMode"
-          required
-        >
-          <option value="manager">
-            {{ t('newSave.careerManager') }}
-          </option>
-          <option value="coach">
-            {{ t('newSave.careerCoach') }}
-          </option>
-          <option value="director">
-            {{ t('newSave.careerDirector') }}
-          </option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>{{ t('newSave.stepGender') }}</label>
-        <select
-          v-model="gender"
-          required
-        >
-          <option value="male">
-            {{ t('newSave.genderMale') }}
-          </option>
-          <option value="female">
-            {{ t('newSave.genderFemale') }}
-          </option>
-          <option value="mixed">
-            {{ t('newSave.genderMixed') }}
-          </option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>{{ t('newSave.stepClub') }}</label>
-        <select
-          v-model="selectedClubId"
-          required
-        >
-          <option
-            value=""
-            disabled
+    <div class="wizard-content">
+      <!-- Step 1: Career Mode -->
+      <div
+        v-if="currentStep === 1"
+        class="step"
+      >
+        <h2>{{ t('newSave.stepCareer') }}</h2>
+        <div class="form-group">
+          <select
+            v-model="careerMode"
+            required
           >
-            {{ t('newSave.selectClub') }}
-          </option>
-          <option
-            v-for="club in clubs"
-            :key="club.id"
-            :value="club.id"
-          >
-            {{ club.name }}
-          </option>
-        </select>
+            <option value="manager">
+              {{ t('newSave.careerManager') }}
+            </option>
+            <option value="coach">
+              {{ t('newSave.careerCoach') }}
+            </option>
+            <option value="director">
+              {{ t('newSave.careerDirector') }}
+            </option>
+          </select>
+          <div class="description">
+            <p v-if="careerMode === 'manager'">
+              {{ t('newSave.careerManagerDesc') }}
+            </p>
+            <p v-if="careerMode === 'coach'">
+              {{ t('newSave.careerCoachDesc') }}
+            </p>
+            <p v-if="careerMode === 'director'">
+              {{ t('newSave.careerDirectorDesc') }}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div class="actions">
-        <button type="submit">
-          {{ t('newSave.start') }}
+      <!-- Step 2: Gender -->
+      <div
+        v-if="currentStep === 2"
+        class="step"
+      >
+        <h2>{{ t('newSave.stepGender') }}</h2>
+        <div class="form-group">
+          <select
+            v-model="gender"
+            required
+          >
+            <option value="male">
+              {{ t('newSave.genderMale') }}
+            </option>
+            <option value="female">
+              {{ t('newSave.genderFemale') }}
+            </option>
+            <option value="mixed">
+              {{ t('newSave.genderMixed') }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Step 3: Database -->
+      <div
+        v-if="currentStep === 3"
+        class="step"
+      >
+        <h2>{{ t('newSave.stepDatabase') }}</h2>
+        <div class="form-group">
+          <select
+            v-model="selectedDatabaseId"
+            required
+          >
+            <option
+              value=""
+              disabled
+            >
+              {{ t('newSave.selectDatabase') }}
+            </option>
+            <option
+              v-for="db in databases"
+              :key="db.id"
+              :value="db.id"
+            >
+              {{ db.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Step 4: League -->
+      <div
+        v-if="currentStep === 4"
+        class="step"
+      >
+        <h2>{{ t('newSave.stepLeague') }}</h2>
+        <div class="form-group">
+          <select
+            v-model="selectedLeagueId"
+            required
+          >
+            <option
+              value=""
+              disabled
+            >
+              {{ t('newSave.selectLeague') }}
+            </option>
+            <option
+              v-for="lg in leagues"
+              :key="lg.id"
+              :value="lg.id"
+            >
+              {{ lg.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Step 5: Club -->
+      <div
+        v-if="currentStep === 5"
+        class="step club-step"
+      >
+        <h2>{{ t('newSave.stepClub') }}</h2>
+        <div class="form-group club-picker">
+          <div class="club-select">
+            <select
+              v-model="selectedClubId"
+              required
+            >
+              <option
+                value=""
+                disabled
+              >
+                {{ t('newSave.selectClub') }}
+              </option>
+              <option
+                v-for="club in clubs"
+                :key="club.id"
+                :value="club.id"
+              >
+                {{ club.name }} ({{ club.shortName }})
+              </option>
+            </select>
+          </div>
+
+          <div
+            v-if="clubPreview"
+            class="club-preview"
+          >
+            <h3>{{ clubPreview.name }} ({{ clubPreview.shortName }})</h3>
+            <ul>
+              <li><strong>Reputação:</strong> {{ clubPreview.reputation }}</li>
+              <li><strong>Gênero:</strong> {{ clubPreview.gender }}</li>
+              <li><strong>Perfil de IA:</strong> {{ clubPreview.aiProfile.type }}</li>
+              <li><strong>Aggressividade:</strong> {{ clubPreview.aiProfile.spendingAggression }}</li>
+              <li><strong>Foco de Base:</strong> {{ clubPreview.aiProfile.youthFocus }}</li>
+              <li><strong>Tática:</strong> {{ clubPreview.aiProfile.tacticalPreference }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wizard-actions">
+      <div class="left">
+        <button
+          v-if="currentStep > 1"
+          type="button"
+          @click="currentStep--"
+        >
+          {{ t('common.back') }}
         </button>
-        <RouterLink to="/">
+        <RouterLink
+          v-else
+          to="/"
+        >
           {{ t('common.back') }}
         </RouterLink>
       </div>
-    </form>
+
+      <div class="right">
+        <button
+          v-if="currentStep < 5"
+          type="button"
+          :disabled="!isStepValid"
+          @click="currentStep++"
+        >
+          {{ t('common.next') }}
+        </button>
+        <button
+          v-else
+          type="button"
+          :disabled="!isStepValid"
+          @click="handleCreate"
+        >
+          {{ t('newSave.start') }}
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, RouterLink } from 'vue-router'
-import { useSaveStore } from '../stores/useSaveStore'
-import { clubsRepo } from '../db/repositories'
-import type { Club } from '@eleven/shared-types'
+import { useSaveStore } from '@/stores/useSaveStore'
+import { DATABASES, BRAZIL_SERIE_A_CLUBS, type DatabaseDefinition } from '@eleven/database-schema'
 
 const { t } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
 
+const currentStep = ref(1)
+const selectedDatabaseId = ref('')
+const selectedLeagueId = ref('')
 const selectedClubId = ref('')
 const careerMode = ref<'manager' | 'coach' | 'director'>('manager')
 const gender = ref<'male' | 'female' | 'mixed'>('male')
-const clubs = ref<Club[]>([])
+const databases = ref<DatabaseDefinition[]>(DATABASES)
+const leagues = ref<DatabaseDefinition['leagues']>([])
+const clubs = ref<typeof BRAZIL_SERIE_A_CLUBS>([])
 
-onMounted(async () => {
-  clubs.value = await clubsRepo.getAll()
+const selectedDatabase = computed(() => databases.value.find(d => d.id === selectedDatabaseId.value))
+const selectedLeague = computed(() => leagues.value.find(l => l.id === selectedLeagueId.value))
+const clubPreview = computed(() => clubs.value.find(c => c.id === selectedClubId.value))
+
+const isStepValid = computed(() => {
+  if (currentStep.value === 1) return !!careerMode.value
+  if (currentStep.value === 2) return !!gender.value
+  if (currentStep.value === 3) return !!selectedDatabaseId.value
+  if (currentStep.value === 4) return !!selectedLeagueId.value
+  if (currentStep.value === 5) return !!selectedClubId.value
+  return false
+})
+
+onMounted(() => {
+  // nothing to do; databases are static for now
+})
+
+watch(selectedDatabaseId, (newId) => {
+  // Reset dependent selections
+  selectedLeagueId.value = ''
+  selectedClubId.value = ''
+  clubs.value = []
+  const db = databases.value.find(d => d.id === newId)
+  leagues.value = db ? db.leagues : []
+})
+
+watch(selectedLeagueId, () => {
+  selectedClubId.value = ''
+  // For now, only Eleven Vanilla → BR Série A
+  if (selectedDatabaseId.value === 'eleven-vanilla' && selectedLeagueId.value === 'br-serie-a') {
+    // Filter by league clubIds to be precise
+    const league = leagues.value.find(l => l.id === 'br-serie-a')
+    const set = new Set(league?.clubIds ?? [])
+    clubs.value = BRAZIL_SERIE_A_CLUBS.filter(c => set.has(c.id))
+  } else {
+    clubs.value = []
+  }
 })
 
 async function handleCreate() {
-  if (!selectedClubId.value) return
+  if (!selectedClubId.value) {
+    return;
+  }
 
   const now = new Date().toISOString()
   const club = clubs.value.find((c) => c.id === selectedClubId.value)
+  const db = selectedDatabase.value
+  const league = selectedLeague.value
+  if (!db || !league) return
 
   await saveStore.createSave({
     id: crypto.randomUUID(),
@@ -106,13 +280,92 @@ async function handleCreate() {
     version: '1.0',
     createdAt: now,
     updatedAt: now,
-    currentDate: now,
+    currentDate: db.startDate,
     playerClubId: selectedClubId.value,
     careerMode: careerMode.value,
     gender: gender.value,
-    seasons: []
+    seasons: [],
+  }, {
+    databaseId: db.id,
+    leagueId: league.id,
+    clubId: selectedClubId.value,
+    startDate: db.startDate,
   })
 
-  router.push('/game/inbox')
+  await router.push('/game/inbox')
 }
 </script>
+
+<style scoped>
+.new-save-view {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.wizard-content {
+  min-height: 200px;
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.step h2 {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  font-size: 1.25rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-group select {
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+.description {
+  font-size: 0.9rem;
+  color: #666;
+  line-height: 1.4;
+}
+
+.wizard-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.right {
+  display: flex;
+  gap: 1rem;
+}
+
+button {
+  padding: 0.5rem 1.5rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.club-step .club-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.club-preview {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 1rem;
+}
+</style>

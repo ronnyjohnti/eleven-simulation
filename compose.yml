@@ -57,7 +57,7 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
     ports:
-      - '${APP_PORT:-80}:80'
+      - '${APP_PORT:-8000}:80'
     volumes:
       - ./apps/backend-api:/app
 

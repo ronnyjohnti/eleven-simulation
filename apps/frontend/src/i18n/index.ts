@@ -1,5 +1,5 @@
 import { createI18n } from 'vue-i18n'
-import { messages, DEFAULT_LOCALE, FALLBACK_LOCALE } from '@eleven/localization'
+import { messages, datetimeFormats, DEFAULT_LOCALE, FALLBACK_LOCALE } from '@eleven/localization'
 import type { SupportedLocale } from '@eleven/localization'
 
 // Detect browser locale and map to supported locale
@@ -15,4 +15,5 @@ export const i18n = createI18n({
   locale: detectLocale(),
   fallbackLocale: FALLBACK_LOCALE,
   messages,
+  datetimeFormats,
 })

@@ -40,7 +40,7 @@ export function generateLeagueCalendar(clubIds: string[], startDate: Date): Cale
       const t1 = teams[i]
       const t2 = teams[N - 1 - i]
 
-      if (t1 !== 'BYE' && t2 !== 'BYE') {
+      if (t1 && t2 && t1 !== 'BYE' && t2 !== 'BYE') {
         // Alternate home/away for the fixed team (index 0) to avoid streaks
         if (i === 0 && r % 2 !== 0) {
           roundMatches.push({ home: t2, away: t1 })

@@ -64,6 +64,7 @@ Controle total do clube.
 ### Requisitos
 - salvar automaticamente
 - múltiplos saves
+- cada save isolado em um banco IndexedDB próprio (um database por save)
 - exportação/importação
 - snapshots de temporada
 - compatibilidade entre versões
@@ -73,6 +74,9 @@ Controle total do clube.
 Frontend:
 - IndexedDB
 - DexieJS
+  - Um database por save: o nome do banco inclui o identificador do save
+    - Convenção sugerida: `ElevenSimulation__<saveId>`
+    - Toda leitura/escrita acontece no banco do save selecionado na UI
 
 Backend:
 - Laravel API
@@ -380,7 +384,9 @@ Idiomas iniciais:
 
 ---
 
-# Assets Visuais
+# Assets Visuais e Skin System
+
+O projeto utiliza um sistema de skins desacoplado da lógica do jogo. Veja detalhes em [SKINS.md](./SKINS.md).
 
 Suporte a:
 - escudos
@@ -388,6 +394,7 @@ Suporte a:
 - uniformes
 - estádios
 - ícones personalizados
+- temas da comunidade (skins)
 
 Formato preferencial:
 - WebP
@@ -400,11 +407,15 @@ Formato preferencial:
 - Vue 3
 - TypeScript
 - Vite
+- TailwindCSS
 - Pinia
 - Vue Router
 - DexieJS
 - Vue I18n
 - KonvaJS
+- CSS Variables
+- shadcn-vue (opcional)
+- Headless UI (opcional)
 
 ## Backend
 - Laravel

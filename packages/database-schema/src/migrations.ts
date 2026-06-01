@@ -1,22 +1,41 @@
 import Dexie from 'dexie'
 import 'fake-indexeddb/auto'
-import { SCHEMA_V1 } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3 } from './schema'
 
 const DB_NAME = 'ElevenSimulation'
 
-/**
- * Creates and returns the versioned DexieJS database instance.
- * Add new db.version() blocks here for future schema migrations.
- * Never modify existing version blocks — always add new ones.
- */
-export function createDatabase(): Dexie {
-  const db = new Dexie(DB_NAME)
+const DB_APP_SCHEMA = {
+  saves: 'id, updatedAt',
+}
 
+/**
+ * Apply schema versions and migrations to a provided Dexie instance.
+ * Do NOT mutate existing version blocks; always add new ones for changes.
+ */
+export function bindSchema(db: Dexie): Dexie {
   // Version 1 — initial schema (T-024, T-025)
   db.version(1).stores(SCHEMA_V1)
 
-  // Future versions go here:
-  // db.version(2).stores({ ...SCHEMA_V1, newTable: 'id, field' }).upgrade(tx => { ... })
+  // Version 2 — Scout and Youth (Phase 10)
+  db.version(2).stores(SCHEMA_V2)
+
+  // Version 3 — Performance Indexes (Phase 15, T-133)
+  db.version(3).stores(SCHEMA_V3)
 
   return db
+}
+
+/**
+ * Backward-compatible helper creating a singleton-style database using default name.
+ * New code should prefer creating databases per save with a custom name and calling bindSchema().
+ */
+export function createDatabase(name: string | null | undefined): Dexie {
+  if (name) {
+    return bindSchema(new Dexie(DB_NAME + '__' + name));
+  }
+
+  const db = new Dexie(DB_NAME);
+  db.version(1).stores(DB_APP_SCHEMA);
+
+  return db;
 }

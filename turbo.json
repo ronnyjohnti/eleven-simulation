@@ -19,6 +19,9 @@
       "cache": false,
       "persistent": true
     },
+    "test:e2e": {
+      "cache": false
+    },
     "lint": {
       "inputs": ["src/**", "*.config.*", "eslint.config.*"]
     },

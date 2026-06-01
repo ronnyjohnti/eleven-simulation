@@ -244,7 +244,7 @@
 ### T-024
 - **Tipo**: FEAT / SHARED
 - **Título**: Definir schema IndexedDB v1 (tabelas principais)
-- **Descrição**: Em `database-schema/src/schema.ts`, definir DexieJS schema para: `saves`, `players`, `clubs`, `matches`, `competitions`, `seasons`.
+- **Descrição**: Em `database-schema/src/schema.ts`, definir DexieJS schema para: `players`, `clubs`, `matches`, `competitions`, `seasons`.
 - **Deps**: T-005, T-016, T-017, T-018, T-019, T-020
 - **Status**: DONE
 
@@ -418,8 +418,17 @@
 ### T-042
 - **Tipo**: FEAT / FRONTEND
 - **Título**: Criar tela de novo save
-- **Descrição**: View `/new-save` com steps: (1) selecionar modo de carreira, (2) selecionar gênero, (3) selecionar liga, (4) selecionar clube. Botão "Iniciar" cria o save e redireciona para Inbox.
+- **Descrição**: View `/new-save` com steps: (1) selecionar modo de carreira, (2) selecionar gênero, (3) selecionar base de dados, (4) selecionar liga baseado na base selecionada, (5) selecionar clube baseado na liga selecionada. Botão "Iniciar" cria o save e redireciona para Inbox.
 - **Deps**: T-009, T-039, T-027
+- **Status**: DONE
+
+---
+
+### T-042.5
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Carregar mundo do save (Wizard + Inicialização)
+- **Descrição**: Quando o usuário cria um save, deve inicializar o mundo com clubes, jogadores, competições e calendário. A tela de novo save deve seguir um formato de passos (wizard).
+- **Deps**: T-042, T-039
 - **Status**: DONE
 
 ---
@@ -477,6 +486,7 @@
 - **Status**: DONE
 
 ---
+
 
 ## Fase 5 — Match Engine
 
@@ -603,7 +613,7 @@
 - **Título**: Implementar validador de lineup
 - **Descrição**: Em `simulation-engine/src/match/lineup.ts`, validar: exatamente 11 titulares, 1 goleiro obrigatório, sem jogador duplicado, todos os jogadores pertencem ao clube.
 - **Deps**: T-016, T-021
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -612,7 +622,7 @@
 - **Título**: Implementar calculadora de penalidade de familiaridade
 - **Descrição**: Jogador atuando em posição com familiaridade < 100 recebe penalidade nos atributos. Fórmula: `efetivo = atributo * (0.7 + 0.3 * (familiarity / 100))`.
 - **Deps**: T-016, T-021
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -621,7 +631,7 @@
 - **Título**: Testar validador de lineup e penalidade de familiaridade
 - **Descrição**: Testar casos inválidos (sem goleiro, duplicado). Testar cálculo de penalidade para familiaridade 0, 50, 72 e 100.
 - **Deps**: T-061, T-062
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -630,7 +640,7 @@
 - **Título**: Criar componente de campinho tático (KonvaJS)
 - **Descrição**: Componente Vue usando KonvaJS que renderiza campo de futebol com posições dos jogadores como círculos. Mostrar nome/número do jogador. Suportar formações 4-4-2, 4-3-3, 3-5-2, 5-4-1.
 - **Deps**: T-009, T-021
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -639,7 +649,7 @@
 - **Título**: Implementar drag-and-drop no campinho tático
 - **Descrição**: Arrastar jogadores entre posições no campinho. Ao soltar, atualizar lineup e exibir penalidade de familiaridade se aplicável. Highlight visual nas posições disponíveis durante drag.
 - **Deps**: T-064, T-062
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -648,7 +658,7 @@
 - **Título**: Criar painel de instruções táticas
 - **Descrição**: Lista de checkboxes/toggles para as 6 instruções táticas. Exibir descrição do impacto ao hover. Atualizar store ao mudar instrução.
 - **Deps**: T-009, T-010, T-021
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -657,7 +667,7 @@
 - **Título**: Criar seletor de formação e estilo tático
 - **Descrição**: Dropdown de formação (4 opções) e seletor de estilo (Ofensivo/Equilibrado/Defensivo). Ao mudar formação, reorganizar jogadores nas novas posições mantendo o máximo possível.
 - **Deps**: T-064, T-066
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -666,7 +676,7 @@
 - **Título**: Criar store de táticas (Pinia)
 - **Descrição**: `useTacticsStore` com state: `currentSetup`, `savedSetups[]`. Actions: `updateLineup()`, `setInstruction()`, `setFormation()`, `saveSetup()`. Persistir em DexieJS.
 - **Deps**: T-038, T-064, T-065, T-066, T-067
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -681,7 +691,7 @@
 - **Título**: Definir interfaces de `Transfer` em `shared-types`
 - **Descrição**: Criar `src/transfer.ts` com `TransferOffer`, `TransferRecord`, `TransferResponse`, `LoanDeal`, `BuyOption`. Incluir `status: 'pending' | 'accepted' | 'rejected' | 'countered'`.
 - **Deps**: T-003
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -690,7 +700,7 @@
 - **Título**: Implementar calculadora de valor de mercado
 - **Descrição**: Em `simulation-engine/src/transfer/valuation.ts`, calcular valor baseado em: atributos, idade, potencial, posição, reputação do clube. Fórmula simples e documentada.
 - **Deps**: T-016, T-017
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -699,7 +709,7 @@
 - **Título**: Implementar avaliador de propostas (lado do clube vendedor)
 - **Descrição**: Dado `ClubAIProfile`, decidir aceitar/rejeitar/contrapropor baseado em: valor recebido vs. valor de mercado, tipo do perfil (`seller` aceita mais), necessidade financeira.
 - **Deps**: T-070, T-017, T-069
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -708,7 +718,7 @@
 - **Título**: Implementar avaliador de interesse do jogador
 - **Descrição**: Jogador avalia proposta baseado em: salário oferecido vs. atual, reputação do clube comprador, titularidade provável, moral atual.
 - **Deps**: T-016, T-070
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -717,7 +727,7 @@
 - **Título**: Implementar lógica de empréstimo e opção de compra
 - **Descrição**: Criar `LoanDeal` com duração, salário compartilhado e `buyOption`. Processar retorno ao clube de origem ao fim do empréstimo. Implementar exercício de opção de compra.
 - **Deps**: T-071, T-072, T-069
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -726,7 +736,7 @@
 - **Título**: Implementar comportamento de mercado da IA
 - **Descrição**: A cada janela, clubes com `aiProfile.type = 'buyer'` buscam ativamente jogadores. `seller` aceita propostas mais facilmente. `developer` prioriza renovar jovens. Gerar `TransferOffer` automaticamente.
 - **Deps**: T-071, T-072, T-073
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -735,7 +745,7 @@
 - **Título**: Testar comportamentos de IA de mercado
 - **Descrição**: Verificar que: clube `seller` aceita mais propostas que `buyer`. Clube `developer` não vende jogadores com potencial > 80. Valor de mercado cresce com atributos altos.
 - **Deps**: T-074
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -744,7 +754,7 @@
 - **Título**: Criar hub de transferências
 - **Descrição**: View `/transfers` com abas: Meu Elenco, Mercado (busca), Propostas Recebidas, Propostas Enviadas, Histórico.
 - **Deps**: T-009, T-010, T-038
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -753,7 +763,7 @@
 - **Título**: Criar buscador/filtro de jogadores no mercado
 - **Descrição**: Filtros: posição, idade, valor máximo, nacionalidade. Ordenação por atributo. Paginação de resultados. Exibir valor estimado de mercado.
 - **Deps**: T-076, T-070
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -762,7 +772,7 @@
 - **Título**: Criar fluxo de criação de proposta de compra
 - **Descrição**: Modal/wizard: selecionar jogador → definir valor da oferta → definir salário oferecido → confirmar. Exibir probabilidade estimada de aceitação.
 - **Deps**: T-077, T-071, T-072
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -771,7 +781,7 @@
 - **Título**: Criar fluxo de resposta a propostas recebidas
 - **Descrição**: Inbox item para proposta recebida. Tela de negociação: aceitar, recusar, contrapropor. Exibir histórico de negociação.
 - **Deps**: T-076, T-071
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -780,7 +790,7 @@
 - **Título**: Criar tela de histórico de transferências do clube
 - **Descrição**: Tabela de `TransferRecord` do clube: jogador, tipo (compra/venda/empréstimo), valor, data. Filtro por temporada.
 - **Deps**: T-076, T-069
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -795,7 +805,7 @@
 - **Título**: Implementar calculadora de folha salarial semanal
 - **Descrição**: Em `simulation-engine/src/finance/wages.ts`, somar salários de todos os jogadores e staff ativos. Processar bônus de vitória/artilharia se aplicável.
 - **Deps**: T-016, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -804,7 +814,7 @@
 - **Título**: Implementar calculadora de receitas de bilheteria
 - **Descrição**: Receita baseada em: capacidade do estádio, taxa de ocupação (função de reputação e desempenho recente), valor do ingresso (função de divisão).
 - **Deps**: T-017, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -813,7 +823,7 @@
 - **Título**: Implementar distribuição de premiações por competição
 - **Descrição**: Ao final de cada fase, distribuir prêmios financeiros baseados no `CompetitionRules`. Valores configuráveis nos dados da competição.
 - **Deps**: T-019, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -822,7 +832,7 @@
 - **Título**: Implementar sistema de patrocínios
 - **Descrição**: Processar `Sponsorship[]` do clube. Receita semanal derivada de contratos ativos. Expirar contratos e gerar inbox item quando vencer. Tipo `naming_rights` afeta nome do estádio.
 - **Deps**: T-017, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -831,7 +841,7 @@
 - **Título**: Testar motor financeiro end-to-end
 - **Descrição**: Simular temporada completa e verificar: folha salarial debitada semanalmente, receitas de bilheteria acumuladas, prêmios distribuídos ao final. Verificar que `balance` é consistente.
 - **Deps**: T-081, T-082, T-083, T-084
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -840,7 +850,7 @@
 - **Título**: Criar tela de visão geral financeira
 - **Descrição**: View `/finances` com: saldo atual, orçamento de transferências, folha salarial semanal, projeção para próximo mês. Cards visuais com tendência (↑↓).
 - **Deps**: T-009, T-010, T-038, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -849,7 +859,7 @@
 - **Título**: Criar breakdown de receitas e despesas
 - **Descrição**: Componentes de gráfico simples (barras ou listas) mostrando fontes de receita e categorias de despesa no mês/temporada. Sem bibliotecas de gráficos pesadas — preferir SVG nativo ou canvas simples.
 - **Deps**: T-086
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -858,7 +868,7 @@
 - **Título**: Criar tela de gestão de patrocínios
 - **Descrição**: Listar contratos ativos com prazo e valor. Exibir propostas de novos patrocínios quando geradas pela IA. Ação para aceitar/recusar proposta.
 - **Deps**: T-086, T-084
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -873,7 +883,7 @@
 - **Título**: Implementar curva de crescimento de jovens
 - **Descrição**: Em `simulation-engine/src/player/progression.ts`, jovens (< 23 anos) com potencial alto evoluem atributos semanalmente baseado em tempo de jogo e treinamento. Fórmula com curva logarítmica.
 - **Deps**: T-016
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -882,7 +892,7 @@
 - **Título**: Implementar curva de declínio de veteranos
 - **Descrição**: Jogadores > 30 anos perdem atributos físicos gradualmente. Jogadores > 33 perdem atributos técnicos. Velocidade de declínio inversamente proporcional ao atributo `fitness` histórico.
 - **Deps**: T-016
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -891,7 +901,7 @@
 - **Título**: Testar progressão e declínio ao longo de temporadas
 - **Descrição**: Simular 5 temporadas para um jogador de 18 anos e um de 34 anos. Verificar que jovem evolui e veterano declina dentro de intervalos esperados.
 - **Deps**: T-089, T-090
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -900,7 +910,7 @@
 - **Título**: Implementar gerador de lesões
 - **Descrição**: A cada rodada, probabilidade de lesão por jogador baseada em: `fitness` atual, intensidade tática (alta pressão = maior risco), idade. Lesão define duração em semanas.
 - **Deps**: T-016, T-050
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -909,7 +919,7 @@
 - **Título**: Implementar calculadora de moral
 - **Descrição**: Em `simulation-engine/src/moral/`, calcular `morale` do jogador baseado em: resultados recentes (últimas 5 partidas), salário em dia, tempo de jogo, elogios/críticas do técnico.
 - **Deps**: T-016
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -918,7 +928,7 @@
 - **Título**: Testar gerador de lesões e calculadora de moral
 - **Descrição**: Testar que: pressão alta gera mais lesões que posse de bola. Moral cai após 5 derrotas seguidas. Jogador sem jogo por 4 semanas tem moral reduzida.
 - **Deps**: T-092, T-093
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -927,7 +937,7 @@
 - **Título**: Criar tela de perfil do jogador
 - **Descrição**: View `/player/:id` com: foto/avatar (WebP), atributos em barras visuais, histórico de temporadas, contrato, moral e condição física atual.
 - **Deps**: T-009, T-010, T-045
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -936,7 +946,7 @@
 - **Título**: Criar indicadores de moral e condição física no elenco
 - **Descrição**: Na tela de elenco, adicionar colunas/ícones visuais para moral (emoji ou cor) e fitness (barra). Destacar jogadores lesionados.
 - **Deps**: T-045, T-092, T-093
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -951,7 +961,7 @@
 - **Título**: Implementar sistema de treinamento semanal
 - **Descrição**: Em `simulation-engine/src/training/`, processar `TrainingPlan` semanal com foco (físico/técnico/tático/descanso). Aplicar bônus de crescimento correspondente e ajustar `fitness`.
 - **Deps**: T-016, T-089
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -960,7 +970,7 @@
 - **Título**: Testar impacto do treinamento nos atributos
 - **Descrição**: Verificar que: foco físico aumenta `physical` e `speed` mais que outros atributos. Foco descanso recupera `fitness`. Nenhum treinamento degrada atributos.
 - **Deps**: T-097
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -969,7 +979,7 @@
 - **Título**: Implementar gerador de relatórios de scout
 - **Descrição**: Em `simulation-engine/src/scout/`, gerar `ScoutReport` com atributos parcialmente revelados (baseado na habilidade do olheiro). Ocultar atributos `hidden` completamente.
 - **Deps**: T-016, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -978,7 +988,7 @@
 - **Título**: Implementar gerador de jovens da base
 - **Descrição**: A cada temporada, gerar 3-5 jogadores jovens (15-17 anos) para cada clube via `YouthAcademy`. Atributos baseados na qualidade da academia + random com seed.
 - **Deps**: T-016, T-017, T-030
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -987,7 +997,7 @@
 - **Título**: Criar tela de plano de treinamento
 - **Descrição**: View `/training` com seletor de foco para a semana atual. Exibir projeção de impacto nos atributos. Salvar plano via store.
 - **Deps**: T-009, T-010, T-097
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -996,7 +1006,7 @@
 - **Título**: Criar tela de relatórios de scout
 - **Descrição**: View `/scout` com lista de relatórios disponíveis. Cada relatório exibe atributos conhecidos e um range para os desconhecidos. Ação para solicitar novo scouting.
 - **Deps**: T-009, T-010, T-099
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1005,7 +1015,7 @@
 - **Título**: Criar tela de categorias de base
 - **Descrição**: View `/youth` listando jogadores da academia. Ação para promover ao elenco principal. Exibir potencial estimado (com imprecisão).
 - **Deps**: T-009, T-010, T-100
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1074,7 +1084,7 @@
 - **Título**: Testar paridade de chaves entre idiomas
 - **Descrição**: Script/teste que carrega os 3 idiomas e verifica que todas as chaves de pt-BR existem em en-US e es-ES. Falhar se houver chave ausente.
 - **Deps**: T-107, T-108
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1089,7 +1099,7 @@
 - **Título**: Implementar impacto dos atributos de staff nos sistemas
 - **Descrição**: Atributo do preparador físico reduz lesões. Atributo do goleiro-treinador acelera crescimento de goleiros. Atributo do olheiro melhora precisão dos relatórios.
 - **Deps**: T-022, T-092, T-099
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1098,7 +1108,7 @@
 - **Título**: Criar tela de gestão de staff
 - **Descrição**: View `/staff` listando membros da comissão técnica com atributos e contrato. Ações: contratar (mercado de staff), demitir, renovar.
 - **Deps**: T-009, T-010, T-038, T-022
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1113,7 +1123,7 @@
 - **Título**: Criar migration e model de `users`
 - **Descrição**: Migration com `id`, `name`, `email`, `password`, `email_verified_at`, `timestamps`. Configurar Sanctum para autenticação via token.
 - **Deps**: T-012
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1122,7 +1132,7 @@
 - **Título**: Criar migration e model de `saves`
 - **Descrição**: Migration com `id`, `user_id`, `name`, `version`, `payload` (JSON/text), `checksum`, `updated_at`. Índice em `user_id` + `updated_at`.
 - **Deps**: T-113
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1131,7 +1141,7 @@
 - **Título**: Implementar rotas de autenticação
 - **Descrição**: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`. Retornar token Sanctum. Validação com Form Requests.
 - **Deps**: T-113
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1140,7 +1150,7 @@
 - **Título**: Implementar endpoint de upload de save
 - **Descrição**: `POST /api/saves` e `PUT /api/saves/{id}`. Receber payload gzipado, validar checksum, persistir. Retornar `{ id, updated_at }`.
 - **Deps**: T-114, T-115
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1149,7 +1159,7 @@
 - **Título**: Implementar endpoints de listagem e download de save
 - **Descrição**: `GET /api/saves` (lista com metadata sem payload) e `GET /api/saves/{id}` (payload completo). Autorizar apenas saves do usuário autenticado.
 - **Deps**: T-116
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1158,7 +1168,8 @@
 - **Título**: Implementar lógica de detecção de conflito
 - **Descrição**: No upload, comparar `updated_at` do payload com o do banco. Se banco for mais recente, retornar `409 Conflict` com metadata de ambas as versões.
 - **Deps**: T-116
-- **Status**: TODO
+- **Status**: SKIPPED
+  - Nota: A sincronização adotada é Last-Write-Wins conforme decisão do cliente; detecção de conflito não é necessária neste escopo.
 
 ---
 
@@ -1167,7 +1178,8 @@
 - **Título**: Testar endpoints de save (upload, download, conflito)
 - **Descrição**: Testes Feature do Laravel: upload com sucesso, upload conflitante retorna 409, download de save de outro usuário retorna 403.
 - **Deps**: T-117, T-118
-- **Status**: TODO
+- **Status**: DONE
+  - Nota: T-118 foi SKIPPED (LWW, sem conflito); os testes cobrem CRUD completo e isolamento por usuário.
 
 ---
 
@@ -1176,7 +1188,7 @@
 - **Título**: Criar store de autenticação (Pinia)
 - **Descrição**: `useAuthStore` com state: `user`, `token`, `isAuthenticated`. Actions: `login()`, `register()`, `logout()`. Persistir token no `localStorage`.
 - **Deps**: T-008, T-115
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1185,7 +1197,7 @@
 - **Título**: Criar telas de login e registro
 - **Descrição**: Views `/login` e `/register` com formulários validados. Redirecionar para saves após autenticação. Exibir erro de credenciais inválidas via i18n.
 - **Deps**: T-009, T-010, T-120
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1194,7 +1206,7 @@
 - **Título**: Implementar serviço de sync com cloud
 - **Descrição**: `src/services/sync.ts` com lógica: comparar `updatedAt` local vs. remoto → upload ou download → tratar conflito via modal de escolha. Executar em background sem bloquear UI.
 - **Deps**: T-039, T-120, T-116, T-117, T-118
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1203,7 +1215,7 @@
 - **Título**: Criar indicador de status de sync na UI
 - **Descrição**: Ícone na navbar indicando: offline, sincronizado, sincronizando, conflito. Tooltip com última sincronização.
 - **Deps**: T-122
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1212,7 +1224,7 @@
 - **Título**: Testar comportamento offline
 - **Descrição**: Teste E2E com network offline: jogo deve iniciar e avançar semanas normalmente. Ao reconectar, sync deve disparar automaticamente.
 - **Deps**: T-122, T-123
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1227,7 +1239,7 @@
 - **Título**: Definir schema JSON de database importável
 - **Descrição**: Criar `database-schema/src/import-schema.ts` definindo o formato JSON para importação de: jogadores, clubes, competições. Incluir validação com Zod.
 - **Deps**: T-005, T-016, T-017, T-019
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1236,7 +1248,7 @@
 - **Título**: Implementar serviço de importação de database
 - **Descrição**: `src/services/database-importer.ts`: ler arquivo JSON, validar contra schema, inserir via DexieJS `bulkAdd` em chunks de 100. Exibir barra de progresso.
 - **Deps**: T-038, T-125
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1245,7 +1257,7 @@
 - **Título**: Implementar serviço de exportação de save
 - **Descrição**: `src/services/save-exporter.ts`: serializar save completo para JSON, compactar via `CompressionStream`, oferecer download via `<a href>`. Incluir versão do schema no arquivo.
 - **Deps**: T-039
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1254,11 +1266,11 @@
 - **Título**: Criar tela de import/export de databases e saves
 - **Descrição**: View `/settings/data` com seções: Exportar Save, Importar Save, Importar Database. Drag-and-drop de arquivo JSON. Feedback de progresso e erros de validação.
 - **Deps**: T-126, T-127
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
-## Refactors
+## Fase 15 — Refactors
 
 > Melhorias técnicas necessárias ao longo do desenvolvimento.
 
@@ -1269,7 +1281,7 @@
 - **Título**: Mover simulação de partidas para Web Worker
 - **Descrição**: Encapsular `simulateMatch()` em Web Worker para não bloquear a thread principal durante simulação de múltiplas partidas. Frontend recebe resultado via mensagem.
 - **Deps**: T-056
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1278,7 +1290,7 @@
 - **Título**: Refatorar camada DB para padrão Repository
 - **Descrição**: Substituir queries DexieJS diretas nas stores por classes Repository com interface tipada. Ex: `PlayerRepository.findByClub(clubId)`. Facilita testes unitários das stores.
 - **Deps**: T-038
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1287,7 +1299,7 @@
 - **Título**: Definir API pública do `simulation-engine`
 - **Descrição**: Criar `packages/simulation-engine/src/index.ts` exportando apenas as funções públicas necessárias. Mover implementações internas para subpastas com barrel exports privados. Evitar vazamento de internals.
 - **Deps**: T-056, T-074, T-097
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1296,7 +1308,7 @@
 - **Título**: Adicionar validação de schema em runtime com Zod
 - **Descrição**: Para todas as writes no IndexedDB, validar o objeto contra o schema Zod correspondente antes de persistir. Lançar erro descritivo em desenvolvimento, logar silenciosamente em produção.
 - **Deps**: T-130, T-023
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1305,7 +1317,7 @@
 - **Título**: Auditoria de performance: queries IndexedDB
 - **Descrição**: Usar DevTools para identificar queries lentas no DexieJS. Verificar que índices secundários estão sendo usados. Substituir full-table scans por queries indexadas.
 - **Deps**: T-130
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1314,7 +1326,7 @@
 - **Título**: Adicionar compressão gzip aos payloads de save
 - **Descrição**: No upload, descompactar gzip antes de persistir (ou armazenar compactado). No download, retornar compactado com header `Content-Encoding: gzip`. Reduzir tamanho dos saves em ~70%.
 - **Deps**: T-116, T-117
-- **Status**: TODO
+- **Status**: DONE
 
 ---
 
@@ -1323,30 +1335,170 @@
 - **Título**: Configurar TypeScript strict em todos os pacotes
 - **Descrição**: Garantir que todos os `tsconfig.json` têm `"strict": true`, `"noUncheckedIndexedAccess": true`, `"exactOptionalPropertyTypes": true`. Corrigir todos os erros resultantes.
 - **Deps**: T-003, T-004, T-005, T-006, T-007
-- **Status**: TODO
+- **Status**: DONE
+
+---
+
+## Fase 16 — Isolamento por Save — Multi-Database (Frontend)
+
+> Objetivo: Fazer com que cada save utilize um banco IndexedDB distinto no frontend e que todo acesso a dados ocorra no contexto do save selecionado.
+
+---
+
+### T-136
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Fábrica de DB por save (`createDb(saveId)`) no frontend
+- **Descrição**: Substituir a instância singleton de Dexie por uma fábrica que cria/abre `IndexedDB` com nome `ElevenSimulation__<saveId>`. Garantir fechamento/limpeza ao alternar/deletar saves.
+- **Deps**: T-011, T-038, T-039
+- **Status**: DONE
+
+---
+
+### T-137
+- **Tipo**: REFACTOR / FRONTEND
+- **Título**: Adaptar repositories e stores para receber instância de DB (contexto do save)
+- **Descrição**: Refatorar `savesRepo`, `playersRepo`, `clubsRepo`, etc., e stores (`useSaveStore`, `useCalendarStore`, `useTacticsStore`, …) para operar sobre a instância Dexie do save ativo.
+- **Deps**: T-136
+- **Status**: DONE
+
+---
+
+### T-138
+- **Tipo**: FEAT / SHARED
+- **Título**: Exportar função `bindSchema(db)` no `database-schema`
+- **Descrição**: Expor utilitário que recebe uma instância Dexie e aplica versões/tabelas/migrations, permitindo reaproveitamento do schema em múltiplos bancos (um por save).
+- **Deps**: T-026
+- **Status**: DONE
+
+---
+
+### T-139
+- **Tipo**: TEST / FRONTEND
+- **Título**: Teste E2E de isolamento entre saves
+- **Descrição**: Playwright: criar Save A e Save B; inserir dados distintos; alternar entre saves e validar que os dados exibidos pertencem somente ao banco do save selecionado. Verificar persistência após reload.
+- **Deps**: T-136, T-137
+- **Status**: DONE
+
+---
+
+### T-140
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Composable `useActiveDb()` para gerenciar contexto de save
+- **Descrição**: Criar composable que observa o save selecionado, abre/fecha a instância Dexie correspondente, e expõe `db` reativo para repositories/stores.
+- **Deps**: T-136
+- **Status**: DONE
+
+---
+
+### T-141
+- **Tipo**: SETUP / FRONTEND
+- **Título**: Configurar TailwindCSS no frontend
+- **Descrição**: Instalar `tailwindcss`, `postcss` e `autoprefixer`. Inicializar `tailwind.config.ts` e configurar diretivas `@tailwind` no arquivo CSS principal.
+- **Deps**: T-007
+- **Status**: DONE
+
+---
+
+## Fase 17 — Skin System Architecture (FootMai)
+
+> Objetivo: Implementar a arquitetura de temas baseada em CSS Variables e JSON conforme SKINS.md.
+
+---
+
+### T-142
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Definir Design Tokens (CSS Variables)
+- **Descrição**: Criar `src/assets/css/tokens.css` com variáveis para cores (`bg`, `text`, `accent`), espaçamento, radius e fontes. Mapear cores do Tailwind para estas variáveis.
+- **Deps**: T-141
+- **Status**: DONE
+
+---
+
+### T-143
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Criar Theme Store (Pinia)
+- **Descrição**: Implementar `useThemeStore` para gerenciar a skin ativa. Action `updateThemeVariables` para aplicar as variáveis do `skin.json` ao `documentElement`.
+- **Deps**: T-008, T-142
+- **Status**: DONE
+
+---
+
+### T-144
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Implementar Skin Engine (Loader)
+- **Descrição**: Criar serviço que carrega dinamicamente `skin.json` e arquivos de estilo de uma pasta de skin. Garantir que a troca seja reativa e sem reload.
+- **Deps**: T-143
+- **Status**: DONE
+
+---
+
+### T-145
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Criar Componentes Base Agnósticos
+- **Descrição**: Implementar `BaseCard`, `BaseButton`, `BaseTable` e `BaseModal` em `src/components/base/` usando apenas tokens de CSS Variables (sem classes de cores fixas).
+- **Deps**: T-142, T-144
+- **Status**: DONE
+
+---
+
+### T-146
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Implementar Skins Default e Dark FM
+- **Descrição**: Criar pastas `src/skins/default` e `src/skins/dark-fm` com suas respectivas definições JSON e CSS. Validar troca entre elas na UI em tempo real.
+- **Deps**: T-144
+- **Status**: DONE
+
+---
+
+### T-147
+- **Tipo**: REFACTOR / FRONTEND
+- **Título**: Adaptar componentes de domínio para o sistema de skins
+- **Descrição**: Refatorar `PlayerCard`, `LeagueTable` e outros componentes em `src/components/football/` para usar os componentes Base e respeitar o `density` do tema.
+- **Deps**: T-145, T-146
+- **Status**: DONE
+
+---
+
+### T-148
+- **Tipo**: TEST / FRONTEND
+- **Título**: Testar persistência e aplicação de temas
+- **Descrição**: Teste unitário e E2E garantindo que o tema selecionado persiste entre sessões (LocalStorage) e é aplicado corretamente ao iniciar a aplicação.
+- **Deps**: T-143, T-144
+- **Status**: DONE
+
+---
+
+### T-149
+- **Tipo**: FEAT / FRONTEND
+- **Título**: Suporte a Skins Externas (Modding)
+- **Descrição**: Implementar lógica para carregar skins de pastas externas ou via upload de arquivos, permitindo que a comunidade adicione novos temas sem alterar o código.
+- **Deps**: T-144, T-128
+- **Status**: DONE
 
 ---
 
 ## Resumo por Fase
 
-| Fase | Tarefas | Tipo dominante |
-|------|---------|---------------|
-| 0 — Foundation | T-001 a T-015 | SETUP |
-| 1 — Tipos | T-016 a T-023 | FEAT / SHARED |
-| 2 — Schema | T-024 a T-029 | FEAT / SHARED |
-| 3 — Engine Core | T-030 a T-037 | FEAT + TEST / ENGINE |
-| 4 — Core Loop UI | T-038 a T-048 | FEAT + TEST / FRONTEND |
-| 5 — Match Engine | T-049 a T-060 | FEAT + TEST / ENGINE + FRONTEND |
-| 6 — Táticas | T-061 a T-068 | FEAT + TEST / ENGINE + FRONTEND |
-| 7 — Transferências | T-069 a T-080 | FEAT + TEST / ENGINE + FRONTEND |
-| 8 — Finanças | T-081 a T-088 | FEAT + TEST / ENGINE + FRONTEND |
-| 9 — Progressão | T-089 a T-096 | FEAT + TEST / ENGINE + FRONTEND |
-| 10 — Treinamento/Scout | T-097 a T-103 | FEAT + TEST / ENGINE + FRONTEND |
-| 11 — i18n | T-104 a T-110 | FEAT + TEST / SHARED + FRONTEND |
-| 12 — Staff | T-111 a T-112 | FEAT / ENGINE + FRONTEND |
-| 13 — Backend/Sync | T-113 a T-124 | FEAT + TEST / BACKEND + FRONTEND |
-| 14 — Modding | T-125 a T-128 | FEAT / SHARED + FRONTEND |
-| Refactors | T-129 a T-135 | REFACTOR |
+| Fase                   | Tarefas       | Tipo dominante                   |
+|------------------------|---------------|----------------------------------|
+| 0 — Foundation         | T-001 a T-015 | SETUP                            |
+| 1 — Tipos              | T-016 a T-023 | FEAT / SHARED                    |
+| 2 — Schema             | T-024 a T-029 | FEAT / SHARED                    |
+| 3 — Engine Core        | T-030 a T-037 | FEAT + TEST / ENGINE             |
+| 4 — Core Loop UI       | T-038 a T-048 | FEAT + TEST / FRONTEND           |
+| 5 — Match Engine       | T-049 a T-060 | FEAT + TEST / ENGINE + FRONTEND  |
+| 6 — Táticas            | T-061 a T-068 | FEAT + TEST / ENGINE + FRONTEND  |
+| 7 — Transferências     | T-069 a T-080 | FEAT + TEST / ENGINE + FRONTEND  |
+| 8 — Finanças           | T-081 a T-088 | FEAT + TEST / ENGINE + FRONTEND  |
+| 9 — Progressão         | T-089 a T-096 | FEAT + TEST / ENGINE + FRONTEND  |
+| 10 — Treinamento/Scout | T-097 a T-103 | FEAT + TEST / ENGINE + FRONTEND  |
+| 11 — i18n              | T-104 a T-110 | FEAT + TEST / SHARED + FRONTEND  |
+| 12 — Staff             | T-111 a T-112 | FEAT / ENGINE + FRONTEND         |
+| 13 — Backend/Sync      | T-113 a T-124 | FEAT + TEST / BACKEND + FRONTEND |
+| 14 — Modding           | T-125 a T-128 | FEAT / SHARED + FRONTEND         |
+| 15 — Refactors         | T-129 a T-135 | REFACTOR                         |
+| 16 — Isolamento Saves  | T-136 a T-140 | FEAT + REFACTOR / FRONTEND       |
+| 17 — Skin System       | T-141 a T-149 | SETUP + FEAT + TEST / FRONTEND   |
 
 ---
 

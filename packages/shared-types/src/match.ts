@@ -8,7 +8,7 @@ export interface MatchResult {
 export interface MatchEvent {
   minute: number
   type: 'goal' | 'yellow_card' | 'red_card' | 'substitution' | 'injury' | 'tactic_highlight'
-  playerId?: string
+  playerId?: string | undefined
   clubId: string
   description: string // i18n key
 }

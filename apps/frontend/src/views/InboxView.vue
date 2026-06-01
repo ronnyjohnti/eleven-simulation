@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useCalendarStore } from '../stores/useCalendarStore'
+import { useCalendarStore } from '@/stores/useCalendarStore'
 
 const { t } = useI18n()
 const calendarStore = useCalendarStore()

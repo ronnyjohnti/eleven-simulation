@@ -9,6 +9,7 @@
     "dev:backend": "docker compose up -d && pnpm --filter backend-api dev",
     "build": "turbo run build",
     "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
     "test:watch": "turbo run test:watch --parallel",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
@@ -24,12 +25,12 @@
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.6.0",
     "prettier": "^3.8.3",
-    "turbo": "^2.9.10",
+    "turbo": "^2.9.12",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.59.2",
     "vue-eslint-parser": "^10.4.0"
   },
-  "packageManager": "pnpm@10.33.2",
+  "packageManager": "pnpm@11.0.9+sha512.34ce82e6780233cf9cad8685029a8f81d2e06196c5a9bad98879f7424940c6817c4e4524fb7d38b8553ceed48b9758b8ebaf1abd3600c232c4c8cf7366086f38",
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=10.0.0"

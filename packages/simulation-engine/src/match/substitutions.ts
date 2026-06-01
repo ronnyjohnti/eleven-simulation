@@ -37,6 +37,7 @@ export function processSubstitutions(
 
   for (let i = 0; i < teamState.lineup.length; i++) {
     const entry = teamState.lineup[i]
+    if (!entry) continue
     const player = playersMap.get(entry.playerId)
     if (!player) continue
 
@@ -74,6 +75,7 @@ export function processSubstitutions(
 
     for (let i = 0; i < teamState.bench.length; i++) {
       const subId = teamState.bench[i]
+      if (!subId) continue
       const subPlayer = playersMap.get(subId)
       if (!subPlayer) continue
 
@@ -95,8 +97,8 @@ export function processSubstitutions(
 
     if (bestSubIndex !== -1) {
       const subInId = teamState.bench[bestSubIndex]
+      if (!subInId) continue
       const subInPlayer = playersMap.get(subInId)
-      const subOutId = candidate.player.id // For reference if needed later
 
       // Perform substitution
       teamState.lineup[candidate.lineupIndex] = {

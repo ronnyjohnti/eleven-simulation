@@ -27,6 +27,14 @@ const POSITION_WEIGHTS: Record<PositionCode, { att: number; def: number; pos: nu
 }
 
 /**
+ * Calculates the familiarity penalty multiplier.
+ * Formula: 0.7 + 0.3 * (familiarity / 100)
+ */
+export function calculateFamiliarityMultiplier(familiarity: number): number {
+  return 0.7 + 0.3 * (familiarity / 100)
+}
+
+/**
  * Calculates a player's effective strength in a match based on their raw attributes,
  * the position they are playing, their condition (fitness/morale), position familiarity,
  * and the team's tactical instructions.
@@ -58,8 +66,8 @@ export function calculateEffectiveStrength(
 
   // 3. Calculate position familiarity multiplier
   const posFam = player.positions.find((p) => p.code === position)
-  const familiarityScore = posFam ? posFam.familiarity : 10 // Heavily penalize out of position players
-  const familiarityMultiplier = 0.5 + (familiarityScore / 100) * 0.5 // Ranges from 0.5 to 1.0
+  const familiarityScore = posFam ? posFam.familiarity : 0 // Out of position players have 0 familiarity by default
+  const familiarityMultiplier = calculateFamiliarityMultiplier(familiarityScore)
 
   const baseMultiplier = conditionMultiplier * familiarityMultiplier
 

@@ -113,11 +113,11 @@ describe('calculateStandings', () => {
 
     const standings = calculateStandings(matches, clubIds)
 
-    expect(standings[0].clubId).toBe('A') // Best GD (+2)
-    expect(standings[1].clubId).toBe('C') // GD +1, GF 4, beats D alphabetically
-    expect(standings[2].clubId).toBe('D') // GD +1, GF 4
-    expect(standings[3].clubId).toBe('B') // GD +1, GF 3
-    expect(standings[4].clubId).toBe('E') // 0 points
+    expect(standings[0]?.clubId).toBe('A') // Best GD (+2)
+    expect(standings[1]?.clubId).toBe('C') // GD +1, GF 4, beats D alphabetically
+    expect(standings[2]?.clubId).toBe('D') // GD +1, GF 4
+    expect(standings[3]?.clubId).toBe('B') // GD +1, GF 3
+    expect(standings[4]?.clubId).toBe('E') // 0 points
   })
 
   it('should support custom pointsForWin', () => {

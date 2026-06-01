@@ -31,7 +31,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { useSaveStore } from '../stores/useSaveStore'
+import { useSaveStore } from '@/stores/useSaveStore'
 import { onMounted } from 'vue'
 
 const { t } = useI18n()
@@ -44,7 +44,7 @@ onMounted(async () => {
 
 async function handleLoadSave(id: string) {
   await saveStore.loadSave(id)
-  router.push('/game/inbox')
+  await router.push('/game/inbox')
 }
 
 async function handleDeleteSave(id: string) {

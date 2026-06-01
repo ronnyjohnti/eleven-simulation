@@ -66,7 +66,7 @@ describe('generateLeagueCalendar', () => {
 
     const rounds = generateLeagueCalendar(teams, startDate)
 
-    let expectedDate = new Date(startDate)
+    const expectedDate = new Date(startDate)
 
     rounds.forEach((round) => {
       const expectedIso = expectedDate.toISOString()

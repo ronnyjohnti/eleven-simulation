@@ -11,7 +11,7 @@ export interface YouthAcademy {
 }
 
 export interface ClubAIProfile {
-  type: 'seller' | 'buyer' | 'developer' | 'opportunist'
+  type: 'seller' | 'buyer' | 'developer' | 'opportunist' | 'neutral'
   spendingAggression: number
   youthFocus: number
   tacticalPreference: string // TacticalStyle from tactics.ts

@@ -35,9 +35,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSaveStore } from '../stores/useSaveStore'
-import { matchesRepo, clubsRepo } from '../db/repositories'
+import { useSaveStore } from '@/stores/useSaveStore'
 import type { Match } from '@eleven/shared-types'
+import matchesRepo from "@/db/repositories/matchesRepo";
+import clubsRepo from "@/db/repositories/clubsRepo";
 
 const { t } = useI18n()
 const saveStore = useSaveStore()

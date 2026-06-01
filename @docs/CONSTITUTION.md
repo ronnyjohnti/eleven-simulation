@@ -161,13 +161,15 @@ O sistema deve:
 
 ---
 
-# 15. Modding deve ser considerado desde o início
+# 15. Modding e Skin System
 
-A arquitetura deve facilitar:
-- databases customizadas
-- ligas customizadas
-- assets customizados
-- traduções
+A arquitetura deve facilitar a customização completa do jogo sem alteração da lógica.
+
+Requisitos obrigatórios:
+- databases customizáveis via JSON/IndexedDB
+- ligas e regras configuráveis
+- traduções completas via i18n
+- **Skin System Architecture** seguindo as diretrizes em [SKINS.md](./SKINS.md)
 
 ---
 

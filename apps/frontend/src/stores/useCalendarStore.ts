@@ -1,19 +1,26 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useSaveStore } from './useSaveStore'
-import { matchesRepo, clubsRepo, playersRepo, competitionsRepo, savesRepo } from '../db/repositories'
 import { simulateMatch, calculateStandings } from '@eleven/simulation-engine'
 import type { Match, Player, MatchTactics, PositionCode } from '@eleven/shared-types'
-import { db, matchesTable, competitionsTable, savesTable } from '../db/index'
+import { useActiveDb } from '@/composables/useActiveDb'
+import matchesRepo from "@/db/repositories/matchesRepo";
+import savesRepo from "@/db/applicationRepos/savesRepo";
+import clubsRepo from "@/db/repositories/clubsRepo";
+import playersRepo from "@/db/repositories/playersRepo";
+import competitionsRepo from "@/db/repositories/competitionsRepo";
 
 export const useCalendarStore = defineStore('calendar', () => {
   const saveStore = useSaveStore()
+  const { activeDb } = useActiveDb()
 
   const currentDate = computed(() => saveStore.currentSave?.currentDate || new Date().toISOString())
   const upcomingMatches = ref<Match[]>([])
   const completedMatches = ref<Match[]>([])
 
   async function loadMatches() {
+    if (!activeDb.value) return
     const upcoming = await matchesRepo.getUpcoming()
     const completed = await matchesRepo.getCompleted()
 
@@ -25,6 +32,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   async function advanceWeek() {
     if (!saveStore.currentSave) return
+    if (!activeDb.value) return
 
     const current = new Date(currentDate.value)
     const nextWeek = new Date(current)
@@ -44,53 +52,58 @@ export const useCalendarStore = defineStore('calendar', () => {
       return
     }
 
-    // Run simulations and standings updates inside a transaction
-    await db.transaction('rw', [matchesTable(), competitionsTable(), savesTable()], async () => {
-      for (const match of matchesToSimulate) {
-        const homeClub = await clubsRepo.getById(match.homeClubId)
-        const awayClub = await clubsRepo.getById(match.awayClubId)
+    // 1. Prepare data and run simulations in parallel (Web Workers)
+    const simulationTasks = []
+    
+    for (const match of matchesToSimulate) {
+      const homeClub = await clubsRepo.getById(match.homeClubId)
+      const awayClub = await clubsRepo.getById(match.awayClubId)
 
-        if (!homeClub || !awayClub) continue
+      if (!homeClub || !awayClub) continue
 
-        const homePlayers = await playersRepo.getByClubId(match.homeClubId)
-        const awayPlayers = await playersRepo.getByClubId(match.awayClubId)
+      const homePlayers = await playersRepo.getByClubId(match.homeClubId)
+      const awayPlayers = await playersRepo.getByClubId(match.awayClubId)
 
-        // Map club tactical profile to match tactics, building an initial lineup and bench
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const buildTactics = (club: any, players: Player[]): MatchTactics => {
-          return {
-            ...club.tactics,
-            lineup: players.slice(0, 11).map(p => ({
-              playerId: p.id,
-              position: (p.positions[0]?.code || 'CM') as PositionCode
-            })),
-            substitutes: players.slice(11, 18).map(p => ({
-              playerId: p.id,
-              position: (p.positions[0]?.code || 'CM') as PositionCode
-            })),
-            captainId: players[0]?.id || ''
-          } as unknown as MatchTactics
-        }
+      const buildTactics = (club: any, players: Player[]): MatchTactics => {
+        return {
+          ...club.tactics,
+          lineup: players.slice(0, 11).map(p => ({
+            playerId: p.id,
+            position: (p.positions[0]?.code || 'CM') as PositionCode
+          })),
+          substitutes: players.slice(11, 18).map(p => ({
+            playerId: p.id,
+            position: (p.positions[0]?.code || 'CM') as PositionCode
+          })),
+          captainId: players[0]?.id || ''
+        } as unknown as MatchTactics
+      }
 
-        const homeInput = {
-          clubId: homeClub.id,
-          tactics: buildTactics(homeClub, homePlayers),
-          players: homePlayers
-        }
+      const homeInput = {
+        clubId: homeClub.id,
+        tactics: buildTactics(homeClub, homePlayers),
+        players: homePlayers
+      }
 
-        const awayInput = {
-          clubId: awayClub.id,
-          tactics: buildTactics(awayClub, awayPlayers),
-          players: awayPlayers
-        }
+      const awayInput = {
+        clubId: awayClub.id,
+        tactics: buildTactics(awayClub, awayPlayers),
+        players: awayPlayers
+      }
 
-        const seed = match.seed || Math.floor(Math.random() * 1000000)
+      const seed = match.seed || Math.floor(Math.random() * 1000000)
+      
+      simulationTasks.push(
+        simulationService.runSimulation(homeInput as any, awayInput as any, seed, match.id)
+          .then(result => ({ match, result }))
+      )
+    }
 
-        // Execute match simulation
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const result = simulateMatch(homeInput as any, awayInput as any, seed)
+    const simulationResults = await Promise.all(simulationTasks)
 
-        // Update match record
+    // 2. Persist results in a single transaction
+    await (activeDb.value as any).transaction('rw', [(activeDb.value as any).matches, (activeDb.value as any).competitions, (activeDb.value as any).saves], async () => {
+      for (const { match, result } of simulationResults) {
         match.status = 'simulated'
         match.result = result.result
         match.events = result.events
@@ -106,7 +119,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       for (const compId of compIds) {
         const comp = await competitionsRepo.getById(compId)
         if (comp) {
-          const allMatches = await matchesTable().where('competitionId').equals(compId).toArray()
+          const allMatches = await (activeDb.value as any).matches.where('competitionId').equals(compId).toArray()
           const standings = calculateStandings(allMatches, comp.clubIds, comp.rules.pointsForWin)
           comp.standings = standings
           await competitionsRepo.update(compId, { standings })
@@ -132,6 +145,6 @@ export const useCalendarStore = defineStore('calendar', () => {
     upcomingMatches,
     completedMatches,
     loadMatches,
-    advanceWeek
+    advanceWeek,
   }
 })

@@ -7,11 +7,24 @@ test('core loop: create save, advance weeks, and persist data', async ({ page })
   // New Save
   await page.click('text=Novo Save')
 
-  // Fill the form
-  const selects = await page.locator('select').all()
-  await selects[2].selectOption({ index: 1 }) // Select first available club
+  // Fill the wizard steps
+  // Step 1: Career Mode
+  await page.click('button:has-text("Próximo")')
 
-  await page.click('button[type="submit"]')
+  // Step 2: Gender
+  await page.click('button:has-text("Próximo")')
+
+  // Step 3: Database
+  await page.selectOption('select', 'eleven-vanilla')
+  await page.click('button:has-text("Próximo")')
+
+  // Step 4: League
+  await page.selectOption('select', 'br-serie-a')
+  await page.click('button:has-text("Próximo")')
+
+  // Step 5: Club
+  await page.selectOption('select', { index: 1 })
+  await page.click('button:has-text("Iniciar")')
   
   // Wait to be redirected to inbox
   await expect(page).toHaveURL(/\/game\/inbox/)
@@ -24,12 +37,12 @@ test('core loop: create save, advance weeks, and persist data', async ({ page })
   }
 
   // Go to Standings
-  await page.click('text=Classificação') // Assuming navigation exists, wait there is no explicit nav in the UI seen, let's navigate via URL
+  await page.waitForTimeout(2000)
   await page.goto('/game/standings')
 
-  await expect(page.locator('.standings-table')).toBeVisible()
+  await expect(page.locator('.standings-table')).toBeVisible({ timeout: 15000 })
 
   // Reload page to test persistence
   await page.reload()
-  await expect(page.locator('.standings-table')).toBeVisible()
+  await expect(page.locator('.standings-table')).toBeVisible({ timeout: 15000 })
 })

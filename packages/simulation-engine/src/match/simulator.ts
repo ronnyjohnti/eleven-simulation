@@ -100,15 +100,14 @@ export function simulateMatch(
   }
 
   let homePossessionTotal = 0
-  let awayPossessionTotal = 0
 
   // 4. Simulate 90 minutes
   for (let minute = 1; minute <= 90; minute++) {
     // Helper to get active players on the pitch
     const getActivePlayers = (subState: TeamSubState, map: Map<string, Player>, redCarded: Set<string>) => {
       return subState.lineup
-        .map(entry => map.get(entry.playerId)!)
-        .filter(p => p !== undefined && !redCarded.has(p.id))
+        .map(entry => map.get(entry.playerId))
+        .filter((p): p is Player => p !== undefined && !redCarded.has(p.id))
     }
 
     const homeActive = getActivePlayers(homeSubState, homePlayersMap, homeRedCarded)
@@ -137,7 +136,6 @@ export function simulateMatch(
     // Calculate possession slice for this minute
     const totalPos = homeStrength.possession + awayStrength.possession || 1
     homePossessionTotal += (homeStrength.possession / totalPos)
-    awayPossessionTotal += (awayStrength.possession / totalPos)
 
     const homeMatchState: TeamMatchState = {
       clubId: home.clubId,

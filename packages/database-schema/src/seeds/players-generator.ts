@@ -28,13 +28,13 @@ const POSITIONS: PositionCode[] = [
 const FIRST_NAMES = [
   'Lucas', 'Pedro', 'Gabriel', 'Mateus', 'João', 'Felipe', 'Rafael', 'Bruno', 
   'Thiago', 'Guilherme', 'Gustavo', 'Marcelo', 'Rodrigo', 'Diego', 'Leonardo',
-  'Victor', 'Eduardo', 'Arthur', 'Henrique', 'Daniel', 'Marcos', 'Vinícius'
+  'Victor', 'Eduardo', 'Arthur', 'Henrique', 'Daniel', 'Marcos', 'Vinícius',
 ]
 
 const LAST_NAMES = [
   'Silva', 'Santos', 'Oliveira', 'Souza', 'Rodrigues', 'Ferreira', 'Alves', 
   'Pereira', 'Lima', 'Gomes', 'Costa', 'Ribeiro', 'Martins', 'Carvalho', 
-  'Almeida', 'Lopes', 'Soares', 'Fernandes', 'Vieira', 'Barbosa', 'Rocha'
+  'Almeida', 'Lopes', 'Soares', 'Fernandes', 'Vieira', 'Barbosa', 'Rocha',
 ]
 
 function generateRandomPlayer(rng: SimpleSeededRandom, clubId: string, id: string): Player {
