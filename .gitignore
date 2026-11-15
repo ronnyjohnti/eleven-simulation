@@ -41,3 +41,20 @@ coverage/
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Frontend compiled artifacts (vue-tsc emit)
+apps/frontend/src/**/*.js
+apps/frontend/src/**/*.js.map
+apps/frontend/vite.config.js
+apps/frontend/vitest.config.js
+apps/frontend/playwright.config.js
+
+# Club logos, scratch and reference files
+/images/
+/apps/frontend/public/clubs/
+/apps/frontend/public/rename_plan*.html
+/stitch*
+/.stitch/
+/DESIGN.md
+/DESIGN.pen
+/scratch/

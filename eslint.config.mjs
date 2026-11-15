@@ -45,7 +45,12 @@ export default tseslint.config(
       '**/node_modules/**',
       'apps/backend-api/**',
       '**/coverage/**',
-      '**/*.vue.js'
+      '**/*.vue.js',
+      '**/*.js',
+      '**/*.js.map',
+      'apps/frontend/vite.config.js',
+      'apps/frontend/vitest.config.js',
+      'apps/frontend/playwright.config.js'
     ],
   },
 )
