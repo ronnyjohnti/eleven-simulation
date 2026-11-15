@@ -208,7 +208,16 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, RouterLink } from 'vue-router'
 import { useSaveStore } from '@/stores/useSaveStore'
-import { DATABASES, BRAZIL_SERIE_A_CLUBS, type DatabaseDefinition } from '@eleven/database-schema'
+import {
+  DATABASES,
+  BRAZIL_SERIE_A_CLUBS,
+  BRAZIL_SERIE_B_CLUBS,
+  FOREIGN_CLUBS,
+  type ClubSeed,
+  type DatabaseDefinition,
+} from '@eleven/database-schema'
+import { getCustomDatabase, listCustomDatabaseDefinitions } from '@/services/custom-databases'
+import { generateUuid } from '@/utils/uuid'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -220,9 +229,9 @@ const selectedLeagueId = ref('')
 const selectedClubId = ref('')
 const careerMode = ref<'manager' | 'coach' | 'director'>('manager')
 const gender = ref<'male' | 'female' | 'mixed'>('male')
-const databases = ref<DatabaseDefinition[]>(DATABASES)
+const databases = ref<DatabaseDefinition[]>([...DATABASES, ...listCustomDatabaseDefinitions()])
 const leagues = ref<DatabaseDefinition['leagues']>([])
-const clubs = ref<typeof BRAZIL_SERIE_A_CLUBS>([])
+const clubs = ref<ClubSeed[]>([])
 
 const selectedDatabase = computed(() => databases.value.find(d => d.id === selectedDatabaseId.value))
 const selectedLeague = computed(() => leagues.value.find(l => l.id === selectedLeagueId.value))
@@ -252,14 +261,24 @@ watch(selectedDatabaseId, (newId) => {
 
 watch(selectedLeagueId, () => {
   selectedClubId.value = ''
-  // For now, only Eleven Vanilla → BR Série A
-  if (selectedDatabaseId.value === 'eleven-vanilla' && selectedLeagueId.value === 'br-serie-a') {
-    // Filter by league clubIds to be precise
-    const league = leagues.value.find(l => l.id === 'br-serie-a')
-    const set = new Set(league?.clubIds ?? [])
-    clubs.value = BRAZIL_SERIE_A_CLUBS.filter(c => set.has(c.id))
-  } else {
+  const league = leagues.value.find((l) => l.id === selectedLeagueId.value)
+  if (!league) {
     clubs.value = []
+    return
+  }
+  const set = new Set(league.clubIds)
+  if (selectedDatabaseId.value === 'eleven-vanilla') {
+    const allBuiltIn: ClubSeed[] = [
+      ...BRAZIL_SERIE_A_CLUBS,
+      ...BRAZIL_SERIE_B_CLUBS,
+      ...FOREIGN_CLUBS,
+    ]
+    clubs.value = allBuiltIn.filter((c) => set.has(c.id))
+  } else {
+    const custom = getCustomDatabase(selectedDatabaseId.value)
+    clubs.value = custom
+      ? (custom.clubs.filter((c) => set.has(c.id)) as unknown as ClubSeed[])
+      : []
   }
 })
 
@@ -275,7 +294,7 @@ async function handleCreate() {
   if (!db || !league) return
 
   await saveStore.createSave({
-    id: crypto.randomUUID(),
+    id: generateUuid(),
     name: club ? club.name : t('newSave.title'),
     version: '1.0',
     createdAt: now,
@@ -307,7 +326,7 @@ async function handleCreate() {
   min-height: 200px;
   margin-bottom: 2rem;
   padding: 1.5rem;
-  background: #f9f9f9;
+  background: var(--color-surface-muted);
   border-radius: 8px;
 }
 
@@ -330,7 +349,7 @@ async function handleCreate() {
 
 .description {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--color-text-secondary);
   line-height: 1.4;
 }
 
@@ -363,8 +382,8 @@ button:disabled {
 }
 
 .club-preview {
-  background: #fff;
-  border: 1px solid #e5e5e5;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 1rem;
 }

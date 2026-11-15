@@ -1,0 +1,254 @@
+import { defineStore } from 'pinia'
+import { ref, watch } from 'vue'
+import type { Match, MatchEvent, MatchSimulationSnapshot, MatchStats } from '@eleven/shared-types'
+import {
+  createMatchSession,
+  type MatchSimulationSession,
+  type TeamMatchInput,
+} from '@eleven/simulation-engine'
+import { useCalendarStore } from '@/stores/useCalendarStore'
+import { useMatchSettingsStore } from '@/stores/useMatchSettingsStore'
+import { useSaveStore } from '@/stores/useSaveStore'
+import { useActiveDb } from '@/composables/useActiveDb'
+import type Dexie from 'dexie'
+import type { Table } from 'dexie'
+
+type SaveDatabase = Dexie & {
+  matches: Table<Match, string>
+}
+
+const INITIAL_STATS: MatchStats = {
+  homePossession: 50,
+  awayPossession: 50,
+  homeShots: 0,
+  awayShots: 0,
+  homeShotsOnTarget: 0,
+  awayShotsOnTarget: 0,
+  homeFouls: 0,
+  awayFouls: 0,
+  homeYellowCards: 0,
+  awayYellowCards: 0,
+  homeRedCards: 0,
+  awayRedCards: 0,
+  homexG: 0,
+  awayxG: 0,
+}
+
+export const useLiveMatchStore = defineStore('liveMatch', () => {
+  const activeMatchId = ref('')
+  const activeSaveId = ref('')
+  const minute = ref(0)
+  const events = ref<MatchEvent[]>([])
+  const score = ref({ homeGoals: 0, awayGoals: 0 })
+  const stats = ref<MatchStats>({ ...INITIAL_STATS })
+  const isRunning = ref(false)
+  const isPaused = ref(false)
+  const error = ref('')
+  const currentTactics = ref<Match['tactics'] | null>(null)
+  const playerPerformances = ref<NonNullable<Match['playerPerformances']>>([])
+  const finished = ref(false)
+  const managedClubId = ref('')
+  const { activeDb } = useActiveDb()
+  let session: MatchSimulationSession | null = null
+  let timer: number | undefined
+  let tickInProgress = false
+  let persistenceQueue = Promise.resolve()
+
+  function syncSession(): void {
+    if (!session) return
+    minute.value = session.minute
+    events.value = session.events
+    score.value = session.score
+    stats.value = session.stats
+    currentTactics.value = session.tactics
+    playerPerformances.value = session.finalResult?.playerPerformances ?? []
+  }
+
+  function persistSnapshot(): Promise<void> {
+    if (!session || finished.value) return Promise.resolve()
+    const currentSession = session
+    const matchId = activeMatchId.value
+    const saveId = activeSaveId.value
+    const snapshot = currentSession.snapshot()
+    const task = async () => {
+      if (
+        session !== currentSession ||
+        activeMatchId.value !== matchId ||
+        useSaveStore().currentSave?.id !== saveId
+      ) {
+        return
+      }
+      const db = activeDb.value as SaveDatabase | null
+      if (!db) throw new Error('No active save is available to persist the live match')
+      const updated = await db.matches.update(matchId, {
+        liveState: snapshot,
+        events: snapshot.events,
+        stats: snapshot.stats,
+        tactics: {
+          home: snapshot.homeTeam.tactics,
+          away: snapshot.awayTeam.tactics,
+        },
+      })
+      if (updated === 0) throw new Error(`Live match "${matchId}" no longer exists`)
+    }
+
+    persistenceQueue = persistenceQueue.then(task).catch((cause) => {
+      error.value = cause instanceof Error ? cause.message : String(cause)
+      isRunning.value = false
+      stopTimer()
+    })
+    return persistenceQueue
+  }
+
+  async function tick(): Promise<void> {
+    if (!session || tickInProgress || isPaused.value || finished.value) return
+    if (useSaveStore().currentSave?.id !== activeSaveId.value) {
+      stopTimer()
+      session = null
+      isRunning.value = false
+      return
+    }
+    tickInProgress = true
+    try {
+      session.advanceMinute()
+      syncSession()
+      if (session.finished && session.finalResult) {
+        finished.value = true
+        isRunning.value = false
+        stopTimer()
+        await useCalendarStore().completeLiveMatch(activeMatchId.value, session.finalResult)
+      } else {
+        await persistSnapshot()
+      }
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause)
+      isRunning.value = false
+      stopTimer()
+    } finally {
+      tickInProgress = false
+    }
+  }
+
+  function stopTimer(): void {
+    if (timer !== undefined) {
+      window.clearInterval(timer)
+      timer = undefined
+    }
+  }
+
+  function startTimer(): void {
+    stopTimer()
+    if (finished.value) return
+    isRunning.value = true
+    timer = window.setInterval(() => {
+      void tick()
+    }, useMatchSettingsStore().minuteInterval)
+  }
+
+  watch(
+    () => useMatchSettingsStore().minuteInterval,
+    () => {
+      if (session && isRunning.value && !isPaused.value && !finished.value) startTimer()
+    },
+  )
+
+  async function startMatch(
+    match: Match,
+    home: TeamMatchInput,
+    away: TeamMatchInput,
+    clubId: string,
+    saveId: string,
+    snapshot?: MatchSimulationSnapshot,
+  ): Promise<void> {
+    if (activeMatchId.value === match.id && activeSaveId.value === saveId && session) {
+      if (!isRunning.value && !finished.value && !isPaused.value) startTimer()
+      return
+    }
+    stopTimer()
+    persistenceQueue = Promise.resolve()
+    session = createMatchSession(home, away, match.seed, snapshot ?? match.liveState)
+    activeMatchId.value = match.id
+    activeSaveId.value = saveId
+    managedClubId.value = clubId
+    minute.value = 0
+    events.value = []
+    score.value = { homeGoals: 0, awayGoals: 0 }
+    stats.value = { ...INITIAL_STATS }
+    currentTactics.value = session.tactics
+    playerPerformances.value = []
+    finished.value = false
+    isPaused.value = false
+    error.value = ''
+    syncSession()
+    await persistSnapshot()
+    if (error.value) return
+    startTimer()
+  }
+
+  function pause(): void {
+    isPaused.value = true
+    isRunning.value = false
+    stopTimer()
+  }
+
+  function resume(): void {
+    if (finished.value || !session) return
+    isPaused.value = false
+    startTimer()
+  }
+
+  async function setTactics(
+    update: Parameters<MatchSimulationSession['updateTactics']>[1],
+  ): Promise<void> {
+    if (!session || !managedClubId.value) return
+    session.updateTactics(managedClubId.value, update)
+    syncSession()
+    await persistSnapshot()
+  }
+
+  async function substitute(outgoingPlayerId: string, incomingPlayerId: string): Promise<void> {
+    if (!session || !managedClubId.value) throw new Error('No live match is available')
+    session.substitute(managedClubId.value, outgoingPlayerId, incomingPlayerId)
+    syncSession()
+    await persistSnapshot()
+  }
+
+  function finishImmediately(): void {
+    if (!session || finished.value) return
+    while (!session.finished) session.advanceMinute()
+    syncSession()
+    finished.value = true
+    isRunning.value = false
+    stopTimer()
+    const finalResult = session.finalResult
+    if (finalResult) {
+      void persistenceQueue
+        .then(() => useCalendarStore().completeLiveMatch(activeMatchId.value, finalResult))
+        .catch((cause) => {
+          error.value = cause instanceof Error ? cause.message : String(cause)
+        })
+    }
+  }
+
+  return {
+    activeMatchId,
+    activeSaveId,
+    managedClubId,
+    minute,
+    events,
+    score,
+    stats,
+    isRunning,
+    isPaused,
+    error,
+    currentTactics,
+    playerPerformances,
+    finished,
+    startMatch,
+    pause,
+    resume,
+    setTactics,
+    substitute,
+    finishImmediately,
+  }
+})

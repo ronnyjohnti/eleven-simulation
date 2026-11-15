@@ -1,0 +1,60 @@
+<template>
+  <span class="photo" :style="{ width: size + 'px', height: size + 'px' }" aria-hidden="true">
+    <img v-if="!broken && src" :src="src" :alt="alt" loading="lazy" @error="broken = true" />
+    <span v-else class="fallback">{{ initials }}</span>
+  </span>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    playerId?: string
+    name?: string
+    size?: number
+  }>(),
+  { playerId: '', name: '?', size: 64 },
+)
+
+const broken = ref(false)
+const src = computed(() => (props.playerId ? `/players/${props.playerId}.jpg` : ''))
+watch(
+  () => props.playerId,
+  () => {
+    broken.value = false
+  },
+)
+const initials = computed(() =>
+  props.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p.charAt(0).toUpperCase())
+    .join(''),
+)
+const alt = computed(() => props.name)
+</script>
+
+<style scoped>
+.photo {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fallback {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+}
+</style>

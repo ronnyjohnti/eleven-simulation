@@ -12,7 +12,8 @@ export const useAppStore = defineStore('app', () => {
 
   function setLocale(newLocale: SupportedLocale) {
     locale.value = newLocale
-    i18n.global.locale.value = newLocale
+    // vue-i18n legacy:false exposes locale as WritableComputedRef; cast for strict typecheck
+    ;(i18n.global.locale as unknown as { value: SupportedLocale }).value = newLocale
     document.documentElement.setAttribute('lang', newLocale)
   }
 

@@ -1,0 +1,172 @@
+import { defineStore } from 'pinia'
+import { ref, computed, toRaw } from 'vue'
+import type Dexie from 'dexie'
+import type { Table } from 'dexie'
+import type {
+  Club,
+  ClubFinances,
+  FinanceEntry,
+  Sponsorship,
+  TransferBanStatus,
+  TransferObligation,
+} from '@eleven/shared-types'
+import {
+  getClubTransferBan,
+  getObligationOverdueTotal,
+  getObligationRemainingTotal,
+  signSponsorDeal,
+  upgradeStadium,
+  upgradeYouthAcademy,
+} from '@eleven/simulation-engine'
+import { useActiveDb } from '@/composables/useActiveDb'
+import { useSaveStore } from './useSaveStore'
+
+type SaveDatabase = Dexie & {
+  clubs: Table<Club, string>
+  transfer_obligations: Table<TransferObligation, string>
+}
+type FinanceEntryWithId = FinanceEntry & { id: string }
+
+export const useFinanceStore = defineStore('finance', () => {
+  const club = ref<Club | null>(null)
+  const finances = ref<ClubFinances | null>(null)
+  const obligations = ref<TransferObligation[]>([])
+  const loadedClubId = ref<string | null>(null)
+  const isLoading = ref(false)
+  const error = ref('')
+  const { activeDb } = useActiveDb()
+
+  const balance = computed(() => finances.value?.balance ?? 0)
+  const entries = computed<FinanceEntryWithId[]>(() => {
+    if (!finances.value) return []
+    return [
+      ...finances.value.revenues.map((entry, index) => ({
+        ...entry,
+        id: `revenue_${entry.date}_${entry.category}_${index}`,
+      })),
+      ...finances.value.expenses.map((entry, index) => ({
+        ...entry,
+        amount: -entry.amount,
+        id: `expense_${entry.date}_${entry.category}_${index}`,
+      })),
+    ].sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+  })
+  const monthlyBreakdown = computed<Record<string, number>>(() => {
+    if (!finances.value) return {}
+    const map: Record<string, number> = {}
+    for (const r of finances.value.revenues) map[r.category] = (map[r.category] ?? 0) + r.amount
+    for (const e of finances.value.expenses) map[e.category] = (map[e.category] ?? 0) - e.amount
+    return map
+  })
+
+  const payableObligations = computed(() =>
+    obligations.value.filter(
+      (obl) => obl.debtorClubId === loadedClubId.value && obl.status !== 'settled',
+    ),
+  )
+
+  const receivableObligations = computed(() =>
+    obligations.value.filter(
+      (obl) => obl.creditorClubId === loadedClubId.value && obl.status !== 'settled',
+    ),
+  )
+
+  const totalTransferDebt = computed(() =>
+    payableObligations.value.reduce((sum, obl) => sum + getObligationRemainingTotal(obl), 0),
+  )
+
+  const totalOverdueDebt = computed(() => {
+    const saveStore = useSaveStore()
+    const currentDate = saveStore.currentSave?.currentDate ?? new Date().toISOString()
+    return payableObligations.value.reduce(
+      (sum, obl) => sum + getObligationOverdueTotal(obl, currentDate),
+      0,
+    )
+  })
+
+  const transferBan = computed<TransferBanStatus>(() =>
+    loadedClubId.value
+      ? getClubTransferBan(obligations.value, loadedClubId.value)
+      : { active: false },
+  )
+
+  async function loadFinances(clubId?: string): Promise<void> {
+    isLoading.value = true
+    error.value = ''
+    try {
+      if (!clubId) throw new Error('No club selected for finance overview')
+      const db = activeDb.value as SaveDatabase | null
+      if (!db) throw new Error('No active save is available')
+      const [loadedClub, allObligations] = await Promise.all([
+        db.clubs.get(clubId),
+        db.transfer_obligations.toArray(),
+      ])
+      if (!loadedClub) throw new Error(`Club "${clubId}" was not found`)
+      loadedClubId.value = clubId
+      club.value = structuredClone(loadedClub)
+      finances.value = structuredClone(loadedClub.finances)
+      obligations.value = allObligations.filter(
+        (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
+      )
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : String(cause)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function persistClubUpdate(updatedClub: Club): Promise<void> {
+    const db = activeDb.value as SaveDatabase | null
+    if (!db) throw new Error('No active save is available')
+    const rawClub = JSON.parse(JSON.stringify(toRaw(updatedClub))) as Club
+    await db.clubs.put(rawClub)
+    club.value = JSON.parse(JSON.stringify(rawClub))
+    finances.value = JSON.parse(JSON.stringify(rawClub.finances))
+    const saveStore = useSaveStore()
+    if (saveStore.playerClub?.id === rawClub.id) {
+      saveStore.playerClub = JSON.parse(JSON.stringify(rawClub))
+    }
+  }
+
+  async function expandStadium(seatsToAdd: number, currentDate: string): Promise<void> {
+    if (!club.value) throw new Error('No club loaded')
+    const rawCurrentClub = JSON.parse(JSON.stringify(toRaw(club.value))) as Club
+    const updated = upgradeStadium(rawCurrentClub, seatsToAdd, currentDate)
+    await persistClubUpdate(updated)
+  }
+
+  async function upgradeAcademy(currentDate: string): Promise<void> {
+    if (!club.value) throw new Error('No club loaded')
+    const rawCurrentClub = JSON.parse(JSON.stringify(toRaw(club.value))) as Club
+    const updated = upgradeYouthAcademy(rawCurrentClub, currentDate)
+    await persistClubUpdate(updated)
+  }
+
+  async function signSponsor(offer: Sponsorship, currentDate: string): Promise<void> {
+    if (!club.value) throw new Error('No club loaded')
+    const rawCurrentClub = JSON.parse(JSON.stringify(toRaw(club.value))) as Club
+    const rawOffer = JSON.parse(JSON.stringify(toRaw(offer))) as Sponsorship
+    const updated = signSponsorDeal(rawCurrentClub, rawOffer, currentDate)
+    await persistClubUpdate(updated)
+  }
+
+  return {
+    club,
+    finances,
+    obligations,
+    payableObligations,
+    receivableObligations,
+    totalTransferDebt,
+    totalOverdueDebt,
+    transferBan,
+    balance,
+    entries,
+    monthlyBreakdown,
+    isLoading,
+    error,
+    loadFinances,
+    expandStadium,
+    upgradeAcademy,
+    signSponsor,
+  }
+})

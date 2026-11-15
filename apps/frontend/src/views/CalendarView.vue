@@ -1,96 +1,227 @@
 <template>
-  <div class="calendar-view">
-    <h1>{{ t('calendar.title') }}</h1>
-    
-    <div v-if="loading">
-      <p>{{ t('common.loading') }}</p>
-    </div>
-    
-    <div v-else>
-      <div
-        v-for="match in allMatches"
-        :key="match.id"
-        :class="['match-item', { 'next-match': isNextMatch(match) }]"
-      >
-        <span class="match-date">{{ new Date(match.date).toLocaleDateString() }}</span>
-        <span class="match-round">{{ t('calendar.round', { n: match.round }) }}</span>
-        
-        <div class="match-teams">
-          <span class="home-team">{{ getClubName(match.homeClubId) }}</span>
-          <span class="match-score">
-            <template v-if="match.status === 'simulated' && match.result">
-              {{ match.result.homeGoals }} - {{ match.result.awayGoals }}
-            </template>
-            <template v-else>
-              {{ t('calendar.vs') }}
-            </template>
-          </span>
-          <span class="away-team">{{ getClubName(match.awayClubId) }}</span>
-        </div>
-      </div>
-    </div>
-  </div>
+  <PageShell>
+    <h1 class="page-title">{{ t('calendar.title') }}</h1>
+    <p v-if="competition" class="competition-name">{{ competition.name }}</p>
+
+    <div v-if="loading" class="muted center">{{ t('common.loading') }}</div>
+    <div v-else-if="rounds.length === 0" class="empty muted">{{ t('common.empty') }}</div>
+    <template v-else>
+      <label class="round-picker">
+        <span>{{ t('competitions.selectRound') }}</span>
+        <select :value="activeRound" @change="setRound">
+          <option v-for="round in rounds" :key="round.number" :value="round.number">
+            {{ t('calendar.round', { n: round.number }) }}
+          </option>
+        </select>
+      </label>
+
+      <section class="fixture-list">
+        <component
+          :is="match.status !== 'scheduled' ? RouterLink : 'article'"
+          v-for="match in roundMatches"
+          :key="match.id"
+          class="fixture"
+          :class="{ next: match.id === nextMatchId }"
+          :to="
+            match.status !== 'scheduled' ? { name: 'match', params: { id: match.id } } : undefined
+          "
+        >
+          <span class="date">{{ formatDate(match.date) }}</span>
+          <span class="team home">{{ clubName(match.homeClubId) }}</span>
+          <strong v-if="match.result" class="score">
+            {{ match.result.homeGoals }} — {{ match.result.awayGoals }}
+          </strong>
+          <span v-else class="vs">{{
+            match.status === 'live' ? 'AO VIVO' : t('calendar.vs')
+          }}</span>
+          <span class="team">{{ clubName(match.awayClubId) }}</span>
+        </component>
+      </section>
+    </template>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import type { Competition, Match } from '@eleven/shared-types'
 import { useSaveStore } from '@/stores/useSaveStore'
-import type { Match } from '@eleven/shared-types'
-import matchesRepo from "@/db/repositories/matchesRepo";
-import clubsRepo from "@/db/repositories/clubsRepo";
+import competitionsRepo from '@/db/repositories/competitionsRepo'
+import matchesRepo from '@/db/repositories/matchesRepo'
+import clubsRepo from '@/db/repositories/clubsRepo'
+import PageShell from '@/components/base/PageShell.vue'
 
-const { t } = useI18n()
+const { t, d } = useI18n()
 const saveStore = useSaveStore()
-
 const loading = ref(true)
-const allMatches = ref<Match[]>([])
-const clubs = ref<Record<string, string>>({})
+const competition = ref<Competition | null>(null)
+const matches = ref<Match[]>([])
+const clubNames = ref<Record<string, string>>({})
+const selectedRound = ref<number | null>(null)
 
+const rounds = computed(() => competition.value?.rounds ?? [])
+const firstScheduledRound = computed(() => {
+  const upcoming = matches.value
+    .filter((match) => match.status === 'scheduled' || match.status === 'live')
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+  return upcoming[0]?.round ?? rounds.value.at(-1)?.number ?? null
+})
+const activeRound = computed(() => selectedRound.value ?? firstScheduledRound.value ?? 1)
+const roundMatches = computed(() =>
+  matches.value
+    .filter((match) => match.round === activeRound.value)
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date)),
+)
 const nextMatchId = computed(() => {
-  const upcoming = allMatches.value.filter(m => m.status === 'scheduled')
-  return upcoming.length > 0 ? upcoming[0]?.id : null
+  const playerClubId = saveStore.currentSave?.playerClubId
+  return (
+    matches.value
+      .filter(
+        (match) =>
+          match.status !== 'simulated' &&
+          (match.homeClubId === playerClubId || match.awayClubId === playerClubId),
+      )
+      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0]?.id ?? null
+  )
 })
 
-function isNextMatch(match: Match) {
-  return match.id != null && match.id === nextMatchId.value
+function setRound(event: Event): void {
+  const value = Number((event.target as HTMLSelectElement).value)
+  selectedRound.value = Number.isInteger(value) ? value : null
 }
 
-function getClubName(id: string) {
-  return clubs.value[id] || id
+function clubName(id: string): string {
+  return clubNames.value[id] ?? id
 }
 
-onMounted(async () => {
-  const clubId = saveStore.currentSave?.playerClubId
-  if (clubId) {
-    const matches = await matchesRepo.getByClubId(clubId)
-    allMatches.value = matches.sort((a: Match, b: Match) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    
-    const clubsList = await clubsRepo.getAll()
-    const clubsMap: Record<string, string> = {}
-    for (const club of clubsList) {
-      clubsMap[club.id] = club.shortName || club.name
+function formatDate(value: string): string {
+  return d(new Date(value), 'short')
+}
+
+async function loadCalendar() {
+  loading.value = true
+  try {
+    const [competitions, allMatches, clubs] = await Promise.all([
+      competitionsRepo.getAll(),
+      matchesRepo.getAll(),
+      clubsRepo.getAll(),
+    ])
+    const clubId = saveStore.currentSave?.playerClubId
+    competition.value =
+      competitions.find((item) => clubId && item.clubIds.includes(clubId)) ??
+      competitions[0] ??
+      null
+    if (competition.value) {
+      matches.value = allMatches.filter((match) => match.competitionId === competition.value?.id)
     }
-    clubs.value = clubsMap
+    clubNames.value = Object.fromEntries(
+      clubs.map((club) => [club.id, club.shortName || club.name]),
+    )
+  } finally {
+    loading.value = false
   }
-  loading.value = false
-})
+}
+
+onMounted(loadCalendar)
+watch(() => saveStore.currentSave?.currentDate, loadCalendar)
 </script>
 
 <style scoped>
-.match-item {
-  border: 1px solid #ccc;
-  padding: 1rem;
-  margin-bottom: 0.5rem;
+.page-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
 }
-.next-match {
-  border-color: #007bff;
-  background-color: #f0f8ff;
+.competition-name {
+  margin: 4px 0 var(--spacing-sm);
+  color: var(--color-text-secondary);
+  font-size: 12px;
 }
-.match-teams {
+.round-picker {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  margin-top: 0.5rem;
-  font-weight: bold;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: 13px;
+}
+.round-picker select {
+  padding: 6px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+}
+.fixture-list {
+  display: grid;
+}
+.fixture {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-width: 0;
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 13px;
+}
+.fixture:first-child {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.fixture:last-child {
+  border-bottom-width: 1px;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+.fixture.next {
+  border-color: var(--color-primary);
+}
+.date,
+.score,
+.vs {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.date,
+.vs {
+  color: var(--color-text-secondary);
+}
+.score,
+.vs {
+  text-align: center;
+}
+.team {
+  text-align: right;
+}
+.team.home {
+  text-align: left;
+}
+.muted {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.center,
+.empty {
+  padding: 32px;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .fixture {
+    grid-template-columns: 1fr 56px 1fr;
+  }
+  .date {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
 }
 </style>

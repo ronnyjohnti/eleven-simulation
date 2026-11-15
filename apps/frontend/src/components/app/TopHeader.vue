@@ -1,0 +1,184 @@
+<template>
+  <header class="fixed top-0 left-0 lg:left-64 right-0 z-30 h-16 bg-surface-container-low/95 backdrop-blur-md border-b border-outline-variant/20 px-4 lg:px-6 flex items-center justify-between gap-3">
+    <!-- Left: Mobile Menu + Club Context + Date -->
+    <div class="flex items-center gap-3 lg:gap-5 min-w-0">
+      <button
+        type="button"
+        class="lg:hidden p-2 rounded-lg bg-surface-container-high text-on-surface hover:text-primary transition-colors"
+        aria-label="Abrir menu"
+        @click="$emit('toggle-sidebar')"
+      >
+        <span class="material-symbols-outlined text-[20px]">menu</span>
+      </button>
+
+      <!-- Club Crest + Name + League/Rank -->
+      <div class="flex items-center gap-3 min-w-0">
+        <ClubCrest :club="club" :club-id="club?.id" :size="36" />
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-headline-sm text-sm lg:text-base text-on-surface truncate">
+              {{ club?.name ?? 'Clube' }}
+            </span>
+            <span
+              v-if="leagueRank"
+              class="hidden sm:inline-flex font-label-xs text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/25 font-bold shrink-0"
+            >
+              #{{ leagueRank }}
+            </span>
+          </div>
+          <span class="font-label-xs text-[11px] text-on-surface-variant truncate">
+            {{ competitionName || 'Temporada Atual' }}
+            <template v-if="matchday"> • Rodada {{ matchday }}</template>
+          </span>
+        </div>
+      </div>
+
+      <div class="hidden xl:block h-7 w-px bg-outline-variant/25" />
+
+      <!-- Date & Matchday -->
+      <div class="hidden xl:flex items-center gap-2 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[18px] text-secondary">calendar_today</span>
+        <div class="flex flex-col">
+          <span class="font-data-mono text-xs text-on-surface font-semibold leading-tight capitalize">
+            {{ formattedDate }}
+          </span>
+          <span class="font-label-xs text-[10px] text-outline leading-tight">
+            {{ weekdayLabel }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Budgets, Next Match, Bell & Primary Advance Button -->
+    <div class="flex items-center gap-2.5 lg:gap-4 shrink-0">
+      <!-- Financial Budgets Pill -->
+      <RouterLink
+        :to="{ name: 'finances' }"
+        class="hidden md:flex items-center gap-3.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/15 hover:border-primary/30 transition-colors"
+      >
+        <div class="flex flex-col">
+          <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">Orçamento</span>
+          <span class="font-data-mono text-xs text-primary font-bold">
+            {{ formatCompactCurrency(club?.finances?.transferBudget ?? 0) }}
+          </span>
+        </div>
+        <div class="h-5 w-px bg-outline-variant/20" />
+        <div class="flex flex-col">
+          <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">Saldo</span>
+          <span class="font-data-mono text-xs text-on-surface font-semibold">
+            {{ formatCompactCurrency(club?.finances?.balance ?? 0) }}
+          </span>
+        </div>
+      </RouterLink>
+
+      <!-- Next Match Mini Pill -->
+      <RouterLink
+        v-if="nextOpponentShort"
+        :to="{ name: 'calendar' }"
+        class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/15 hover:border-secondary/35 transition-colors"
+      >
+        <span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse" />
+        <span class="font-label-xs text-[11px] text-on-surface-variant">
+          Próx: <strong class="text-on-surface">{{ nextOpponentShort }}</strong>
+        </span>
+      </RouterLink>
+
+      <!-- Notifications Bell -->
+      <RouterLink
+        :to="{ name: 'inbox' }"
+        class="relative p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+        aria-label="Caixa de entrada"
+      >
+        <span class="material-symbols-outlined text-[20px]">notifications</span>
+        <span
+          v-if="unreadCount > 0"
+          class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error font-data-mono text-[10px] font-bold flex items-center justify-center"
+        >
+          {{ unreadCount > 9 ? '9+' : unreadCount }}
+        </span>
+      </RouterLink>
+
+      <!-- Primary Advance Action -->
+      <button
+        type="button"
+        :disabled="advancing"
+        class="glow-action-btn flex items-center gap-2 px-4 lg:px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline-sm text-xs lg:text-sm font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        @click="$emit('advance')"
+      >
+        <span class="material-symbols-outlined text-[18px] material-symbols-filled">
+          {{ advancing ? 'hourglass_top' : isSeasonFinished ? 'emoji_events' : 'play_arrow' }}
+        </span>
+        <div class="flex flex-col items-start leading-none">
+          <span class="text-[11px] lg:text-xs font-bold uppercase tracking-wider">
+            {{
+              advancing
+                ? 'Simulando...'
+                : isSeasonFinished
+                  ? 'Nova Temporada'
+                  : 'Avançar'
+            }}
+          </span>
+          <span class="hidden sm:block text-[9px] font-medium opacity-80 mt-0.5">
+            {{ isSeasonFinished ? 'Encerrar época' : 'Simular semana' }}
+          </span>
+        </div>
+      </button>
+    </div>
+  </header>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import type { Club } from '@eleven/shared-types'
+import ClubCrest from '@/components/app/ClubCrest.vue'
+
+interface Props {
+  club?: Club | null | undefined
+  currentDate?: string | undefined
+  matchday?: number | string | undefined
+  competitionName?: string | undefined
+  leagueRank?: number | null | undefined
+  nextOpponentShort?: string | undefined
+  unreadCount?: number
+  advancing?: boolean
+  isSeasonFinished?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  unreadCount: 0,
+  advancing: false,
+  isSeasonFinished: false,
+})
+
+defineEmits<{
+  (e: 'advance'): void
+  (e: 'toggle-sidebar'): void
+}>()
+
+const formattedDate = computed(() => {
+  if (!props.currentDate) return '—'
+  const d = new Date(props.currentDate)
+  if (Number.isNaN(d.getTime())) return props.currentDate
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+})
+
+const weekdayLabel = computed(() => {
+  if (!props.currentDate) return ''
+  const d = new Date(props.currentDate)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('pt-BR', { weekday: 'long' })
+})
+
+function formatCompactCurrency(value: number): string {
+  const abs = Math.abs(value)
+  const sign = value < 0 ? '-' : ''
+  if (abs >= 1_000_000) {
+    return `${sign}R$ ${(abs / 1_000_000).toFixed(1)}M`
+  }
+  if (abs >= 1_000) {
+    return `${sign}R$ ${Math.round(abs / 1_000)}K`
+  }
+  return `${sign}R$ ${Math.round(abs)}`
+}
+</script>

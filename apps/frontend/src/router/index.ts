@@ -96,6 +96,11 @@ const routes: RouteRecordRaw[] = [
         name: 'player',
         component: () => import('@/views/PlayerView.vue'),
       },
+      {
+        path: 'club/:id',
+        name: 'club',
+        component: () => import('@/views/ClubView.vue'),
+      },
     ],
   },
   {

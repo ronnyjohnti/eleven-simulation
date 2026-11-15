@@ -14,6 +14,8 @@ export const i18n = createI18n({
   legacy: false,
   locale: detectLocale(),
   fallbackLocale: FALLBACK_LOCALE,
-  messages,
-  datetimeFormats,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  messages: messages as any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  datetimeFormats: datetimeFormats as any,
 })

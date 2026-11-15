@@ -1,12 +1,36 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eleven Simulation</title>
+    <title>Eleven Simulation • Tactical OS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        const t = localStorage.getItem('eleven:theme');
+        const s = localStorage.getItem('eleven:skinId');
+        let theme = t;
+        if (!theme || (theme !== 'light' && theme !== 'dark')) {
+          if (s === 'dark-fm' || s === 'neuform-dark') theme = 'dark';
+          else if (s === 'default' || s === 'neuform-light') theme = 'light';
+          else theme = 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch {}
+    </script>
   </head>
-  <body>
+  <body class="bg-surface text-on-surface antialiased selection:bg-primary selection:text-on-primary">
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

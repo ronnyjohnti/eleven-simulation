@@ -4,15 +4,15 @@
     <form class="space-y-3" @submit.prevent="onSubmit">
       <div>
         <label class="block text-sm mb-1">{{ t('auth.name') }}</label>
-        <input v-model="name" type="text" required class="w-full p-2 border rounded dark:bg-gray-800 dark:border-gray-700" />
+        <input v-model="name" type="text" required class="w-full p-2 border rounded  " />
       </div>
       <div>
         <label class="block text-sm mb-1">Email</label>
-        <input v-model="email" type="email" required class="w-full p-2 border rounded dark:bg-gray-800 dark:border-gray-700" />
+        <input v-model="email" type="email" required class="w-full p-2 border rounded  " />
       </div>
       <div>
         <label class="block text-sm mb-1">{{ t('auth.password') }}</label>
-        <input v-model="password" type="password" required class="w-full p-2 border rounded dark:bg-gray-800 dark:border-gray-700" />
+        <input v-model="password" type="password" required class="w-full p-2 border rounded  " />
       </div>
       <div class="flex gap-2 items-center">
         <button :disabled="auth.loading" class="px-4 py-2 bg-blue-600 text-white rounded">

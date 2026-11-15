@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import type { Player } from '@eleven/shared-types'
+import { calculatePlayerOverall } from './playerPositions'
+import { createDefaultMarketFilters, filterMarketPlayers } from './transferMarketFilters'
+
+function makePlayer(overrides: Partial<Player> & { id: string; name: string }): Player {
+  return {
+    age: 24,
+    gender: 'male',
+    nationality: 'BRA',
+    dominantFoot: 'right',
+    clubId: 'club_a',
+    positions: [{ code: 'ST', familiarity: 95 }],
+    attributes: {
+      finishing: 75,
+      passing: 70,
+      defending: 40,
+      speed: 80,
+      physical: 75,
+      technique: 74,
+      reflexes: 20,
+    },
+    hidden: {
+      potential: 80,
+      consistency: 75,
+      bigGamePerformance: 70,
+    },
+    morale: 75,
+    fitness: 90,
+    contractUntil: '2028-12-31',
+    salary: 25_000,
+    value: 1_500_000,
+    history: [],
+    ...overrides,
+  }
+}
+
+describe('transfer market filters & OVR calculation', () => {
+  it('computes position-aware OVR for goalkeepers and outfielders', () => {
+    const gk = makePlayer({
+      id: 'gk',
+      name: 'Goleiro',
+      positions: [{ code: 'GK', familiarity: 100 }],
+      attributes: {
+        finishing: 10,
+        passing: 60,
+        defending: 50,
+        speed: 45,
+        physical: 70,
+        technique: 60,
+        reflexes: 85,
+      },
+    })
+    // (85*2 + 50 + 70 + 60 + 60) / 6 = 410 / 6 = 68.33 -> 68
+    expect(calculatePlayerOverall(gk)).toBe(68)
+  })
+
+  it('combines name, position, club, age, OVR, and value filters and resets cleanly', () => {
+    const p1 = makePlayer({
+      id: 'p1',
+      name: 'Gabriel Silva',
+      age: 21,
+      clubId: 'club_a',
+      value: 2_000_000,
+      positions: [{ code: 'ST', familiarity: 95 }],
+    })
+    const p2 = makePlayer({
+      id: 'p2',
+      name: 'Gabriel Costa',
+      age: 29,
+      clubId: 'club_b',
+      value: 800_000,
+      positions: [{ code: 'CM', familiarity: 90 }],
+    })
+    const p3 = makePlayer({
+      id: 'p3',
+      name: 'Lucas Moura',
+      age: 22,
+      clubId: 'club_a',
+      value: 5_000_000,
+      positions: [{ code: 'ST', familiarity: 95 }],
+      attributes: {
+        finishing: 90,
+        passing: 85,
+        defending: 50,
+        speed: 90,
+        physical: 85,
+        technique: 88,
+        reflexes: 20,
+      },
+    })
+    const all = [p1, p2, p3]
+
+    const combined = filterMarketPlayers(all, {
+      query: 'gabriel',
+      position: 'ST',
+      clubId: 'club_a',
+      minAge: 18,
+      maxAge: 24,
+      minOvr: 65,
+      maxOvr: 75,
+      minValue: 1_000_000,
+      maxValue: 3_000_000,
+    })
+    expect(combined.map((p) => p.id)).toEqual(['p1'])
+
+    const cleared = filterMarketPlayers(all, createDefaultMarketFilters())
+    expect(cleared.map((p) => p.id)).toEqual(['p1', 'p2', 'p3'])
+  })
+})

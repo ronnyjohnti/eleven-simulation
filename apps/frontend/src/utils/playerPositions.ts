@@ -1,0 +1,49 @@
+import type { Player, PositionCode } from '@eleven/shared-types'
+
+const POSITION_RANK: Record<PositionCode, number> = {
+  GK: 0,
+  CB: 1,
+  LB: 2,
+  RB: 3,
+  LWB: 4,
+  RWB: 5,
+  CDM: 6,
+  CM: 7,
+  RM: 8,
+  LM: 9,
+  CAM: 10,
+  RW: 11,
+  LW: 12,
+  ST: 13,
+  CF: 14,
+}
+
+export function primaryPosition(player: Player): PositionCode {
+  return <PositionCode>([...player.positions].sort((a, b) => b.familiarity - a.familiarity)[0]?.code)
+}
+
+export function calculatePlayerOverall(player: Player): number {
+  const { finishing, passing, defending, speed, physical, technique, reflexes } = player.attributes
+  if (primaryPosition(player) === 'GK') {
+    return Math.round((reflexes * 2 + defending + physical + technique + passing) / 6)
+  }
+  return Math.round((finishing + passing + defending + speed + physical + technique) / 6)
+}
+
+export function positionSortRank(player: Player): number {
+  const position = primaryPosition(player)
+  return positionRank(position)
+}
+
+export function positionRank(position?: string): number {
+  return position && position in POSITION_RANK
+    ? POSITION_RANK[position as PositionCode]
+    : Number.MAX_SAFE_INTEGER
+}
+
+export function comparePlayerPosition(a: Player, b: Player): number {
+  return (
+    positionRank(primaryPosition(a)) - positionRank(primaryPosition(b)) ||
+    (primaryPosition(a) ?? '').localeCompare(primaryPosition(b) ?? '')
+  )
+}

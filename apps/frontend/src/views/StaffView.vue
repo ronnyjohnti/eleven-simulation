@@ -149,8 +149,10 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
-import staffRepo, { type StaffRecord } from '@/db/repositories/staffRepo'
-import type { StaffRole } from '@eleven/shared-types'
+import staffRepo from '@/db/repositories/staffRepo'
+import type { StaffMember, StaffRole } from '@eleven/shared-types'
+
+type StaffRecord = StaffMember & { clubId: string }
 
 const { t } = useI18n()
 const saveStore = useSaveStore()
@@ -172,9 +174,9 @@ function generateCandidates(): StaffRecord[] {
     id: `candidate-${Date.now()}-${i}`,
     clubId,
     name,
-    role: ROLES[i % ROLES.length],
+    role: ROLES[i % ROLES.length] ?? 'assistant',
     salary: 3000 + Math.floor(Math.random() * 7000),
-    contractUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000 * 2).toISOString().split('T')[0],
+    contractUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000 * 2).toISOString().split('T')[0] ?? new Date().toISOString(),
     attributes: {
       tactical: 40 + Math.floor(Math.random() * 50),
       technical: 40 + Math.floor(Math.random() * 50),
@@ -189,7 +191,7 @@ function generateCandidates(): StaffRecord[] {
 onMounted(async () => {
   const clubId = saveStore.currentSave?.playerClubId
   if (clubId) {
-    staffMembers.value = await staffRepo.getByClubId(clubId)
+    staffMembers.value = (await staffRepo.getByClubId(clubId)) as unknown as StaffRecord[]
   }
   candidates.value = generateCandidates()
 })
@@ -207,16 +209,17 @@ function confirmFire(member: StaffRecord) {
 
 async function fireMember(member: StaffRecord) {
   await staffRepo.remove(member.id)
-  staffMembers.value = staffMembers.value.filter(m => m.id !== member.id)
+  staffMembers.value = staffMembers.value.filter((m: StaffRecord) => m.id !== member.id)
   memberToFire.value = null
 }
 
 async function renewContract(member: StaffRecord) {
   const current = new Date(member.contractUntil)
   current.setFullYear(current.getFullYear() + 1)
-  const updated = { ...member, contractUntil: current.toISOString().split('T')[0] }
-  await staffRepo.update(updated)
-  const idx = staffMembers.value.findIndex(m => m.id === member.id)
+  const raw = current.toISOString().split('T')[0] ?? current.toISOString()
+  const updated: StaffRecord = { ...member, contractUntil: raw }
+  await staffRepo.update(updated.id, updated as unknown as Partial<StaffMember>)
+  const idx = staffMembers.value.findIndex((m: StaffRecord) => m.id === member.id)
   if (idx !== -1) staffMembers.value[idx] = updated
 }
 
@@ -236,16 +239,16 @@ function formatDate(iso: string) {
 .btn-hire {
   margin-bottom: 16px;
   padding: 8px 16px;
-  background: #4caf50;
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-surface);
   border: none;
   border-radius: 4px;
   cursor: pointer;
 }
 .btn-fire {
   padding: 4px 10px;
-  background: #f44336;
-  color: #fff;
+  background: var(--color-danger);
+  color: var(--color-surface);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -253,23 +256,23 @@ function formatDate(iso: string) {
 }
 .btn-renew {
   padding: 4px 10px;
-  background: #2196f3;
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-surface);
   border: none;
   border-radius: 4px;
   cursor: pointer;
 }
 .btn-cancel {
   padding: 6px 14px;
-  background: #9e9e9e;
-  color: #fff;
+  background: var(--color-text-secondary);
+  color: var(--color-surface);
   border: none;
   border-radius: 4px;
   cursor: pointer;
 }
 .empty-state {
   margin-top: 24px;
-  color: #888;
+  color: var(--color-text-secondary);
 }
 .staff-table {
   width: 100%;
@@ -280,7 +283,7 @@ function formatDate(iso: string) {
 .staff-table td {
   padding: 10px 12px;
   text-align: left;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border);
 }
 .actions-cell {
   white-space: nowrap;
@@ -295,7 +298,7 @@ function formatDate(iso: string) {
   z-index: 100;
 }
 .modal {
-  background: #fff;
+  background: var(--color-surface);
   padding: 24px;
   border-radius: 8px;
   min-width: 320px;
