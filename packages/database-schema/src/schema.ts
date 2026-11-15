@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 5
 
 export const SCHEMA_V1 = {
   // Domain entities
@@ -28,4 +28,15 @@ export const SCHEMA_V3 = {
   matches: 'id, competitionId, date, homeClubId, awayClubId, status',
   training_plans: 'id, [clubId+weekId]',
   transfer_offers: 'id, playerId, fromClubId, toClubId, status',
+} as const
+
+export const SCHEMA_V4 = {
+  ...SCHEMA_V3,
+  transfer_watchlist: 'id, clubId, playerId, addedAt, [clubId+playerId]',
+  transfer_obligations: 'id, debtorClubId, creditorClubId, status, [debtorClubId+status]',
+} as const
+
+export const SCHEMA_V5 = {
+  ...SCHEMA_V4,
+  inbox_messages: 'id, clubId, date, category, read, [clubId+read]',
 } as const

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import type { Club, Player } from '@eleven/shared-types'
+import { generateAIOffers } from '../src/transfer/ai-market'
+
+function createClub(id: string): Club {
+  return {
+    id,
+    name: id,
+    shortName: id,
+    gender: 'male',
+    reputation: 80,
+    finances: {
+      balance: 8_000_000,
+      weeklyWage: 0,
+      transferBudget: 800_000,
+      revenues: [],
+      expenses: [],
+      sponsors: [],
+      debts: [],
+    },
+    stadium: { name: `${id} Stadium`, capacity: 30_000 },
+    tactics: {
+      formation: '4-3-3',
+      style: 'balanced',
+      instructions: [],
+      lineup: [],
+      substitutes: [],
+    },
+    aiProfile: {
+      type: 'buyer',
+      spendingAggression: 50,
+      youthFocus: 50,
+      tacticalPreference: 'balanced',
+    },
+    staffIds: [],
+    playerIds: ['player-1'],
+    youthAcademy: { level: 8 },
+  }
+}
+
+const player: Player = {
+  id: 'player-1',
+  name: 'Test Player',
+  age: 24,
+  gender: 'male',
+  nationality: 'BR',
+  dominantFoot: 'right',
+  positions: [{ code: 'ST', familiarity: 100 }],
+  attributes: {
+    finishing: 70,
+    passing: 65,
+    defending: 30,
+    speed: 70,
+    physical: 65,
+    technique: 70,
+    reflexes: 20,
+  },
+  hidden: { consistency: 60, bigGamePerformance: 60, potential: 70 },
+  morale: 70,
+  fitness: 90,
+  contractUntil: '2028-12-31',
+  salary: 10_000,
+  value: 2_000_000,
+  clubId: 'managed-club',
+  history: [],
+}
+
+describe('generateAIOffers', () => {
+  it('creates a deterministic affordable offer for a managed club player', () => {
+    const managedClub = createClub('managed-club')
+    const buyer = createClub('ai-buyer')
+    const date = '2025-01-08T00:00:00.000Z'
+
+    const first = generateAIOffers([managedClub, buyer], [player], 42, date, managedClub.id)
+    const second = generateAIOffers([managedClub, buyer], [player], 42, date, managedClub.id)
+
+    expect(first).toHaveLength(1)
+    expect(first).toEqual(second)
+    expect(first[0]).toMatchObject({
+      playerId: player.id,
+      fromClubId: buyer.id,
+      toClubId: managedClub.id,
+      date,
+      status: 'pending',
+    })
+    expect(first[0]?.fee).toBeLessThanOrEqual(buyer.finances.transferBudget)
+  })
+})

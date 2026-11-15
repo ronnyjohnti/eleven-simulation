@@ -17,10 +17,28 @@ export interface ClubAIProfile {
   tacticalPreference: string // TacticalStyle from tactics.ts
 }
 
+export interface ClubTrophy {
+  id: string
+  competitionId: string
+  name: string
+  year: number
+}
+
+export interface ClubColors {
+  primary: string
+  secondary: string
+}
+
+export function clubLogoUrl(clubId?: string | null): string {
+  if (!clubId) return ''
+  return `/clubs/${clubId}.png`
+}
+
 export interface Club {
   id: string
   name: string
   shortName: string
+  countryCode?: string
   gender: 'male' | 'female' | 'mixed'
   reputation: number // 0-100
   finances: ClubFinances
@@ -30,4 +48,6 @@ export interface Club {
   staffIds: string[]
   playerIds: string[]
   youthAcademy: YouthAcademy
+  trophies?: ClubTrophy[]
+  colors?: ClubColors
 }

@@ -16,7 +16,7 @@ export function processSubstitutions(
   clubId: string,
   teamState: TeamSubState,
   playersMap: Map<string, Player>,
-  injuredPlayerIds: Set<string>
+  injuredPlayerIds: Set<string>,
 ): MatchEvent[] {
   const events: MatchEvent[] = []
 
@@ -116,6 +116,7 @@ export function processSubstitutions(
         minute,
         type: 'substitution',
         playerId: subInId, // The player coming ON
+        relatedPlayerId: candidate.player.id,
         clubId,
         description: `Substitution: ${subInPlayer?.name || subInId} comes on for ${candidate.player.name} ${reasonText}.`,
       })

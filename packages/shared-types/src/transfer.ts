@@ -1,0 +1,124 @@
+export type TransferStatus = 'pending' | 'accepted' | 'rejected' | 'countered'
+export type TransferType = 'permanent' | 'loan'
+
+export interface BuyOption {
+  fee: number
+  deadline: string // ISO date
+}
+
+export interface LoanDeal {
+  id: string
+  playerId: string
+  fromClubId: string
+  toClubId: string
+  startDate: string // ISO date
+  endDate: string // ISO date
+  salaryShare: number // 0-1 proportion paid by borrowing club
+  buyOption?: BuyOption
+}
+
+export interface TransferInstallment {
+  id: string
+  amount: number
+  dueDate: string
+}
+
+export interface TransferObligationInstallment extends TransferInstallment {
+  accruedInterest: number
+  status: 'scheduled' | 'paid'
+  paidAt?: string
+}
+
+export interface TransferWatchlistEntry {
+  id: string
+  clubId: string
+  playerId: string
+  addedAt: string // ISO date
+}
+
+export interface TransferNotice {
+  id: string
+  scheduledDate: string
+  deliveredAt?: string
+  index?: number
+}
+
+export interface TransferRenegotiation {
+  id: string
+  date: string
+  schedule: TransferInstallment[]
+  initiatedBy?: 'user' | 'director'
+}
+
+export interface TransferLegalCase {
+  id: string
+  jurisdiction: 'national_federation' | 'fifa'
+  countryCode?: string
+  status: 'filed' | 'ruled' | 'closed'
+  filedAt: string
+  rulingDate: string
+  ruling?: 'adverse' | 'dismissed'
+  resolvedAt?: string
+}
+
+export interface TransferBanStatus {
+  active: boolean
+  obligationId?: string
+  creditorClubId?: string
+  jurisdiction?: 'national_federation' | 'fifa'
+  countryCode?: string
+  startedAt?: string
+}
+
+export interface TransferObligation {
+  id: string
+  transferId: string
+  playerId: string
+  debtorClubId: string
+  creditorClubId: string
+  originalFee: number
+  createdAt: string
+  installments: TransferObligationInstallment[]
+  interestRateMonthly: number
+  lastInterestAccrualDate?: string
+  firstOverdueDate?: string
+  renegotiationCount: number
+  renegotiations: TransferRenegotiation[]
+  patienceDeadline?: string
+  notices: TransferNotice[]
+  legalCase?: TransferLegalCase
+  status: 'current' | 'overdue' | 'settled'
+}
+
+export interface TransferOffer {
+  id: string
+  playerId: string
+  fromClubId: string
+  toClubId: string
+  type: TransferType
+  fee: number
+  salary: number
+  contractYears: number
+  status: TransferStatus
+  date: string // ISO date
+  loan?: LoanDeal
+  paymentSchedule?: TransferInstallment[]
+  responseReason?: string
+}
+
+export interface TransferRecord {
+  id: string
+  playerId: string
+  fromClubId: string
+  toClubId: string
+  type: TransferType
+  fee: number
+  date: string // ISO date
+  seasonId?: string
+}
+
+export interface TransferResponse {
+  decision: TransferStatus
+  reason?: string
+  counterOffer?: TransferOffer
+}

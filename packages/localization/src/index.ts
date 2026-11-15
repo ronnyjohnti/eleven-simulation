@@ -29,41 +29,41 @@ export const messages = {
 export const datetimeFormats = {
   'pt-BR': {
     short: {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+      year: 'numeric' as const,
+      month: 'short' as const,
+      day: 'numeric' as const,
     },
     long: {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
+      year: 'numeric' as const,
+      month: 'long' as const,
+      day: 'numeric' as const,
+      weekday: 'long' as const,
     },
   },
   'en-US': {
     short: {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+      year: 'numeric' as const,
+      month: 'short' as const,
+      day: 'numeric' as const,
     },
     long: {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
+      year: 'numeric' as const,
+      month: 'long' as const,
+      day: 'numeric' as const,
+      weekday: 'long' as const,
     },
   },
   'es-ES': {
     short: {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+      year: 'numeric' as const,
+      month: 'short' as const,
+      day: 'numeric' as const,
     },
     long: {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
+      year: 'numeric' as const,
+      month: 'long' as const,
+      day: 'numeric' as const,
+      weekday: 'long' as const,
     },
   },
-}
+} as const

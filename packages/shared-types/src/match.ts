@@ -1,16 +1,56 @@
 import type { MatchTactics } from './tactics'
+import type { Player } from './player'
 
 export interface MatchResult {
   homeGoals: number
   awayGoals: number
+  penalties?: {
+    home: number
+    away: number
+  }
 }
 
 export interface MatchEvent {
   minute: number
   type: 'goal' | 'yellow_card' | 'red_card' | 'substitution' | 'injury' | 'tactic_highlight'
   playerId?: string | undefined
+  relatedPlayerId?: string | undefined
   clubId: string
   description: string // i18n key
+}
+
+export interface MatchSimulationTeamSnapshot {
+  clubId: string
+  players: Player[]
+  tactics: MatchTactics
+  substitutes: string[]
+  substitutionsMade: number
+  injuredPlayerIds: string[]
+  redCardedPlayerIds: string[]
+}
+
+export interface MatchSimulationSnapshot {
+  minute: number
+  rngState: number
+  homeTeam: MatchSimulationTeamSnapshot
+  awayTeam: MatchSimulationTeamSnapshot
+  events: MatchEvent[]
+  stats: MatchStats
+  homeGoals: number
+  awayGoals: number
+  homePossessionTotal: number
+  playerMinutes: Record<string, number>
+}
+
+export interface PlayerMatchPerformance {
+  playerId: string
+  minutesPlayed: number
+  goals: number
+  assists?: number
+  yellowCards: number
+  redCards: number
+  injured: boolean
+  fitness: number
 }
 
 export interface MatchStats {
@@ -46,4 +86,6 @@ export interface Match {
   }
   stats: MatchStats
   seed: number
+  liveState?: MatchSimulationSnapshot
+  playerPerformances?: PlayerMatchPerformance[]
 }

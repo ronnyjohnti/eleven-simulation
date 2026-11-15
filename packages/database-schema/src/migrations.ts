@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import 'fake-indexeddb/auto'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3 } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5 } from './schema'
 
 const DB_NAME = 'ElevenSimulation'
 
@@ -21,6 +21,12 @@ export function bindSchema(db: Dexie): Dexie {
 
   // Version 3 — Performance Indexes (Phase 15, T-133)
   db.version(3).stores(SCHEMA_V3)
+
+  // Version 4 — Transfer market preferences and obligations
+  db.version(4).stores(SCHEMA_V4)
+
+  // Version 5 — Inbox real club messages
+  db.version(5).stores(SCHEMA_V5)
 
   return db
 }

@@ -3,11 +3,97 @@ export const ENGINE_VERSION = '0.1.0'
 export { SeededRandom } from './utils/rng'
 export { generateLeagueCalendar } from './calendar'
 export { calculateStandings } from './competition/standings'
-export { simulateMatch, type TeamMatchInput, type SimulationResult } from './match/simulator'
-// export { calculateWeeklyFinances, type FinanceResult } from './finance/calculator'
-export { applyWeeklyTraining, type TrainingPlan, type TrainingFocus } from './training'
+export {
+  advanceCupRound,
+  generateCupDraw,
+  resolveKnockoutWinner,
+  type CupRoundAdvanceResult,
+  type CupTieResolution,
+} from './competition/cup'
+export {
+  applyPromotionRelegation,
+  type PromotionRelegationResult,
+} from './competition/season'
+export {
+  createMatchSession,
+  simulateMatch,
+  type HomeTacticsUpdate,
+  type MatchScore,
+  type MatchSimulationSession,
+  type TacticsUpdate,
+  type TeamMatchInput,
+  type SimulationResult
+} from './match/simulator'
+export { calculateWeeklyFinances, type FinanceResult } from './finance/calculator'
+export {
+  applyWeeklyTraining,
+  type TrainingPlan,
+  type TrainingFocus,
+  type TrainingSession,
+} from './training'
 export { generateScoutReport, type ScoutReport } from './scout/report'
 export { generateYouthIntake } from './youth/academy'
+export {
+  buildSeasonSnapshot,
+  createNextSeasonCompetition,
+  isSeasonComplete,
+  rolloverPlayersForNewSeason,
+} from './season/rollover'
 export { generateAIOffers } from './transfer/ai-market'
 export { calculateMarketValue } from './transfer/valuation'
 export { evaluateTransferOffer, evaluatePlayerInterest } from './transfer/negotiation'
+export {
+  evaluateContractRenewal,
+  evaluateLoanOffer,
+  processExpiredLoans,
+  type ContractRenewalResult,
+  type ExpiredLoansResult,
+} from './transfer/contracts'
+export {
+  addCareerDays,
+  addCareerMonths,
+  compareCareerDates,
+  daysBetweenCareerDates,
+  generateNoticeSchedule,
+  generatePatienceDeadline,
+  generateRulingDate,
+  hashSeed,
+  isValidCareerDate,
+  parseCareerDateParts,
+  toCareerDateKey,
+} from './transfer/dates'
+export {
+  MAX_TRANSFER_RENEGOTIATIONS,
+  MONTHLY_TRANSFER_INTEREST_RATE,
+  buildObligationFromTransfer,
+  createDefaultPaymentSchedule,
+  determineLegalJurisdiction,
+  getClubTransferBan,
+  getInstallmentTotalDue,
+  getObligationOverdueTotal,
+  getObligationRemainingTotal,
+  payObligationInstallment,
+  processTransferObligationsForDate,
+  renegotiateTransferObligation,
+  validatePaymentSchedule,
+  type PayInstallmentResult,
+  type ProcessObligationsInput,
+  type ProcessObligationsResult,
+  type ScheduleValidationErrorCode,
+  type ScheduleValidationResult,
+} from './transfer/obligations'
+export {
+  evaluateBoardConfidence,
+  generateSponsorOffers,
+  getStadiumUpgradeQuote,
+  getYouthAcademyUpgradeCost,
+  signSponsorDeal,
+  upgradeStadium,
+  upgradeYouthAcademy,
+  type BoardConfidenceReport,
+  type StadiumUpgradeQuote,
+} from './finance/clubManagement'
+export {
+  generateManagerJobOffers,
+  type ManagerJobOffer,
+} from './season/careerOffers'

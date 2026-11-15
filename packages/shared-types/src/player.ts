@@ -48,6 +48,7 @@ export interface PlayerHistoryEntry {
 export interface Player {
   id: string
   name: string
+  displayName?: string
   age: number
   gender: 'male' | 'female'
   nationality: string
@@ -62,6 +63,8 @@ export interface Player {
 
   morale: number // 0-100
   fitness: number // 0-100
+  injuryMatchesRemaining?: number
+  suspensionMatchesRemaining?: number
   contractUntil: string // ISO date
   salary: number
   value: number

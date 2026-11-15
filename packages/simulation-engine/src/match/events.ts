@@ -88,12 +88,17 @@ export function simulateMinute(
       if (rng.next() < xG * 2.5) {
         stats.homeGoals++
         const scorer = getRandomPlayer(home.activePlayers, rng)
+        const candidates = home.activePlayers.filter((p) => p.id !== scorer?.id)
+        const assister = candidates.length > 0 && rng.next() < 0.65 ? getRandomPlayer(candidates, rng) : undefined
         events.push({
           minute,
           type: 'goal',
           playerId: scorer?.id,
+          relatedPlayerId: assister?.id,
           clubId: home.clubId,
-          description: `Goal! ${scorer?.name || 'A player'} scores for the home team.`,
+          description: assister
+            ? `Goal! ${scorer?.name || 'A player'} scores for the home team (Assist: ${assister.name}).`
+            : `Goal! ${scorer?.name || 'A player'} scores for the home team.`,
         })
       }
     }
@@ -111,12 +116,17 @@ export function simulateMinute(
       if (rng.next() < xG * 2.5) {
         stats.awayGoals++
         const scorer = getRandomPlayer(away.activePlayers, rng)
+        const candidates = away.activePlayers.filter((p) => p.id !== scorer?.id)
+        const assister = candidates.length > 0 && rng.next() < 0.65 ? getRandomPlayer(candidates, rng) : undefined
         events.push({
           minute,
           type: 'goal',
           playerId: scorer?.id,
+          relatedPlayerId: assister?.id,
           clubId: away.clubId,
-          description: `Goal! ${scorer?.name || 'A player'} scores for the away team.`,
+          description: assister
+            ? `Goal! ${scorer?.name || 'A player'} scores for the away team (Assist: ${assister.name}).`
+            : `Goal! ${scorer?.name || 'A player'} scores for the away team.`,
         })
       }
     }

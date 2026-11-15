@@ -3,8 +3,10 @@ import type {
   MatchStats,
   MatchResult,
   MatchTactics,
+  MatchSimulationSnapshot,
   Player,
-  PositionCode
+  PlayerMatchPerformance,
+  PositionCode,
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { getTacticalModifiers } from './tactics'
@@ -26,42 +28,40 @@ export interface SimulationResult {
     home: MatchTactics
     away: MatchTactics
   }
+  playerPerformances: PlayerMatchPerformance[]
 }
 
-/**
- * Simulates a football match minute-by-minute.
- *
- * @param home The home team's match input (tactics and players)
- * @param away The away team's match input (tactics and players)
- * @param seed The random seed for determinism
- * @returns SimulationResult containing result, events, compiled stats, and final tactics
- */
-export function simulateMatch(
-  home: TeamMatchInput,
-  away: TeamMatchInput,
-  seed: number
-): SimulationResult {
-  const rng = new SeededRandom(seed)
+export interface MatchScore {
+  homeGoals: number
+  awayGoals: number
+}
 
-  // 1. Setup tactics and modifiers
-  const homeModifiers = getTacticalModifiers(home.tactics.style, home.tactics.instructions, home.tactics.formation)
-  const awayModifiers = getTacticalModifiers(away.tactics.style, away.tactics.instructions, away.tactics.formation)
+export type TacticsUpdate = Partial<Pick<MatchTactics, 'style' | 'formation' | 'instructions'>>
+export type HomeTacticsUpdate = TacticsUpdate
 
-  // 2. Setup players maps (Deep clone to allow safe modification of fitness during simulation)
-  const homePlayersMap = new Map<string, Player>(
-    home.players.map(p => [p.id, JSON.parse(JSON.stringify(p)) as Player])
-  )
-  const awayPlayersMap = new Map<string, Player>(
-    away.players.map(p => [p.id, JSON.parse(JSON.stringify(p)) as Player])
-  )
+export interface MatchSimulationSession {
+  readonly minute: number
+  readonly events: MatchEvent[]
+  readonly score: MatchScore
+  readonly stats: MatchStats
+  readonly tactics: SimulationResult['tactics']
+  readonly finished: boolean
+  readonly finalResult: SimulationResult | undefined
+  snapshot(): MatchSimulationSnapshot
+  advanceMinute(): MatchEvent[]
+  updateTactics(clubId: string, update: TacticsUpdate): void
+  updateHomeTactics(update: HomeTacticsUpdate): void
+  substitute(clubId: string, outgoingPlayerId: string, incomingPlayerId: string): MatchEvent
+}
 
-  // Deep clone tactics to safely track substitutions and lineup changes
-  const homeTactics = JSON.parse(JSON.stringify(home.tactics)) as MatchTactics
-  const awayTactics = JSON.parse(JSON.stringify(away.tactics)) as MatchTactics
+const MATCH_MINUTES = 90
 
-  // 3. Initialize match state
-  const events: MatchEvent[] = []
-  const stats: MatchStats = {
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
+function createInitialStats(): MatchStats {
+  return {
     homePossession: 50,
     awayPossession: 50,
     homeShots: 0,
@@ -75,142 +75,404 @@ export function simulateMatch(
     homeRedCards: 0,
     awayRedCards: 0,
     homexG: 0,
-    awayxG: 0
+    awayxG: 0,
   }
-  let homeGoals = 0
-  let awayGoals = 0
+}
 
-  const homeInjured = new Set<string>()
-  const awayInjured = new Set<string>()
-  const homeRedCarded = new Set<string>()
-  const awayRedCarded = new Set<string>()
+class MatchSimulationSessionImpl implements MatchSimulationSession {
+  private readonly rng: SeededRandom
+  private readonly home: TeamMatchInput
+  private readonly away: TeamMatchInput
+  private readonly homePlayersMap: Map<string, Player>
+  private readonly awayPlayersMap: Map<string, Player>
+  private readonly homeTactics: MatchTactics
+  private readonly awayTactics: MatchTactics
+  private readonly homeSubState: TeamSubState
+  private readonly awaySubState: TeamSubState
+  private readonly homeInjured: Set<string>
+  private readonly awayInjured: Set<string>
+  private readonly homeRedCarded: Set<string>
+  private readonly awayRedCarded: Set<string>
+  private readonly allEvents: MatchEvent[] = []
+  private readonly matchStats = createInitialStats()
+  private readonly playerMinutes = new Map<string, number>()
+  private currentMinute = 0
+  private homeGoals = 0
+  private awayGoals = 0
+  private homePossessionTotal = 0
+  private completedResult: SimulationResult | undefined
 
-  const homeSubState: TeamSubState = {
-    lineup: homeTactics.lineup,
-    bench: homeTactics.substitutes,
-    subsMade: 0,
-    maxSubs: 5
-  }
-
-  const awaySubState: TeamSubState = {
-    lineup: awayTactics.lineup,
-    bench: awayTactics.substitutes,
-    subsMade: 0,
-    maxSubs: 5
-  }
-
-  let homePossessionTotal = 0
-
-  // 4. Simulate 90 minutes
-  for (let minute = 1; minute <= 90; minute++) {
-    // Helper to get active players on the pitch
-    const getActivePlayers = (subState: TeamSubState, map: Map<string, Player>, redCarded: Set<string>) => {
-      return subState.lineup
-        .map(entry => map.get(entry.playerId))
-        .filter((p): p is Player => p !== undefined && !redCarded.has(p.id))
+  constructor(
+    home: TeamMatchInput,
+    away: TeamMatchInput,
+    seed: number,
+    snapshot?: MatchSimulationSnapshot,
+  ) {
+    if (
+      snapshot &&
+      (snapshot.homeTeam.clubId !== home.clubId ||
+        snapshot.awayTeam.clubId !== away.clubId ||
+        !Number.isInteger(snapshot.minute) ||
+        snapshot.minute < 0 ||
+        snapshot.minute >= MATCH_MINUTES)
+    ) {
+      throw new Error('The saved match session does not match the teams or has an invalid minute')
     }
 
-    const homeActive = getActivePlayers(homeSubState, homePlayersMap, homeRedCarded)
-    const awayActive = getActivePlayers(awaySubState, awayPlayersMap, awayRedCarded)
+    this.home = home
+    this.away = away
+    this.rng = new SeededRandom(seed)
+    if (snapshot) this.rng.setState(snapshot.rngState)
+    this.homePlayersMap = new Map(
+      (snapshot?.homeTeam.players ?? home.players).map((player) => [player.id, clone(player)]),
+    )
+    this.awayPlayersMap = new Map(
+      (snapshot?.awayTeam.players ?? away.players).map((player) => [player.id, clone(player)]),
+    )
+    this.homeTactics = clone(snapshot?.homeTeam.tactics ?? home.tactics)
+    this.awayTactics = clone(snapshot?.awayTeam.tactics ?? away.tactics)
+    this.homeSubState = {
+      lineup: this.homeTactics.lineup,
+      bench: clone(snapshot?.homeTeam.substitutes ?? this.homeTactics.substitutes),
+      subsMade: snapshot?.homeTeam.substitutionsMade ?? 0,
+      maxSubs: 5,
+    }
+    this.awaySubState = {
+      lineup: this.awayTactics.lineup,
+      bench: clone(snapshot?.awayTeam.substitutes ?? this.awayTactics.substitutes),
+      subsMade: snapshot?.awayTeam.substitutionsMade ?? 0,
+      maxSubs: 5,
+    }
+    this.homeTactics.substitutes = this.homeSubState.bench
+    this.awayTactics.substitutes = this.awaySubState.bench
+    this.homeInjured = new Set(snapshot?.homeTeam.injuredPlayerIds ?? [])
+    this.awayInjured = new Set(snapshot?.awayTeam.injuredPlayerIds ?? [])
+    this.homeRedCarded = new Set(snapshot?.homeTeam.redCardedPlayerIds ?? [])
+    this.awayRedCarded = new Set(snapshot?.awayTeam.redCardedPlayerIds ?? [])
 
-    // Calculate strengths for this minute
-    const getTeamStrength = (active: Player[], subState: TeamSubState, modifiers: typeof homeModifiers) => {
-      let att = 0, def = 0, pos = 0
-      for (const player of active) {
-        // Decrease fitness slightly over time based on fatigue rate
-        player.fitness = Math.max(0, player.fitness - (modifiers.fatigueRate * 0.1))
-
-        const posEntry = subState.lineup.find(l => l.playerId === player.id)
-        const position = (posEntry ? posEntry.position : 'CM') as PositionCode
-        const str = calculateEffectiveStrength(player, position, modifiers)
-        att += str.attack
-        def += str.defense
-        pos += str.possession
+    if (snapshot) {
+      this.allEvents.push(...clone(snapshot.events))
+      Object.assign(this.matchStats, clone(snapshot.stats))
+      this.currentMinute = snapshot.minute
+      this.homeGoals = snapshot.homeGoals
+      this.awayGoals = snapshot.awayGoals
+      this.homePossessionTotal = snapshot.homePossessionTotal
+      for (const [playerId, minutes] of Object.entries(snapshot.playerMinutes)) {
+        this.playerMinutes.set(playerId, minutes)
       }
-      return { attack: att, defense: def, possession: pos, overall: att + def + pos }
+    }
+  }
+
+  get minute(): number {
+    return this.currentMinute
+  }
+
+  get events(): MatchEvent[] {
+    return clone(this.allEvents)
+  }
+
+  get score(): MatchScore {
+    return { homeGoals: this.homeGoals, awayGoals: this.awayGoals }
+  }
+
+  get stats(): MatchStats {
+    return clone(this.matchStats)
+  }
+
+  get tactics(): SimulationResult['tactics'] {
+    return clone({ home: this.homeTactics, away: this.awayTactics })
+  }
+
+  get finished(): boolean {
+    return this.currentMinute >= MATCH_MINUTES
+  }
+
+  get finalResult(): SimulationResult | undefined {
+    return this.completedResult ? clone(this.completedResult) : undefined
+  }
+
+  snapshot(): MatchSimulationSnapshot {
+    if (this.finished) throw new Error('A finished match does not have a live snapshot')
+    return {
+      minute: this.currentMinute,
+      rngState: this.rng.getState(),
+      homeTeam: {
+        clubId: this.home.clubId,
+        players: [...this.homePlayersMap.values()].map(clone),
+        tactics: clone(this.homeTactics),
+        substitutes: [...this.homeSubState.bench],
+        substitutionsMade: this.homeSubState.subsMade,
+        injuredPlayerIds: [...this.homeInjured],
+        redCardedPlayerIds: [...this.homeRedCarded],
+      },
+      awayTeam: {
+        clubId: this.away.clubId,
+        players: [...this.awayPlayersMap.values()].map(clone),
+        tactics: clone(this.awayTactics),
+        substitutes: [...this.awaySubState.bench],
+        substitutionsMade: this.awaySubState.subsMade,
+        injuredPlayerIds: [...this.awayInjured],
+        redCardedPlayerIds: [...this.awayRedCarded],
+      },
+      events: this.events,
+      stats: this.stats,
+      homeGoals: this.homeGoals,
+      awayGoals: this.awayGoals,
+      homePossessionTotal: this.homePossessionTotal,
+      playerMinutes: Object.fromEntries(this.playerMinutes),
+    }
+  }
+
+  updateTactics(clubId: string, update: TacticsUpdate): void {
+    this.assertCanChangeMatch()
+    const tactics =
+      clubId === this.home.clubId
+        ? this.homeTactics
+        : clubId === this.away.clubId
+          ? this.awayTactics
+          : undefined
+    if (!tactics) throw new Error(`Unknown club: ${clubId}`)
+    if (update.style !== undefined) tactics.style = update.style
+    if (update.formation !== undefined) tactics.formation = update.formation
+    if (update.instructions !== undefined) tactics.instructions = clone(update.instructions)
+  }
+
+  updateHomeTactics(update: HomeTacticsUpdate): void {
+    this.updateTactics(this.home.clubId, update)
+  }
+
+  substitute(clubId: string, outgoingPlayerId: string, incomingPlayerId: string): MatchEvent {
+    this.assertCanChangeMatch()
+    const team =
+      clubId === this.home.clubId
+        ? {
+            tactics: this.homeTactics,
+            state: this.homeSubState,
+            players: this.homePlayersMap,
+            injured: this.homeInjured,
+          }
+        : clubId === this.away.clubId
+          ? {
+              tactics: this.awayTactics,
+              state: this.awaySubState,
+              players: this.awayPlayersMap,
+              injured: this.awayInjured,
+            }
+          : undefined
+
+    if (!team) throw new Error(`Unknown club: ${clubId}`)
+    if (team.state.subsMade >= team.state.maxSubs) throw new Error('Maximum substitutions reached')
+
+    const lineupIndex = team.state.lineup.findIndex((entry) => entry.playerId === outgoingPlayerId)
+    if (lineupIndex < 0) throw new Error(`Player ${outgoingPlayerId} is not in the lineup`)
+    const benchIndex = team.state.bench.indexOf(incomingPlayerId)
+    if (benchIndex < 0)
+      throw new Error(`Player ${incomingPlayerId} is not on the substitutes bench`)
+
+    const incomingPlayer = team.players.get(incomingPlayerId)
+    const outgoingPlayer = team.players.get(outgoingPlayerId)
+    if (!incomingPlayer || !outgoingPlayer)
+      throw new Error('Both players must be included in the match input')
+    if (team.injured.has(incomingPlayerId))
+      throw new Error('An injured player cannot be substituted on')
+
+    const lineupEntry = team.state.lineup[lineupIndex]
+    if (!lineupEntry) throw new Error('Outgoing player is not in the lineup')
+    team.state.lineup[lineupIndex] = { ...lineupEntry, playerId: incomingPlayerId }
+    team.state.bench.splice(benchIndex, 1)
+    team.state.subsMade++
+
+    const event: MatchEvent = {
+      minute: Math.max(1, this.currentMinute),
+      type: 'substitution',
+      playerId: incomingPlayerId,
+      relatedPlayerId: outgoingPlayerId,
+      clubId,
+      description: `Substitution: ${incomingPlayer.name} comes on for ${outgoingPlayer.name}.`,
+    }
+    this.allEvents.push(event)
+    return clone(event)
+  }
+
+  advanceMinute(): MatchEvent[] {
+    if (this.finished) throw new Error('The match is already finished')
+
+    const minute = this.currentMinute + 1
+    const homeModifiers = getTacticalModifiers(
+      this.homeTactics.style,
+      this.homeTactics.instructions,
+      this.homeTactics.formation,
+    )
+    const awayModifiers = getTacticalModifiers(
+      this.awayTactics.style,
+      this.awayTactics.instructions,
+      this.awayTactics.formation,
+    )
+    const getActivePlayers = (
+      state: TeamSubState,
+      players: Map<string, Player>,
+      redCarded: Set<string>,
+    ) =>
+      state.lineup
+        .map((entry) => players.get(entry.playerId))
+        .filter((player): player is Player => player !== undefined && !redCarded.has(player.id))
+    const homeActive = getActivePlayers(this.homeSubState, this.homePlayersMap, this.homeRedCarded)
+    const awayActive = getActivePlayers(this.awaySubState, this.awayPlayersMap, this.awayRedCarded)
+    for (const player of [...homeActive, ...awayActive]) {
+      this.playerMinutes.set(player.id, (this.playerMinutes.get(player.id) ?? 0) + 1)
     }
 
-    const homeStrength = getTeamStrength(homeActive, homeSubState, homeModifiers)
-    const awayStrength = getTeamStrength(awayActive, awaySubState, awayModifiers)
+    const getTeamStrength = (
+      active: Player[],
+      state: TeamSubState,
+      modifiers: ReturnType<typeof getTacticalModifiers>,
+    ) => {
+      let attack = 0
+      let defense = 0
+      let possession = 0
+      for (const player of active) {
+        player.fitness = Math.max(0, player.fitness - modifiers.fatigueRate * 0.1)
+        const lineupEntry = state.lineup.find((entry) => entry.playerId === player.id)
+        const position = (lineupEntry ? lineupEntry.position : 'CM') as PositionCode
+        const strength = calculateEffectiveStrength(player, position, modifiers)
+        attack += strength.attack
+        defense += strength.defense
+        possession += strength.possession
+      }
+      return { attack, defense, possession, overall: attack + defense + possession }
+    }
 
-    // Calculate possession slice for this minute
-    const totalPos = homeStrength.possession + awayStrength.possession || 1
-    homePossessionTotal += (homeStrength.possession / totalPos)
+    const homeStrength = getTeamStrength(homeActive, this.homeSubState, homeModifiers)
+    const awayStrength = getTeamStrength(awayActive, this.awaySubState, awayModifiers)
+    const totalPossession = homeStrength.possession + awayStrength.possession || 1
+    this.homePossessionTotal += homeStrength.possession / totalPossession
 
     const homeMatchState: TeamMatchState = {
-      clubId: home.clubId,
+      clubId: this.home.clubId,
       strength: homeStrength,
       modifiers: homeModifiers,
-      activePlayers: homeActive
+      activePlayers: homeActive,
     }
-
     const awayMatchState: TeamMatchState = {
-      clubId: away.clubId,
+      clubId: this.away.clubId,
       strength: awayStrength,
       modifiers: awayModifiers,
-      activePlayers: awayActive
+      activePlayers: awayActive,
     }
 
-    // Simulate the minute's events and stats
-    const minResult = simulateMinute(minute, homeMatchState, awayMatchState, rng)
+    const minuteResult = simulateMinute(minute, homeMatchState, awayMatchState, this.rng)
+    const minuteEvents = [...minuteResult.events]
+    this.allEvents.push(...minuteResult.events)
 
-    // Accumulate generated events
-    events.push(...minResult.events)
+    const update = minuteResult.statsUpdate
+    this.matchStats.homeShots += update.homeShots
+    this.matchStats.awayShots += update.awayShots
+    this.matchStats.homeShotsOnTarget += update.homeShotsOnTarget
+    this.matchStats.awayShotsOnTarget += update.awayShotsOnTarget
+    this.matchStats.homeFouls += update.homeFouls
+    this.matchStats.awayFouls += update.awayFouls
+    this.matchStats.homeYellowCards += update.homeYellowCards
+    this.matchStats.awayYellowCards += update.awayYellowCards
+    this.matchStats.homeRedCards += update.homeRedCards
+    this.matchStats.awayRedCards += update.awayRedCards
+    this.matchStats.homexG += update.homexG
+    this.matchStats.awayxG += update.awayxG
+    this.homeGoals += update.homeGoals
+    this.awayGoals += update.awayGoals
 
-    // Accumulate stats
-    const su = minResult.statsUpdate
-    stats.homeShots += su.homeShots
-    stats.awayShots += su.awayShots
-    stats.homeShotsOnTarget += su.homeShotsOnTarget
-    stats.awayShotsOnTarget += su.awayShotsOnTarget
-    stats.homeFouls += su.homeFouls
-    stats.awayFouls += su.awayFouls
-    stats.homeYellowCards += su.homeYellowCards
-    stats.awayYellowCards += su.awayYellowCards
-    stats.homeRedCards += su.homeRedCards
-    stats.awayRedCards += su.awayRedCards
-    stats.homexG += su.homexG
-    stats.awayxG += su.awayxG
-    homeGoals += su.homeGoals
-    awayGoals += su.awayGoals
-
-    // Process resulting injuries and red cards
-    for (const event of minResult.events) {
+    for (const event of minuteResult.events) {
       if (event.type === 'red_card' && event.playerId) {
-        if (event.clubId === home.clubId) homeRedCarded.add(event.playerId)
-        if (event.clubId === away.clubId) awayRedCarded.add(event.playerId)
+        if (event.clubId === this.home.clubId) this.homeRedCarded.add(event.playerId)
+        if (event.clubId === this.away.clubId) this.awayRedCarded.add(event.playerId)
       }
       if (event.type === 'injury' && event.playerId) {
-        if (event.clubId === home.clubId) homeInjured.add(event.playerId)
-        if (event.clubId === away.clubId) awayInjured.add(event.playerId)
+        if (event.clubId === this.home.clubId) this.homeInjured.add(event.playerId)
+        if (event.clubId === this.away.clubId) this.awayInjured.add(event.playerId)
       }
     }
 
-    // Process substitutions (replacing injured/fatigued players)
-    const homeSubEvents = processSubstitutions(minute, home.clubId, homeSubState, homePlayersMap, homeInjured)
-    const awaySubEvents = processSubstitutions(minute, away.clubId, awaySubState, awayPlayersMap, awayInjured)
-    events.push(...homeSubEvents)
-    events.push(...awaySubEvents)
-  }
+    const homeSubEvents = processSubstitutions(
+      minute,
+      this.home.clubId,
+      this.homeSubState,
+      this.homePlayersMap,
+      this.homeInjured,
+    )
+    const awaySubEvents = processSubstitutions(
+      minute,
+      this.away.clubId,
+      this.awaySubState,
+      this.awayPlayersMap,
+      this.awayInjured,
+    )
+    this.allEvents.push(...homeSubEvents, ...awaySubEvents)
+    minuteEvents.push(...homeSubEvents, ...awaySubEvents)
 
-  // 5. Finalize stats calculations
-  stats.homePossession = Math.round((homePossessionTotal / 90) * 100)
-  stats.awayPossession = 100 - stats.homePossession
+    this.currentMinute = minute
+    this.matchStats.homePossession = Math.round((this.homePossessionTotal / minute) * 100)
+    this.matchStats.awayPossession = 100 - this.matchStats.homePossession
 
-  // Round xG to 2 decimal places
-  stats.homexG = Math.round(stats.homexG * 100) / 100
-  stats.awayxG = Math.round(stats.awayxG * 100) / 100
-
-  return {
-    result: {
-      homeGoals,
-      awayGoals
-    },
-    events,
-    stats,
-    tactics: {
-      home: homeTactics,
-      away: awayTactics
+    if (this.finished) {
+      this.matchStats.homexG = Math.round(this.matchStats.homexG * 100) / 100
+      this.matchStats.awayxG = Math.round(this.matchStats.awayxG * 100) / 100
+      this.completedResult = {
+        result: this.score,
+        events: clone(this.allEvents),
+        stats: clone(this.matchStats),
+        tactics: this.tactics,
+        playerPerformances: this.getPlayerPerformances(),
+      }
     }
+
+    return clone(minuteEvents)
   }
+
+  private getPlayerPerformances(): PlayerMatchPerformance[] {
+    return [...this.homePlayersMap.values(), ...this.awayPlayersMap.values()].map((player) => ({
+      playerId: player.id,
+      minutesPlayed: this.playerMinutes.get(player.id) ?? 0,
+      goals: this.allEvents.filter((event) => event.type === 'goal' && event.playerId === player.id)
+        .length,
+      assists: this.allEvents.filter(
+        (event) => event.type === 'goal' && event.relatedPlayerId === player.id,
+      ).length,
+      yellowCards: this.allEvents.filter(
+        (event) => event.type === 'yellow_card' && event.playerId === player.id,
+      ).length,
+      redCards: this.allEvents.filter(
+        (event) => event.type === 'red_card' && event.playerId === player.id,
+      ).length,
+      injured: this.homeInjured.has(player.id) || this.awayInjured.has(player.id),
+      fitness: player.fitness,
+    }))
+  }
+
+  private assertCanChangeMatch(): void {
+    if (this.finished) throw new Error('The match is already finished')
+  }
+}
+
+/**
+ * Creates a deterministic match session that can be advanced one minute at a time.
+ */
+export function createMatchSession(
+  home: TeamMatchInput,
+  away: TeamMatchInput,
+  seed: number,
+  snapshot?: MatchSimulationSnapshot,
+): MatchSimulationSession {
+  return new MatchSimulationSessionImpl(home, away, seed, snapshot)
+}
+
+/**
+ * Simulates a complete 90-minute match using the incremental session API.
+ */
+export function simulateMatch(
+  home: TeamMatchInput,
+  away: TeamMatchInput,
+  seed: number,
+): SimulationResult {
+  const session = createMatchSession(home, away, seed)
+  while (!session.finished) session.advanceMinute()
+  return session.finalResult as SimulationResult
 }

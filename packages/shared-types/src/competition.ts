@@ -33,6 +33,9 @@ export interface Competition {
   name: string
   type: 'league' | 'cup' | 'continental'
   gender: 'male' | 'female'
+  country?: string
+  tier?: number
+  championId?: string
   rules: CompetitionRules
   seasonId: string
   clubIds: string[]
