@@ -1,372 +1,152 @@
 <template>
   <PageShell>
-    <div class="tabs">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        type="button"
-        class="tab"
-        :class="{ active: currentTab === tab.id }"
-        @click="currentTab = tab.id"
-      >
-        {{ t(`transfers.tabs.${tab.id}`) }}
-      </button>
-    </div>
-    <div v-if="transferStore.transferBan.active" class="ban-banner" role="alert">
-      <strong>{{ t('finances.transferBanActive') }}:</strong>
-      <span>{{ t('transfers.banActive') }}</span>
-    </div>
-    <p v-if="actionError" class="error" role="alert">
-      {{ actionError }}
-    </p>
-
-    <!-- Mercado -->
-    <template v-if="currentTab === 'market'">
-      <div class="filter-bar">
-        <input
-          v-model="filters.query"
-          type="text"
-          :placeholder="t('common.search')"
-          class="search"
-        />
-        <select v-model="filters.position" class="filter-input">
-          <option value="">{{ t('transfers.filters.position') }}: {{ t('transfers.filters.allPositions') }}</option>
-          <option v-for="pos in positionOptions" :key="pos" :value="pos">{{ pos }}</option>
-        </select>
-        <select v-model="filters.clubId" class="filter-input">
-          <option value="">{{ t('transfers.filters.club') }}: {{ t('transfers.filters.allClubs') }}</option>
-          <option v-for="club in otherClubs" :key="club.id" :value="club.id">{{ club.name }}</option>
-        </select>
-        <input
-          v-model.number="filters.minAge"
-          type="number"
-          min="15"
-          max="45"
-          :placeholder="t('transfers.filters.minAge')"
-          class="filter-input num"
-        />
-        <input
-          v-model.number="filters.maxAge"
-          type="number"
-          min="15"
-          max="45"
-          :placeholder="t('transfers.filters.maxAge')"
-          class="filter-input num"
-        />
-        <input
-          v-model.number="filters.minOvr"
-          type="number"
-          min="1"
-          max="99"
-          :placeholder="t('transfers.filters.minOvr')"
-          class="filter-input num"
-        />
-        <input
-          v-model.number="filters.maxOvr"
-          type="number"
-          min="1"
-          max="99"
-          :placeholder="t('transfers.filters.maxOvr')"
-          class="filter-input num"
-        />
-        <input
-          v-model.number="filters.minValue"
-          type="number"
-          min="0"
-          step="50000"
-          :placeholder="t('transfers.filters.minValue')"
-          class="filter-input num"
-        />
-        <input
-          v-model.number="filters.maxValue"
-          type="number"
-          min="0"
-          step="50000"
-          :placeholder="t('transfers.filters.maxValue')"
-          class="filter-input num"
-        />
-        <BaseButton
-          v-if="hasActiveFilters"
-          variant="ghost"
-          radius="control"
-          @click="resetFilters"
-        >
-          {{ t('transfers.filters.clear') }}
-        </BaseButton>
-      </div>
-      <div class="card-grid">
-        <article v-for="p in filteredPlayers" :key="p.id" class="player-card">
-          <PlayerPhoto :player-id="p.id" :name="p.name" :size="64" class="clickable" @click="goToPlayer(p.id)" />
-          <h3 class="name link-text" @click="goToPlayer(p.id)">{{ p.name }}</h3>
-          <span class="pos">
-            {{ playerPosition(p) }} • OVR {{ playerOverall(p) }} • {{ p.age }}y
-          </span>
-          <span class="muted" :class="{ 'link-text': Boolean(p.clubId) }" @click="p.clubId && goToClub(p.clubId)">
-            {{ getClubName(p.clubId ?? '') }}
-          </span>
-          <span class="value">{{ formatCurrency(p.value) }}</span>
-          <div class="card-actions">
-            <BaseButton
-              variant="ghost"
-              radius="control"
-              @click="toggleWatchlist(p.id)"
-            >
-              {{
-                transferStore.isWatchlisted(p.id)
-                  ? t('transfers.watchlist.remove')
-                  : t('transfers.watchlist.add')
-              }}
-            </BaseButton>
-            <BaseButton variant="accent" radius="control" @click="openOfferModal(p)">
-              {{ t('transfers.makeOffer') }}
-            </BaseButton>
-          </div>
-        </article>
-      </div>
-      <p v-if="filteredPlayers.length === 0" class="muted">{{ t('common.empty') }}</p>
-    </template>
-
-    <!-- Lista de Preferências -->
-    <template v-else-if="currentTab === 'watchlist'">
-      <p v-if="watchlistedPlayers.length === 0" class="muted">
-        {{ t('transfers.watchlist.empty') }}
-      </p>
-      <div v-else class="card-grid">
-        <article v-for="p in watchlistedPlayers" :key="p.id" class="player-card">
-          <PlayerPhoto :player-id="p.id" :name="p.name" :size="64" class="clickable" @click="goToPlayer(p.id)" />
-          <h3 class="name link-text" @click="goToPlayer(p.id)">{{ p.name }}</h3>
-          <span class="pos">
-            {{ playerPosition(p) }} • OVR {{ playerOverall(p) }} • {{ p.age }}y
-          </span>
-          <span class="muted" :class="{ 'link-text': Boolean(p.clubId) }" @click="p.clubId && goToClub(p.clubId)">
-            {{ getClubName(p.clubId ?? '') }}
-          </span>
-          <span class="value">{{ formatCurrency(p.value) }}</span>
-          <div class="card-actions">
-            <BaseButton variant="ghost" radius="control" @click="toggleWatchlist(p.id)">
-              {{ t('transfers.watchlist.remove') }}
-            </BaseButton>
-            <BaseButton
-              v-if="p.clubId && p.clubId !== saveStore.currentSave?.playerClubId"
-              variant="accent"
-              radius="control"
-              @click="openOfferModal(p)"
-            >
-              {{ t('transfers.makeOffer') }}
-            </BaseButton>
-          </div>
-        </article>
-      </div>
-    </template>
-
-    <!-- Parcelas e Dívidas -->
-    <template v-else-if="currentTab === 'obligations'">
-      <TransferObligationsPanel
-        :obligations="transferStore.obligations"
+    <div class="flex flex-col gap-6">
+      <!-- 1. Executive Transfer Banner & Pulsing Window Status + 4 KPI Cards -->
+      <TransferHeaderKpis
+        :balance="currentClub?.finances?.balance ?? 0"
+        :transfer-budget="currentClub?.finances?.transferBudget ?? 0"
+        :wage-budget="currentClub?.finances?.wageBudget ?? 0"
+        :current-wages="currentWagesTotal"
+        :obligations-total="obligationsPayableTotal"
         :transfer-ban="transferStore.transferBan"
-        :current-club-id="saveStore.currentSave?.playerClubId ?? ''"
-        :career-mode="saveStore.currentSave?.careerMode ?? 'manager'"
-        :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
-        :player-names="playerNameMap"
-        :club-names="clubNameMap"
-        :on-pay-installment="handlePayInstallment"
-        :on-renegotiate="handleRenegotiate"
+        :current-date="saveStore.currentSave?.currentDate"
       />
-    </template>
 
-    <!-- Recebidas / Enviadas -->
-    <template v-else-if="currentTab === 'incoming' || currentTab === 'outgoing'">
-      <p v-if="filteredOffers.length === 0" class="muted">{{ t('common.empty') }}</p>
-      <div v-else class="offer-list">
-        <article
-          v-for="o in filteredOffers"
-          :key="o.id"
-          class="offer-card"
-          :class="'st-' + o.status"
+      <!-- Action feedback alert if any -->
+      <div v-if="actionError" class="p-3 rounded bg-error-container/20 border border-error/50 text-error text-body-sm font-medium" role="alert">
+        {{ actionError }}
+      </div>
+
+      <!-- 2. Transfer Market Navigation Tabs (6 Tabs) -->
+      <nav class="flex items-center gap-2 border-b border-outline-variant pb-px overflow-x-auto select-none">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          class="flex items-center gap-2 px-4 py-3 text-label-md font-label-md border-b-2 whitespace-nowrap transition-colors"
+          :class="
+            currentTab === tab.id
+              ? 'border-primary text-primary bg-surface-container-low/50 rounded-t'
+              : 'border-transparent text-on-surface-variant hover:text-on-surface'
+          "
+          @click="currentTab = tab.id"
         >
-          <div class="stack">
-            <h3 class="name">{{ getPlayerName(o.playerId) }}</h3>
-            <span class="pos"
-              >{{ o.type === 'loan' ? t('transfers.types.loan') : t('transfers.types.buy') }} •
-              {{ formatCurrency(o.fee) }}</span
-            >
-            <span class="muted">{{ formatCurrency(o.salary) }}/wk</span>
-            <span v-if="o.responseReason" class="muted">{{ o.responseReason }}</span>
-          </div>
-          <div class="side">
-            <BasePill>{{ t(`transfers.status.${o.status}`) }}</BasePill>
-            <div
-              v-if="(currentTab === 'incoming' && (o.status === 'pending' || o.status === 'countered')) || (currentTab === 'outgoing' && o.status === 'countered')"
-              class="row-actions"
-            >
-              <BaseButton variant="primary" radius="control" @click="handleOffer(o.id, 'accept')">
-                {{ t('transfers.accept') }}
-              </BaseButton>
-              <BaseButton
-                v-if="currentTab === 'incoming' && o.status === 'pending'"
-                variant="accent"
-                radius="control"
-                @click="openCounterModal(o)"
-              >
-                {{ t('transfers.counter') }}
-              </BaseButton>
-              <BaseButton variant="ghost" radius="control" @click="handleOffer(o.id, 'reject')">
-                {{ t('transfers.reject') }}
-              </BaseButton>
-            </div>
-          </div>
-        </article>
-      </div>
-    </template>
-
-    <!-- Histórico -->
-    <template v-else>
-      <p v-if="transferStore.history.length === 0" class="muted">{{ t('common.empty') }}</p>
-      <div v-else class="history">
-        <div v-for="rec in transferStore.history" :key="rec.id" class="hist-row">
-          <span class="muted">{{ new Date(rec.date).toLocaleDateString() }}</span>
-          <span>{{ getPlayerName(rec.playerId) }}</span>
-          <span class="muted"
-            >{{ getClubName(rec.fromClubId) }} → {{ getClubName(rec.toClubId) }}</span
+          <span class="material-symbols-outlined text-[18px]">{{ tab.icon }}</span>
+          <span>{{ t(`transfers.tabs.${tab.id}`) }}</span>
+          <span
+            v-if="tabBadge(tab.id) !== null"
+            class="px-1.5 py-0.2 rounded text-[10px] font-data-mono font-bold"
+            :class="
+              currentTab === tab.id
+                ? 'bg-primary-container text-on-primary'
+                : 'bg-surface-container-high text-on-surface-variant'
+            "
           >
-          <strong>{{ formatCurrency(rec.fee) }}</strong>
-        </div>
-      </div>
-    </template>
+            {{ tabBadge(tab.id) }}
+          </span>
+        </button>
+      </nav>
 
-    <!-- Modal de proposta -->
-    <div v-if="selectedPlayer" class="overlay" @click.self="selectedPlayer = null">
-      <div class="modal">
-        <header class="modal-head">
-          <h2>{{ t('transfers.makeOffer') }}</h2>
-          <button class="x" aria-label="Fechar" @click="selectedPlayer = null">
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </header>
-        <div class="modal-body">
-          <p class="muted">
-            {{ selectedPlayer.name }} •
-            {{ t('transfers.marketValue', { value: formatCurrency(selectedPlayer.value) }) }}
-          </p>
-          <label>
-            <span>{{ t('transfers.offerType') }}</span>
-            <select v-model="offerForm.type" @change="onOfferTypeChange">
-              <option value="permanent">{{ t('transfers.types.permanent') }}</option>
-              <option value="loan" :disabled="!selectedPlayer.clubId">
-                {{ t('transfers.types.loan') }}
-              </option>
-            </select>
-          </label>
-          <label>
-            <span>{{ t('transfers.offerAmount') }}</span>
-            <input v-model.number="offerForm.fee" type="number" min="0" />
-          </label>
-          <label v-if="offerForm.type === 'permanent'">
-            <span>{{ t('transfers.salary') }}</span>
-            <input v-model.number="offerForm.salary" type="number" min="500" />
-          </label>
-          <template v-else>
-            <label>
-              <span>{{ t('transfers.loanDuration') }}</span>
-              <select v-model.number="offerForm.loanMonths">
-                <option :value="6">{{ t('transfers.monthsCount', { count: 6 }) }}</option>
-                <option :value="12">{{ t('transfers.monthsCount', { count: 12 }) }}</option>
-              </select>
-            </label>
-            <label>
-              <span>{{ t('transfers.salaryShare') }}</span>
-              <select v-model.number="offerForm.salaryShare">
-                <option :value="0.5">50%</option>
-                <option :value="0.75">75%</option>
-                <option :value="1">100%</option>
-              </select>
-            </label>
-          </template>
-          <div v-if="offerForm.type === 'permanent'" class="schedule-box">
-            <div class="schedule-head">
-              <span>{{ t('transfers.schedule.title') }}</span>
-              <BaseButton variant="ghost" radius="control" @click="addOfferInstallment">
-                {{ t('transfers.schedule.addInstallment') }}
-              </BaseButton>
-            </div>
-            <div v-for="(inst, idx) in offerSchedule" :key="inst.id" class="schedule-row">
-              <input
-                v-model.number="inst.amount"
-                type="number"
-                min="1"
-                :aria-label="t('transfers.schedule.amount')"
-              />
-              <input
-                v-model="inst.dueDate"
-                type="date"
-                :aria-label="t('transfers.schedule.dueDate')"
-              />
-              <BaseButton
-                v-if="offerSchedule.length > 1"
-                variant="ghost"
-                radius="control"
-                @click="removeOfferInstallment(idx)"
-              >
-                {{ t('transfers.schedule.removeInstallment') }}
-              </BaseButton>
-            </div>
-            <span class="muted">
-              {{ t('transfers.schedule.totalScheduled', { total: formatCurrency(scheduledTotal) }) }}
-            </span>
-          </div>
-          <p v-if="modalError" class="error" role="alert">{{ modalError }}</p>
-        </div>
-        <footer class="modal-foot">
-          <BaseButton variant="ghost" radius="control" @click="selectedPlayer = null">{{
-            t('common.cancel')
-          }}</BaseButton>
-          <BaseButton variant="accent" radius="control" @click="submitOffer">{{
-            t('common.confirm')
-          }}</BaseButton>
-        </footer>
+      <!-- 3. Tab Contents -->
+      <!-- Tab 1: Mercado -->
+      <div v-if="currentTab === 'market'" class="flex flex-col gap-4">
+        <TransferMarketFilters
+          :filters="filters"
+          :clubs="otherClubs"
+          :has-active-filters="hasActiveFilters"
+          @update:filters="filters = $event"
+          @reset="resetFilters"
+        />
+        <TransferMarketTable
+          :players="filteredPlayers"
+          :is-watchlisted="transferStore.isWatchlisted"
+          :get-club-name="getClubName"
+          @negotiate="openNegotiationModal"
+          @toggle-watchlist="toggleWatchlist"
+          @view-player="goToPlayer"
+          @view-club="goToClub"
+        />
       </div>
-    </div>
 
-    <!-- Modal de contraproposta -->
-    <div v-if="counteringOffer" class="overlay" @click.self="counteringOffer = null">
-      <div class="modal">
-        <header class="modal-head">
-          <h2>{{ t('transfers.counter') }}</h2>
-          <button class="x" aria-label="Fechar" @click="counteringOffer = null">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </header>
-        <div class="modal-body">
-          <p class="muted">
-            Jogador: {{ getPlayerName(counteringOffer.playerId) }} • Proposta original: {{ formatCurrency(counteringOffer.fee) }}
-          </p>
-          <label>
-            <span>Novo valor exigido</span>
-            <input v-model.number="counterAmount" type="number" min="0" step="10000" />
-          </label>
-          <p v-if="modalError" class="error" role="alert">{{ modalError }}</p>
-        </div>
-        <footer class="modal-foot">
-          <BaseButton variant="ghost" radius="control" @click="counteringOffer = null">
-            {{ t('common.cancel') }}
-          </BaseButton>
-          <BaseButton variant="accent" radius="control" @click="submitCounterOffer">
-            Enviar Contraproposta
-          </BaseButton>
-        </footer>
+      <!-- Tab 2: Watchlist -->
+      <div v-else-if="currentTab === 'watchlist'">
+        <TransferWatchlistTable
+          :players="watchlistedPlayers"
+          :get-club-name="getClubName"
+          @negotiate="openNegotiationModal"
+          @remove="toggleWatchlist"
+          @view-player="goToPlayer"
+          @view-club="goToClub"
+        />
       </div>
+
+      <!-- Tab 3: Parcelas & Obrigações -->
+      <div v-else-if="currentTab === 'obligations'">
+        <TransferObligationsPanel
+          :obligations="transferStore.obligations"
+          :transfer-ban="transferStore.transferBan"
+          :current-club-id="saveStore.currentSave?.playerClubId ?? ''"
+          :career-mode="saveStore.currentSave?.careerMode ?? 'manager'"
+          :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
+          :player-names="playerNameMap"
+          :club-names="clubNameMap"
+          :on-pay-installment="handlePayInstallment"
+          :on-renegotiate="handleRenegotiate"
+        />
+      </div>
+
+      <!-- Tab 4 & 5: Propostas Recebidas / Enviadas -->
+      <div v-else-if="currentTab === 'incoming' || currentTab === 'outgoing'">
+        <TransferOffersList
+          :offers="filteredOffers"
+          :is-incoming="currentTab === 'incoming'"
+          :get-player-name="getPlayerName"
+          :get-club-name="getClubName"
+          @accept="handleOffer($event, 'accept')"
+          @reject="handleOffer($event, 'reject')"
+          @counter="openCounterModal"
+          @view-player="goToPlayer"
+        />
+      </div>
+
+      <!-- Tab 6: Histórico -->
+      <div v-else-if="currentTab === 'history'">
+        <TransferHistoryTable
+          :records="transferStore.history"
+          :get-player-name="getPlayerName"
+          :get-club-name="getClubName"
+          @view-player="goToPlayer"
+        />
+      </div>
+
+      <!-- 4. Modals -->
+      <!-- Two-Stage Sequential Negotiation Modal (Bifacial Modal) -->
+      <TransferNegotiationModal
+        v-if="negotiatingPlayer && currentClub"
+        :player="negotiatingPlayer"
+        :seller-club="sellerClubOfNegotiation"
+        :buyer-club="currentClub"
+        :action-busy="actionBusy"
+        :modal-error="modalError"
+        :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
+        @close="negotiatingPlayer = null"
+        @submit="handleSubmitNegotiation"
+      />
+
+      <!-- Counter Offer Modal using full TransferNegotiationModal in mode="counter" -->
+      <TransferNegotiationModal
+        v-if="counteringOffer && counteringPlayer && counteringBuyerClub && currentClub"
+        mode="counter"
+        :player="counteringPlayer"
+        :seller-club="currentClub"
+        :buyer-club="counteringBuyerClub"
+        :incoming-offer="counteringOffer"
+        :action-busy="actionBusy"
+        :modal-error="modalError"
+        :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
+        @close="counteringOffer = null"
+        @submit-counter="submitCounterOffer"
+      />
     </div>
   </PageShell>
 </template>
@@ -375,24 +155,32 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useTransferStore } from '@/stores/useTransferStore'
-import type { Player, PositionCode, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { addCareerDays, addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
+import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import { useSaveStore } from '@/stores/useSaveStore'
-import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
+import { useTransferStore } from '@/stores/useTransferStore'
 import { generateUuid } from '@/utils/uuid'
 import {
   createDefaultMarketFilters,
   filterMarketPlayers,
-  hasActiveMarketFilters,
+  hasActiveMarketFilters as checkActiveFilters,
+  type TransferMarketFilters,
 } from '@/utils/transferMarketFilters'
 import PageShell from '@/components/base/PageShell.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
-import BasePill from '@/components/base/BasePill.vue'
-import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
+import TransferHeaderKpis from '@/components/transfer/TransferHeaderKpis.vue'
+import TransferMarketFiltersComponent from '@/components/transfer/TransferMarketFilters.vue'
+import TransferMarketTable from '@/components/transfer/TransferMarketTable.vue'
+import TransferWatchlistTable from '@/components/transfer/TransferWatchlistTable.vue'
 import TransferObligationsPanel from '@/components/transfer/TransferObligationsPanel.vue'
+import TransferOffersList from '@/components/transfer/TransferOffersList.vue'
+import TransferHistoryTable from '@/components/transfer/TransferHistoryTable.vue'
+import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
+import TransferCounterModal from '@/components/transfer/TransferCounterModal.vue'
+
+// Alias filter component for template clarity
+const TransferMarketFilters = TransferMarketFiltersComponent
 
 const { t } = useI18n()
 const router = useRouter()
@@ -400,52 +188,33 @@ const transferStore = useTransferStore()
 const saveStore = useSaveStore()
 
 const tabs = [
-  { id: 'market', label: 'Mercado' },
-  { id: 'watchlist', label: 'Lista de Preferências' },
-  { id: 'obligations', label: 'Parcelas e Dívidas' },
-  { id: 'incoming', label: 'Recebidas' },
-  { id: 'outgoing', label: 'Enviadas' },
-  { id: 'history', label: 'Histórico' },
+  { id: 'market', icon: 'storefront' },
+  { id: 'watchlist', icon: 'bookmark' },
+  { id: 'obligations', icon: 'receipt_long' },
+  { id: 'incoming', icon: 'inbox' },
+  { id: 'outgoing', icon: 'send' },
+  { id: 'history', icon: 'history' },
 ]
-const positionOptions: PositionCode[] = [
-  'GK',
-  'CB',
-  'LB',
-  'RB',
-  'LWB',
-  'RWB',
-  'CDM',
-  'CM',
-  'LM',
-  'RM',
-  'CAM',
-  'LW',
-  'RW',
-  'ST',
-  'CF',
-]
-const currentTab = ref('market')
-const filters = ref(createDefaultMarketFilters())
-const allPlayers = ref<Player[]>([])
-const allClubs = ref<{ id: string; name: string }[]>([])
 
-const selectedPlayer = ref<Player | null>(null)
-const offerForm = ref<{
-  type: 'permanent' | 'loan'
-  fee: number
-  salary: number
-  loanMonths: number
-  salaryShare: number
-}>({
-  type: 'permanent',
-  fee: 0,
-  salary: 0,
-  loanMonths: 12,
-  salaryShare: 1,
-})
-const offerSchedule = ref<TransferInstallment[]>([])
+const currentTab = ref('market')
+const filters = ref<TransferMarketFilters>(createDefaultMarketFilters())
+const allPlayers = ref<Player[]>([])
+const allClubs = ref<Club[]>([])
+const currentClub = ref<Club | null>(null)
+
+const negotiatingPlayer = ref<Player | null>(null)
 const counteringOffer = ref<TransferOffer | null>(null)
-const counterAmount = ref(0)
+
+const counteringPlayer = computed(() => {
+  if (!counteringOffer.value) return null
+  return allPlayers.value.find((p) => p.id === counteringOffer.value?.playerId) ?? null
+})
+
+const counteringBuyerClub = computed(() => {
+  if (!counteringOffer.value) return null
+  return allClubs.value.find((c) => c.id === counteringOffer.value?.fromClubId) ?? null
+})
+const actionBusy = ref(false)
 const actionError = ref('')
 const modalError = ref('')
 
@@ -457,12 +226,13 @@ onMounted(async () => {
   }
   if (clubId) {
     await transferStore.loadTransferData(clubId)
+    currentClub.value = (await clubsRepo.getById(clubId)) ?? null
   }
   allPlayers.value = await playersRepo.getAll()
   allClubs.value = await clubsRepo.getAll()
 })
 
-const hasActiveFilters = computed(() => hasActiveMarketFilters(filters.value))
+const hasActiveFilters = computed(() => checkActiveFilters(filters.value))
 
 const otherClubs = computed(() => {
   const clubId = saveStore.currentSave?.playerClubId
@@ -477,7 +247,7 @@ const filteredPlayers = computed(() => {
   const availablePlayers = allPlayers.value.filter(
     (player) => player.clubId && player.clubId !== clubId,
   )
-  return filterMarketPlayers(availablePlayers, filters.value).slice(0, 50)
+  return filterMarketPlayers(availablePlayers, filters.value).slice(0, 60)
 })
 
 const watchlistedPlayers = computed(() => {
@@ -487,174 +257,180 @@ const watchlistedPlayers = computed(() => {
     .filter((player): player is Player => Boolean(player))
 })
 
-const scheduledTotal = computed(() =>
-  offerSchedule.value.reduce(
-    (sum, inst) => sum + (Number.isFinite(inst.amount) ? inst.amount : 0),
-    0,
-  ),
-)
-
-const filteredOffers = computed(() => {
+const incomingOffers = computed(() => {
   const clubId = saveStore.currentSave?.playerClubId
   if (!clubId) return []
-  if (currentTab.value === 'incoming') {
-    return transferStore.offers.filter((o) => o.toClubId === clubId)
-  }
-  if (currentTab.value === 'outgoing') {
-    return transferStore.offers.filter((o) => o.fromClubId === clubId)
-  }
-  return []
+  return transferStore.offers.filter((o) => o.toClubId === clubId)
 })
 
-function resetFilters() {
+const outgoingOffers = computed(() => {
+  const clubId = saveStore.currentSave?.playerClubId
+  if (!clubId) return []
+  return transferStore.offers.filter((o) => o.fromClubId === clubId)
+})
+
+const filteredOffers = computed(() => {
+  return currentTab.value === 'incoming' ? incomingOffers.value : outgoingOffers.value
+})
+
+const currentWagesTotal = computed(() => {
+  const clubId = saveStore.currentSave?.playerClubId
+  if (!clubId) return 0
+  return allPlayers.value
+    .filter((p) => p.clubId === clubId)
+    .reduce((sum, p) => sum + p.salary, 0)
+})
+
+const obligationsPayableTotal = computed(() => {
+  const clubId = saveStore.currentSave?.playerClubId
+  if (!clubId) return 0
+  return transferStore.obligations
+    .filter((obl) => obl.debtorClubId === clubId)
+    .reduce((sum, obl) => {
+      const remaining = obl.installments
+        .filter((inst) => inst.status === 'scheduled')
+        .reduce((s, i) => s + i.amount + i.accruedInterest, 0)
+      return sum + remaining
+    }, 0)
+})
+
+const sellerClubOfNegotiation = computed(() => {
+  if (!negotiatingPlayer.value?.clubId) return null
+  return allClubs.value.find((c) => c.id === negotiatingPlayer.value?.clubId) ?? null
+})
+
+function tabBadge(tabId: string): number | null {
+  switch (tabId) {
+    case 'market':
+      return filteredPlayers.value.length
+    case 'watchlist':
+      return watchlistedPlayers.value.length
+    case 'obligations':
+      return transferStore.obligations.length
+    case 'incoming':
+      return incomingOffers.value.length
+    case 'outgoing':
+      return outgoingOffers.value.length
+    default:
+      return null
+  }
+}
+
+function resetFilters(): void {
   filters.value = createDefaultMarketFilters()
 }
 
-function playerPosition(player: Player): string {
-  return primaryPosition(player) ?? '—'
-}
-
-function playerOverall(player: Player): number {
-  return calculatePlayerOverall(player)
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
-function getPlayerName(id: string) {
+function getPlayerName(id: string): string {
   return playerNameMap.value.get(id) ?? id
 }
 
-function getClubName(id: string) {
+function getClubName(id: string): string {
   return clubNameMap.value.get(id) ?? id
 }
 
-function goToPlayer(playerId: string) {
+function goToPlayer(playerId: string): void {
   router.push({ name: 'player', params: { id: playerId } })
 }
 
-function goToClub(clubId: string) {
+function goToClub(clubId: string): void {
   router.push({ name: 'club', params: { id: clubId } })
 }
 
-async function toggleWatchlist(playerId: string) {
+async function toggleWatchlist(playerId: string): Promise<void> {
   const save = saveStore.currentSave
   if (!save) return
   await transferStore.toggleWatchlist(save.playerClubId, playerId, save.currentDate)
 }
 
-function openOfferModal(player: Player) {
-  selectedPlayer.value = player
+function openNegotiationModal(player: Player): void {
+  negotiatingPlayer.value = player
   modalError.value = ''
-  offerForm.value.type = 'permanent'
-  offerForm.value.fee = player.value
-  offerForm.value.salary = Math.round(player.salary * 1.2)
-  offerForm.value.loanMonths = 12
-  offerForm.value.salaryShare = 1
-  const baseDate = toCareerDateKey(saveStore.currentSave?.currentDate ?? new Date().toISOString())
-  offerSchedule.value = [
-    {
-      id: `inst_${Date.now()}_1`,
-      amount: player.value,
-      dueDate: baseDate,
-    },
-  ]
 }
 
-function onOfferTypeChange() {
-  if (!selectedPlayer.value) return
-  if (offerForm.value.type === 'loan') {
-    offerForm.value.fee = 0
-    offerForm.value.salary = selectedPlayer.value.salary
-  } else {
-    offerForm.value.fee = selectedPlayer.value.value
-    offerForm.value.salary = Math.round(selectedPlayer.value.salary * 1.2)
-  }
-}
-
-function addOfferInstallment() {
-  const last = offerSchedule.value[offerSchedule.value.length - 1]
-  const baseDate = toCareerDateKey(saveStore.currentSave?.currentDate ?? new Date().toISOString())
-  const nextDate = last?.dueDate ? addCareerDays(last.dueDate, 30) : addCareerDays(baseDate, 30)
-  offerSchedule.value.push({
-    id: `inst_${Date.now()}_${offerSchedule.value.length + 1}`,
-    amount: 0,
-    dueDate: nextDate,
-  })
-}
-
-function removeOfferInstallment(index: number) {
-  offerSchedule.value.splice(index, 1)
-}
-
-async function submitOffer() {
+async function handleSubmitNegotiation(offerData: {
+  type: 'permanent' | 'loan'
+  fee: number
+  salary: number
+  loanMonths?: number
+  salaryShare?: number
+  schedule: TransferInstallment[]
+  contractYears: number
+  squadRole: string
+}): Promise<void> {
   const save = saveStore.currentSave
-  if (!selectedPlayer.value || !save) return
-  actionError.value = ''
+  if (!negotiatingPlayer.value || !save) return
+
+  actionBusy.value = true
   modalError.value = ''
-  const isLoan = offerForm.value.type === 'loan'
+  actionError.value = ''
+
+  const isLoan = offerData.type === 'loan'
   const baseDate = toCareerDateKey(save.currentDate)
+
   const offer: TransferOffer = {
     id: generateUuid(),
-    playerId: selectedPlayer.value.id,
+    playerId: negotiatingPlayer.value.id,
     fromClubId: save.playerClubId,
-    toClubId: selectedPlayer.value.clubId ?? '',
-    type: offerForm.value.type,
-    fee: offerForm.value.fee,
-    salary: offerForm.value.salary,
-    contractYears: isLoan ? 1 : 3,
+    toClubId: negotiatingPlayer.value.clubId ?? '',
+    type: offerData.type,
+    fee: offerData.fee,
+    salary: offerData.salary,
+    contractYears: offerData.contractYears,
     status: 'pending',
     date: save.currentDate,
     ...(isLoan
       ? {
           loan: {
             id: generateUuid(),
-            playerId: selectedPlayer.value.id,
-            fromClubId: selectedPlayer.value.clubId ?? '',
+            playerId: negotiatingPlayer.value.id,
+            fromClubId: negotiatingPlayer.value.clubId ?? '',
             toClubId: save.playerClubId,
             startDate: baseDate,
-            endDate: addCareerMonths(baseDate, offerForm.value.loanMonths),
-            salaryShare: offerForm.value.salaryShare,
+            endDate: addCareerMonths(baseDate, offerData.loanMonths ?? 12),
+            salaryShare: offerData.salaryShare ?? 1,
           },
         }
       : {
-          paymentSchedule: offerSchedule.value.map((inst) => ({ ...inst })),
+          paymentSchedule:
+            offerData.schedule && offerData.schedule.length > 0
+              ? offerData.schedule.map((inst) => ({ ...inst }))
+              : undefined,
         }),
   }
+
   try {
     await transferStore.sendOffer(offer)
     allPlayers.value = await playersRepo.getAll()
-    selectedPlayer.value = null
+    negotiatingPlayer.value = null
     currentTab.value = 'outgoing'
-  } catch (error) {
-    modalError.value = error instanceof Error ? error.message : t('transfers.actionFailed')
+  } catch (err) {
+    modalError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+  } finally {
+    actionBusy.value = false
   }
 }
 
-function openCounterModal(offer: TransferOffer) {
+function openCounterModal(offer: TransferOffer): void {
   counteringOffer.value = offer
-  counterAmount.value = Math.round(offer.fee * 1.25)
   modalError.value = ''
 }
 
-async function submitCounterOffer() {
+async function submitCounterOffer(counterData: any): Promise<void> {
   if (!counteringOffer.value) return
+  actionBusy.value = true
   modalError.value = ''
   try {
-    await transferStore.counterOffer(counteringOffer.value.id, counterAmount.value)
+    await transferStore.counterOffer(counteringOffer.value.id, counterData)
     counteringOffer.value = null
     allPlayers.value = await playersRepo.getAll()
-  } catch (error) {
-    modalError.value = error instanceof Error ? error.message : t('transfers.actionFailed')
+  } catch (err) {
+    modalError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+  } finally {
+    actionBusy.value = false
   }
 }
 
-async function handleOffer(id: string, action: 'accept' | 'reject') {
+async function handleOffer(id: string, action: 'accept' | 'reject'): Promise<void> {
   actionError.value = ''
   try {
     if (action === 'accept') {
@@ -663,268 +439,18 @@ async function handleOffer(id: string, action: 'accept' | 'reject') {
       await transferStore.rejectOffer(id)
     }
     allPlayers.value = await playersRepo.getAll()
-  } catch (error) {
-    actionError.value = error instanceof Error ? error.message : t('transfers.actionFailed')
+  } catch (err) {
+    actionError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
   }
 }
 
-async function handlePayInstallment(obligationId: string, installmentId: string) {
+async function handlePayInstallment(obligationId: string, installmentId: string): Promise<void> {
   const currentDate = saveStore.currentSave?.currentDate ?? new Date().toISOString()
   await transferStore.payInstallment(obligationId, installmentId, currentDate)
 }
 
-async function handleRenegotiate(obligationId: string, schedule: TransferInstallment[]) {
+async function handleRenegotiate(obligationId: string, schedule: TransferInstallment[]): Promise<void> {
   const currentDate = saveStore.currentSave?.currentDate ?? new Date().toISOString()
   await transferStore.renegotiateDebt(obligationId, schedule, currentDate)
 }
 </script>
-
-<style scoped>
-.tabs {
-  display: flex;
-  gap: var(--spacing-xs);
-  flex-wrap: wrap;
-}
-.tab {
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  cursor: pointer;
-}
-.tab.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 700;
-}
-.search {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 13px;
-}
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: var(--spacing-sm);
-}
-.player-card,
-.offer-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: var(--spacing-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-.clickable {
-  cursor: pointer;
-}
-.link-text {
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.link-text:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-.offer-card {
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  text-align: left;
-}
-.offer-card.st-pending {
-  border-left: 4px solid var(--color-accent);
-}
-.offer-card.st-accepted {
-  border-left: 4px solid var(--color-primary);
-}
-.offer-card.st-rejected {
-  border-left: 4px solid var(--color-danger);
-}
-.name {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text);
-  text-align: center;
-}
-.pos,
-.muted {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-.error {
-  color: var(--color-danger);
-  font-size: 12px;
-}
-.value {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-primary);
-}
-.stack {
-  display: grid;
-  gap: 2px;
-}
-.side {
-  display: grid;
-  justify-items: end;
-  gap: 8px;
-}
-.row-actions {
-  display: flex;
-  gap: 8px;
-}
-.history,
-.hist-row {
-  display: grid;
-}
-.history {
-  gap: 6px;
-}
-.hist-row {
-  grid-template-columns: 90px 1fr auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  font-size: 13px;
-  color: var(--color-text);
-}
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: grid;
-  place-items: center;
-  z-index: 50;
-}
-.modal {
-  width: min(420px, calc(100vw - 32px));
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-.modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--color-border);
-}
-.modal-head h2 {
-  margin: 0;
-  font-size: 15px;
-  color: var(--color-text);
-}
-.x {
-  background: none;
-  border: none;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-.modal-body {
-  padding: 16px;
-  display: grid;
-  gap: 12px;
-}
-.modal-body label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-.modal-body input,
-.modal-body select {
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-.modal-foot {
-  display: flex;
-  justify-content: end;
-  gap: 8px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--color-border);
-}
-.ban-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
-  color: var(--color-text);
-  font-size: 13px;
-}
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.filter-input {
-  padding: 8px 10px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 12px;
-}
-.filter-input.num {
-  width: 96px;
-}
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-}
-.schedule-box {
-  display: grid;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--color-border);
-}
-.schedule-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.schedule-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 8px;
-  align-items: center;
-}
-.schedule-row input {
-  padding: 6px 8px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-</style>

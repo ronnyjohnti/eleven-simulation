@@ -5,7 +5,7 @@
       <div class="flex items-center gap-2.5">
         <span class="material-symbols-outlined text-primary text-[22px]">schema</span>
         <span class="font-headline-sm text-base text-on-surface">
-          Formação Ativa ({{ tactics.formation }})
+          {{ t('dashboard.tacticalOverview.activeFormation', { formation: tactics.formation }) }}
         </span>
         <span
           class="px-2 py-0.5 rounded bg-primary/15 text-primary font-label-xs text-[10px] font-bold uppercase"
@@ -35,7 +35,7 @@
           class="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-md text-xs transition-colors flex items-center gap-1"
         >
           <span class="material-symbols-outlined text-[15px]">tune</span>
-          Editar
+          {{ t('dashboard.tacticalOverview.edit') }}
         </RouterLink>
       </div>
     </div>
@@ -84,28 +84,28 @@
         v-if="pitchNodes.length === 0"
         class="h-full flex items-center justify-center text-on-surface-variant text-sm"
       >
-        Escalação titular ainda não definida.
+        {{ t('dashboard.tacticalOverview.noLineup') }}
       </div>
     </div>
 
     <!-- 3 Tactical KPI Cards -->
     <div class="grid grid-cols-3 gap-3">
       <div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
-        <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">Força do XI</span>
+        <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">{{ t('dashboard.tacticalOverview.xiStrength') }}</span>
         <div class="flex items-baseline gap-2 mt-1">
           <span class="font-data-mono text-xl font-bold text-primary">{{ avgOverall }}</span>
-          <span class="font-label-xs text-[10px] text-on-surface-variant">OVR Médio</span>
+          <span class="font-label-xs text-[10px] text-on-surface-variant">{{ t('dashboard.tacticalOverview.avgOvr') }}</span>
         </div>
       </div>
       <div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
-        <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">Condição XI</span>
+        <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">{{ t('dashboard.tacticalOverview.xiCondition') }}</span>
         <div class="flex items-baseline gap-2 mt-1">
           <span class="font-data-mono text-xl font-bold text-secondary">{{ avgFitness }}%</span>
-          <span class="font-label-xs text-[10px] text-on-surface-variant">Energia</span>
+          <span class="font-label-xs text-[10px] text-on-surface-variant">{{ t('dashboard.tacticalOverview.energy') }}</span>
         </div>
       </div>
       <div class="bg-surface-container-low rounded-lg p-3 flex flex-col justify-between">
-        <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">Instrução</span>
+        <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">{{ t('dashboard.tacticalOverview.instruction') }}</span>
         <div class="flex items-baseline gap-2 mt-1">
           <span class="font-data-mono text-sm font-bold text-tertiary-container truncate">
             {{ primaryInstructionLabel }}
@@ -119,6 +119,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { Player, PositionCode, TacticalSetup } from '@eleven/shared-types'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 
@@ -133,28 +134,22 @@ defineEmits<{
   (e: 'change-formation', formation: TacticalSetup['formation']): void
 }>()
 
+const { t } = useI18n()
+
 const formations: TacticalSetup['formation'][] = ['4-3-3', '4-4-2', '3-5-2', '5-4-1']
 
-const STYLE_LABELS: Record<TacticalSetup['style'], string> = {
-  offensive: 'Ofensivo',
-  balanced: 'Equilibrado',
-  defensive: 'Defensivo',
-}
-
-const INSTRUCTION_LABELS: Record<string, string> = {
-  high_press: 'Pressão Alta',
-  long_ball: 'Bola Longa',
-  possession: 'Posse de Bola',
-  counter_attack: 'Contra-Ataque',
-  high_defensive_line: 'Linha Alta',
-  low_defensive_line: 'Bloco Baixo',
-}
-
-const styleLabel = computed(() => STYLE_LABELS[props.tactics.style] ?? 'Equilibrado')
+const styleLabel = computed(() => {
+  const key = `tactics.styles.${props.tactics.style}`
+  const val = t(key)
+  return val !== key ? val : props.tactics.style
+})
 
 const primaryInstructionLabel = computed(() => {
   const first = props.tactics.instructions[0]
-  return first ? (INSTRUCTION_LABELS[first] ?? first) : 'Padrão'
+  if (!first) return t('dashboard.tacticalOverview.defaultInstruction')
+  const key = `tactics.instructionsList.${first}`
+  const val = t(key)
+  return val !== key ? val : first
 })
 
 // Coordinates on horizontal pitch (x: 8=GK to 88=ST, y: 15..85)

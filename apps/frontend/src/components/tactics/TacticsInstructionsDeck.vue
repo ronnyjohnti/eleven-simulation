@@ -5,7 +5,7 @@
   >
     <div class="flex items-center justify-between">
       <span class="font-label-xs text-[11px] text-outline uppercase tracking-wider">
-        Instruções Táticas
+        {{ t('tacticsView.tacticalInstructions') }}
       </span>
     </div>
 
@@ -67,6 +67,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { TacticalInstruction } from '@eleven/shared-types'
 
 interface Props {
@@ -79,65 +80,67 @@ defineEmits<{
   (e: 'toggle-instruction', instruction: TacticalInstruction, enabled: boolean): void
 }>()
 
+const { t } = useI18n()
+
 const activeTab = ref<'with_ball' | 'without_ball'>('with_ball')
 
-const tabs: Array<{ id: 'with_ball' | 'without_ball'; label: string }> = [
-  { id: 'with_ball', label: 'Com Bola' },
-  { id: 'without_ball', label: 'Sem Bola' },
-]
+const tabs = computed<Array<{ id: 'with_ball' | 'without_ball'; label: string }>>(() => [
+  { id: 'with_ball', label: t('tacticsView.withBall') },
+  { id: 'without_ball', label: t('tacticsView.withoutBall') },
+])
 
-const ALL_INSTRUCTIONS: Array<{
+const allInstructions = computed<Array<{
   tab: 'with_ball' | 'without_ball'
   value: TacticalInstruction
   label: string
   desc: string
   icon: string
-}> = [
+}>>(() => [
   {
     tab: 'with_ball',
     value: 'possession',
-    label: 'Posse de Bola',
-    desc: 'Passes curtos e paciência na construção',
+    label: t('tactics.instructionsList.possession'),
+    desc: t('tactics.instructionDesc.possession'),
     icon: 'passkey',
   },
   {
     tab: 'with_ball',
     value: 'counter_attack',
-    label: 'Contra-Ataque Rápido',
-    desc: 'Transição vertical ao recuperar a posse',
+    label: t('tactics.instructionsList.counter_attack'),
+    desc: t('tactics.instructionDesc.counter_attack'),
     icon: 'bolt',
   },
   {
     tab: 'with_ball',
     value: 'long_ball',
-    label: 'Ligação Direta',
-    desc: 'Lançamentos longos buscando o ataque',
+    label: t('tactics.instructionsList.long_ball'),
+    desc: t('tactics.instructionDesc.long_ball'),
     icon: 'north_east',
   },
   {
     tab: 'without_ball',
     value: 'high_press',
-    label: 'Pressão Alta (Gegenpress)',
-    desc: 'Pressionar saída de bola adversária',
+    label: t('tactics.instructionsList.high_press'),
+    desc: t('tactics.instructionDesc.high_press'),
     icon: 'speed',
   },
   {
     tab: 'without_ball',
     value: 'high_defensive_line',
-    label: 'Linha Defensiva Alta',
-    desc: 'Compactar o campo e forçar impedimentos',
+    label: t('tactics.instructionsList.high_defensive_line'),
+    desc: t('tactics.instructionDesc.high_defensive_line'),
     icon: 'vertical_align_top',
   },
   {
     tab: 'without_ball',
     value: 'low_defensive_line',
-    label: 'Bloco Baixo',
-    desc: 'Proteger a área e fechar espaços internos',
+    label: t('tactics.instructionsList.low_defensive_line'),
+    desc: t('tactics.instructionDesc.low_defensive_line'),
     icon: 'shield',
   },
-]
+])
 
 const visibleInstructions = computed(() =>
-  ALL_INSTRUCTIONS.filter((i) => i.tab === activeTab.value),
+  allInstructions.value.filter((i) => i.tab === activeTab.value),
 )
 </script>

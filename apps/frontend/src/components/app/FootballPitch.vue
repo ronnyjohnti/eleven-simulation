@@ -89,7 +89,7 @@
     >
       <span class="zone-position">{{ zone.position }}</span>
       <span v-if="zone.playerRating !== undefined" class="zone-rating">{{
-        zone.playerRating
+        Math.round(zone.playerRating)
       }}</span>
     </button>
     <button

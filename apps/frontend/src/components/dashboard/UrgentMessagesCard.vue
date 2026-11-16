@@ -5,7 +5,7 @@
       <div class="flex items-center gap-2.5">
         <span class="material-symbols-outlined text-secondary text-[22px]">mail</span>
         <span class="font-headline-sm text-base text-on-surface">
-          Diretoria &amp; Comunicados Urgentes
+          {{ t('dashboard.urgentMessages.title') }}
         </span>
       </div>
       <div class="flex items-center gap-2">
@@ -13,7 +13,7 @@
           v-if="unreadCount > 0"
           class="px-2 py-0.5 rounded bg-error/15 text-error font-label-xs text-[10px] font-bold"
         >
-          {{ unreadCount }} não {{ unreadCount === 1 ? 'lida' : 'lidas' }}
+          {{ t('dashboard.urgentMessages.unreadCount', { count: unreadCount }, unreadCount) }}
         </span>
         <button
           v-if="unreadCount > 0"
@@ -21,8 +21,15 @@
           class="font-label-xs text-[11px] text-secondary hover:underline cursor-pointer"
           @click="$emit('mark-all-read')"
         >
-          Marcar lidas
+          {{ t('dashboard.urgentMessages.markRead') }}
         </button>
+        <RouterLink
+          :to="{ name: 'inbox' }"
+          class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-xs text-[11px] font-semibold transition-colors cursor-pointer"
+        >
+          <span>{{ t('dashboard.urgentMessages.openAll') }}</span>
+          <span class="material-symbols-outlined text-[14px]">open_in_new</span>
+        </RouterLink>
       </div>
     </div>
 
@@ -46,7 +53,7 @@
 
     <!-- Messages List -->
     <div v-if="messages.length === 0" class="py-8 text-center text-on-surface-variant text-sm">
-      Nenhuma mensagem encontrada para este filtro.
+      {{ t('dashboard.urgentMessages.empty') }}
     </div>
 
     <div v-else class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
@@ -71,7 +78,6 @@
               <span
                 v-if="!msg.read"
                 class="w-2 h-2 rounded-full bg-primary shrink-0"
-                title="Não lida"
               />
               <span class="font-headline-sm text-sm text-on-surface truncate">
                 {{ msg.title }}
@@ -110,6 +116,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { InboxCategory, InboxMessage } from '@eleven/shared-types'
 
 interface Props {
@@ -126,32 +135,23 @@ defineEmits<{
   (e: 'update:selectedCategory', value: 'all' | InboxCategory): void
 }>()
 
-const filterOptions: Array<{ value: 'all' | InboxCategory; label: string }> = [
-  { value: 'all', label: 'Todas' },
-  { value: 'transfer', label: 'Mercado' },
-  { value: 'match', label: 'Jogos' },
-  { value: 'press', label: 'Imprensa' },
-  { value: 'locker_room', label: 'Vestiário' },
-  { value: 'medical', label: 'DM' },
-  { value: 'finance', label: 'Finanças' },
-  { value: 'scout', label: 'Scout' },
-]
+const { t, locale } = useI18n()
 
-const CATEGORY_LABELS: Record<InboxCategory, string> = {
-  match: 'JOGO',
-  transfer: 'MERCADO',
-  scout: 'SCOUT',
-  medical: 'DM',
-  youth: 'BASE',
-  competition: 'COMPETIÇÃO',
-  fifa: 'FIFA',
-  finance: 'FINANÇAS',
-  press: 'IMPRENSA',
-  locker_room: 'VESTIÁRIO',
-}
+const filterOptions = computed<Array<{ value: 'all' | InboxCategory; label: string }>>(() => [
+  { value: 'all', label: t('dashboard.urgentMessages.all') },
+  { value: 'transfer', label: t('inbox.categories.transfer') },
+  { value: 'match', label: t('inbox.categories.match') },
+  { value: 'press', label: t('inbox.categories.press') },
+  { value: 'locker_room', label: t('inbox.categories.locker_room') },
+  { value: 'medical', label: t('inbox.categories.medical') },
+  { value: 'finance', label: t('inbox.categories.finance') },
+  { value: 'scout', label: t('inbox.categories.scout') },
+])
 
 function categoryLabel(category: InboxCategory): string {
-  return CATEGORY_LABELS[category] ?? category.toUpperCase()
+  const key = `inbox.categoryBadges.${category}`
+  const val = t(key)
+  return val !== key ? val : category.toUpperCase()
 }
 
 function iconStyle(category: InboxCategory): { icon: string; box: string; text: string } {
@@ -174,15 +174,15 @@ function iconStyle(category: InboxCategory): { icon: string; box: string; text: 
 }
 
 function actionLabel(msg: InboxMessage): string {
-  if (msg.options && msg.options.length > 0 && !msg.selectedOptionId) return 'Responder'
-  if (msg.category === 'transfer') return 'Negociar'
-  if (msg.category === 'medical') return 'Ver Laudo'
-  return 'Abrir'
+  if (msg.options && msg.options.length > 0 && !msg.selectedOptionId) return t('dashboard.urgentMessages.actRespond')
+  if (msg.category === 'transfer') return t('dashboard.urgentMessages.actNegotiate')
+  if (msg.category === 'medical') return t('dashboard.urgentMessages.actViewReport')
+  return t('dashboard.urgentMessages.actOpen')
 }
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10)
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+  return d.toLocaleDateString(locale.value, { day: '2-digit', month: 'short' })
 }
 </script>

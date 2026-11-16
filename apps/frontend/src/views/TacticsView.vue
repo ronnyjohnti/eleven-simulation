@@ -105,11 +105,11 @@
       class="position-menu"
       :style="{ left: `${positionMenu.x}px`, top: `${positionMenu.y}px` }"
       role="menu"
-      aria-label="Escolher posição da zona"
+      :aria-label="t('tacticsView.zonePosTitle')"
       @click.stop
       @contextmenu.prevent
     >
-      <span class="menu-title">Posição do quadrante</span>
+      <span class="menu-title">{{ t('tacticsView.zonePosTitle') }}</span>
       <button
         v-for="position in positionMenuOptions"
         :key="position"
@@ -127,11 +127,11 @@
       class="position-menu"
       :style="{ left: `${positionMenu.x}px`, top: `${positionMenu.y}px` }"
       role="menu"
-      aria-label="Opções do jogador"
+      :aria-label="t('tacticsView.playerMenuTitle')"
       @click.stop
       @contextmenu.prevent
     >
-      <span class="menu-title">Jogador</span>
+      <span class="menu-title">{{ t('tacticsView.playerMenuTitle') }}</span>
       <template v-if="playerMenuPositions.length > 0 && positionMenu.slot !== undefined">
         <button
           v-for="position in playerMenuPositions"
@@ -141,7 +141,7 @@
           :class="{ active: position === slotPosition(positionMenu.slot) }"
           @click="chooseSlotPosition(positionMenu.slot, position)"
         >
-          Jogar como {{ position }}
+          {{ t('tacticsView.playAs', { pos: position }) }}
         </button>
       </template>
       <button
@@ -151,7 +151,7 @@
         @click="removePlayerFromLineup(positionMenu.playerId)"
       >
         {{
-          isGoalkeeperById(positionMenu.playerId) ? 'Goleiro obrigatório' : 'Remover da escalação'
+          isGoalkeeperById(positionMenu.playerId) ? t('tacticsView.gkRequiredMenu') : t('tacticsView.removeLineup')
         }}
       </button>
     </div>
@@ -297,38 +297,38 @@ const FIELD_COLUMN_X = [12, 31, 50, 69, 88]
 const FIELD_ROW_Y = [12, 28, 48, 66, 80]
 const FIELD_ZONE_POSITIONS: PositionCode[][][] = [
   [
-    ['LW', 'LM'],
-    ['CF', 'ST', 'CAM'],
+    ['LW'],
     ['CF', 'ST'],
-    ['CF', 'ST', 'CAM'],
-    ['RW', 'RM'],
+    ['CF', 'ST'],
+    ['CF', 'ST'],
+    ['RW'],
   ],
   [
-    ['LW', 'LM', 'CF'],
-    ['LM', 'CAM', 'CF'],
-    ['CAM', 'CF', 'ST'],
-    ['CAM', 'CF', 'ST'],
-    ['RW', 'RM', 'CF'],
+    ['LW', 'LM', 'ST'],
+    ['CAM', 'ST', 'CF'],
+    ['CAM', 'ST', 'CF'],
+    ['CAM', 'ST', 'CF'],
+    ['RW', 'RM', 'ST'],
   ],
   [
-    ['LM', 'CM', 'LW'],
-    ['CM', 'CAM', 'CDM'],
-    ['CDM', 'CM', 'CAM'],
-    ['CM', 'CAM', 'CDM'],
-    ['RM', 'CM', 'RW'],
-  ],
-  [
-    ['LB', 'LWB', 'LM'],
-    ['LB', 'CB', 'CDM'],
-    ['CB', 'CDM', 'CM'],
-    ['RB', 'CB', 'CDM'],
-    ['RB', 'RWB', 'RM'],
+    ['LM', 'CM', 'LWB'],
+    ['CM', 'CDM', 'CAM'],
+    ['CM', 'CDM', 'CAM'],
+    ['CM', 'CDM', 'CAM'],
+    ['RM', 'CM', 'RWB'],
   ],
   [
     ['LB', 'LWB'],
-    ['CB', 'LB', 'CDM'],
-    ['CB', 'CDM', 'CM'],
-    ['CB', 'RB', 'CDM'],
+    ['CB', 'CDM'],
+    ['CB', 'CDM'],
+    ['CB', 'CDM'],
+    ['RB', 'RWB'],
+  ],
+  [
+    ['LB', 'LWB'],
+    ['CB'],
+    ['CB'],
+    ['CB'],
     ['RB', 'RWB'],
   ],
 ]
@@ -402,7 +402,7 @@ const pitchZones = computed<PitchZone[]>(() =>
       y: zone.y,
       position: slotPosition(index),
       ...(player ? { playerId: player.id, playerName: player.name } : {}),
-      ...(player ? { playerRating: overallRating(player) } : {}),
+      ...(player ? { playerRating: Math.round(overallRating(player)) } : {}),
       selected: player?.id === selectedPlayerId.value,
       ...(zone.isGoalkeeper ? { isGoalkeeper: true } : {}),
     }
@@ -489,13 +489,13 @@ const inspectedAttributes = computed(() => {
   if (!inspectedPlayer.value) return []
   const { attributes } = inspectedPlayer.value
   return [
-    { key: 'finishing', label: 'Finalização', value: attributes.finishing },
-    { key: 'passing', label: 'Passe', value: attributes.passing },
-    { key: 'defending', label: 'Marcação', value: attributes.defending },
-    { key: 'speed', label: 'Velocidade', value: attributes.speed },
-    { key: 'physical', label: 'Físico', value: attributes.physical },
-    { key: 'technique', label: 'Técnica', value: attributes.technique },
-    { key: 'reflexes', label: 'Reflexos', value: attributes.reflexes },
+    { key: 'finishing', label: t('tacticsView.attributes.finishing'), value: Math.round(attributes.finishing) },
+    { key: 'passing', label: t('tacticsView.attributes.passing'), value: Math.round(attributes.passing) },
+    { key: 'defending', label: t('tacticsView.attributes.defending'), value: Math.round(attributes.defending) },
+    { key: 'speed', label: t('tacticsView.attributes.speed'), value: Math.round(attributes.speed) },
+    { key: 'physical', label: t('tacticsView.attributes.physical'), value: Math.round(attributes.physical) },
+    { key: 'technique', label: t('tacticsView.attributes.technique'), value: Math.round(attributes.technique) },
+    { key: 'reflexes', label: t('tacticsView.attributes.reflexes'), value: Math.round(attributes.reflexes) },
   ]
 })
 
@@ -533,12 +533,12 @@ onMounted(async () => {
   try {
     const clubId = saveStore.currentSave?.playerClubId
     if (!clubId) {
-      loadError.value = 'Selecione um clube para editar as táticas.'
+      loadError.value = t('tacticsView.selectClubError')
       return
     }
     players.value = await playersRepo.getByClubId(clubId)
     await tacticsStore.loadTactics(clubId)
-    if (!tacticsStore.currentSetup) throw new Error('Nenhuma configuração tática foi carregada')
+    if (!tacticsStore.currentSetup) throw new Error(t('tacticsView.loadTacticsError', { error: '' }))
     if (tacticsStore.currentSetup.zoneLayoutVersion === TACTICAL_ZONE_LAYOUT_VERSION) {
       normalizeCurrentSetup()
     } else if (tacticsStore.currentSetup.zoneLayoutVersion === 2) {
@@ -552,7 +552,7 @@ onMounted(async () => {
     if (!tacticsStore.currentSetup.lineupCleared) ensureGoalkeeperInLineup()
     selectedPlayerId.value = tacticsStore.currentSetup.lineup[0]?.playerId ?? ''
   } catch (error) {
-    loadError.value = `Não foi possível carregar as táticas: ${error instanceof Error ? error.message : String(error)}`
+    loadError.value = t('tacticsView.loadTacticsError', { error: error instanceof Error ? error.message : String(error) })
   } finally {
     loading.value = false
   }
@@ -589,7 +589,7 @@ function autoPickSquad(): void {
 
   const goalkeeper = available.find(isGoalkeeper)
   if (!goalkeeper) {
-    statusMessage.value = 'O elenco precisa ter ao menos um goleiro apto.'
+    statusMessage.value = t('tacticsView.gkRequired')
     return
   }
 
@@ -648,13 +648,13 @@ function autoPickSquad(): void {
     slotPositions: {},
     zoneLayoutVersion: TACTICAL_ZONE_LAYOUT_VERSION,
   })
-  statusMessage.value = 'Time escalado automaticamente pelo Auxiliar Técnico!'
+  statusMessage.value = t('tacticsView.autoPickSuccess')
 }
 
 function initializeDefaultLineup(): void {
   const available = [...players.value].sort((a, b) => overallRating(b) - overallRating(a))
   const goalkeeper = available.find(isGoalkeeper)
-  if (!goalkeeper) throw new Error('O elenco precisa ter ao menos um goleiro para montar a tática')
+  if (!goalkeeper) throw new Error(t('tacticsView.gkRequired'))
   const starters = [
     ...(goalkeeper ? [goalkeeper] : []),
     ...available.filter((player) => player.id !== goalkeeper?.id),
@@ -703,7 +703,7 @@ function setFormation(formation: Formation): void {
     .map((entry) => players.value.find((player) => player.id === entry.playerId))
     .find((player): player is Player => Boolean(player && isGoalkeeper(player)))
   if (!goalkeeper) {
-    statusMessage.value = 'A escalação precisa manter um goleiro.'
+    statusMessage.value = t('tacticsView.gkKeep')
     return
   }
 
@@ -1106,7 +1106,7 @@ function selectPlayer(playerId: string): void {
     const targetPlayer = players.value.find((player) => player.id === playerId)
     if (!currentPlayer || !targetPlayer) return
     if (isGoalkeeper(currentPlayer) !== isGoalkeeper(targetPlayer)) {
-      statusMessage.value = 'O goleiro é obrigatório e só pode ocupar seu quadrante exclusivo.'
+      statusMessage.value = t('tacticsView.gkExclusive')
       return
     }
 
@@ -1132,7 +1132,7 @@ function selectPlayer(playerId: string): void {
     const targetEntry = setup.lineup[targetIndex]
     if (!selectedPlayer || !targetPlayer || !targetEntry) return
     if (isGoalkeeper(selectedPlayer) !== isGoalkeeper(targetPlayer)) {
-      statusMessage.value = 'O goleiro é obrigatório e só pode ocupar seu quadrante exclusivo.'
+      statusMessage.value = t('tacticsView.gkExclusive')
       return
     }
 
@@ -1196,8 +1196,8 @@ function handlePlayerDrop(payload: { playerId: string; slot: number }): void {
   const droppedIsGoalkeeper = isGoalkeeper(droppedPlayer)
   if (droppedIsGoalkeeper !== (targetSlot === GOALKEEPER_ZONE_SLOT)) {
     statusMessage.value = droppedIsGoalkeeper
-      ? 'O goleiro deve permanecer no quadrante exclusivo de goleiro.'
-      : 'Esse quadrante é exclusivo para um goleiro.'
+      ? t('tacticsView.gkOnlyInGkZone')
+      : t('tacticsView.zoneGkOnly')
     return
   }
   const validPlayerIds = new Set(players.value.map((player) => player.id))
@@ -1224,8 +1224,7 @@ function handlePlayerDrop(payload: { playerId: string; slot: number }): void {
   const targetIndex = lineup.findIndex((entry) => entry.slot === targetSlot)
 
   if (sourceIndex < 0 && targetIndex < 0 && lineup.length >= 11) {
-    statusMessage.value =
-      'A escalação já tem 11 titulares; solte em uma zona ocupada para substituir.'
+    statusMessage.value = t('tacticsView.lineupFull')
     return
   }
 
@@ -1284,534 +1283,67 @@ function handlePlayerDrop(payload: { playerId: string; slot: number }): void {
 function handleSave(): void {
   const clubId = saveStore.currentSave?.playerClubId
   try {
-    if (!clubId) throw new Error('Nenhum clube selecionado')
+    if (!clubId) throw new Error(t('tacticsView.selectClubError'))
     tacticsStore.saveSetup(clubId)
-    statusMessage.value = 'Táticas salvas'
+    statusMessage.value = t('tacticsView.savedSuccess')
   } catch (error) {
-    statusMessage.value = `Erro ao salvar: ${error instanceof Error ? error.message : String(error)}`
+    statusMessage.value = t('tacticsView.savedError', { error: error instanceof Error ? error.message : String(error) })
   }
 }
 </script>
 
 <style scoped>
-.tactics-page {
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  overflow: hidden;
-}
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  flex: 0 0 auto;
-}
-.heading,
-.controls,
-.control {
-  display: flex;
-  align-items: center;
-}
-.heading {
-  gap: var(--spacing-sm);
-  min-width: 0;
-}
-.heading h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-.save-state {
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-.controls {
-  gap: var(--spacing-sm);
-}
-.control {
-  gap: 6px;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-.control select {
-  padding: 7px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-.tactics-layout {
-  flex: 1 1 0;
-  display: grid;
-  grid-template-columns: minmax(270px, 0.85fr) minmax(260px, 0.9fr) minmax(250px, 0.85fr);
-  gap: var(--spacing-sm);
-  min-height: 0;
-}
-.pitch-panel,
-.panel {
-  min-width: 0;
-  min-height: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-.pitch-panel {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.panel {
-  display: flex;
-  flex-direction: column;
-  padding: var(--spacing-sm);
-}
-.panel-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex: 0 0 auto;
-  margin-bottom: 8px;
-}
-.panel-heading h2,
-.instructions-panel h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 650;
-}
-.panel-heading > span {
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.lineup-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.clear-selection {
-  padding: 4px 7px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-.clear-selection:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-.clear-selection:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.position-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-bottom: 6px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-}
-.pitch-frame {
-  display: grid;
-  flex: 1 1 auto;
-  place-items: center;
-  min-height: 0;
-}
 .board {
   justify-self: center;
   --pitch-green: #0b1712;
   border-color: rgba(117, 255, 158, 0.28) !important;
 }
-.roster-table-wrap {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-}
-.roster-table {
-  width: 100%;
-  min-width: 550px;
-  border-collapse: collapse;
-  white-space: nowrap;
-}
-.roster-table th,
-.roster-table td {
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
-  font-size: 10px;
-}
-.roster-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--color-surface-muted);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  text-align: left;
-}
-.roster-table .roster-group th {
-  position: static;
-  padding-top: 10px;
-  padding-bottom: 5px;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: 9px;
-  text-transform: uppercase;
-}
-.roster-group span {
-  margin-left: 4px;
-  color: var(--color-primary);
-}
-.roster-table th button {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.roster-table th[aria-sort='ascending'] button,
-.roster-table th[aria-sort='descending'] button {
-  color: var(--color-primary);
-}
-.roster-table th button span {
-  opacity: 0.6;
-}
-.roster-table td.numeric {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.roster-table tbody tr {
-  cursor: grab;
-  user-select: none;
-}
-.roster-table tbody tr:hover {
-  background: var(--color-surface-muted);
-}
-.roster-table tbody tr:active {
-  cursor: grabbing;
-}
-.roster-table tbody tr.picked {
-  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
-}
-.roster-table tbody tr.selected {
-  outline: 1px solid var(--color-primary);
-  outline-offset: -1px;
-}
-.roster-table td.player-name {
-  max-width: 150px;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
-.roster-table td.rating {
-  color: var(--color-primary);
-  font-weight: 700;
-}
-.position-badge {
-  display: inline-block;
-  padding: 1px 5px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.5;
-}
-.position-attack {
-  color: var(--color-position-attack);
-}
-.position-midfield {
-  color: var(--color-position-midfield);
-}
-.position-defense {
-  color: var(--color-position-defense);
-}
-.position-goalkeeper {
-  color: var(--color-position-goalkeeper);
-}
-.overall {
-  color: var(--color-primary);
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-}
-.player-summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--color-border);
-}
-.summary-copy {
-  flex: 1;
-  min-width: 0;
-}
-.player-profile-link {
-  display: block;
-  overflow: hidden;
-  margin: 0 0 3px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.player-profile-link:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-.summary-copy span {
-  color: var(--color-text-secondary);
-  font-size: 10px;
-}
-.player-position-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-top: 5px;
-  color: var(--color-text-secondary);
-  font-size: 10px;
-}
-.player-position-summary .position-badge {
-  margin: 0 2px;
-}
-.overall {
-  font-size: 23px;
-}
-.attribute-list {
-  display: grid;
-  gap: 10px;
-  padding: 14px 0;
-}
-.attribute {
-  display: grid;
-  grid-template-columns: 76px minmax(20px, 1fr) 24px;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-  font-size: 10px;
-}
-.attribute strong {
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-align: right;
-}
-.attribute-track {
-  height: 5px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--color-border);
-}
-.attribute-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-accent);
-}
-.attribute-track span.strong {
-  background: var(--color-primary);
-}
-.player-condition {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  font-size: 10px;
-}
-.player-condition strong {
-  color: var(--color-text);
-  font-family: var(--font-mono);
-}
-.notice {
-  margin: 8px 0;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-.notice.error {
-  color: var(--color-danger);
-}
-.instructions-panel {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  flex: 0 0 auto;
-  min-width: 0;
-}
-.instructions-panel h2 {
-  flex-shrink: 0;
-}
-.chip-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chip {
-  padding: 6px 9px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  cursor: pointer;
-}
-.chip.active {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 700;
-}
+
 .position-menu {
   position: fixed;
-  z-index: 20;
+  z-index: 50;
   display: grid;
-  min-width: 120px;
-  gap: 3px;
-  padding: 7px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lift);
-}
-.menu-title {
-  padding: 3px 6px 5px;
-  color: var(--color-text-secondary);
-  font-size: 10px;
-}
-.position-menu button {
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-align: left;
-  cursor: pointer;
-}
-.position-menu button:hover,
-.position-menu button.active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-.position-menu button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  min-width: 130px;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--color-outline-variant, rgba(255, 255, 255, 0.15));
+  border-radius: 12px;
+  background: var(--color-surface-container-high, #252a37);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
 }
 
-@media (max-width: 1050px) {
-  .tactics-layout {
-    grid-template-columns: minmax(220px, 0.8fr) minmax(280px, 1fr);
-    grid-template-rows: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  }
-  .pitch-panel {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-  .roster-panel {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .attributes-panel {
-    grid-column: 2;
-    grid-row: 2;
-  }
+.menu-title {
+  padding: 2px 6px 4px;
+  color: var(--color-on-surface-variant, #bacbb9);
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.05em;
 }
-@media (max-width: 700px) {
-  .tactics-page {
-    gap: 8px;
-  }
-  .toolbar {
-    align-items: flex-start;
-  }
-  .heading {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  .controls {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 5px;
-  }
-  .control {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  .tactics-layout {
-    grid-template-columns: minmax(120px, 0.8fr) minmax(150px, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 0.8fr);
-    gap: 8px;
-  }
-  .pitch-panel {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-  .roster-panel {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .attributes-panel {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .attribute-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px 8px;
-    padding: 8px 0;
-  }
-  .attribute {
-    grid-template-columns: minmax(0, 1fr) 20px;
-    gap: 2px 5px;
-    font-size: 9px;
-  }
-  .attribute-track {
-    grid-column: 1 / -1;
-  }
-  .pitch-panel,
-  .panel {
-    padding: 8px;
-  }
-  .instructions-panel {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 5px;
-  }
+
+.position-menu button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-on-surface, #dee2f3);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.position-menu button:hover,
+.position-menu button.active {
+  background: var(--color-primary, #75ff9e);
+  color: var(--color-on-primary, #003918);
+  font-weight: 700;
+}
+
+.position-menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>

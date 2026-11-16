@@ -18,7 +18,12 @@ const props = withDefaults(
 )
 
 const broken = ref(false)
-const src = computed(() => (props.playerId ? `/players/${props.playerId}.jpg` : ''))
+const src = computed(() => {
+  if (!props.playerId) return ''
+  // Jogadores do patch Mundo Real têm id "fm_<uid>" e rosto em /faces/face_<uid>.png
+  if (props.playerId.startsWith('fm_')) return `/faces/face_${props.playerId.slice(3)}.png`
+  return `/players/${props.playerId}.jpg`
+})
 watch(
   () => props.playerId,
   () => {

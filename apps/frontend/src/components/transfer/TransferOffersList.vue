@@ -1,0 +1,167 @@
+<template>
+  <div class="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden flex flex-col">
+    <!-- Header -->
+    <div class="p-3 bg-surface-container flex items-center justify-between border-b border-outline-variant">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[20px]" :class="isIncoming ? 'text-secondary' : 'text-primary'">
+          {{ isIncoming ? 'inbox' : 'send' }}
+        </span>
+        <span class="text-label-md font-label-md uppercase tracking-wider text-on-surface font-semibold">
+          {{ isIncoming ? t('transfers.tabs.incoming') : t('transfers.tabs.outgoing') }}
+        </span>
+        <span class="text-label-xs font-label-xs text-outline">
+          ({{ offers.length }})
+        </span>
+      </div>
+    </div>
+
+    <!-- Offers List -->
+    <div v-if="offers.length > 0" class="divide-y divide-outline-variant/30">
+      <article
+        v-for="o in offers"
+        :key="o.id"
+        class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container transition-colors"
+      >
+        <!-- Info stack -->
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3
+              class="font-headline-sm text-body-md font-bold text-on-surface hover:text-primary cursor-pointer transition-colors"
+              @click="emit('viewPlayer', o.playerId)"
+            >
+              {{ getPlayerName(o.playerId) }}
+            </h3>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high border border-outline-variant text-on-surface-variant uppercase">
+              {{ o.type === 'loan' ? t('transfers.types.loan') : t('transfers.types.buy') }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3 text-body-sm font-data-mono flex-wrap">
+            <span class="text-primary font-bold">{{ formatCurrency(o.fee) }}</span>
+            <span class="text-outline">•</span>
+            <span class="text-on-surface-variant">{{ formatCurrency(o.salary * 4) }}/{{ t('player.month') }}</span>
+            <span class="text-outline">•</span>
+            <span class="text-outline text-xs">
+              {{ isIncoming ? getClubName(o.fromClubId) : getClubName(o.toClubId) }}
+            </span>
+          </div>
+
+          <div v-if="o.responseReason" class="text-xs text-outline italic mt-0.5">
+            "{{ o.responseReason }}"
+          </div>
+
+          <!-- Patience or Waiting Indicator -->
+          <div v-if="isIncoming && o.status === 'pending' && (o.patienceDays || o.responseDeadline)" class="flex items-center gap-1 text-[11px] font-data-mono text-amber-500 font-semibold mt-0.5">
+            <span class="material-symbols-outlined text-[14px]">schedule</span>
+            <span>{{ t('transfers.expiresInDays', { days: calculateRemainingDays(o) }) }}</span>
+          </div>
+
+          <div v-else-if="!isIncoming && o.status === 'pending' && o.responseScheduledDate" class="flex items-center gap-1 text-[11px] font-data-mono text-secondary font-semibold mt-0.5">
+            <span class="material-symbols-outlined text-[14px]">hourglass_top</span>
+            <span>{{ t('transfers.awaitingResponse') }}</span>
+          </div>
+        </div>
+
+        <!-- Status & Actions -->
+        <div class="flex items-center gap-3 justify-between md:justify-end shrink-0">
+          <span
+            class="px-2.5 py-1 rounded text-label-xs font-bold uppercase tracking-wider border"
+            :class="statusBadgeClass(o.status)"
+          >
+            {{ t(`transfers.status.${o.status}`) }}
+          </span>
+
+          <!-- Incoming pending / countered actions -->
+          <div
+            v-if="(isIncoming && (o.status === 'pending' || o.status === 'countered')) || (!isIncoming && o.status === 'countered')"
+            class="flex items-center gap-2"
+          >
+            <button
+              type="button"
+              class="px-3 py-1 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-bold text-label-xs uppercase tracking-wider transition-all shadow-sm"
+              @click="emit('accept', o.id)"
+            >
+              {{ t('transfers.accept') }}
+            </button>
+            <button
+              v-if="isIncoming && o.status === 'pending'"
+              type="button"
+              class="px-3 py-1 rounded bg-surface-container-high hover:bg-surface-container border border-outline-variant text-on-surface font-bold text-label-xs uppercase tracking-wider transition-colors"
+              @click="emit('counter', o)"
+            >
+              {{ t('transfers.counter') }}
+            </button>
+            <button
+              type="button"
+              class="px-3 py-1 rounded bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error border border-outline-variant hover:border-error font-bold text-label-xs uppercase tracking-wider transition-colors"
+              @click="emit('reject', o.id)"
+            >
+              {{ t('transfers.reject') }}
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else class="p-8 text-center text-outline text-body-sm flex flex-col items-center gap-2">
+      <span class="material-symbols-outlined text-3xl">inbox</span>
+      <p>{{ t('common.empty') }}</p>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import type { TransferOffer } from '@eleven/shared-types'
+import { formatCompactNumber } from '@/utils/formatters'
+
+defineProps<{
+  offers: TransferOffer[]
+  isIncoming: boolean
+  getPlayerName: (id: string) => string
+  getClubName: (id: string) => string
+}>()
+
+const emit = defineEmits<{
+  (e: 'accept', offerId: string): void
+  (e: 'reject', offerId: string): void
+  (e: 'counter', offer: TransferOffer): void
+  (e: 'viewPlayer', playerId: string): void
+}>()
+
+const { t } = useI18n()
+
+function calculateRemainingDays(offer: TransferOffer): number {
+  if (offer.responseDeadline) {
+    const diff = new Date(offer.responseDeadline).getTime() - Date.now()
+    return Math.max(1, Math.ceil(diff / (24 * 3600 * 1000)))
+  }
+  return offer.patienceDays ?? 7
+}
+
+function statusBadgeClass(status: string): string {
+  switch (status) {
+    case 'accepted':
+      return 'bg-primary/20 text-primary border-primary/40'
+    case 'countered':
+      return 'bg-secondary/20 text-secondary border-secondary/40'
+    case 'rejected':
+      return 'bg-error-container/20 text-error border-error/40'
+    case 'pending':
+    default:
+      return 'bg-tertiary-container/20 text-tertiary-container border-tertiary-container/40'
+  }
+}
+
+function formatCurrency(value: number): string {
+  if (value >= 1_000_000) {
+    return `R$ ${formatCompactNumber(value)}`
+  }
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+</script>

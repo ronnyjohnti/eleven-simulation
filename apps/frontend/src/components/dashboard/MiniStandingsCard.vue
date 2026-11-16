@@ -5,31 +5,31 @@
       <div class="flex items-center gap-2.5">
         <span class="material-symbols-outlined text-tertiary-container text-[22px]">military_tech</span>
         <span class="font-headline-sm text-base text-on-surface">
-          Tabela da Competição
+          {{ t('dashboard.miniStandings.title') }}
         </span>
       </div>
       <RouterLink
         :to="{ name: 'standings' }"
         class="font-label-xs text-xs text-secondary hover:underline flex items-center gap-0.5"
       >
-        Tabela Completa
+        {{ t('dashboard.miniStandings.fullTable') }}
         <span class="material-symbols-outlined text-[14px]">chevron_right</span>
       </RouterLink>
     </div>
 
     <div v-if="displayedRows.length === 0" class="py-6 text-center text-xs text-on-surface-variant">
-      Classificação indisponível no momento.
+      {{ t('dashboard.miniStandings.unavailable') }}
     </div>
 
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs">
         <thead>
           <tr class="text-outline font-label-xs text-[10px] uppercase border-b border-outline-variant/15">
-            <th class="py-2 pl-2">#</th>
-            <th class="py-2">Clube</th>
-            <th class="py-2 text-center">J</th>
-            <th class="py-2 text-center">SG</th>
-            <th class="py-2 text-right pr-2">PTS</th>
+            <th class="py-2 pl-2">{{ t('dashboard.miniStandings.tableRank') }}</th>
+            <th class="py-2">{{ t('dashboard.miniStandings.tableClub') }}</th>
+            <th class="py-2 text-center">{{ t('dashboard.miniStandings.tablePlayed') }}</th>
+            <th class="py-2 text-center">{{ t('dashboard.miniStandings.tableGoalDiff') }}</th>
+            <th class="py-2 text-right pr-2">{{ t('dashboard.miniStandings.tablePoints') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -97,7 +97,7 @@
     >
       <span class="flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-primary" />
-        G4 • Zona de Classificação
+        {{ t('dashboard.miniStandings.g4Zone') }}
       </span>
       <span class="text-outline truncate max-w-[180px]">{{ competitionName }}</span>
     </div>
@@ -107,6 +107,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { Club, Standing } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 
@@ -118,6 +119,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const { t } = useI18n()
 
 const displayedRows = computed(() => {
   const enriched = props.standings.map((s, idx) => ({

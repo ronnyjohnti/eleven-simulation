@@ -18,7 +18,7 @@
           </div>
           <div class="flex flex-col min-w-0">
             <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">
-              Tática Primária Ativa
+              {{ t('tacticsView.primaryTacticActive') }}
             </span>
             <div class="flex items-center gap-1.5">
               <span class="font-headline-sm text-sm lg:text-base text-on-surface truncate">
@@ -75,8 +75,8 @@
             <span class="absolute font-data-mono text-[10px] font-bold text-primary">{{ avgOverall }}</span>
           </div>
           <div class="flex flex-col">
-            <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">Força XI</span>
-            <span class="font-headline-sm text-xs text-on-surface">{{ lineupCount }}/11 Titulares</span>
+            <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">{{ t('tacticsView.xiStrength') }}</span>
+            <span class="font-headline-sm text-xs text-on-surface">{{ t('tacticsView.startersCount', { count: lineupCount }) }}</span>
           </div>
         </div>
 
@@ -99,7 +99,7 @@
             <span class="absolute font-data-mono text-[10px] font-bold text-secondary">{{ avgFitness }}%</span>
           </div>
           <div class="flex flex-col">
-            <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">Energia XI</span>
+            <span class="font-label-xs text-[10px] text-outline uppercase tracking-wider">{{ t('tacticsView.xiEnergy') }}</span>
             <span class="font-headline-sm text-xs text-secondary">{{ fitnessStatus }}</span>
           </div>
         </div>
@@ -111,11 +111,11 @@
           type="button"
           :disabled="loading"
           class="px-3 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          title="Limpar todas as posições"
+          :title="t('tacticsView.clear')"
           @click="$emit('clear')"
         >
           <span class="material-symbols-outlined text-[16px]">restart_alt</span>
-          <span>Limpar</span>
+          <span>{{ t('tacticsView.clear') }}</span>
         </button>
 
         <button
@@ -125,7 +125,7 @@
           @click="$emit('auto-pick')"
         >
           <span class="material-symbols-outlined text-[16px]">bolt</span>
-          <span>Auto-Escalar</span>
+          <span>{{ t('tacticsView.autoPick') }}</span>
         </button>
 
         <button
@@ -135,7 +135,7 @@
           @click="$emit('save')"
         >
           <span class="material-symbols-outlined text-[17px]">done_all</span>
-          <span>Confirmar Escalação</span>
+          <span>{{ t('tacticsView.confirmLineup') }}</span>
         </button>
       </div>
     </div>
@@ -149,7 +149,7 @@
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-label-xs text-[11px] text-outline uppercase tracking-wider">
-            Esquema Estrutural
+            {{ t('tacticsView.structuralScheme') }}
           </span>
           <span class="font-label-xs text-[11px] text-primary font-semibold">
             {{ formation }}
@@ -157,7 +157,7 @@
         </div>
         <select
           :value="formation"
-          aria-label="Formação"
+          :aria-label="t('tactics.formation')"
           class="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant/25 font-headline-sm text-sm focus:outline-none focus:border-primary"
           @change="$emit('select-formation', ($event.target as HTMLSelectElement).value as TacticalSetup['formation'])"
         >
@@ -171,7 +171,7 @@
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-label-xs text-[11px] text-outline uppercase tracking-wider">
-            Mentalidade da Equipe
+            {{ t('tacticsView.teamMentality') }}
           </span>
           <span class="px-2 py-0.5 rounded bg-primary/15 text-primary font-label-xs text-[10px] font-bold uppercase">
             {{ styleLabel }}
@@ -209,6 +209,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { TacticalSetup } from '@eleven/shared-types'
 
 interface Props {
@@ -235,36 +236,29 @@ defineEmits<{
   (e: 'save'): void
 }>()
 
+const { t } = useI18n()
+
 const isMetaOpen = ref(false)
 
-const styleOptions: Array<{ value: TacticalSetup['style']; label: string }> = [
-  { value: 'defensive', label: 'Defensiva' },
-  { value: 'balanced', label: 'Equilibrada' },
-  { value: 'offensive', label: 'Ofensiva' },
-]
+const styleOptions = computed<Array<{ value: TacticalSetup['style']; label: string }>>(() => [
+  { value: 'defensive', label: t('tacticsView.mentalities.defensive') },
+  { value: 'balanced', label: t('tacticsView.mentalities.balanced') },
+  { value: 'offensive', label: t('tacticsView.mentalities.offensive') },
+])
 
 const styleLabel = computed(
-  () => styleOptions.find((o) => o.value === props.styleValue)?.label ?? 'Equilibrada',
+  () => styleOptions.value.find((o) => o.value === props.styleValue)?.label ?? t('tacticsView.mentalities.balanced'),
 )
 
 const fitnessStatus = computed(() => {
-  if (props.avgFitness >= 85) return 'Excelente'
-  if (props.avgFitness >= 70) return 'Estável'
-  return 'Desgastado'
+  if (props.avgFitness >= 85) return t('tacticsView.fitnessExcellent')
+  if (props.avgFitness >= 70) return t('tacticsView.fitnessStable')
+  return t('tacticsView.fitnessTired')
 })
 
 function formationSubtitle(fmt: TacticalSetup['formation']): string {
-  switch (fmt) {
-    case '4-3-3':
-      return 'Amplitude & Pressão'
-    case '4-4-2':
-      return 'Clássico Equilibrado'
-    case '3-5-2':
-      return 'Superioridade no Meio'
-    case '5-4-1':
-      return 'Solidez Defensiva'
-    default:
-      return 'Padrão'
-  }
+  const key = `tacticsView.subtitles.${fmt}`
+  const val = t(key)
+  return val !== key ? val : t('tacticsView.subtitles.default')
 }
 </script>

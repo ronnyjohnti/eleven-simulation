@@ -39,9 +39,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterView, useRouter } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCalendarStore } from '@/stores/useCalendarStore'
+import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useActiveDb } from '@/composables/useActiveDb'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
@@ -52,8 +54,11 @@ import Sidebar from '@/components/app/Sidebar.vue'
 import TopHeader from '@/components/app/TopHeader.vue'
 
 const router = useRouter()
+const route = useRoute()
 const saveStore = useSaveStore()
 const calendarStore = useCalendarStore()
+const liveMatch = useLiveMatchStore()
+const { t } = useI18n()
 const { setActiveSaveId } = useActiveDb()
 
 const mobileSidebarOpen = ref(false)
@@ -64,7 +69,7 @@ const nextOpponentShort = ref('')
 
 const playerClub = computed(() => saveStore.playerClub)
 const currentDate = computed(() => saveStore.currentSave?.currentDate)
-const managerName = computed(() => saveStore.currentSave?.name || 'Treinador Principal')
+const managerName = computed(() => saveStore.currentSave?.name || t('sidebar.manager'))
 
 const matchday = computed(
   () =>
@@ -111,7 +116,11 @@ async function loadHeaderMeta() {
   if (mainLeague) {
     mainCompetitionName.value = mainLeague.name
     const compMatches = await matchesRepo.getByCompetitionId(mainLeague.id)
-    const standings = calculateStandings(mainLeague.id, mainLeague.clubIds, compMatches)
+    const standings = calculateStandings(
+      compMatches,
+      mainLeague.clubIds,
+      mainLeague.rules?.pointsForWin ?? 3,
+    )
     const idx = standings.findIndex((row) => row.clubId === clubId)
     leagueRank.value = idx >= 0 ? idx + 1 : null
   }
@@ -133,6 +142,19 @@ function goToSaves() {
 
 async function advanceWeek() {
   try {
+    if (route.name === 'match') {
+      if (!liveMatch.finished) {
+        liveMatch.finishImmediately()
+        return
+      }
+      if (!liveMatch.pressResolved) {
+        window.alert(t('match.alerts.pressRequiredToFinish'))
+        return
+      }
+      await router.push({ name: 'inbox' })
+      return
+    }
+
     if (calendarStore.isSeasonFinished) {
       const snapshot = await calendarStore.advanceToNextSeason()
       if (snapshot) {
@@ -146,7 +168,7 @@ async function advanceWeek() {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    window.alert(`Não foi possível avançar a semana: ${message}`)
+    window.alert(t('topHeader.advanceError', { message }))
   }
 }
 </script>

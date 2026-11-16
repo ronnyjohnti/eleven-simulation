@@ -15,11 +15,11 @@
             <span
               class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary bg-secondary font-label-xs text-[11px] font-semibold uppercase tracking-wider"
             >
-              {{ competitionName || 'Competição' }}
+              {{ competitionName || t('dashboard.nextMatch.competitionFallback') }}
             </span>
             <span class="font-label-xs text-xs text-outline">•</span>
             <span class="font-label-md text-xs text-on-surface-variant">
-              Rodada {{ match.round ?? 1 }}
+              {{ t('dashboard.nextMatch.round', { round: match.round ?? 1 }) }}
             </span>
             <span class="font-label-xs text-xs text-outline">•</span>
             <span class="font-data-mono text-xs text-on-surface-variant capitalize">
@@ -35,7 +35,7 @@
         </div>
 
         <!-- Club Duel Centerpiece -->
-        <div class="py-5 flex flex-col sm:flex-row items-center justify-between gap-5">
+        <div class="py-5 flex flex-col md:flex-row items-center justify-between">
           <!-- Home Club -->
           <RouterLink
             v-if="homeClub"
@@ -48,7 +48,7 @@
                 v-if="homeClub.id === playerClubId"
                 class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded bg-primary text-on-primary font-label-xs text-[9px] font-bold uppercase"
               >
-                Você
+                {{ t('dashboard.nextMatch.you') }}
               </span>
             </div>
             <div class="flex flex-col min-w-0">
@@ -58,7 +58,7 @@
                 {{ homeClub.name }}
               </span>
               <span class="font-label-xs text-xs text-on-surface-variant">
-                {{ homeRankLabel }} • Mandante
+                {{ homeRankLabel }} • {{ t('dashboard.nextMatch.home') }}
               </span>
               <div v-if="homeForm.length" class="flex items-center gap-1 mt-1.5">
                 <span
@@ -76,7 +76,7 @@
           <!-- VS & Countdown -->
           <div class="flex flex-col items-center px-3 shrink-0">
             <div class="font-display-lg text-2xl lg:text-3xl font-bold text-outline tracking-tight">
-              VS
+              {{ t('dashboard.nextMatch.vs') }}
             </div>
             <span
               class="mt-1 px-2.5 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary-container font-data-mono text-[11px] font-bold"
@@ -89,7 +89,7 @@
           <RouterLink
             v-if="awayClub"
             :to="{ name: 'club', params: { id: awayClub.id } }"
-            class="flex items-center gap-4 flex-1 w-full sm:w-auto justify-center sm:justify-end sm:flex-row-reverse text-center sm:text-right group"
+            class="flex items-end gap-4 flex-1 w-full sm:w-auto justify-center md:justify-start sm:flex-row-reverse text-center sm:text-right group"
           >
             <div class="relative shrink-0">
               <ClubCrest :club="awayClub" :club-id="awayClub.id" :size="64" />
@@ -97,7 +97,7 @@
                 v-if="awayClub.id === playerClubId"
                 class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded bg-primary text-on-primary font-label-xs text-[9px] font-bold uppercase"
               >
-                Você
+                {{ t('dashboard.nextMatch.you') }}
               </span>
             </div>
             <div class="flex flex-col min-w-0 sm:items-end">
@@ -107,7 +107,7 @@
                 {{ awayClub.name }}
               </span>
               <span class="font-label-xs text-xs text-on-surface-variant">
-                {{ awayRankLabel }} • Visitante
+                {{ awayRankLabel }} • {{ t('dashboard.nextMatch.away') }}
               </span>
               <div v-if="awayForm.length" class="flex items-center gap-1 mt-1.5">
                 <span
@@ -127,11 +127,11 @@
         <div class="pt-3 space-y-2">
           <div class="flex items-center justify-between font-label-xs text-[11px]">
             <span class="text-primary font-semibold">
-              Vitória {{ homeClub?.shortName || 'Casa' }}: {{ probabilities.home }}%
+              {{ t('dashboard.nextMatch.homeWinProb', { club: homeClub?.shortName || homeClub?.name || 'Casa', pct: probabilities.home }) }}
             </span>
-            <span class="text-on-surface-variant">Empate: {{ probabilities.draw }}%</span>
+            <span class="text-on-surface-variant">{{ t('dashboard.nextMatch.drawProb', { pct: probabilities.draw }) }}</span>
             <span class="text-secondary font-semibold">
-              Vitória {{ awayClub?.shortName || 'Fora' }}: {{ probabilities.away }}%
+              {{ t('dashboard.nextMatch.awayWinProb', { club: awayClub?.shortName || awayClub?.name || 'Fora', pct: probabilities.away }) }}
             </span>
           </div>
           <div
@@ -146,9 +146,9 @@
 
       <div v-else class="py-10 flex flex-col items-center justify-center text-center gap-2">
         <span class="material-symbols-outlined text-4xl text-outline">event_available</span>
-        <p class="font-headline-sm text-base text-on-surface">Nenhuma partida agendada</p>
+        <p class="font-headline-sm text-base text-on-surface">{{ t('dashboard.nextMatch.noMatch') }}</p>
         <p class="font-body-sm text-xs text-on-surface-variant">
-          Avance o calendário ou confira a tabela de competições.
+          {{ t('dashboard.nextMatch.noMatchDesc') }}
         </p>
       </div>
     </div>
@@ -162,14 +162,14 @@
           <div class="flex items-center gap-2">
             <span class="material-symbols-outlined text-primary text-[20px]">record_voice_over</span>
             <span class="font-label-xs text-[11px] uppercase tracking-wider text-primary font-bold">
-              {{ pressMessage ? 'Coletiva & Imprensa' : 'Análise Pré-Jogo' }}
+              {{ pressMessage ? t('dashboard.nextMatch.pressConference') : t('dashboard.nextMatch.preMatchAnalysis') }}
             </span>
           </div>
           <span
             v-if="pressMessage && !pressMessage.read"
             class="px-2 py-0.5 rounded bg-primary/15 text-primary font-label-xs text-[10px] font-bold"
           >
-            NOVA
+            {{ t('dashboard.nextMatch.newBadge') }}
           </span>
         </div>
 
@@ -189,14 +189,14 @@
           @click="$emit('open-press', pressMessage)"
         >
           <span class="material-symbols-outlined text-[16px]">mic</span>
-          Atender Imprensa
+          {{ t('dashboard.nextMatch.attendPress') }}
         </button>
         <RouterLink
           :to="{ name: 'tactics' }"
           class="flex-1 py-2.5 px-3 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary border border-primary/25 font-label-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
         >
           <span class="material-symbols-outlined text-[16px]">schema</span>
-          Ajustar Plano
+          {{ t('dashboard.nextMatch.adjustPlan') }}
         </RouterLink>
       </div>
     </div>
@@ -206,9 +206,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { Club, InboxMessage, Match } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
-
 
 interface Props {
   match: Match | null
@@ -232,19 +232,19 @@ const props = withDefaults(defineProps<Props>(), {
   pressMessage: null,
 })
 
-console.log(props.homeForm, props.awayForm, props.currentDate)
-
 defineEmits<{
   (e: 'open-press', msg: InboxMessage): void
 }>()
 
-const stadiumName = computed(() => props.homeClub?.stadium?.name ?? 'Estádio Principal')
+const { t, locale } = useI18n()
+
+const stadiumName = computed(() => props.homeClub?.stadium?.name ?? t('dashboard.nextMatch.mainStadium'))
 
 const kickoffLabel = computed(() => {
   if (!props.match) return ''
   const d = new Date(props.match.date)
   if (Number.isNaN(d.getTime())) return props.match.date
-  return d.toLocaleDateString('pt-BR', {
+  return d.toLocaleDateString(locale.value, {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -254,22 +254,22 @@ const kickoffLabel = computed(() => {
 })
 
 const countdownLabel = computed(() => {
-  if (!props.match || !props.currentDate) return 'EM BREVE'
+  if (!props.match || !props.currentDate) return t('dashboard.nextMatch.soon')
   const diffMs = new Date(props.match.date).getTime() - new Date(props.currentDate).getTime()
   const days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)))
-  if (days === 0) return 'HOJE'
-  if (days === 1) return 'AMANHÃ'
-  return `EM ${days} DIAS`
+  if (days === 0) return t('dashboard.nextMatch.today')
+  if (days === 1) return t('dashboard.nextMatch.tomorrow')
+  return t('dashboard.nextMatch.inDays', { days })
 })
 
 const homeRankLabel = computed(() => {
-  if (!props.homeRank) return 'Liga'
-  return `${props.homeRank}º Lugar (${props.homePoints ?? 0} pts)`
+  if (!props.homeRank) return t('dashboard.nextMatch.league')
+  return t('dashboard.nextMatch.rankPoints', { rank: props.homeRank, points: props.homePoints ?? 0 })
 })
 
 const awayRankLabel = computed(() => {
-  if (!props.awayRank) return 'Liga'
-  return `${props.awayRank}º Lugar (${props.awayPoints ?? 0} pts)`
+  if (!props.awayRank) return t('dashboard.nextMatch.league')
+  return t('dashboard.nextMatch.rankPoints', { rank: props.awayRank, points: props.awayPoints ?? 0 })
 })
 
 const probabilities = computed(() => {
@@ -288,9 +288,9 @@ const briefingTitle = computed(() => {
   if (props.pressMessage) return props.pressMessage.title
   if (props.match && props.homeClub && props.awayClub) {
     const opp = props.homeClub.id === props.playerClubId ? props.awayClub : props.homeClub
-    return `Preparação tática para encarar o ${opp.shortName || opp.name}`
+    return t('dashboard.nextMatch.prepTitle', { club: opp.shortName || opp.name })
   }
-  return 'Relatório da Comissão Técnica'
+  return t('dashboard.nextMatch.staffReport')
 })
 
 const briefingText = computed(() => {
@@ -298,9 +298,9 @@ const briefingText = computed(() => {
     return props.pressMessage.subtitle || props.pressMessage.body || ''
   }
   if (props.match) {
-    return 'Analise a condição física dos titulares, ajuste a estratégia de marcação e confirme os 11 iniciais antes de avançar a semana.'
+    return t('dashboard.nextMatch.prepText')
   }
-  return 'Use o período sem jogos para recuperar a energia do elenco e avaliar alvos no mercado.'
+  return t('dashboard.nextMatch.noMatchPrepText')
 })
 
 function formBadgeClass(res: 'V' | 'E' | 'D'): string {

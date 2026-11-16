@@ -1,8 +1,50 @@
 <template>
-  <section class="obligations-panel">
+  <section class="obligations-panel flex flex-col gap-4">
     <div v-if="transferBan.active" class="ban-banner" role="alert">
       <strong>{{ t('finances.transferBanActive') }}:</strong>
       <span>{{ t('transfers.banActive') }}</span>
+    </div>
+
+    <!-- 3 Executive Financial Overview Cards from Prototype 2 -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-surface-container-low p-4 rounded-lg border border-outline-variant flex flex-col justify-between">
+        <span class="text-label-xs font-label-xs uppercase font-semibold text-outline">
+          {{ t('transfers.totalToPay') }}
+        </span>
+        <div class="text-headline-md font-data-mono font-bold text-error tracking-tight mt-1">
+          - {{ formatCurrency(payableTotal) }}
+        </div>
+        <div class="text-[11px] text-outline mt-1">
+          {{ t('transfers.obligationsBuyerDesc') }}
+        </div>
+      </div>
+
+      <div class="bg-surface-container-low p-4 rounded-lg border border-outline-variant flex flex-col justify-between">
+        <span class="text-label-xs font-label-xs uppercase font-semibold text-outline">
+          {{ t('transfers.totalToReceive') }}
+        </span>
+        <div class="text-headline-md font-data-mono font-bold text-primary tracking-tight mt-1">
+          + {{ formatCurrency(receivableTotal) }}
+        </div>
+        <div class="text-[11px] text-outline mt-1">
+          {{ t('transfers.obligationsSellerDesc') }}
+        </div>
+      </div>
+
+      <div class="bg-surface-container-low p-4 rounded-lg border border-outline-variant flex flex-col justify-between">
+        <span class="text-label-xs font-label-xs uppercase font-semibold text-outline">
+          {{ t('transfers.projectedNet') }}
+        </span>
+        <div
+          class="text-headline-md font-data-mono font-bold tracking-tight mt-1"
+          :class="netFlow >= 0 ? 'text-secondary' : 'text-error'"
+        >
+          {{ netFlow >= 0 ? '+' : '' }}{{ formatCurrency(netFlow) }}
+        </div>
+        <div class="text-[11px] text-outline mt-1">
+          {{ t('transfers.obligationsNetDesc') }}
+        </div>
+      </div>
     </div>
 
     <p v-if="actionError" class="feedback error" role="alert">{{ actionError }}</p>
@@ -152,7 +194,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   TransferBanStatus,
@@ -215,6 +257,20 @@ function installmentDue(inst: TransferObligationInstallment): number {
 function remainingTotal(obl: TransferObligation): number {
   return getObligationRemainingTotal(obl)
 }
+
+const payableTotal = computed(() => {
+  return props.obligations
+    .filter((obl) => obl.debtorClubId === props.currentClubId)
+    .reduce((sum, obl) => sum + remainingTotal(obl), 0)
+})
+
+const receivableTotal = computed(() => {
+  return props.obligations
+    .filter((obl) => obl.creditorClubId === props.currentClubId)
+    .reduce((sum, obl) => sum + remainingTotal(obl), 0)
+})
+
+const netFlow = computed(() => receivableTotal.value - payableTotal.value)
 
 function overdueTotal(obl: TransferObligation): number {
   return getObligationOverdueTotal(obl, props.currentDate)

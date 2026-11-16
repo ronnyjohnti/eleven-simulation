@@ -49,7 +49,7 @@ onMounted(async () => {
 
 async function handleLoadSave(id: string) {
   await saveStore.loadSave(id)
-  await router.push('/game/inbox')
+  await router.push({ name: 'home' })
 }
 
 async function handleDeleteSave(id: string) {

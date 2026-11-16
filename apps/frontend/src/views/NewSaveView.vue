@@ -311,7 +311,7 @@ async function handleCreate() {
     startDate: db.startDate,
   })
 
-  await router.push('/game/inbox')
+  await router.push({ name: 'home' })
 }
 </script>
 

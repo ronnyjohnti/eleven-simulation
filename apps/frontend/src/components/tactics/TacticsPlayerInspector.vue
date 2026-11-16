@@ -15,22 +15,22 @@
           {{ player.displayName || player.name }}
         </RouterLink>
         <span class="font-label-xs text-[11px] text-on-surface-variant">
-          Original: <strong class="text-on-surface">{{ originalPosition }}</strong>
+          {{ t('tacticsView.originalPos') }} <strong class="text-on-surface">{{ originalPosition }}</strong>
           <template v-if="assignedPosition">
-            • Em campo: <strong class="text-primary">{{ assignedPosition }} ({{ affinity }}%)</strong>
+            • {{ t('tacticsView.onPitchPos') }} <strong class="text-primary">{{ assignedPosition }} ({{ Math.round(affinity) }}%)</strong>
           </template>
         </span>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
         <span class="px-2 py-0.5 rounded-lg bg-primary/15 text-primary font-data-mono text-xs font-bold">
-          {{ overall }}
+          {{ Math.round(overall) }}
         </span>
         <button
           v-if="pinned"
           type="button"
           class="w-6 h-6 rounded-md bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface flex items-center justify-center cursor-pointer"
-          aria-label="Fechar"
+          :aria-label="t('common.close')"
           @click="$emit('close')"
         >
           <span class="material-symbols-outlined text-[15px]">close</span>
@@ -42,7 +42,7 @@
     <div class="grid grid-cols-2 gap-2">
       <div class="p-2 rounded-lg bg-surface-container-low">
         <div class="flex justify-between text-[10px] mb-1">
-          <span class="text-outline">Condição</span>
+          <span class="text-outline">{{ t('tacticsView.condition') }}</span>
           <span class="font-data-mono text-primary font-bold">{{ Math.round(player.fitness ?? 100) }}%</span>
         </div>
         <div class="h-1.5 rounded-full bg-surface-variant overflow-hidden">
@@ -51,7 +51,7 @@
       </div>
       <div class="p-2 rounded-lg bg-surface-container-low">
         <div class="flex justify-between text-[10px] mb-1">
-          <span class="text-outline">Moral</span>
+          <span class="text-outline">{{ t('tacticsView.morale') }}</span>
           <span class="font-data-mono text-secondary font-bold">{{ Math.round(player.morale ?? 75) }}%</span>
         </div>
         <div class="h-1.5 rounded-full bg-surface-variant overflow-hidden">
@@ -68,7 +68,7 @@
         class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-surface-container-low text-[11px]"
       >
         <span class="text-on-surface-variant">{{ attr.label }}</span>
-        <span class="font-data-mono font-bold text-on-surface">{{ attr.value }}</span>
+        <span class="font-data-mono font-bold text-on-surface">{{ Math.round(attr.value) }}</span>
       </div>
     </div>
   </aside>
@@ -77,6 +77,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { Player, PositionCode } from '@eleven/shared-types'
 
 interface Props {
@@ -98,6 +99,8 @@ const props = withDefaults(defineProps<Props>(), {
 defineEmits<{
   (e: 'close'): void
 }>()
+
+const { t } = useI18n()
 
 const clampedPosition = computed(() => {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280

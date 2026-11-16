@@ -13,7 +13,7 @@
     <div class="flex flex-col flex-1 min-h-0">
       <!-- Brand / Engine Header -->
       <div class="h-16 px-5 flex items-center justify-between border-b border-outline-variant/15 shrink-0">
-        <div class="flex items-center gap-3">
+        <RouterLink :to="{ name: 'home' }" class="flex items-center gap-3 hover:opacity-90 transition-opacity">
           <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-container flex items-center justify-center shadow-lg shadow-primary/20">
             <span class="material-symbols-outlined text-on-primary text-[20px] font-bold">sports_soccer</span>
           </div>
@@ -22,14 +22,14 @@
               Eleven<span class="text-primary">OS</span>
             </span>
             <span class="font-label-xs text-[10px] text-outline tracking-widest uppercase mt-0.5">
-              Sim Engine
+              {{ t('sidebar.engineSubtitle') }}
             </span>
           </div>
-        </div>
+        </RouterLink>
         <button
           type="button"
           class="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
-          aria-label="Fechar menu"
+          :aria-label="t('sidebar.closeMenu')"
           @click="$emit('close')"
         >
           <span class="material-symbols-outlined text-[20px]">close</span>
@@ -48,12 +48,13 @@
               :key="item.routeName"
               :to="{ name: item.routeName }"
               class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-all"
-              :class="
+              :class="[
                 isActive(item.routeName)
                   ? 'bg-surface-container-high text-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
-              "
-              @click="$emit('close')"
+                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+                isMatchLocked ? 'opacity-40 cursor-not-allowed' : ''
+              ]"
+              @click="(e) => { handleNavClick(e); if (!isMatchLocked) $emit('close') }"
             >
               <div class="flex items-center gap-3 min-w-0">
                 <span
@@ -84,14 +85,14 @@
             {{ managerInitials }}
           </div>
           <div class="flex flex-col min-w-0">
-            <span class="font-label-md text-xs text-on-surface truncate">{{ managerName }}</span>
-            <span class="font-label-xs text-[10px] text-primary">Contrato Ativo</span>
+            <span class="font-label-md text-xs text-on-surface truncate">{{ displayName }}</span>
+            <span class="font-label-xs text-[10px] text-primary">{{ t('sidebar.activeContract') }}</span>
           </div>
         </div>
         <button
           type="button"
           class="p-2 rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors shrink-0"
-          title="Voltar para Saves"
+          :title="t('sidebar.backToSaves')"
           @click="$emit('back')"
         >
           <span class="material-symbols-outlined text-[18px]">logout</span>
@@ -104,6 +105,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 
 interface Props {
   unreadCount?: number
@@ -113,7 +116,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   unreadCount: 0,
-  managerName: 'Treinador Principal',
+  managerName: '',
   mobileOpen: false,
 })
 
@@ -122,49 +125,71 @@ defineEmits<{
   (e: 'close'): void
 }>()
 
+const { t } = useI18n()
 const route = useRoute()
+const liveMatch = useLiveMatchStore()
+
+const isMatchLocked = computed(
+  () => route.name === 'match' && (!liveMatch.finished || !liveMatch.pressResolved),
+)
+
+function handleNavClick(event: MouseEvent) {
+  if (isMatchLocked.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!liveMatch.finished) {
+      window.alert(t('match.alerts.inProgress'))
+    } else {
+      window.alert(t('match.alerts.pressRequired'))
+    }
+  }
+}
+
+const displayName = computed(() => props.managerName || t('sidebar.manager'))
 
 const managerInitials = computed(() => {
-  const parts = props.managerName.trim().split(/\s+/)
+  const name = displayName.value.trim()
+  const parts = name.split(/\s+/)
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  return props.managerName.slice(0, 2).toUpperCase() || 'TP'
+  return name.slice(0, 2).toUpperCase() || 'TP'
 })
 
-const navGroups = [
+const navGroups = computed(() => [
   {
-    title: 'Principal',
+    title: t('sidebar.groups.main'),
     items: [
-      { routeName: 'inbox', label: 'Caixa de Entrada', icon: 'inbox' },
-      { routeName: 'calendar', label: 'Calendário', icon: 'calendar_month' },
+      { routeName: 'home', label: t('nav.home'), icon: 'dashboard' },
+      { routeName: 'inbox', label: t('nav.inbox'), icon: 'inbox' },
+      { routeName: 'calendar', label: t('nav.calendar'), icon: 'calendar_month' },
     ],
   },
   {
-    title: 'Futebol',
+    title: t('sidebar.groups.football'),
     items: [
-      { routeName: 'squad', label: 'Elenco', icon: 'groups' },
-      { routeName: 'tactics', label: 'Táticas', icon: 'schema' },
-      { routeName: 'training', label: 'Treinamento', icon: 'fitness_center' },
-      { routeName: 'youth', label: 'Base & Jovens', icon: 'sports_soccer' },
+      { routeName: 'squad', label: t('nav.squad'), icon: 'groups' },
+      { routeName: 'tactics', label: t('nav.tactics'), icon: 'schema' },
+      { routeName: 'training', label: t('nav.training'), icon: 'fitness_center' },
+      { routeName: 'youth', label: t('nav.youth'), icon: 'sports_soccer' },
     ],
   },
   {
-    title: 'Gestão',
+    title: t('sidebar.groups.management'),
     items: [
-      { routeName: 'transfers', label: 'Transferências', icon: 'swap_horiz' },
-      { routeName: 'scout', label: 'Olheiros', icon: 'radar' },
-      { routeName: 'finances', label: 'Finanças', icon: 'payments' },
-      { routeName: 'competitions', label: 'Competições', icon: 'emoji_events' },
+      { routeName: 'transfers', label: t('nav.transfers'), icon: 'swap_horiz' },
+      { routeName: 'scout', label: t('nav.scout'), icon: 'radar' },
+      { routeName: 'finances', label: t('nav.finances'), icon: 'payments' },
+      { routeName: 'competitions', label: t('nav.competitions'), icon: 'emoji_events' },
     ],
   },
   {
-    title: 'Clube',
+    title: t('sidebar.groups.club'),
     items: [
-      { routeName: 'staff', label: 'Comissão Técnica', icon: 'badge' },
-      { routeName: 'history', label: 'Histórico', icon: 'history' },
-      { routeName: 'settings', label: 'Configurações', icon: 'settings' },
+      { routeName: 'staff', label: t('nav.staff'), icon: 'badge' },
+      { routeName: 'history', label: t('nav.history'), icon: 'history' },
+      { routeName: 'settings', label: t('nav.settings'), icon: 'settings' },
     ],
   },
-]
+])
 
 function isActive(routeName: string): boolean {
   if (route.name === routeName) return true

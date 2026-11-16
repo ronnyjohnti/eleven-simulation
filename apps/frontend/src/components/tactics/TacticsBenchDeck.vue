@@ -6,13 +6,13 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="material-symbols-outlined text-secondary text-[20px]">groups</span>
-        <span class="font-headline-sm text-base text-on-surface">Elenco &amp; Escalação</span>
+        <span class="font-headline-sm text-base text-on-surface">{{ t('tacticsView.rosterAndLineup') }}</span>
         <span class="px-2 py-0.5 rounded bg-primary/15 text-primary font-data-mono text-[11px] font-bold">
           {{ startersCount }}/11
         </span>
       </div>
       <span class="font-label-xs text-[11px] text-outline">
-        Clique ou arraste para escalar / trocar
+        {{ t('tacticsView.rosterHint') }}
       </span>
     </div>
 
@@ -39,7 +39,7 @@
                 </span>
               </button>
             </th>
-            <th class="py-2 px-1.5 text-right">Ação</th>
+            <th class="py-2 px-1.5 text-right">{{ t('tacticsView.actionCol') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -66,18 +66,16 @@
                 <span
                   v-if="lineupPositionMap[player.id]"
                   class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"
-                  title="Titular"
+                  :title="t('tacticsView.starterBadge')"
                 />
                 <span class="truncate">{{ player.displayName || player.name }}</span>
               </div>
             </td>
             <td class="py-2 px-1.5 text-center">
-              <span
-                class="px-1.5 py-0.5 rounded font-label-xs text-[10px] font-bold"
-                :class="positionBadgeClass(<PositionCode>(lineupPositionMap[player.id] ?? primaryPosition(player)))"
-              >
-                {{ lineupPositionMap[player.id] ?? primaryPosition(player) }}
-              </span>
+              <PositionBadge
+                :position="lineupPositionMap[player.id] ?? primaryPosition(player)"
+                size="xs"
+              />
             </td>
             <td class="py-2 px-1.5 text-center font-data-mono">{{ player.age }}</td>
             <td class="py-2 px-1.5 text-center font-data-mono font-bold text-primary">
@@ -90,13 +88,13 @@
               {{ Math.round(player.fitness ?? 100) }}%
             </td>
             <td class="py-2 px-1.5 text-center font-data-mono">{{ Math.round(player.morale ?? 75) }}%</td>
-            <td class="py-2 px-1.5 text-center font-data-mono">{{ player.attributes.passing }}</td>
-            <td class="py-2 px-1.5 text-center font-data-mono">{{ player.attributes.defending }}</td>
+            <td class="py-2 px-1.5 text-center font-data-mono">{{ Math.round(player.attributes.passing) }}</td>
+            <td class="py-2 px-1.5 text-center font-data-mono">{{ Math.round(player.attributes.defending) }}</td>
             <td class="py-2 px-1.5 text-right">
               <button
                 type="button"
                 class="p-1 rounded hover:bg-surface-container-highest text-on-surface-variant hover:text-secondary transition-colors cursor-pointer"
-                title="Inspecionar jogador"
+                :title="t('tacticsView.inspectPlayer')"
                 @click.stop="$emit('inspect-player', { playerId: player.id, x: $event.clientX, y: $event.clientY })"
               >
                 <span class="material-symbols-outlined text-[16px]">info</span>
@@ -111,8 +109,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Player, PositionCode } from '@eleven/shared-types'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
+import PositionBadge from '@/components/app/PositionBadge.vue'
 
 export type RosterSortKey =
   | 'name'
@@ -142,16 +142,18 @@ defineEmits<{
   (e: 'inspect-player', payload: { playerId: string; x: number; y: number }): void
 }>()
 
-const columns: Array<{ key: RosterSortKey; label: string; align?: 'left' | 'center' | 'right' }> = [
-  { key: 'name', label: 'Jogador', align: 'left' },
-  { key: 'position', label: 'Pos.', align: 'center' },
-  { key: 'age', label: 'Id.', align: 'center' },
-  { key: 'overall', label: 'OVR', align: 'center' },
-  { key: 'fitness', label: 'Cond.', align: 'center' },
-  { key: 'morale', label: 'Moral', align: 'center' },
-  { key: 'passing', label: 'PAS', align: 'center' },
-  { key: 'defending', label: 'DEF', align: 'center' },
-]
+const { t } = useI18n()
+
+const columns = computed<Array<{ key: RosterSortKey; label: string; align?: 'left' | 'center' | 'right' }>>(() => [
+  { key: 'name', label: t('tacticsView.rosterColumns.name'), align: 'left' },
+  { key: 'position', label: t('tacticsView.rosterColumns.position'), align: 'center' },
+  { key: 'age', label: t('tacticsView.rosterColumns.age'), align: 'center' },
+  { key: 'overall', label: t('tacticsView.rosterColumns.overall'), align: 'center' },
+  { key: 'fitness', label: t('tacticsView.rosterColumns.fitness'), align: 'center' },
+  { key: 'morale', label: t('tacticsView.rosterColumns.morale'), align: 'center' },
+  { key: 'passing', label: t('tacticsView.rosterColumns.passing'), align: 'center' },
+  { key: 'defending', label: t('tacticsView.rosterColumns.defending'), align: 'center' },
+])
 
 const startersCount = computed(() => Object.keys(props.lineupPositionMap).length)
 
@@ -159,15 +161,7 @@ function isUnavailable(player: Player): boolean {
   return (player.injuryMatchesRemaining ?? 0) > 0 || (player.suspensionMatchesRemaining ?? 0) > 0
 }
 
-function positionBadgeClass(pos: PositionCode): string {
-  if (pos === 'GK') return 'bg-tertiary-container/20 text-tertiary-container'
-  if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(pos)) return 'bg-secondary/20 text-secondary'
-  if (['ST', 'CF', 'LW', 'RW'].includes(pos)) return 'bg-error/20 text-error'
-  return 'bg-primary/20 text-primary'
-}
-
 function onDragStart(event: DragEvent, playerId: string) {
   event.dataTransfer?.setData('text/plain', playerId)
 }
 </script>
-primaryPos

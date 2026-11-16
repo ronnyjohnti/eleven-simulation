@@ -5,7 +5,7 @@
       <button
         type="button"
         class="lg:hidden p-2 rounded-lg bg-surface-container-high text-on-surface hover:text-primary transition-colors"
-        aria-label="Abrir menu"
+        :aria-label="t('sidebar.openMenu')"
         @click="$emit('toggle-sidebar')"
       >
         <span class="material-symbols-outlined text-[20px]">menu</span>
@@ -17,7 +17,7 @@
         <div class="flex flex-col min-w-0">
           <div class="flex items-center gap-2 min-w-0">
             <span class="font-headline-sm text-sm lg:text-base text-on-surface truncate">
-              {{ club?.name ?? 'Clube' }}
+              {{ club?.name ?? t('topHeader.clubFallback') }}
             </span>
             <span
               v-if="leagueRank"
@@ -27,8 +27,8 @@
             </span>
           </div>
           <span class="font-label-xs text-[11px] text-on-surface-variant truncate">
-            {{ competitionName || 'Temporada Atual' }}
-            <template v-if="matchday"> • Rodada {{ matchday }}</template>
+            {{ competitionName || t('topHeader.currentSeason') }}
+            <template v-if="matchday"> • {{ t('topHeader.round', { matchday }) }}</template>
           </span>
         </div>
       </div>
@@ -57,14 +57,14 @@
         class="hidden md:flex items-center gap-3.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/15 hover:border-primary/30 transition-colors"
       >
         <div class="flex flex-col">
-          <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">Orçamento</span>
+          <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">{{ t('topHeader.transferBudget') }}</span>
           <span class="font-data-mono text-xs text-primary font-bold">
             {{ formatCompactCurrency(club?.finances?.transferBudget ?? 0) }}
           </span>
         </div>
         <div class="h-5 w-px bg-outline-variant/20" />
         <div class="flex flex-col">
-          <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">Saldo</span>
+          <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">{{ t('topHeader.balance') }}</span>
           <span class="font-data-mono text-xs text-on-surface font-semibold">
             {{ formatCompactCurrency(club?.finances?.balance ?? 0) }}
           </span>
@@ -79,7 +79,7 @@
       >
         <span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse" />
         <span class="font-label-xs text-[11px] text-on-surface-variant">
-          Próx: <strong class="text-on-surface">{{ nextOpponentShort }}</strong>
+          {{ t('topHeader.nextMatchPrefix') }} <strong class="text-on-surface">{{ nextOpponentShort }}</strong>
         </span>
       </RouterLink>
 
@@ -87,7 +87,7 @@
       <RouterLink
         :to="{ name: 'inbox' }"
         class="relative p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
-        aria-label="Caixa de entrada"
+        :aria-label="t('topHeader.notifications')"
       >
         <span class="material-symbols-outlined text-[20px]">notifications</span>
         <span
@@ -101,25 +101,50 @@
       <!-- Primary Advance Action -->
       <button
         type="button"
-        :disabled="advancing"
+        :disabled="isMatchRoute ? (liveMatch.finished && !liveMatch.pressResolved) : advancing"
         class="glow-action-btn flex items-center gap-2 px-4 lg:px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline-sm text-xs lg:text-sm font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        :class="{ 'opacity-60 ring-2 ring-tertiary-container/50': isMatchRoute && liveMatch.finished && !liveMatch.pressResolved }"
         @click="$emit('advance')"
       >
         <span class="material-symbols-outlined text-[18px] material-symbols-filled">
-          {{ advancing ? 'hourglass_top' : isSeasonFinished ? 'emoji_events' : 'play_arrow' }}
+          {{
+            isMatchRoute
+              ? liveMatch.finished
+                ? 'check_circle'
+                : 'fast_forward'
+              : advancing
+                ? 'hourglass_top'
+                : isSeasonFinished
+                  ? 'emoji_events'
+                  : 'play_arrow'
+          }}
         </span>
         <div class="flex flex-col items-start leading-none">
           <span class="text-[11px] lg:text-xs font-bold uppercase tracking-wider">
             {{
-              advancing
-                ? 'Simulando...'
-                : isSeasonFinished
-                  ? 'Nova Temporada'
-                  : 'Avançar'
+              isMatchRoute
+                ? liveMatch.finished
+                  ? 'Finalizar Jogo'
+                  : 'Pular para o Fim'
+                : advancing
+                  ? t('topHeader.simulating')
+                  : isSeasonFinished
+                    ? t('topHeader.newSeason')
+                    : t('topHeader.advance')
             }}
           </span>
           <span class="hidden sm:block text-[9px] font-medium opacity-80 mt-0.5">
-            {{ isSeasonFinished ? 'Encerrar época' : 'Simular semana' }}
+            {{
+              isMatchRoute
+                ? liveMatch.finished
+                  ? liveMatch.pressResolved
+                    ? 'Continuar'
+                    : 'Coletiva Obrigatória'
+                  : 'Avançar Partida'
+                : isSeasonFinished
+                  ? t('topHeader.endSeason')
+                  : t('topHeader.simulateWeek')
+            }}
           </span>
         </div>
       </button>
@@ -129,8 +154,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
+import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 
 interface Props {
@@ -156,18 +183,23 @@ defineEmits<{
   (e: 'toggle-sidebar'): void
 }>()
 
+const { t, locale } = useI18n()
+const route = useRoute()
+const liveMatch = useLiveMatchStore()
+const isMatchRoute = computed(() => route.name === 'match')
+
 const formattedDate = computed(() => {
   if (!props.currentDate) return '—'
   const d = new Date(props.currentDate)
   if (Number.isNaN(d.getTime())) return props.currentDate
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
 })
 
 const weekdayLabel = computed(() => {
   if (!props.currentDate) return ''
   const d = new Date(props.currentDate)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('pt-BR', { weekday: 'long' })
+  return d.toLocaleDateString(locale.value, { weekday: 'long' })
 })
 
 function formatCompactCurrency(value: number): string {

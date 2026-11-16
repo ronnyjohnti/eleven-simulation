@@ -1,0 +1,192 @@
+<template>
+  <div class="bg-surface-container-low border border-outline-variant rounded p-4 lg:p-6 flex flex-col gap-4">
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
+      <h2 class="text-headline-sm font-headline-sm text-on-surface font-bold flex items-center gap-2">
+        <span class="material-symbols-outlined text-tertiary-container text-[20px]">account_balance_wallet</span>
+        {{ t('player.financialAndContract') }}
+      </h2>
+      <span
+        v-if="isOwnPlayer"
+        class="px-2 py-0.5 rounded bg-surface-container text-primary border border-primary/30 text-label-xs font-bold"
+      >
+        {{ t('squad.mySquad') }}
+      </span>
+    </div>
+
+    <!-- Market Value Spotlight -->
+    <div class="p-4 rounded bg-surface-container border border-outline-variant flex flex-col gap-1">
+      <span class="text-label-xs font-label-xs text-outline uppercase tracking-wider">
+        {{ t('player.marketValue') }}
+      </span>
+      <div class="flex items-baseline justify-between">
+        <span class="text-headline-lg lg:text-display-md font-display-md text-tertiary-container leading-none">
+          {{ formatCurrency(player.value) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Contract Terms Grid -->
+    <div class="grid grid-cols-2 gap-3 text-body-sm">
+      <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
+        <span class="text-outline text-label-xs font-label-xs">{{ t('player.monthlySalary') }}</span>
+        <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
+          {{ formatCurrency(player.salary * 4) }}
+          <span class="text-[10px] text-outline font-normal">{{ t('player.monthly') }}</span>
+        </span>
+      </div>
+      <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
+        <span class="text-outline text-label-xs font-label-xs">{{ t('player.contractTerm') }}</span>
+        <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
+          {{ player.contractUntil }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Operational Action Buttons (Only for club's own player) -->
+    <div v-if="isOwnPlayer" class="flex flex-col gap-3 pt-2 border-t border-outline-variant/60">
+      <div v-if="!showRenewForm && !confirmingRelease" class="flex flex-col gap-2">
+        <button
+          type="button"
+          class="w-full flex items-center justify-center gap-1.5 bg-primary-container hover:bg-[#2EFA92] text-on-primary font-headline-sm text-label-md font-bold py-2.5 rounded uppercase tracking-wider transition-all duration-150 active:scale-95 shadow-[0_0_12px_rgba(0,230,118,0.25)]"
+          @click="emit('openRenew')"
+        >
+          <span class="material-symbols-outlined text-[18px]">history_edu</span>
+          <span>{{ t('player.renewContract') }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="w-full flex items-center justify-center gap-1 bg-surface-container border border-outline-variant hover:border-error text-on-surface-variant hover:text-error text-label-xs font-label-xs font-bold py-2 rounded transition-colors active:scale-95"
+          @click="emit('askRelease')"
+        >
+          <span class="material-symbols-outlined text-[16px]">person_remove</span>
+          <span>{{ t('player.releasePlayer') }}</span>
+        </button>
+      </div>
+
+      <!-- Release Confirmation -->
+      <div v-if="confirmingRelease" class="p-3 rounded bg-error-container/20 border border-error/40 flex flex-col gap-2">
+        <p class="text-body-sm text-error font-medium">{{ t('player.releaseConfirm') }}</p>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="flex-1 py-1.5 px-3 rounded bg-error text-on-error font-bold text-label-xs uppercase tracking-wider disabled:opacity-50"
+            :disabled="actionBusy"
+            @click="emit('confirmRelease')"
+          >
+            {{ t('common.confirm') }}
+          </button>
+          <button
+            type="button"
+            class="flex-1 py-1.5 px-3 rounded bg-surface-container border border-outline-variant text-on-surface font-bold text-label-xs uppercase tracking-wider"
+            :disabled="actionBusy"
+            @click="emit('cancelRelease')"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Renewal Form -->
+      <form v-if="showRenewForm" class="flex flex-col gap-3 p-3 rounded bg-surface-container border border-outline-variant" @submit.prevent="emit('submitRenew')">
+        <div class="flex flex-col gap-1">
+          <label class="text-label-xs font-label-xs text-outline">{{ t('transfers.salary') }} ({{ t('player.monthly') }})</label>
+          <input
+            :value="renewSalary"
+            type="number"
+            min="500"
+            step="500"
+            required
+            class="bg-surface-container-high border border-outline-variant rounded px-3 py-1.5 text-body-sm text-on-surface font-data-mono focus:border-primary focus:outline-none"
+            @input="emit('update:renewSalary', Number(($event.target as HTMLInputElement).value))"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-label-xs font-label-xs text-outline">{{ t('player.contractYears') }}</label>
+          <select
+            :value="renewYears"
+            class="bg-surface-container-high border border-outline-variant rounded px-3 py-1.5 text-body-sm text-on-surface font-data-mono focus:border-primary focus:outline-none"
+            @change="emit('update:renewYears', Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option :value="1">1</option>
+            <option :value="2">2</option>
+            <option :value="3">3</option>
+            <option :value="4">4</option>
+            <option :value="5">5</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 mt-1">
+          <button
+            type="submit"
+            class="flex-1 py-2 px-3 rounded bg-primary-container text-on-primary font-bold text-label-xs uppercase tracking-wider disabled:opacity-50"
+            :disabled="actionBusy"
+          >
+            {{ t('common.confirm') }}
+          </button>
+          <button
+            type="button"
+            class="flex-1 py-2 px-3 rounded bg-surface-container-high border border-outline-variant text-on-surface font-bold text-label-xs uppercase tracking-wider"
+            :disabled="actionBusy"
+            @click="emit('cancelRenew')"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Feedback message -->
+      <div
+        v-if="feedbackMsg"
+        class="p-2.5 rounded text-label-xs font-label-xs font-semibold"
+        :class="feedbackType === 'success' ? 'bg-primary/20 text-primary border border-primary/30' : 'bg-error-container/20 text-error border border-error/40'"
+      >
+        {{ feedbackMsg }}
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import type { Player } from '@eleven/shared-types'
+import { formatCompactNumber } from '@/utils/formatters'
+
+const props = defineProps<{
+  player: Player
+  isOwnPlayer: boolean
+  actionBusy: boolean
+  showRenewForm: boolean
+  confirmingRelease: boolean
+  renewSalary: number
+  renewYears: number
+  feedbackMsg: string
+  feedbackType: 'success' | 'error'
+}>()
+
+const emit = defineEmits<{
+  (e: 'openRenew'): void
+  (e: 'cancelRenew'): void
+  (e: 'submitRenew'): void
+  (e: 'askRelease'): void
+  (e: 'confirmRelease'): void
+  (e: 'cancelRelease'): void
+  (e: 'update:renewSalary', value: number): void
+  (e: 'update:renewYears', value: number): void
+}>()
+
+const { t } = useI18n()
+
+function formatCurrency(value: number): string {
+  if (value >= 1_000_000) {
+    return `R$ ${formatCompactNumber(value)}`
+  }
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+</script>

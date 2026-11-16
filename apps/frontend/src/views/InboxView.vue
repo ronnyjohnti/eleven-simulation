@@ -1,308 +1,152 @@
 <template>
-  <div class="space-y-6">
-    <!-- Hero Match Banner + Pre-Match Briefing -->
-    <NextMatchHero
-      :match="nextMatch"
-      :home-club="homeClub"
-      :away-club="awayClub"
-      :player-club-id="playerClubId"
-      :competition-name="nextCompetitionName"
-      :home-rank="homeStanding?.rank ?? null"
-      :home-points="homeStanding?.points ?? null"
-      :away-rank="awayStanding?.rank ?? null"
-      :away-points="awayStanding?.points ?? null"
-      :home-form="homeForm"
-      :away-form="awayForm"
-      :press-message="pressMessage"
-      :current-date="<string>saveStore.currentSave?.currentDate"
-      @open-press="openMessage"
+  <div class="flex flex-col w-full text-on-surface">
+    <!-- Operational Sub-Header & Controls -->
+    <InboxHeader
+      v-model:search-query="searchQuery"
+      v-model:selected-category="selectedCategory"
+      :unread-count="unreadCount"
+      :filter-tabs="filterTabs"
+      @mark-all-read="markAllRead"
     />
 
-    <!-- Main 12-Col Tactical & Operations Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Left Column (7 cols): Active Tactics + Urgent Messages -->
-      <div class="lg:col-span-7 space-y-6">
-        <TacticalOverviewCard
-          :tactics="activeTactics"
-          :squad="squad"
-          @change-formation="handleFormationChange"
-        />
-
-        <UrgentMessagesCard
-          v-model:selected-category="selectedCategory"
+    <!-- Main Split-Pane Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 w-full gap-6 p-4 lg:p-6 bg-surface min-h-[calc(100vh-160px)]">
+      <!-- LEFT PANE: Operational Feed (4 cols) -->
+      <div class="lg:col-span-4 xl:col-span-4">
+        <InboxFeedList
           :messages="filteredMessages"
-          :unread-count="unreadCount"
-          @open="openMessage"
-          @mark-all-read="markAllRead"
+          :active-id="activeMessage?.id ?? null"
+          :current-time-formatted="currentTimeFormatted"
+          @select="selectMessage"
         />
       </div>
 
-      <!-- Right Column (5 cols): Squad Readiness + Mini Standings -->
-      <div class="lg:col-span-5 space-y-6">
-        <SquadReadinessCard :squad="squad" />
-
-        <MiniStandingsCard
-          :standings="standings"
-          :club-map="clubMap"
-          :player-club-id="playerClubId"
-          :competition-name="mainCompetitionName"
+      <!-- RIGHT PANE: Selected Message Telemetry & Action Hub (8 cols) -->
+      <div class="lg:col-span-8 xl:col-span-8">
+        <InboxDetailView
+          v-if="activeMessage"
+          :message="activeMessage"
+          :squad="squad"
+          :clubs-map="clubMap"
+          :season-label="currentSeasonLabel"
+          :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
+          @select-option="handleSelectOption"
+          @accept-proposal="handleAcceptProposal"
+          @reject-proposal="handleRejectProposal"
+          @negotiate-proposal="handleNegotiateProposal"
+          @close="activeMessage = null"
         />
-      </div>
-    </div>
 
-    <!-- Modal de Leitura / Dilema Interativo -->
-    <div
-      v-if="activeMessage"
-      class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-      @click.self="activeMessage = null"
-    >
-      <div
-        class="w-full max-w-xl bg-surface-container-lowest border border-outline-variant/25 rounded-2xl p-6 shadow-2xl space-y-4"
-      >
-        <header class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded bg-primary/15 text-primary font-label-xs text-[11px] font-bold uppercase">
-              {{ categoryLabel(activeMessage.category) }}
-            </span>
-            <span class="font-data-mono text-xs text-outline">
-              {{ formatDate(activeMessage.date) }}
-            </span>
+        <!-- Empty State when No Message Selected -->
+        <div
+          v-else
+          class="flex flex-col items-center justify-center bg-surface-container-low rounded-2xl p-12 text-center border border-outline-variant/15 min-h-[500px]"
+        >
+          <div class="w-16 h-16 rounded-2xl bg-surface-container-high flex items-center justify-center text-outline mb-4">
+            <span class="material-symbols-outlined text-[36px]">mark_email_read</span>
           </div>
-          <button
-            type="button"
-            class="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface flex items-center justify-center cursor-pointer"
-            aria-label="Fechar"
-            @click="activeMessage = null"
-          >
-            <span class="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </header>
-
-        <div>
-          <h2 class="font-headline-md text-xl text-on-surface leading-snug">
-            {{ activeMessage.title }}
-          </h2>
-          <p class="font-body-sm text-sm text-on-surface-variant mt-1">
-            {{ activeMessage.subtitle }}
+          <h3 class="font-headline-sm text-lg text-on-surface mb-1">
+            {{ t('inbox.title') }}
+          </h3>
+          <p class="font-body-sm text-sm text-on-surface-variant max-w-md">
+            {{ t('inbox.selectMessagePrompt') }}
           </p>
         </div>
-
-        <div
-          v-if="activeMessage.body"
-          class="p-4 rounded-xl bg-surface-container-low text-sm text-on-surface leading-relaxed"
-        >
-          {{ activeMessage.body }}
-        </div>
-
-        <!-- Dilemas / Coletivas Interativas -->
-        <div
-          v-if="activeMessage.options && activeMessage.options.length > 0"
-          class="space-y-3 pt-2 border-t border-outline-variant/15"
-        >
-          <h4 class="font-label-xs text-xs uppercase tracking-wider text-secondary font-bold">
-            {{ activeMessage.selectedOptionId ? '✓ Resposta Registrada' : 'Escolha sua resposta:' }}
-          </h4>
-
-          <div v-if="!activeMessage.selectedOptionId" class="space-y-2">
-            <button
-              v-for="opt in activeMessage.options"
-              :key="opt.id"
-              type="button"
-              class="w-full text-left p-3 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/20 hover:border-primary/40 text-sm text-on-surface transition-all cursor-pointer"
-              @click="handleSelectOption(activeMessage, opt)"
-            >
-              {{ opt.label }}
-            </button>
-          </div>
-          <div
-            v-else
-            class="p-3.5 rounded-xl bg-primary/10 border border-primary/25 space-y-1"
-          >
-            <p class="font-headline-sm text-sm text-primary">
-              {{ selectedOption(activeMessage)?.label }}
-            </p>
-            <p class="font-body-sm text-xs text-on-surface-variant">
-              {{ selectedOption(activeMessage)?.responseMessage }}
-            </p>
-          </div>
-        </div>
-
-        <footer class="pt-3 border-t border-outline-variant/15 flex items-center justify-end gap-2.5">
-          <button
-            v-if="activeMessage.actionRoute"
-            type="button"
-            class="px-4 py-2 rounded-lg bg-secondary text-on-secondary font-label-md text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"
-            @click="navigateAction(activeMessage.actionRoute)"
-          >
-            Acessar página relacionada
-          </button>
-          <button
-            type="button"
-            class="px-4 py-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-md text-xs font-semibold transition-colors cursor-pointer"
-            @click="activeMessage = null"
-          >
-            Fechar
-          </button>
-        </footer>
       </div>
     </div>
+
+    <!-- Negotiation Modal from Inbox -->
+    <TransferNegotiationModal
+      v-if="isNegotiationOpen && negotiationPlayer && negotiationBuyerClub && currentClub"
+      mode="counter"
+      :player="negotiationPlayer"
+      :seller-club="currentClub"
+      :buyer-club="negotiationBuyerClub"
+      :incoming-offer="negotiationOffer"
+      :action-busy="actionBusy"
+      :modal-error="modalError"
+      :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
+      @close="isNegotiationOpen = false"
+      @submit-counter="handleCounterSubmit"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { useSaveStore } from '@/stores/useSaveStore'
-import { useTacticsStore } from '@/stores/useTacticsStore'
-import matchesRepo from '@/db/repositories/matchesRepo'
-import clubsRepo from '@/db/repositories/clubsRepo'
-import competitionsRepo from '@/db/repositories/competitionsRepo'
+import { useTransferStore } from '@/stores/useTransferStore'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import playersRepo from '@/db/repositories/playersRepo'
-import { calculateStandings } from '@eleven/simulation-engine'
-import type {
-  Club,
-  Competition,
-  InboxCategory,
-  InboxMessage,
-  InboxOption,
-  Match,
-  Player,
-  Standing,
-  TacticalSetup,
-} from '@eleven/shared-types'
-import NextMatchHero from '@/components/dashboard/NextMatchHero.vue'
-import TacticalOverviewCard from '@/components/dashboard/TacticalOverviewCard.vue'
-import UrgentMessagesCard from '@/components/dashboard/UrgentMessagesCard.vue'
-import SquadReadinessCard from '@/components/dashboard/SquadReadinessCard.vue'
-import MiniStandingsCard from '@/components/dashboard/MiniStandingsCard.vue'
+import clubsRepo from '@/db/repositories/clubsRepo'
+import InboxHeader from '@/components/inbox/InboxHeader.vue'
+import InboxFeedList from '@/components/inbox/InboxFeedList.vue'
+import InboxDetailView from '@/components/inbox/InboxDetailView.vue'
+import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
+import { useActiveDb } from '@/composables/useActiveDb'
+import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferOffer } from '@eleven/shared-types'
 
-const { d } = useI18n()
+const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const saveStore = useSaveStore()
-const tacticsStore = useTacticsStore()
+const transferStore = useTransferStore()
 
-const nextMatch = ref<Match | null>(null)
-const clubMap = ref<Record<string, Club>>({})
-const competitionMap = ref<Record<string, Competition>>({})
 const messages = ref<InboxMessage[]>([])
 const squad = ref<Player[]>([])
-const standings = ref<Standing[]>([])
-const clubMatchesMap = ref<Record<string, Match[]>>({})
-const mainCompetitionName = ref('')
+const clubMap = ref<Record<string, Club>>({})
 const selectedCategory = ref<'all' | InboxCategory>('all')
+const searchQuery = ref('')
 const activeMessage = ref<InboxMessage | null>(null)
 
+const isNegotiationOpen = ref(false)
+const negotiationPlayer = ref<Player | null>(null)
+const negotiationBuyerClub = ref<Club | null>(null)
+const negotiationOffer = ref<TransferOffer | null>(null)
+const actionBusy = ref(false)
+const modalError = ref('')
+
 const playerClubId = computed(() => saveStore.currentSave?.playerClubId ?? null)
+const currentClub = computed(() => (playerClubId.value ? clubMap.value[playerClubId.value] ?? null : null))
+const currentSeasonLabel = computed(() => saveStore.currentSave?.season ?? '2026/27')
 
-const DEFAULT_TACTICS: TacticalSetup = {
-  formation: '4-3-3',
-  style: 'balanced',
-  instructions: [],
-  lineup: [],
-  substitutes: [],
-}
-
-const activeTactics = computed<TacticalSetup>(() => tacticsStore.currentSetup ?? DEFAULT_TACTICS)
-
-const CATEGORY_LABELS: Record<InboxCategory, string> = {
-  match: 'JOGO',
-  transfer: 'MERCADO',
-  scout: 'SCOUT',
-  medical: 'DM',
-  youth: 'BASE',
-  competition: 'COMPETIÇÃO',
-  fifa: 'FIFA',
-  finance: 'FINANÇAS',
-  press: 'IMPRENSA',
-  locker_room: 'VESTIÁRIO',
-}
-
-function categoryLabel(category: InboxCategory): string {
-  return CATEGORY_LABELS[category] ?? category.toUpperCase()
-}
-
-const homeClub = computed(() => {
-  const id = nextMatch.value?.homeClubId
-  return id ? (clubMap.value[id] ?? null) : null
+const currentTimeFormatted = computed(() => {
+  const dObj = saveStore.currentSave?.currentDate ? new Date(saveStore.currentSave.currentDate) : new Date()
+  return dObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 })
-
-const awayClub = computed(() => {
-  const id = nextMatch.value?.awayClubId
-  return id ? (clubMap.value[id] ?? null) : null
-})
-
-const nextCompetitionName = computed(() => {
-  const compId = nextMatch.value?.competitionId
-  return (compId ? competitionMap.value[compId]?.name : undefined) ?? ''
-})
-
-function standingForClub(clubId: string | undefined) {
-  if (!clubId) return null
-  const idx = standings.value.findIndex((s) => s.clubId === clubId)
-  if (idx < 0) return null
-  return { rank: idx + 1, points: standings.value[idx].points }
-}
-
-const homeStanding = computed(() => standingForClub(homeClub.value?.id))
-const awayStanding = computed(() => standingForClub(awayClub.value?.id))
-
-function recentForm(clubId: string | undefined): Array<'V' | 'E' | 'D'> {
-  if (!clubId) return []
-
-  const clubMatches = clubMatchesMap.value[clubId] ?? []
-
-  return clubMatches
-    .filter(
-      (m) =>
-        m.status === 'simulated' &&
-        (m.homeClubId === clubId || m.awayClubId === clubId) &&
-        m.result,
-    )
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 5)
-    .reverse()
-    .map((m) => {
-      const isHome = m.homeClubId === clubId
-      const gf = Number(isHome ? m.result?.homeGoals : m.result?.awayGoals)
-      const ga = Number(isHome ? m.result?.awayGoals : m.result?.homeGoals)
-      if (gf > ga) return 'V'
-      if (gf === ga) return 'E'
-      return 'D'
-    })
-}
-
-const homeForm = computed(() => recentForm(homeClub.value?.id))
-const awayForm = computed(() => recentForm(awayClub.value?.id))
-
-const pressMessage = computed(
-  () =>
-    messages.value.find((m) => m.category === 'press' && !m.read) ??
-    messages.value.find((m) => m.category === 'press') ??
-    messages.value.find((m) => m.options && m.options.length > 0 && !m.selectedOptionId) ??
-    null,
-)
 
 const unreadCount = computed(() => messages.value.filter((m) => !m.read).length)
+
+const filterTabs = computed(() => [
+  { id: 'all' as const, label: t('inbox.categories.all'), count: messages.value.length, dotClass: '' },
+  { id: 'transfer' as const, label: t('inbox.categories.transfer'), count: messages.value.filter((m) => m.category === 'transfer').length, dotClass: 'bg-secondary-container' },
+  { id: 'medical' as const, label: t('inbox.categories.medical'), count: messages.value.filter((m) => m.category === 'medical').length, dotClass: 'bg-error' },
+  { id: 'finance' as const, label: t('inbox.categories.finance'), count: messages.value.filter((m) => m.category === 'finance').length, dotClass: 'bg-tertiary-container' },
+  { id: 'scout' as const, label: t('inbox.categories.scout'), count: messages.value.filter((m) => m.category === 'scout').length, dotClass: 'bg-tertiary' },
+  { id: 'match' as const, label: t('inbox.categories.match'), count: messages.value.filter((m) => m.category === 'match').length, dotClass: 'bg-primary' },
+  { id: 'press' as const, label: t('inbox.categories.press'), count: messages.value.filter((m) => m.category === 'press').length, dotClass: 'bg-secondary' },
+])
+
 const filteredMessages = computed(() => {
-  if (selectedCategory.value === 'all') return messages.value
-  return messages.value.filter((m) => m.category === selectedCategory.value)
+  let list = messages.value
+  if (selectedCategory.value !== 'all') {
+    list = list.filter((m) => m.category === selectedCategory.value)
+  }
+  if (searchQuery.value.trim()) {
+    const q = searchQuery.value.trim().toLowerCase()
+    list = list.filter(
+      (m) =>
+        m.title.toLowerCase().includes(q) ||
+        m.subtitle.toLowerCase().includes(q) ||
+        (m.body && m.body.toLowerCase().includes(q)),
+    )
+  }
+  return list
 })
 
-function formatDate(iso: string): string {
-  try {
-    return d(new Date(iso), 'short')
-  } catch {
-    return iso.slice(0, 10)
-  }
-}
-
-function selectedOption(msg: InboxMessage): InboxOption | undefined {
-  return msg.options?.find((opt) => opt.id === msg.selectedOptionId)
-}
-
-async function openMessage(msg: InboxMessage): Promise<void> {
+async function selectMessage(msg: InboxMessage): Promise<void> {
   if (!msg.read) {
     await inboxRepo.markAsRead(msg.id)
     msg.read = true
@@ -310,12 +154,15 @@ async function openMessage(msg: InboxMessage): Promise<void> {
   activeMessage.value = msg
 }
 
-async function navigateAction(route: string): Promise<void> {
-  activeMessage.value = null
-  await router.push(route)
+async function markAllRead(): Promise<void> {
+  if (!playerClubId.value) return
+  await inboxRepo.markAllAsRead(playerClubId.value)
+  messages.value = messages.value.map((m) => ({ ...m, read: true }))
 }
 
-async function handleSelectOption(msg: InboxMessage, opt: InboxOption): Promise<void> {
+async function handleSelectOption(opt: InboxOption): Promise<void> {
+  if (!activeMessage.value) return
+  const msg = activeMessage.value
   msg.selectedOptionId = opt.id
   await inboxRepo.update(msg.id, { selectedOptionId: opt.id, read: true })
 
@@ -337,75 +184,161 @@ async function handleSelectOption(msg: InboxMessage, opt: InboxOption): Promise<
   }
 }
 
-async function markAllRead(): Promise<void> {
-  if (!playerClubId.value) return
-  await inboxRepo.markAllAsRead(playerClubId.value)
-  messages.value = messages.value.map((m) => ({ ...m, read: true }))
+async function handleAcceptProposal(msg: InboxMessage): Promise<void> {
+  try {
+    if (msg.id.startsWith('inbox_offer_')) {
+      const offerId = msg.id.replace('inbox_offer_', '')
+      await transferStore.acceptOffer(offerId)
+    }
+  } catch (err) {
+    console.warn('Accept offer error or fallback:', err)
+  }
+  msg.selectedOptionId = 'accepted'
+  msg.read = true
+  await inboxRepo.update(msg.id, { read: true, selectedOptionId: 'accepted' })
+  activeMessage.value = msg
+  await loadInboxData()
+  const reloaded = messages.value.find((m) => m.id === msg.id)
+  if (reloaded) {
+    activeMessage.value = reloaded
+  }
 }
 
-function handleFormationChange(formation: TacticalSetup['formation']) {
-  tacticsStore.setFormation(formation)
-  if (playerClubId.value) {
-    tacticsStore.saveSetup(playerClubId.value)
+async function handleRejectProposal(msg: InboxMessage): Promise<void> {
+  try {
+    if (msg.id.startsWith('inbox_offer_')) {
+      const offerId = msg.id.replace('inbox_offer_', '')
+      await transferStore.rejectOffer(offerId)
+    }
+  } catch (err) {
+    console.warn('Reject offer error or fallback:', err)
+  }
+  msg.selectedOptionId = 'rejected'
+  msg.read = true
+  await inboxRepo.update(msg.id, { read: true, selectedOptionId: 'rejected' })
+  activeMessage.value = msg
+  await loadInboxData()
+  const reloaded = messages.value.find((m) => m.id === msg.id)
+  if (reloaded) {
+    activeMessage.value = reloaded
+  }
+}
+
+async function handleNegotiateProposal(msg: InboxMessage): Promise<void> {
+  modalError.value = ''
+  actionBusy.value = false
+  const { activeDb } = useActiveDb()
+  const db = activeDb.value
+
+  let offer: TransferOffer | undefined
+  if (db) {
+    if (msg.id.startsWith('inbox_offer_')) {
+      const offerId = msg.id.replace('inbox_offer_', '')
+      offer = await db.table<TransferOffer>('transfer_offers').get(offerId)
+    }
+    if (!offer) {
+      const allOffers = await db.table<TransferOffer>('transfer_offers').toArray()
+      offer = allOffers.find(
+        (o) =>
+          (o.toClubId === playerClubId.value || o.fromClubId === playerClubId.value) &&
+          (o.status === 'pending' || o.status === 'countered'),
+      )
+    }
+  }
+
+  if (offer) {
+    negotiationOffer.value = offer
+    negotiationPlayer.value = (await playersRepo.getById(offer.playerId)) ?? null
+    negotiationBuyerClub.value = clubMap.value[offer.fromClubId] ?? null
+  } else {
+    const foundPlayer = squad.value.find((p) => msg.title.includes(p.name) || msg.subtitle.includes(p.name))
+    negotiationPlayer.value = foundPlayer ?? squad.value[0] ?? null
+    const otherClub = Object.values(clubMap.value).find(
+      (c) => c.id !== playerClubId.value && (msg.subtitle.includes(c.name) || msg.subtitle.includes(c.shortName)),
+    )
+    negotiationBuyerClub.value = otherClub ?? Object.values(clubMap.value)[0] ?? null
+    negotiationOffer.value = null
+  }
+
+  if (negotiationPlayer.value && negotiationBuyerClub.value) {
+    isNegotiationOpen.value = true
+  }
+}
+
+async function handleCounterSubmit(counterData: {
+  offerId: string
+  fee: number
+  downpayment?: number
+  schedule: any[]
+  bonuses?: any
+  sellOnClause?: number
+  responseScheduledDate: string
+  delayHours: number
+}): Promise<void> {
+  actionBusy.value = true
+  modalError.value = ''
+  try {
+    await transferStore.counterOffer(counterData.offerId, counterData)
+    if (activeMessage.value) {
+      activeMessage.value.selectedOptionId = 'countered'
+      await inboxRepo.update(activeMessage.value.id, { selectedOptionId: 'countered' })
+    }
+    await loadInboxData()
+  } catch (err) {
+    modalError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+  } finally {
+    actionBusy.value = false
   }
 }
 
 async function loadInboxData() {
   const clubId = playerClubId.value
-  const [clubMatches, allClubs, allComps, clubInbox, clubSquad] = await Promise.all([
-    clubId ? matchesRepo.getByClubId(clubId) : Promise.resolve([]),
+  const [allClubs, clubInbox, clubSquad] = await Promise.all([
     clubsRepo.getAll(),
-    competitionsRepo.getAll(),
     clubId ? inboxRepo.getByClubId(clubId) : Promise.resolve([]),
     clubId ? playersRepo.getByClubId(clubId) : Promise.resolve([]),
   ])
-
-  if (clubId) {
-    await tacticsStore.loadTactics(clubId)
-  }
-
-  const sorted = clubMatches
-    .filter((match) => match.status === 'scheduled')
-    .sort((a: Match, b: Match) => new Date(a.date).getTime() - new Date(b.date).getTime())
-  nextMatch.value = sorted[0] ?? null
-
-  const loadedMatchesMap: Record<string, Match[]> = {}
-  if (clubId) loadedMatchesMap[clubId] = clubMatches
-  if (nextMatch.value) {
-    const { homeClubId, awayClubId } = nextMatch.value
-    const [homeMatches, awayMatches] = await Promise.all([
-      homeClubId === clubId ? Promise.resolve(clubMatches) : matchesRepo.getByClubId(homeClubId),
-      awayClubId === clubId ? Promise.resolve(clubMatches) : matchesRepo.getByClubId(awayClubId),
-    ])
-    loadedMatchesMap[homeClubId] = homeMatches
-    loadedMatchesMap[awayClubId] = awayMatches
-  }
-  clubMatchesMap.value = loadedMatchesMap
 
   const map: Record<string, Club> = {}
   for (const c of allClubs) map[c.id] = c
   clubMap.value = map
 
-  const compMap: Record<string, Competition> = {}
-  for (const c of allComps) compMap[c.id] = c
-  competitionMap.value = compMap
-
-  messages.value = clubInbox
+  messages.value = clubInbox.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   squad.value = clubSquad
 
-  const mainLeague =
-    allComps.find((c) => c.type === 'league' && clubId && c.clubIds?.includes(clubId)) ??
-    allComps[0]
+  const targetId = (route.query.messageId as string) || null
+  if (targetId) {
+    const found = messages.value.find((m) => m.id === targetId)
+    if (found) {
+      activeMessage.value = found
+      if (!found.read) {
+        await inboxRepo.markAsRead(found.id)
+        found.read = true
+      }
+      return
+    }
+  }
 
-  if (mainLeague) {
-    mainCompetitionName.value = mainLeague.name
-    const compMatches = await matchesRepo.getByCompetitionId(mainLeague.id)
-    standings.value = calculateStandings(mainLeague.id, mainLeague.clubIds, compMatches)
-  } else {
-    mainCompetitionName.value = ''
-    standings.value = []
+  if (messages.value.length > 0 && !activeMessage.value) {
+    activeMessage.value = messages.value[0]
   }
 }
+
+watch(
+  () => route.query.messageId,
+  async (newId) => {
+    if (newId) {
+      const found = messages.value.find((m) => m.id === newId)
+      if (found) {
+        activeMessage.value = found
+        if (!found.read) {
+          await inboxRepo.markAsRead(found.id)
+          found.read = true
+        }
+      }
+    }
+  },
+)
 
 onMounted(loadInboxData)
 watch(() => saveStore.currentSave?.currentDate, loadInboxData)
