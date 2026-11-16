@@ -1,6 +1,6 @@
-import type { PositionCode } from './player'
+import type { Player, PositionCode } from './player'
 
-export type Formation = '4-4-2' | '4-3-3' | '3-5-2' | '5-4-1'
+export type Formation = string
 export type TacticalStyle = 'offensive' | 'balanced' | 'defensive'
 export const TACTICAL_ZONE_COUNT = 26
 export const GOALKEEPER_ZONE_SLOT = TACTICAL_ZONE_COUNT - 1
@@ -15,8 +15,9 @@ export type TacticalInstruction =
   | 'low_defensive_line'
 
 export interface LineupEntry {
-  playerId: string
-  position: string // PositionCode
+  playerId?: string
+  player?: Player
+  position: PositionCode | string
   slot?: number
 }
 
@@ -28,7 +29,8 @@ export interface TacticalSetup {
   lineupCleared?: boolean
   slotPositions?: Record<number, PositionCode>
   zoneLayoutVersion?: 2 | 3
-  substitutes: string[]
+  substitutes: (Player | string)[]
+  players?: Player[]
 }
 
 // Aliases for contexts

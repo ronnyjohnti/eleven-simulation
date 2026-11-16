@@ -1,0 +1,275 @@
+import { describe, it, expect } from 'vitest'
+import { planWeek, type WeekSnapshot } from '../src/calendar/planWeek'
+import { applyMatchConsequences } from '../src/match/consequences'
+import { generateWeeklyDilemma } from '../src/calendar/events'
+import { advanceDateByDaysUtc } from '../src/utils/date'
+import type { Club, Competition, Match, Player } from '@eleven/shared-types'
+import type { SimulationResult } from '../src/match/simulator'
+
+function createMockPlayer(id: string, clubId: string, name: string): Player {
+  return {
+    id,
+    name,
+    clubId,
+    age: 24,
+    gender: 'male',
+    nationality: 'BRA',
+    dominantFoot: 'right',
+    positions: [{ code: 'ST', familiarity: 100 }],
+    attributes: {
+      finishing: 15,
+      passing: 12,
+      defending: 5,
+      speed: 14,
+      physical: 13,
+      technique: 14,
+      reflexes: 5,
+    },
+    hidden: { consistency: 12, bigGamePerformance: 11, potential: 16 },
+    fitness: 100,
+    morale: 80,
+    contractUntil: '2026-12-31',
+    salary: 50000,
+    value: 5000000,
+    history: [],
+  }
+}
+
+function createMockClub(id: string, name: string): Club {
+  return {
+    id,
+    name,
+    shortName: name.slice(0, 3).toUpperCase(),
+    gender: 'male',
+    reputation: 75,
+    finances: {
+      balance: 1000000,
+      weeklyWage: 50000,
+      transferBudget: 500000,
+      revenues: [],
+      expenses: [],
+      sponsors: [],
+      debts: [],
+    },
+    stadium: { name: `${name} Stadium`, capacity: 30000 },
+    tactics: {
+      formation: '4-3-3',
+      style: 'balanced',
+      instructions: [],
+      lineup: [],
+      substitutes: [],
+      players: [],
+    },
+    aiProfile: {
+      type: 'neutral',
+      spendingAggression: 50,
+      youthFocus: 50,
+      tacticalPreference: 'balanced',
+    },
+    staffIds: [],
+    playerIds: [],
+    youthAcademy: { level: 2 },
+  }
+}
+
+function createMockSquad(clubId: string): Player[] {
+  const positions = ['GK', 'CB', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST', 'CM', 'CB']
+  return positions.map((pos, idx) => ({
+    ...createMockPlayer(`${clubId}-p${idx + 1}`, clubId, `Player ${idx + 1}`),
+    positions: [{ code: pos as any, familiarity: 100 }],
+  }))
+}
+
+describe('planWeek (Functional Core)', () => {
+  it('advances the calendar date by exactly 7 days in pure UTC', () => {
+    const startDate = '2026-05-10T12:00:00.000Z'
+    const advanced = advanceDateByDaysUtc(startDate, 7)
+    expect(advanced).toBe('2026-05-17T12:00:00.000Z')
+  })
+
+  it('accumulates player consequences across multiple matches in the same weekly window without overwriting', () => {
+    const clubA = createMockClub('club-a', 'Club A')
+    const clubB = createMockClub('club-b', 'Club B')
+    const seasonId = '2026'
+
+    const striker = createMockPlayer('striker-1', 'club-a', 'Pedro')
+    striker.fitness = 100
+    striker.morale = 75
+    striker.history = []
+
+    const dummyMatch1: Match = {
+      id: 'm1',
+      competitionId: 'comp-1',
+      round: 1,
+      homeClubId: 'club-a',
+      awayClubId: 'club-b',
+      date: '2026-05-12T15:00:00.000Z',
+      status: 'scheduled',
+      events: [{ minute: 23, type: 'goal', playerId: striker.id, clubId: 'club-a', description: 'Goal' }],
+      tactics: {
+        home: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
+        away: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
+      },
+      stats: {} as any,
+      seed: 1,
+    }
+
+    const simResult1: SimulationResult = {
+      result: { homeGoals: 1, awayGoals: 0 },
+      events: dummyMatch1.events,
+      stats: {} as any,
+      tactics: dummyMatch1.tactics,
+      playerPerformances: [
+        {
+          playerId: striker.id,
+          minutesPlayed: 90,
+          goals: 1,
+          yellowCards: 0,
+          redCards: 0,
+          injured: false,
+          fitness: 85,
+        },
+      ],
+    }
+
+    // Match 1 consequences applied
+    const postMatch1Players = applyMatchConsequences(dummyMatch1, simResult1, [striker], seasonId)
+    const strikerAfterM1 = postMatch1Players.find((p) => p.id === striker.id)!
+
+    expect(strikerAfterM1.history).toHaveLength(1)
+    expect(strikerAfterM1.history[0]?.appearances).toBe(1)
+    expect(strikerAfterM1.history[0]?.goals).toBe(1)
+    expect(strikerAfterM1.fitness).toBe(85)
+    expect(strikerAfterM1.morale).toBeGreaterThan(75)
+
+    // Match 2 consequences applied to the ALREADY UPDATED player (fold)
+    const dummyMatch2: Match = {
+      id: 'm2',
+      competitionId: 'comp-cup',
+      round: 1,
+      homeClubId: 'club-a',
+      awayClubId: 'club-b',
+      date: '2026-05-15T20:00:00.000Z',
+      status: 'scheduled',
+      events: [{ minute: 70, type: 'goal', playerId: striker.id, clubId: 'club-a', description: 'Goal' }],
+      tactics: dummyMatch1.tactics,
+      stats: {} as any,
+      seed: 2,
+    }
+
+    const simResult2: SimulationResult = {
+      result: { homeGoals: 2, awayGoals: 1 },
+      events: dummyMatch2.events,
+      stats: {} as any,
+      tactics: dummyMatch2.tactics,
+      playerPerformances: [
+        {
+          playerId: striker.id,
+          minutesPlayed: 90,
+          goals: 1,
+          yellowCards: 0,
+          redCards: 0,
+          injured: false,
+          fitness: 72,
+        },
+      ],
+    }
+
+    const postMatch2Players = applyMatchConsequences(dummyMatch2, simResult2, [strikerAfterM1], seasonId)
+    const strikerAfterM2 = postMatch2Players.find((p) => p.id === striker.id)!
+
+    // Verify consequences accumulated: 2 appearances, 2 goals, fitness further reduced, no reset!
+    expect(strikerAfterM2.history).toHaveLength(1)
+    expect(strikerAfterM2.history[0]?.appearances).toBe(2)
+    expect(strikerAfterM2.history[0]?.goals).toBe(2)
+    expect(strikerAfterM2.fitness).toBe(72)
+  })
+
+  it('generates weekly dilemmas with independent salted seeds avoiding 2/3 correlation bias', () => {
+    const squad = createMockSquad('user-club')
+    let pressCount = 0
+    let lockerCount = 0
+    let totalEvents = 0
+
+    // Sample across 400 consecutive weeks
+    let currentDate = new Date('2026-01-01T00:00:00.000Z')
+    for (let i = 0; i < 400; i++) {
+      currentDate.setUTCDate(currentDate.getUTCDate() + 7)
+      const dateIso = currentDate.toISOString()
+      const event = generateWeeklyDilemma('save-test', 'user-club', dateIso, squad)
+      if (event) {
+        totalEvents++
+        if (event.category === 'press') pressCount++
+        if (event.category === 'locker_room') lockerCount++
+      }
+    }
+
+    expect(totalEvents).toBeGreaterThan(0)
+    // Over 400 samples, both categories must be well-represented (neither 0 nor overwhelmingly skewed 2:1)
+    expect(pressCount).toBeGreaterThan(20)
+    expect(lockerCount).toBeGreaterThan(20)
+    const ratio = pressCount / (pressCount + lockerCount)
+    // Independent seeds produce true ~50/50 split (between 0.35 and 0.65)
+    expect(ratio).toBeGreaterThan(0.35)
+    expect(ratio).toBeLessThan(0.65)
+  })
+
+  it('runs planWeek end-to-end and returns a complete, consistent WeekPatch', () => {
+    const clubUser = createMockClub('club-user', 'Palmeiras')
+    const clubOpponent = createMockClub('club-opp', 'Flamengo')
+    const squadUser = createMockSquad('club-user')
+    const squadOpponent = createMockSquad('club-opp')
+
+    const comp: Competition = {
+      id: 'league-1',
+      name: 'Campeonato Nacional',
+      type: 'league',
+      seasonId: '2026',
+      gender: 'male',
+      country: 'BRA',
+      clubIds: ['club-user', 'club-opp'],
+      rounds: [],
+      rules: { teamCount: 2, foreignPlayerLimit: null, transferWindows: [], pointsForWin: 3, promotionSpots: 0, relegationSpots: 0 },
+      standings: [],
+    }
+
+    const match: Match = {
+      id: 'match-round-1',
+      competitionId: 'league-1',
+      round: 1,
+      homeClubId: 'club-user',
+      awayClubId: 'club-opp',
+      date: '2026-01-10T16:00:00.000Z',
+      status: 'scheduled',
+      events: [],
+      tactics: {
+        home: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
+        away: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
+      },
+      stats: {} as any,
+      seed: 42,
+    }
+
+    const snapshot: WeekSnapshot = {
+      saveId: 'save-xyz',
+      playerClubId: 'club-user',
+      currentDate: '2026-01-05T00:00:00.000Z',
+      careerMode: 'manager',
+      matches: [match],
+      competitions: [comp],
+      clubs: [clubUser, clubOpponent],
+      players: [...squadUser, ...squadOpponent],
+      transferOffers: [],
+      transferObligations: [],
+    }
+
+    const patch = planWeek(snapshot)
+
+    expect(patch.nextDate).toBe('2026-01-12T00:00:00.000Z')
+    // Since user match was scheduled, it was prepared as liveMatch
+    expect(patch.liveMatch).toBeDefined()
+    expect(patch.liveMatch?.status).toBe('live')
+    expect(patch.updatedClubs.length).toBe(2)
+    expect(patch.updatedPlayers.length).toBe(squadUser.length + squadOpponent.length)
+  })
+})

@@ -2,11 +2,13 @@ import type {
   MatchEvent,
   MatchStats,
   MatchResult,
-  MatchTactics,
+  TacticalSetup,
   MatchSimulationSnapshot,
   Player,
   PlayerMatchPerformance,
   PositionCode,
+  Match,
+  Club,
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { getTacticalModifiers } from './tactics'
@@ -16,7 +18,7 @@ import { simulateMinute, type TeamMatchState } from './events'
 
 export interface TeamMatchInput {
   clubId: string
-  tactics: MatchTactics
+  tactics: TacticalSetup
   players: Player[]
 }
 
@@ -25,8 +27,8 @@ export interface SimulationResult {
   events: MatchEvent[]
   stats: MatchStats
   tactics: {
-    home: MatchTactics
-    away: MatchTactics
+    home: TacticalSetup
+    away: TacticalSetup
   }
   playerPerformances: PlayerMatchPerformance[]
 }
@@ -36,7 +38,7 @@ export interface MatchScore {
   awayGoals: number
 }
 
-export type TacticsUpdate = Partial<Pick<MatchTactics, 'style' | 'formation' | 'instructions'>>
+export type TacticsUpdate = Partial<Pick<TacticalSetup, 'style' | 'formation' | 'instructions'>>
 export type HomeTacticsUpdate = TacticsUpdate
 
 export interface MatchSimulationSession {
@@ -85,8 +87,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private readonly away: TeamMatchInput
   private readonly homePlayersMap: Map<string, Player>
   private readonly awayPlayersMap: Map<string, Player>
-  private readonly homeTactics: MatchTactics
-  private readonly awayTactics: MatchTactics
+  private readonly homeTactics: TacticalSetup
+  private readonly awayTactics: TacticalSetup
   private readonly homeSubState: TeamSubState
   private readonly awaySubState: TeamSubState
   private readonly homeInjured: Set<string>
@@ -159,6 +161,15 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       this.homePossessionTotal = snapshot.homePossessionTotal
       for (const [playerId, minutes] of Object.entries(snapshot.playerMinutes)) {
         this.playerMinutes.set(playerId, minutes)
+      }
+    } else {
+      for (const entry of this.homeTactics.lineup) {
+        const id = (entry as { playerId?: string; player?: Player }).playerId ?? entry.player?.id
+        if (id) this.playerMinutes.set(id, 0)
+      }
+      for (const entry of this.awayTactics.lineup) {
+        const id = (entry as { playerId?: string; player?: Player }).playerId ?? entry.player?.id
+        if (id) this.playerMinutes.set(id, 0)
       }
     }
   }
@@ -314,7 +325,10 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       redCarded: Set<string>,
     ) =>
       state.lineup
-        .map((entry) => players.get(entry.playerId))
+        .map((entry) => {
+          const id = entry.playerId ?? entry.player?.id
+          return id ? players.get(id) : undefined
+        })
         .filter((player): player is Player => player !== undefined && !redCarded.has(player.id))
     const homeActive = getActivePlayers(this.homeSubState, this.homePlayersMap, this.homeRedCarded)
     const awayActive = getActivePlayers(this.awaySubState, this.awayPlayersMap, this.awayRedCarded)
@@ -456,12 +470,54 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
  * Creates a deterministic match session that can be advanced one minute at a time.
  */
 export function createMatchSession(
+  match: Match,
+  seed: number,
+  snapshot?: MatchSimulationSnapshot,
+): MatchSimulationSession
+export function createMatchSession(
   home: TeamMatchInput,
   away: TeamMatchInput,
   seed: number,
   snapshot?: MatchSimulationSnapshot,
+): MatchSimulationSession
+export function createMatchSession(
+  matchOrHome: Match | TeamMatchInput,
+  seedOrAway: number | TeamMatchInput,
+  snapshotOrSeed?: MatchSimulationSnapshot | number,
+  optionalSnapshot?: MatchSimulationSnapshot,
 ): MatchSimulationSession {
-  return new MatchSimulationSessionImpl(home, away, seed, snapshot)
+  if ('clubId' in matchOrHome) {
+    const home = matchOrHome
+    const away = seedOrAway as TeamMatchInput
+    const seed = snapshotOrSeed as number
+    const snapshot = optionalSnapshot
+    return new MatchSimulationSessionImpl(home, away, seed, snapshot)
+  }
+
+  const match = matchOrHome
+  const seed = seedOrAway as number
+  const snapshot = snapshotOrSeed as MatchSimulationSnapshot | undefined
+  const homeClubId = match.homeClubId ?? match.homeClub?.id ?? ''
+  const awayClubId = match.awayClubId ?? match.awayClub?.id ?? ''
+  const homeInput: TeamMatchInput = {
+    clubId: homeClubId,
+    tactics: match.tactics.home,
+    players:
+      match.tactics.home.players ??
+      match.tactics.home.lineup
+        .map((l) => l.player)
+        .filter((p): p is Player => p !== undefined),
+  }
+  const awayInput: TeamMatchInput = {
+    clubId: awayClubId,
+    tactics: match.tactics.away,
+    players:
+      match.tactics.away.players ??
+      match.tactics.away.lineup
+        .map((l) => l.player)
+        .filter((p): p is Player => p !== undefined),
+  }
+  return new MatchSimulationSessionImpl(homeInput, awayInput, seed, snapshot)
 }
 
 /**

@@ -55,7 +55,10 @@ function collectPlayerSeasonTallies(
       const lineupEntries =
         clubId === match.homeClubId ? match.tactics?.home?.lineup : match.tactics?.away?.lineup
       if (lineupEntries && lineupEntries.length > 0) {
-        for (const entry of lineupEntries) participantIds.add(entry.playerId)
+        for (const entry of lineupEntries) {
+          const id = entry.playerId ?? entry.player?.id
+          if (id) participantIds.add(id)
+        }
       } else {
         for (const player of (playersByClub.get(clubId) ?? []).slice(0, 11)) {
           participantIds.add(player.id)

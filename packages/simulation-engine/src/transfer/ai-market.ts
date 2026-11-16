@@ -44,6 +44,8 @@ export function generateAIOffers(
     const fee = Math.min(targetFee, buyer.finances.balance, buyer.finances.transferBudget)
     // occasionally skip to keep offer count low
     if (!managedClubId && rng.next() < 0.5) continue
+    const patienceDays = rng.nextInt(1, 14)
+    const deadlineDate = new Date(new Date(date).getTime() + patienceDays * 24 * 60 * 60 * 1000).toISOString()
     offers.push({
       id: `ai_${seed}_${player.id}_${buyer.id}`,
       playerId: player.id,
@@ -55,6 +57,8 @@ export function generateAIOffers(
       contractYears: rng.nextInt(2, 4),
       status: 'pending',
       date,
+      patienceDays,
+      responseDeadline: deadlineDate,
     })
   }
 

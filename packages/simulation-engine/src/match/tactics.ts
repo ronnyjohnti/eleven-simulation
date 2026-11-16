@@ -1,4 +1,11 @@
-import type { TacticalStyle, TacticalInstruction, Formation } from '@eleven/shared-types'
+import type {
+  TacticalStyle,
+  TacticalInstruction,
+  Formation,
+  Player,
+  PositionCode,
+  TacticalSetup,
+} from '@eleven/shared-types'
 
 export interface TacticalModifiers {
   possessionBonus: number
@@ -114,4 +121,96 @@ export function getTacticalModifiers(
   modifiers.fatigueRate = Math.max(0.1, modifiers.fatigueRate)
 
   return modifiers
+}
+
+const POSITION_CODES: PositionCode[] = [
+  'GK',
+  'CB',
+  'LB',
+  'RB',
+  'LWB',
+  'RWB',
+  'CDM',
+  'CM',
+  'LM',
+  'RM',
+  'CAM',
+  'LW',
+  'RW',
+  'CF',
+  'ST',
+]
+
+export function playerRating(player: Player): number {
+  const attributes = Object.values(player.attributes)
+  const baseRating = attributes.reduce((total, value) => total + value, 0) / attributes.length
+  return baseRating + (player.fitness - 75) * 0.1 + ((player.morale ?? 70) - 70) * 0.04
+}
+
+export function bestPosition(player: Player): PositionCode {
+  return (
+    [...player.positions]
+      .filter((position) => POSITION_CODES.includes(position.code))
+      .sort((a, b) => b.familiarity - a.familiarity)[0]?.code ?? 'CM'
+  )
+}
+
+export function buildTactics(players: Player[]): TacticalSetup {
+  const goalkeepers = players
+    .filter((player) => bestPosition(player) === 'GK')
+    .sort((a, b) => {
+      const familiarity = (p: Player) =>
+        p.positions.find((position) => position.code === 'GK')?.familiarity ?? 0
+      return familiarity(b) - familiarity(a) || b.attributes.reflexes - a.attributes.reflexes
+    })
+  const goalkeeper =
+    goalkeepers[0] ?? [...players].sort((a, b) => b.attributes.reflexes - a.attributes.reflexes)[0]
+  const outfieldPlayers = players
+    .filter((player) => player.id !== goalkeeper?.id)
+    .sort((a, b) => playerRating(b) - playerRating(a))
+  const starters = [...(goalkeeper ? [goalkeeper] : []), ...outfieldPlayers.slice(0, 10)]
+  if (starters.length < 11) {
+    throw new Error('Each club needs at least 11 players to simulate a match')
+  }
+
+  const startingIds = new Set(starters.map((player) => player.id))
+  return {
+    formation: '4-3-3',
+    style: 'balanced',
+    instructions: [],
+    lineup: starters.map((player, index) => ({
+      player,
+      playerId: player.id,
+      position:
+        index === 0 && goalkeeper
+          ? 'GK'
+          : bestPosition(player) === 'GK'
+            ? 'CM'
+            : bestPosition(player),
+      slot: index,
+    })),
+    substitutes: players
+      .filter((player) => !startingIds.has(player.id))
+      .sort((a, b) => playerRating(b) - playerRating(a))
+      .slice(0, 7),
+    players,
+  }
+}
+
+export function createTeamMatchInput(
+  clubId: string,
+  roster: Player[],
+  tacticsOverride?: TacticalSetup | null,
+): { clubId: string; tactics: TacticalSetup; players: Player[] } {
+  const availablePlayers = roster.filter(
+    (player) =>
+      player.clubId === clubId &&
+      !player.injuryMatchesRemaining &&
+      !player.suspensionMatchesRemaining,
+  )
+  if (availablePlayers.length < 11) {
+    throw new Error(`Club "${clubId}" has fewer than 11 available players`)
+  }
+  const tactics = tacticsOverride ?? buildTactics(availablePlayers)
+  return { clubId, tactics, players: availablePlayers }
 }

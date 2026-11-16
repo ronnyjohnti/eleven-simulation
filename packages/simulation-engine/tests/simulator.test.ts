@@ -230,8 +230,10 @@ describe('simulator', () => {
     expect(() => changed.updateTactics('unknown', { style: 'balanced' })).toThrow('Unknown club')
 
     const outgoing = home.tactics.lineup[0]!
-    const incomingPlayerId = home.tactics.substitutes[0]!
-    const substitution = changed.substitute('home', outgoing.playerId, incomingPlayerId)
+    const outgoingId = outgoing.playerId ?? outgoing.player?.id ?? ''
+    const incomingSub = home.tactics.substitutes[0]!
+    const incomingPlayerId = typeof incomingSub === 'string' ? incomingSub : incomingSub.id
+    const substitution = changed.substitute('home', outgoingId, incomingPlayerId)
     expect(substitution).toMatchObject({
       minute: 1,
       type: 'substitution',

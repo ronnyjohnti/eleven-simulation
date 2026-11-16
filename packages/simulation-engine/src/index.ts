@@ -1,5 +1,7 @@
 export const ENGINE_VERSION = '0.1.0'
 
+export * from './constants'
+
 export { SeededRandom } from './utils/rng'
 export { generateLeagueCalendar } from './calendar'
 export { calculateStandings } from './competition/standings'
@@ -39,6 +41,11 @@ export {
   isSeasonComplete,
   rolloverPlayersForNewSeason,
 } from './season/rollover'
+export {
+  planSeasonRollover,
+  type SeasonRolloverSnapshot,
+  type SeasonRolloverPatch,
+} from './season/planSeasonRollover'
 export { generateAIOffers } from './transfer/ai-market'
 export { calculateMarketValue } from './transfer/valuation'
 export { evaluateTransferOffer, evaluatePlayerInterest } from './transfer/negotiation'
@@ -93,6 +100,22 @@ export {
   type BoardConfidenceReport,
   type StadiumUpgradeQuote,
 } from './finance/clubManagement'
+export {
+  planWeek,
+  type WeekSnapshot,
+  type WeekPatch,
+} from './calendar/planWeek'
+export { generateWeeklyDilemma } from './calendar/events'
+export { advanceDateByDaysUtc } from './utils/date'
+export { applyMatchConsequences } from './match/consequences'
+export {
+  buildTactics,
+  createTeamMatchInput,
+  playerRating,
+  bestPosition,
+  getTacticalModifiers,
+  type TacticalModifiers,
+} from './match/tactics'
 export {
   generateManagerJobOffers,
   type ManagerJobOffer,

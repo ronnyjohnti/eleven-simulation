@@ -39,6 +39,7 @@ export interface Club {
   name: string
   shortName: string
   countryCode?: string
+  competitionId?: string
   gender: 'male' | 'female' | 'mixed'
   reputation: number // 0-100
   finances: ClubFinances

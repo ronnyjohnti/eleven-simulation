@@ -104,6 +104,16 @@ export interface TransferOffer {
   loan?: LoanDeal
   paymentSchedule?: TransferInstallment[]
   responseReason?: string
+  patienceDays?: number
+  responseDeadline?: string // ISO date when offer expires due to club patience
+  responseScheduledDate?: string // ISO date when AI will respond (between 1h and 3 days)
+  downpayment?: number
+  bonuses?: {
+    championsLeague?: boolean
+    goals15?: boolean
+  }
+  sellOnClause?: number
+  squadRole?: string
 }
 
 export interface TransferRecord {

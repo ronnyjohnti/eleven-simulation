@@ -1,5 +1,6 @@
-import type { MatchTactics } from './tactics'
+import type { TacticalSetup, MatchTactics } from './tactics'
 import type { Player } from './player'
+import type { Club } from './club'
 
 export interface MatchResult {
   homeGoals: number
@@ -23,7 +24,7 @@ export interface MatchSimulationTeamSnapshot {
   clubId: string
   players: Player[]
   tactics: MatchTactics
-  substitutes: string[]
+  substitutes: (Player | string)[]
   substitutionsMade: number
   injuredPlayerIds: string[]
   redCardedPlayerIds: string[]
@@ -73,19 +74,30 @@ export interface MatchStats {
 export interface Match {
   id: string
   competitionId: string
+  seasonId?: string
   round: number
   homeClubId: string
   awayClubId: string
+  homeClub?: Club
+  awayClub?: Club
   date: string // ISO date
   status: 'scheduled' | 'simulated' | 'live'
   result?: MatchResult
   events: MatchEvent[]
   tactics: {
-    home: MatchTactics
-    away: MatchTactics
+    home: TacticalSetup
+    away: TacticalSetup
   }
   stats: MatchStats
   seed: number
   liveState?: MatchSimulationSnapshot
   playerPerformances?: PlayerMatchPerformance[]
+}
+
+export function getMatchHomeClubId(match: Match): string {
+  return match.homeClubId ?? match.homeClub?.id ?? ''
+}
+
+export function getMatchAwayClubId(match: Match): string {
+  return match.awayClubId ?? match.awayClub?.id ?? ''
 }

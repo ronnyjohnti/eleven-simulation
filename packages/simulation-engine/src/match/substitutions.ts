@@ -2,7 +2,7 @@ import type { Player, LineupEntry, MatchEvent } from '@eleven/shared-types'
 
 export interface TeamSubState {
   lineup: LineupEntry[]
-  bench: string[]
+  bench: (Player | string)[]
   subsMade: number
   maxSubs: number
 }
@@ -38,7 +38,9 @@ export function processSubstitutions(
   for (let i = 0; i < teamState.lineup.length; i++) {
     const entry = teamState.lineup[i]
     if (!entry) continue
-    const player = playersMap.get(entry.playerId)
+
+    const playerId = (entry as { playerId?: string }).playerId ?? entry.player?.id
+    const player = (playerId ? playersMap.get(playerId) : undefined) ?? entry.player
     if (!player) continue
 
     if (injuredPlayerIds.has(player.id)) {
@@ -74,13 +76,15 @@ export function processSubstitutions(
     let bestSubScore = -1
 
     for (let i = 0; i < teamState.bench.length; i++) {
-      const subId = teamState.bench[i]
-      if (!subId) continue
-      const subPlayer = playersMap.get(subId)
+      const benchItem = teamState.bench[i]
+      if (!benchItem) continue
+      const subPlayer =
+        (typeof benchItem === 'string' ? playersMap.get(benchItem) : (benchItem as Player)) ??
+        playersMap.get((benchItem as { id: string }).id)
       if (!subPlayer) continue
 
       // Can't sub an injured player on
-      if (injuredPlayerIds.has(subId)) continue
+      if (injuredPlayerIds.has(subPlayer.id)) continue
 
       // Find familiarity with candidate's position
       const posFam = subPlayer.positions.find((p) => p.code === candidate.entry.position)
@@ -96,15 +100,19 @@ export function processSubstitutions(
     }
 
     if (bestSubIndex !== -1) {
-      const subInId = teamState.bench[bestSubIndex]
-      if (!subInId) continue
-      const subInPlayer = playersMap.get(subInId)
+      const benchItem = teamState.bench[bestSubIndex]
+      if (!benchItem) continue
+      const subIn =
+        (typeof benchItem === 'string' ? playersMap.get(benchItem) : (benchItem as Player)) ??
+        playersMap.get((benchItem as { id: string }).id)
+      if (!subIn) continue
 
       // Perform substitution
       teamState.lineup[candidate.lineupIndex] = {
-        playerId: subInId,
+        player: subIn,
+        playerId: subIn.id,
         position: candidate.entry.position,
-      }
+      } as unknown as LineupEntry
 
       // Remove from bench
       teamState.bench.splice(bestSubIndex, 1)
@@ -115,10 +123,10 @@ export function processSubstitutions(
       events.push({
         minute,
         type: 'substitution',
-        playerId: subInId, // The player coming ON
+        playerId: subIn.id, // The player coming ON
         relatedPlayerId: candidate.player.id,
         clubId,
-        description: `Substitution: ${subInPlayer?.name || subInId} comes on for ${candidate.player.name} ${reasonText}.`,
+        description: `Substitution: ${subIn.name} comes on for ${candidate.player.name} ${reasonText}.`,
       })
     }
   }

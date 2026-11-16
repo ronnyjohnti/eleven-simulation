@@ -54,6 +54,7 @@ export interface Player {
   nationality: string
   dominantFoot: 'left' | 'right' | 'both'
   positions: PlayerPosition[]
+  shirtNumber?: number
 
   // Atributos visíveis (6-8 máximo)
   attributes: PlayerAttributes
