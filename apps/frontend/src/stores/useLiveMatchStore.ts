@@ -47,6 +47,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   const currentTactics = ref<Match['tactics'] | null>(null)
   const playerPerformances = ref<NonNullable<Match['playerPerformances']>>([])
   const finished = ref(false)
+  const pressResolved = ref(false)
   const managedClubId = ref('')
   const { activeDb } = useActiveDb()
   let session: MatchSimulationSession | null = null
@@ -154,19 +155,35 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
 
   async function startMatch(
     match: Match,
-    home: TeamMatchInput,
-    away: TeamMatchInput,
-    clubId: string,
-    saveId: string,
-    snapshot?: MatchSimulationSnapshot,
+    arg2: string | TeamMatchInput,
+    arg3: string | TeamMatchInput,
+    arg4?: string | MatchSimulationSnapshot,
+    arg5?: string,
+    arg6?: MatchSimulationSnapshot,
   ): Promise<void> {
+    let clubId: string
+    let saveId: string
+    let snapshot: MatchSimulationSnapshot | undefined
+
+    if (typeof arg2 === 'object') {
+      // Called with (match, home, away, clubId, saveId, snapshot)
+      clubId = arg4 as string
+      saveId = arg5 as string
+      snapshot = arg6
+    } else {
+      // Called with (match, clubId, saveId, snapshot)
+      clubId = arg2
+      saveId = arg3 as string
+      snapshot = arg4 as MatchSimulationSnapshot | undefined
+    }
+
     if (activeMatchId.value === match.id && activeSaveId.value === saveId && session) {
       if (!isRunning.value && !finished.value && !isPaused.value) startTimer()
       return
     }
     stopTimer()
     persistenceQueue = Promise.resolve()
-    session = createMatchSession(home, away, match.seed, snapshot ?? match.liveState)
+    session = createMatchSession(match, match.seed, snapshot ?? match.liveState)
     activeMatchId.value = match.id
     activeSaveId.value = saveId
     managedClubId.value = clubId
@@ -177,6 +194,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     currentTactics.value = session.tactics
     playerPerformances.value = []
     finished.value = false
+    pressResolved.value = false
     isPaused.value = false
     error.value = ''
     syncSession()
@@ -230,6 +248,14 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     }
   }
 
+  function resolvePress(): void {
+    pressResolved.value = true
+  }
+
+  function delegatePress(): void {
+    pressResolved.value = true
+  }
+
   return {
     activeMatchId,
     activeSaveId,
@@ -244,11 +270,14 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     currentTactics,
     playerPerformances,
     finished,
+    pressResolved,
     startMatch,
     pause,
     resume,
     setTactics,
     substitute,
     finishImmediately,
+    resolvePress,
+    delegatePress,
   }
 })

@@ -1,14 +1,15 @@
-import { ref, shallowRef } from 'vue'
+import { ref, shallowRef, type ShallowRef } from 'vue'
 import Dexie from 'dexie'
 import { createDb } from '@/db/index'
+import type { SaveDatabase } from '@/db/saveDatabase'
 
 const STORAGE_KEY = 'eleven:activeSaveId'
 
 const activeSaveId = ref<string | null>(localStorage.getItem(STORAGE_KEY))
-const activeDb = shallowRef<Dexie | null>(null)
+const activeDb = shallowRef<SaveDatabase | null>(null)
 let currentDbName: string | null = null
 
-function openDbForSave(saveId: string): Dexie {
+function openDbForSave(saveId: string): SaveDatabase {
   const dbName = `ElevenSimulation__${saveId}`
   if (activeDb.value && currentDbName === dbName) {
     return activeDb.value
@@ -20,7 +21,7 @@ function openDbForSave(saveId: string): Dexie {
       // ignore
     }
   }
-  const db = createDb(saveId)
+  const db = createDb(saveId) as SaveDatabase
   activeDb.value = db
   currentDbName = dbName
   return db
@@ -35,7 +36,7 @@ if (activeSaveId.value) {
   }
 }
 
-export function useActiveDb() {
+export function useActiveDb<T = SaveDatabase>() {
   function setActiveSaveId(saveId: string | null): void {
     if (saveId === null) {
       activeSaveId.value = null
@@ -57,7 +58,7 @@ export function useActiveDb() {
   }
 
   return {
-    activeDb,
+    activeDb: activeDb as unknown as ShallowRef<T | null>,
     activeSaveId,
     setActiveSaveId,
   }

@@ -19,7 +19,16 @@ const POSITION_RANK: Record<PositionCode, number> = {
 }
 
 export function primaryPosition(player: Player): PositionCode {
-  return <PositionCode>([...player.positions].sort((a, b) => b.familiarity - a.familiarity)[0]?.code)
+  if (!player) return 'CM'
+  if (player.positions && player.positions.length > 0) {
+    const sorted = [...player.positions].sort((a, b) => (b.familiarity ?? 0) - (a.familiarity ?? 0))
+    if (sorted[0]?.code) return sorted[0].code
+  }
+  if ((player as any)?.position) {
+    const raw = String((player as any).position).split(/[/,]/)[0].trim()
+    return (raw as PositionCode) || 'CM'
+  }
+  return 'CM'
 }
 
 export function calculatePlayerOverall(player: Player): number {

@@ -4,6 +4,7 @@ import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
   Club,
+  InboxMessage,
   Player,
   TransferBanStatus,
   TransferInstallment,
@@ -35,6 +36,19 @@ type TransferDatabase = Dexie & {
   transfers: Table<TransferRecord, string>
   transfer_watchlist: Table<TransferWatchlistEntry, string>
   transfer_obligations: Table<TransferObligation, string>
+  inbox_messages?: Table<InboxMessage, string>
+}
+
+export interface CounterOfferPayload {
+  fee: number
+  downpayment?: number
+  schedule?: TransferInstallment[]
+  bonuses?: {
+    championsLeague?: boolean
+    goals15?: boolean
+  }
+  sellOnClause?: number
+  responseScheduledDate?: string
 }
 
 function getDb(): TransferDatabase {
@@ -265,6 +279,12 @@ export const useTransferStore = defineStore('transfer', () => {
       ...(schedule ? { paymentSchedule: schedule } : {}),
     }
 
+    if (normalizedOffer.responseScheduledDate) {
+      await db.transfer_offers.put(normalizedOffer)
+      offers.value = [normalizedOffer, ...offers.value.filter((item) => item.id !== normalizedOffer.id)]
+      return
+    }
+
     const response =
       normalizedOffer.type === 'loan'
         ? evaluateLoanOffer(normalizedOffer, player, seller)
@@ -352,7 +372,7 @@ export const useTransferStore = defineStore('transfer', () => {
     await refreshHistory()
   }
 
-  async function counterOffer(id: string, counterFee: number): Promise<void> {
+  async function counterOffer(id: string, counterData: number | CounterOfferPayload): Promise<void> {
     const db = getDb()
     const offer = await db.transfer_offers.get(id)
     if (!offer || (offer.status !== 'pending' && offer.status !== 'countered')) {
@@ -363,6 +383,33 @@ export const useTransferStore = defineStore('transfer', () => {
       db.clubs.get(offer.fromClubId),
     ])
     if (!player || !buyer) throw new Error('Dados de negociação inválidos')
+
+    const counterFee = typeof counterData === 'number' ? counterData : counterData.fee
+    const downpayment = typeof counterData === 'object' ? counterData.downpayment : undefined
+    const schedule = typeof counterData === 'object' ? counterData.schedule : undefined
+    const bonuses = typeof counterData === 'object' ? counterData.bonuses : undefined
+    const sellOnClause = typeof counterData === 'object' ? counterData.sellOnClause : undefined
+    const responseScheduledDate =
+      typeof counterData === 'object' && counterData.responseScheduledDate
+        ? counterData.responseScheduledDate
+        : undefined
+
+    if (responseScheduledDate) {
+      const updated: TransferOffer = {
+        ...offer,
+        fee: counterFee,
+        ...(downpayment !== undefined ? { downpayment } : {}),
+        ...(schedule && schedule.length > 0 ? { paymentSchedule: schedule } : {}),
+        ...(bonuses ? { bonuses } : {}),
+        ...(sellOnClause !== undefined ? { sellOnClause } : {}),
+        status: 'countered',
+        responseScheduledDate,
+        responseReason: 'Contraproposta enviada ao clube interessado',
+      }
+      await db.transfer_offers.put(updated)
+      offers.value = offers.value.map((item) => (item.id === id ? updated : item))
+      return
+    }
 
     const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
     if (counterFee > maxBudget || counterFee > player.value * 1.5) {
@@ -384,6 +431,151 @@ export const useTransferStore = defineStore('transfer', () => {
     }
     await db.transfer_offers.put(updated)
     offers.value = offers.value.map((item) => (item.id === id ? updated : item))
+  }
+
+  async function processScheduledOffers(currentDate: string): Promise<void> {
+    const db = getDb()
+    const allOffers = await db.transfer_offers.toArray()
+    const nowTime = new Date(currentDate).getTime()
+
+    for (const offer of allOffers) {
+      // 1. Check patience deadline expiration for pending incoming offers
+      if (offer.status === 'pending' && offer.responseDeadline) {
+        if (nowTime > new Date(offer.responseDeadline).getTime()) {
+          const expiredOffer: TransferOffer = {
+            ...offer,
+            status: 'rejected',
+            responseReason: 'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
+          }
+          await db.transfer_offers.put(expiredOffer)
+          if (db.inbox_messages) {
+            await db.inbox_messages.put({
+              id: `inbox_offer_expired_${offer.id}`,
+              clubId: offer.toClubId,
+              date: currentDate,
+              category: 'transfer',
+              title: 'Proposta Expirada',
+              subtitle: 'O clube comprador retirou a proposta por falta de resposta dentro do prazo de paciência.',
+              read: false,
+              actionRoute: '/game/transfers',
+            })
+          }
+          continue
+        }
+      }
+
+      // 2. Check scheduled club response (1h to 3 days delay)
+      if (
+        (offer.status === 'pending' || offer.status === 'countered') &&
+        offer.responseScheduledDate &&
+        nowTime >= new Date(offer.responseScheduledDate).getTime()
+      ) {
+        const [player, buyer, seller] = await Promise.all([
+          db.players.get(offer.playerId),
+          db.clubs.get(offer.fromClubId),
+          db.clubs.get(offer.toClubId),
+        ])
+        if (!player || !buyer || !seller) continue
+
+        // If offer is a counter-proposal to AI buyer
+        if (offer.status === 'countered') {
+          const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
+          const accepted = offer.fee <= maxBudget && offer.fee <= player.value * 1.6
+          const updated: TransferOffer = {
+            ...offer,
+            status: accepted ? 'accepted' : 'rejected',
+            responseScheduledDate: undefined,
+            responseReason: accepted
+              ? `O ${buyer.name} aceitou sua contraproposta de R$ ${(offer.fee / 1_000_000).toFixed(1)}M!`
+              : `O ${buyer.name} considerou os termos da contraproposta incompatíveis com seu orçamento.`,
+          }
+          await db.transfer_offers.put(updated)
+
+          if (db.inbox_messages) {
+            await db.inbox_messages.put({
+              id: `inbox_counter_res_${offer.id}_${Date.now()}`,
+              clubId: offer.toClubId,
+              date: currentDate,
+              category: 'transfer',
+              title: accepted ? `Contraproposta Aceita: ${player.name}` : `Contraproposta Recusada: ${player.name}`,
+              subtitle: `${buyer.name} • ${accepted ? 'Termos aceitos' : 'Negociações encerradas'}`,
+              body: updated.responseReason,
+              read: false,
+              actionRoute: '/game/transfers',
+            })
+          }
+          continue
+        }
+
+        // Outgoing offer to AI seller
+        const evaluation = evaluateTransferOffer(offer, player, seller)
+        let resolvedOffer: TransferOffer
+
+        if (evaluation.decision === 'accepted') {
+          resolvedOffer = {
+            ...offer,
+            status: 'accepted',
+            responseScheduledDate: undefined,
+            responseReason: `A diretoria do ${seller.name} aceitou a proposta formal!`,
+          }
+          if (db.inbox_messages) {
+            await db.inbox_messages.put({
+              id: `inbox_offer_eval_${offer.id}`,
+              clubId: offer.fromClubId,
+              date: currentDate,
+              category: 'transfer',
+              title: `Proposta Aceita: ${player.name}`,
+              subtitle: `${seller.name} aceitou a proposta de R$ ${(offer.fee / 1_000_000).toFixed(1)}M`,
+              body: `A diretoria do ${seller.name} aprovou a transferência. Prossiga para acertar os termos contratuais com o atleta.`,
+              read: false,
+              actionRoute: '/game/transfers?tab=outgoing',
+            })
+          }
+        } else if (evaluation.decision === 'countered' && evaluation.counterOffer) {
+          resolvedOffer = {
+            ...offer,
+            status: 'countered',
+            fee: evaluation.counterOffer.fee,
+            responseScheduledDate: undefined,
+            responseReason: `${seller.name} exige R$ ${(evaluation.counterOffer.fee / 1_000_000).toFixed(1)}M para liberar o atleta.`,
+          }
+          if (db.inbox_messages) {
+            await db.inbox_messages.put({
+              id: `inbox_offer_eval_${offer.id}`,
+              clubId: offer.fromClubId,
+              date: currentDate,
+              category: 'transfer',
+              title: `Contraproposta do Clube: ${player.name}`,
+              subtitle: `${seller.name} exige R$ ${(evaluation.counterOffer.fee / 1_000_000).toFixed(1)}M`,
+              body: resolvedOffer.responseReason,
+              read: false,
+              actionRoute: '/game/transfers?tab=outgoing',
+            })
+          }
+        } else {
+          resolvedOffer = {
+            ...offer,
+            status: 'rejected',
+            responseScheduledDate: undefined,
+            responseReason: evaluation.reason ?? `Proposta recusada pelo ${seller.name}.`,
+          }
+          if (db.inbox_messages) {
+            await db.inbox_messages.put({
+              id: `inbox_offer_eval_${offer.id}`,
+              clubId: offer.fromClubId,
+              date: currentDate,
+              category: 'transfer',
+              title: `Proposta Recusada: ${player.name}`,
+              subtitle: `${seller.name} recusou a proposta`,
+              body: resolvedOffer.responseReason,
+              read: false,
+              actionRoute: '/game/transfers?tab=outgoing',
+            })
+          }
+        }
+        await db.transfer_offers.put(resolvedOffer)
+      }
+    }
   }
 
   async function rejectOffer(id: string): Promise<void> {
@@ -562,5 +754,6 @@ export const useTransferStore = defineStore('transfer', () => {
     renewContract,
     releaseClubPlayer,
     processDueLoanReturns,
+    processScheduledOffers,
   }
 })

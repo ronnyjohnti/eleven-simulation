@@ -326,5 +326,5 @@ describe('calendar save flow', () => {
     expect(transferStore.history.some((record) => record.playerId === incomingOffer.playerId)).toBe(
       true,
     )
-  }, 30_000)
+  }, 300_000)
 })

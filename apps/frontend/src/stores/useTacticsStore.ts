@@ -3,10 +3,13 @@ import { ref } from 'vue'
 import { TACTICAL_ZONE_COUNT, TACTICAL_ZONE_LAYOUT_VERSION } from '@eleven/shared-types'
 import type {
   LineupEntry,
+  Player,
   PositionCode,
   TacticalInstruction,
   TacticalSetup,
 } from '@eleven/shared-types'
+import { useActiveDb } from '@/composables/useActiveDb'
+import { getClubTactics, saveClubTactics, type TacticsRecord } from '@/db/repositories/tacticsRepo'
 
 const VALID_FORMATIONS: TacticalSetup['formation'][] = ['4-4-2', '4-3-3', '3-5-2', '5-4-1']
 const VALID_STYLES: TacticalSetup['style'][] = ['offensive', 'balanced', 'defensive']
@@ -38,35 +41,24 @@ const VALID_POSITIONS: PositionCode[] = [
 
 function isTacticalSetup(value: unknown): value is TacticalSetup {
   if (!value || typeof value !== 'object') return false
-  const setup = value as Partial<TacticalSetup>
+  const setup = value as TacticalSetup
   return (
-    typeof setup.formation === 'string' &&
-    VALID_FORMATIONS.includes(setup.formation as TacticalSetup['formation']) &&
-    typeof setup.style === 'string' &&
-    VALID_STYLES.includes(setup.style as TacticalSetup['style']) &&
+    VALID_FORMATIONS.includes(setup.formation) &&
+    VALID_STYLES.includes(setup.style) &&
     Array.isArray(setup.instructions) &&
     setup.instructions.every((instruction) => VALID_INSTRUCTIONS.includes(instruction)) &&
     Array.isArray(setup.lineup) &&
-    (setup.lineupCleared === undefined || typeof setup.lineupCleared === 'boolean') &&
     setup.lineup.every(
       (entry) =>
         entry &&
-        typeof entry.playerId === 'string' &&
-        typeof entry.position === 'string' &&
+        typeof entry === 'object' &&
+        ((entry as { playerId?: string }).playerId || entry.player?.id) &&
+        VALID_POSITIONS.includes(entry.position as PositionCode) &&
         (entry.slot === undefined ||
-          (Number.isInteger(entry.slot) && entry.slot >= 0 && entry.slot < TACTICAL_ZONE_COUNT)) &&
-        VALID_POSITIONS.includes(entry.position as PositionCode),
+          (Number.isInteger(entry.slot) &&
+            entry.slot >= 0 &&
+            entry.slot < TACTICAL_ZONE_COUNT)),
     ) &&
-    (setup.slotPositions === undefined ||
-      (typeof setup.slotPositions === 'object' &&
-        setup.slotPositions !== null &&
-        Object.entries(setup.slotPositions).every(
-          ([slot, position]) =>
-            Number.isInteger(Number(slot)) &&
-            Number(slot) >= 0 &&
-            Number(slot) < TACTICAL_ZONE_COUNT &&
-            VALID_POSITIONS.includes(position),
-        ))) &&
     (setup.zoneLayoutVersion === undefined ||
       setup.zoneLayoutVersion === 2 ||
       setup.zoneLayoutVersion === TACTICAL_ZONE_LAYOUT_VERSION) &&
@@ -78,18 +70,12 @@ export const useTacticsStore = defineStore('tactics', () => {
   const currentSetup = ref<TacticalSetup | null>(null)
   const savedSetups = ref<TacticalSetup[]>([])
   const isLoading = ref(false)
+  const { activeDb } = useActiveDb()
 
   async function loadTactics(clubId?: string): Promise<void> {
     isLoading.value = true
     try {
-      const saved = clubId ? localStorage.getItem(`eleven:tactics:${clubId}`) : null
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved)
-        if (!isTacticalSetup(parsed)) {
-          throw new Error(`Tactical setup for club "${clubId}" is invalid`)
-        }
-        currentSetup.value = parsed
-      } else {
+      if (!clubId) {
         currentSetup.value = {
           formation: '4-4-2',
           style: 'balanced',
@@ -97,6 +83,75 @@ export const useTacticsStore = defineStore('tactics', () => {
           lineup: [],
           substitutes: [],
         }
+        return
+      }
+
+      // 1. Try Dexie first
+      if (activeDb.value) {
+        try {
+          const record = await getClubTactics(activeDb.value, clubId)
+          if (record) {
+            const playersTable = activeDb.value.table<Player, string>('players')
+            const allPlayers = await playersTable.where('clubId').equals(clubId).toArray()
+            const playersById = new Map(allPlayers.map((p) => [p.id, p]))
+
+            const hydratedLineup: LineupEntry[] = []
+            for (const entry of record.lineup) {
+              const p = playersById.get(entry.playerId)
+              if (p) {
+                hydratedLineup.push({
+                  player: p,
+                  playerId: p.id,
+                  position: entry.position as PositionCode,
+                  ...(entry.slot !== undefined ? { slot: entry.slot } : {}),
+                })
+              }
+            }
+
+            const hydratedSubs: Player[] = []
+            for (const subId of record.substitutePlayerIds) {
+              const p = playersById.get(subId)
+              if (p) hydratedSubs.push(p)
+            }
+
+            currentSetup.value = {
+              formation: record.formation,
+              style: record.style,
+              instructions: record.instructions,
+              lineup: hydratedLineup,
+              lineupCleared: record.lineupCleared,
+              slotPositions: record.slotPositions,
+              zoneLayoutVersion: record.zoneLayoutVersion,
+              substitutes: hydratedSubs,
+              players: allPlayers,
+            }
+            return
+          }
+        } catch {
+          // Fallback to localStorage if Dexie query fails
+        }
+      }
+
+      // 2. Fallback to localStorage with safe try/catch
+      const saved = localStorage.getItem(`eleven:tactics:${clubId}`)
+      if (saved) {
+        try {
+          const parsed: unknown = JSON.parse(saved)
+          if (isTacticalSetup(parsed)) {
+            currentSetup.value = parsed
+            return
+          }
+        } catch {
+          // Corrupted localStorage entry ignored safely
+        }
+      }
+
+      currentSetup.value = {
+        formation: '4-4-2',
+        style: 'balanced',
+        instructions: [],
+        lineup: [],
+        substitutes: [],
       }
     } finally {
       isLoading.value = false
@@ -158,10 +213,44 @@ export const useTacticsStore = defineStore('tactics', () => {
     }
   }
 
-  function saveSetup(clubId: string): void {
+  async function saveSetup(clubId: string): Promise<void> {
     if (!currentSetup.value) throw new Error('No tactical setup to save')
     if (!clubId) throw new Error('No club selected')
-    localStorage.setItem(`eleven:tactics:${clubId}`, JSON.stringify(currentSetup.value))
+
+    // Persist to Dexie storing only IDs to avoid stale Player snapshots
+    if (activeDb.value) {
+      try {
+        const record: TacticsRecord = {
+          id: clubId,
+          clubId,
+          formation: currentSetup.value.formation,
+          style: currentSetup.value.style,
+          instructions: currentSetup.value.instructions,
+          lineup: currentSetup.value.lineup.map((entry, index) => ({
+            playerId: entry.player?.id ?? entry.playerId ?? '',
+            position: entry.position,
+            slot: entry.slot ?? index,
+          })),
+          lineupCleared: currentSetup.value.lineupCleared,
+          slotPositions: currentSetup.value.slotPositions,
+          zoneLayoutVersion: currentSetup.value.zoneLayoutVersion,
+          substitutePlayerIds: currentSetup.value.substitutes.map(
+            (s) => (typeof s === 'string' ? s : s.id),
+          ),
+          updatedAt: new Date().toISOString(),
+        }
+        await saveClubTactics(activeDb.value, record)
+      } catch {
+        // Continue to localStorage mirror
+      }
+    }
+
+    // Mirror to localStorage for compatibility
+    try {
+      localStorage.setItem(`eleven:tactics:${clubId}`, JSON.stringify(currentSetup.value))
+    } catch {
+      // Ignore localStorage write quota error
+    }
     savedSetups.value.push(JSON.parse(JSON.stringify(currentSetup.value)) as TacticalSetup)
   }
 

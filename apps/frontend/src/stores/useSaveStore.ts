@@ -370,6 +370,52 @@ export const useSaveStore = defineStore('save', () => {
       },
     ]
 
+    if (brazilClubIds.length >= 2) {
+      const userCupMatch = matches.find(
+        (m) => m.competitionId === 'br-copa' && (m.homeClubId === save.playerClubId || m.awayClubId === save.playerClubId),
+      )
+      const oppId = userCupMatch
+        ? (userCupMatch.homeClubId === save.playerClubId ? userCupMatch.awayClubId : userCupMatch.homeClubId)
+        : null
+      const oppClub = oppId ? worldClubs.find((c) => c.id === oppId) : null
+      const isHome = userCupMatch?.homeClubId === save.playerClubId
+      const cupMatches = matches.filter((m) => m.competitionId === 'br-copa')
+      const matchupsList = cupMatches
+        .slice(0, 16)
+        .map((m) => {
+          const h = worldClubs.find((c) => c.id === m.homeClubId)?.name ?? m.homeClubId
+          const a = worldClubs.find((c) => c.id === m.awayClubId)?.name ?? m.awayClubId
+          const isUserMatch = m.homeClubId === save.playerClubId || m.awayClubId === save.playerClubId
+          return `${isUserMatch ? '⭐ ' : '• '}${h} vs ${a}`
+        })
+        .join('\n')
+
+      initialInbox.push({
+        id: `inbox_cup_draw_br-copa_r1`,
+        clubId: save.playerClubId,
+        date: startDateStr,
+        category: 'competition',
+        title: 'Copa do Brasil: Fase 1 sorteada',
+        subtitle: oppClub
+          ? `Seu confronto: vs ${oppClub.name} (${cupMatches.length} jogos)`
+          : `${cupMatches.length} confrontos definidos no mata-mata`,
+        body: [
+          'A Confederação Brasileira de Futebol (CBF) realizou o sorteio oficial dos confrontos para a Fase 1 da Copa do Brasil.',
+          '',
+          userCupMatch && oppClub
+            ? `CONFRONTO DO SEU CLUBE:\n${playerClubObj?.name ?? 'Seu Clube'} vs ${oppClub.name}\nMando: ${isHome ? 'Em casa (Mandante)' : 'Fora de casa (Visitante)'}`
+            : 'Seu clube aguarda a próxima etapa.',
+          '',
+          `TODOS OS CONFRONTOS SORTEADOS (${cupMatches.length} jogos):`,
+          matchupsList,
+          '',
+          'Acesse a tela de Competições para conferir o chaveamento completo do torneio.',
+        ].join('\n'),
+        read: false,
+        actionRoute: '/game/competitions',
+      })
+    }
+
     await adb.clubs.bulkPut(worldClubs)
     await adb.players.bulkPut(worldPlayers)
     await adb.competitions.bulkPut(competitions)
@@ -451,6 +497,16 @@ export const useSaveStore = defineStore('save', () => {
     await listSaves()
   }
 
+  function updateCurrentSaveDate(newDate: string, newSeasons?: Save['seasons']): void {
+    if (!currentSave.value) return
+    currentSave.value = {
+      ...currentSave.value,
+      currentDate: newDate,
+      ...(newSeasons ? { seasons: newSeasons } : {}),
+      updatedAt: new Date().toISOString(),
+    }
+  }
+
   return {
     currentSave,
     playerClub,
@@ -462,5 +518,6 @@ export const useSaveStore = defineStore('save', () => {
     exportSave,
     importSave,
     hydrate,
+    updateCurrentSaveDate,
   }
 })

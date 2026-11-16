@@ -1,0 +1,22 @@
+/**
+ * Number & Currency Formatting Utilities
+ * Adheres to formatting rules in AGENTS.md (no excessive decimals, compact format).
+ */
+
+export function formatCompactNumber(val: number): string {
+  if (isNaN(val) || val === null || val === undefined) return '0'
+  if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`
+  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
+  if (val >= 1_000) return `${(val / 1_000).toFixed(0)}k`
+  return Math.round(val).toString()
+}
+
+export function formatCurrencyBRL(val: number): string {
+  if (isNaN(val) || val === null || val === undefined) return 'R$ 0'
+  return `R$ ${formatCompactNumber(val)}`
+}
+
+export function formatCurrencyEUR(val: number): string {
+  if (isNaN(val) || val === null || val === undefined) return '€ 0'
+  return `€ ${formatCompactNumber(val)}`
+}

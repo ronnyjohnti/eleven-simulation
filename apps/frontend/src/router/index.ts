@@ -17,6 +17,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/GameLayout.vue'),
     children: [
       {
+        path: '',
+        alias: 'home',
+        name: 'home',
+        component: () => import('@/views/HomeView.vue'),
+      },
+      {
         path: 'inbox',
         name: 'inbox',
         component: () => import('@/views/InboxView.vue'),

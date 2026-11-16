@@ -1,0 +1,30 @@
+import type Dexie from 'dexie'
+import type { Table } from 'dexie'
+import type {
+  Club,
+  Competition,
+  InboxMessage,
+  Match,
+  Player,
+  TransferObligation,
+  TransferOffer,
+  TransferRecord,
+  TransferWatchlistEntry,
+} from '@eleven/shared-types'
+import type { TrainingPlan } from '@eleven/simulation-engine'
+import type { TacticsRecord } from './repositories/tacticsRepo'
+
+export type SaveDatabase = Dexie & {
+  clubs: Table<Club, string>
+  players: Table<Player, string>
+  competitions: Table<Competition, string>
+  matches: Table<Match, string>
+  training_plans: Table<TrainingPlan & { id: string }, string>
+  transfer_offers: Table<TransferOffer, string>
+  transfer_obligations: Table<TransferObligation, string>
+  transfers: Table<TransferRecord, string>
+  transfer_watchlist: Table<TransferWatchlistEntry, string>
+  youth_players: Table<Player, string>
+  inbox_messages: Table<InboxMessage, string>
+  tactics: Table<TacticsRecord, string>
+}
