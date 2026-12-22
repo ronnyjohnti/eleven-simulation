@@ -2,8 +2,18 @@ import type { ClubFinances } from './finance'
 import type { TacticalProfile } from './tactics'
 
 export interface Stadium {
+  id?: string
   name: string
   capacity: number
+  pitchQuality?: 'poor' | 'regular' | 'good' | 'excellent' | number // Qualidade do gramado
+  city?: string
+}
+
+export interface KitSponsorships {
+  kitSupplier?: string // Material esportivo (Nike, Adidas, Puma, etc.)
+  master?: string // Patrocínio master (peito)
+  sleeve?: string // Manga
+  back?: string // Costas
 }
 
 export interface YouthAcademy {
@@ -19,7 +29,7 @@ export interface ClubAIProfile {
 
 export interface ClubTrophy {
   id: string
-  competitionId: string
+  competitionId?: string
   name: string
   year: number
 }
@@ -42,6 +52,8 @@ export interface Club {
   competitionId?: string
   gender: 'male' | 'female' | 'mixed'
   reputation: number // 0-100
+  headCoachName?: string // Nome do técnico
+  kitSponsors?: KitSponsorships // Patrocínios de uniforme (master, manga, costas, fornecedor)
   finances: ClubFinances
   stadium: Stadium
   tactics: TacticalProfile

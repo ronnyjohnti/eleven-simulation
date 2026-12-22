@@ -8,6 +8,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/SavesView.vue'),
   },
   {
+    path: '/patch-editor',
+    name: 'patch-editor',
+    component: () => import('@/views/PatchEditorView.vue'),
+  },
+  {
     path: '/new-save',
     name: 'new-save',
     component: () => import('@/views/NewSaveView.vue'),

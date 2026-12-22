@@ -45,11 +45,18 @@ export interface PlayerHistoryEntry {
   averageRating: number
 }
 
+export interface PlayerLoan {
+  loanedFromClubId: string // Clube detentor dos direitos
+  loanUntil: string // ISO date
+  wageSharePercentage?: number // 0-100
+}
+
 export interface Player {
   id: string
   name: string
   displayName?: string
-  age: number
+  birthDate?: string // ISO date (ex: 2003-05-18)
+  age: number // Calculado a partir de birthDate ou idade estática
   gender: 'male' | 'female'
   nationality: string
   dominantFoot: 'left' | 'right' | 'both'
@@ -69,6 +76,7 @@ export interface Player {
   contractUntil: string // ISO date
   salary: number
   value: number
-  clubId: string | null
+  clubId: string | null // null = sem clube (agente livre)
+  loan?: PlayerLoan // Informações de empréstimo (se emprestado)
   history: PlayerHistoryEntry[]
 }

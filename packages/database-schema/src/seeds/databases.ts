@@ -6,7 +6,21 @@ export interface DatabaseLeagueDefinition {
   id: string
   name: string
   country: string
-  tier?: number
+  tier: number // Obrigatório ter tier por país
+  type?: 'league' | 'cup' | 'continental'
+  format?: 'round_robin' | 'knockout' | 'groups_knockout' | 'two_legged_knockout'
+  relegationSpots?: number
+  promotionSpots?: number
+  continentalSpots?: number
+  foreignPlayerLimit?: number
+  maxRegisteredPlayers?: number
+  squadNumberingRule?: 'free' | '1_to_99' | '1_to_25' | 'strict_starting_11'
+  prizes?: {
+    champion?: number
+    runnerUp?: number
+    semiFinalist?: number
+    participation?: number
+  }
   clubIds: string[]
 }
 

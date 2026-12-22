@@ -3,13 +3,31 @@ export interface TransferWindow {
   end: string // ISO date
 }
 
+export type CompetitionFormat =
+  | 'round_robin' // Pontos corridos
+  | 'knockout' // Mata-mata simples
+  | 'groups_knockout' // Fase de grupos + Mata-mata
+  | 'two_legged_knockout' // Mata-mata ida e volta
+
+export interface PrizeMoney {
+  champion?: number
+  runnerUp?: number
+  semiFinalist?: number
+  participation?: number
+}
+
 export interface CompetitionRules {
   teamCount: number
+  format?: CompetitionFormat
   foreignPlayerLimit: number | null
+  maxRegisteredPlayers?: number // Máximo de inscritos
+  squadNumberingRule?: 'free' | '1_to_99' | '1_to_25' | 'strict_starting_11' // Regra de numeração
   transferWindows: TransferWindow[]
   promotionSpots: number
   relegationSpots: number
+  continentalSpots?: number // Quantidade de classificados para continentais
   pointsForWin: number
+  prizes?: PrizeMoney // Valores dos prêmios
 }
 
 export interface Round {

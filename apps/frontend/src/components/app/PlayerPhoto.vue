@@ -6,7 +6,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
+import { getCustomGraphicUrl } from '@/services/custom-graphics'
 
 const props = withDefaults(
   defineProps<{
@@ -18,16 +19,35 @@ const props = withDefaults(
 )
 
 const broken = ref(false)
+const customSrc = ref<string | null>(null)
+
+async function checkCustomGraphic() {
+  if (!props.playerId) {
+    customSrc.value = null
+    return
+  }
+  const cleanKey = props.playerId.startsWith('fm_') ? props.playerId.slice(3) : props.playerId
+  const url = await getCustomGraphicUrl('face', cleanKey)
+  customSrc.value = url
+}
+
+onMounted(() => {
+  checkCustomGraphic()
+})
+
 const src = computed(() => {
+  if (customSrc.value) return customSrc.value
   if (!props.playerId) return ''
   // Jogadores do patch Mundo Real têm id "fm_<uid>" e rosto em /faces/face_<uid>.png
   if (props.playerId.startsWith('fm_')) return `/faces/face_${props.playerId.slice(3)}.png`
   return `/players/${props.playerId}.jpg`
 })
+
 watch(
   () => props.playerId,
   () => {
     broken.value = false
+    checkCustomGraphic()
   },
 )
 const initials = computed(() =>

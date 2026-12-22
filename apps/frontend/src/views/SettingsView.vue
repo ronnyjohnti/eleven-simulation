@@ -177,6 +177,11 @@
                 </p>
               </div>
               <div class="flex items-center gap-2">
+                <RouterLink to="/patch-editor">
+                  <BaseButton variant="secondary" radius="control">
+                    🛠️ {{ t('patchEditor.title') }}
+                  </BaseButton>
+                </RouterLink>
                 <BaseButton variant="ghost" radius="control" @click="loadBundledRealDb">
                   {{ t('settings.data.importDatabase') }}
                 </BaseButton>
@@ -194,7 +199,7 @@
                 ref="fileInput"
                 type="file"
                 class="hidden"
-                accept=".json"
+                accept=".json,.elevenpatch,.zip"
                 @change="handleFileChange"
               />
               <div v-if="importProgress" class="space-y-2">
@@ -240,8 +245,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import { exportActiveSave } from '@/services/save-exporter'
 import { importDatabase, type ImportProgress } from '@/services/database-importer'
+import { readElevenPatch, installElevenPatch } from '@/services/eleven-patch'
 import { useThemeStore } from '@/stores/useThemeStore'
 import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
 import { setAppLocale } from '@/i18n'
@@ -306,21 +313,36 @@ async function startImport(file: File) {
   importProgress.value = { processed: 0, total: 1, status: 'loading' }
 
   try {
-    const text = await file.text()
-    const data = JSON.parse(text)
-    const result = await importDatabase(data, (p) => {
-      importProgress.value = p
-    })
+    if (file.name.endsWith('.elevenpatch') || file.name.endsWith('.zip')) {
+      const patchPkg = await readElevenPatch(file, (_status, percent) => {
+        importProgress.value = { processed: percent, total: 100, status: 'loading' }
+      })
 
-    if (result.success) {
+      const res = await installElevenPatch(patchPkg, (_status, current, total) => {
+        importProgress.value = { processed: current, total, status: 'importing' }
+      })
+
       message.value = {
         type: 'success',
-        text: t('settings.data.importSuccess'),
+        text: `${t('settings.data.importSuccess')} (${res.clubsImported} escudos, ${res.facesImported} faces instaladas)`,
       }
     } else {
-      message.value = {
-        type: 'error',
-        text: t('settings.data.importError', { error: result.errors.join(', ') }),
+      const text = await file.text()
+      const data = JSON.parse(text)
+      const result = await importDatabase(data, (p) => {
+        importProgress.value = p
+      })
+
+      if (result.success) {
+        message.value = {
+          type: 'success',
+          text: t('settings.data.importSuccess'),
+        }
+      } else {
+        message.value = {
+          type: 'error',
+          text: t('settings.data.importError', { error: result.errors.join(', ') }),
+        }
       }
     }
   } catch (err: unknown) {

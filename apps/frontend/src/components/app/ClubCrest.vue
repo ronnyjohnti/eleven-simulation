@@ -46,8 +46,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import type { Club } from '@eleven/shared-types'
+import { getCustomGraphicUrl } from '@/services/custom-graphics'
 
 const props = withDefaults(
   defineProps<{
@@ -75,10 +76,29 @@ const props = withDefaults(
 )
 
 const imageFailed = ref(false)
+const customSrc = ref<string | null>(null)
 
 const resolvedClubId = computed(() => props.club?.id || props.clubId || '')
 
+async function checkCustomGraphic() {
+  if (!resolvedClubId.value) {
+    customSrc.value = null
+    return
+  }
+  const url = await getCustomGraphicUrl('club', resolvedClubId.value)
+  customSrc.value = url
+}
+
+onMounted(() => {
+  checkCustomGraphic()
+})
+
+watch(resolvedClubId, () => {
+  checkCustomGraphic()
+})
+
 const logoSrc = computed(() => {
+  if (customSrc.value) return customSrc.value
   if (props.crestUrl) return props.crestUrl
   if (resolvedClubId.value) return `/clubs/${resolvedClubId.value}.png`
   return ''
