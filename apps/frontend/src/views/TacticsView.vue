@@ -28,38 +28,25 @@
     <!-- Main Workspace: 2D Pitch (Left) + Sortable Player List (Right) -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       <!-- Left (6 cols): Prancheta Tática Ativa -->
-      <div class="xl:col-span-6 space-y-6">
-        <section
-          class="relative w-full rounded-2xl bg-surface-container-lowest p-4 lg:p-5 overflow-hidden shadow-xl border border-outline-variant/15"
-        >
-          <div
-            class="absolute -top-32 -left-32 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"
-          />
-          <div
-            class="absolute -bottom-32 -right-32 w-80 h-80 bg-secondary/10 rounded-full blur-3xl pointer-events-none"
-          />
-
-          <!-- Interactive 2D FootballPitch -->
-          <div class="relative z-10 flex justify-center py-2">
-            <div class="w-full max-w-[520px] h-[640px] max-h-[calc(100dvh-220px)] flex justify-center">
-              <FootballPitch
-                class="board"
-                orientation="vertical"
-                interactive
-                :players="pitchPlayers"
-                :zones="pitchZones"
-                :selected-player-id="selectedPlayerId"
-                @drop-player="handlePlayerDrop"
-                @select-player="selectPlayer"
-                @select-zone="handleZoneClick"
-                @hover-player="handleHoverPlayer"
-                @leave-player="handleLeavePlayer"
-                @open-position-menu="openPositionMenu"
-                @open-player-menu="openPlayerMenu"
-              />
-            </div>
-          </div>
-        </section>
+      <!-- Interactive 2D FootballPitch -->
+      <div class="xl:col-span-6 space-y-6 w-full h-[640px] max-h-[calc(100dvh-200px)] flex justify-center">
+        <FootballPitch
+          class="board"
+          orientation="vertical"
+          interactive
+          :players="pitchPlayers"
+          :zones="pitchZones"
+          :selected-player-id="selectedPlayerId"
+          @drop-player="handlePlayerDrop"
+          @select-player="selectPlayer"
+          @select-zone="handleZoneClick"
+          @hover-player="handleHoverPlayer"
+          @leave-player="handleLeavePlayer"
+          @open-position-menu="openPositionMenu"
+          @open-player-menu="openPlayerMenu"
+          :width=600
+          :height=1080
+        />
       </div>
 
       <!-- Right (6 cols): Sortable Player List + Tactical Instructions -->
