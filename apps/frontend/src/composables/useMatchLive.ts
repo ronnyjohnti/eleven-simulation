@@ -1,0 +1,814 @@
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import type {
+  Club,
+  Formation,
+  Match,
+  MatchEvent,
+  MatchStats,
+  Player,
+  PlayerMatchPerformance,
+  PositionCode,
+} from '@eleven/shared-types'
+import matchesRepo from '@/db/repositories/matchesRepo'
+import clubsRepo from '@/db/repositories/clubsRepo'
+import playersRepo from '@/db/repositories/playersRepo'
+import { useSaveStore } from '@/stores/useSaveStore'
+import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
+import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
+import type { PitchPlayer } from '@/components/app/FootballPitch.vue'
+import type { VerticalStatItem } from '@/components/match/MatchScoreboardHeader.vue'
+import type { PitchStarterToken } from '@/components/match/MatchLivePitch.vue'
+import {
+  HORIZONTAL_PITCH_SLOTS,
+  MATCH_FORMATIONS,
+  MATCH_SPEED_OPTIONS,
+  OPPONENT_TOKENS,
+  TACTICAL_PRESETS,
+  VERTICAL_PITCH_SLOTS,
+  calculatePerformanceRating,
+  type TacticalPreset,
+} from '@/utils/matchPitchSlots'
+
+function createEmptyStats(): MatchStats {
+  return {
+    homePossession: 50,
+    awayPossession: 50,
+    homeShots: 0,
+    awayShots: 0,
+    homeShotsOnTarget: 0,
+    awayShotsOnTarget: 0,
+    homeFouls: 0,
+    awayFouls: 0,
+    homeYellowCards: 0,
+    awayYellowCards: 0,
+    homeRedCards: 0,
+    awayRedCards: 0,
+    homexG: 0,
+    awayxG: 0,
+  }
+}
+
+export function useMatchLive() {
+  const { t } = useI18n()
+  const route = useRoute()
+  const router = useRouter()
+  const saveStore = useSaveStore()
+  const liveMatch = useLiveMatchStore()
+  const matchSettings = useMatchSettingsStore()
+
+  // State
+  const loading = ref(true)
+  const match = ref<Match | null>(null)
+  const matchError = ref('')
+  const isLiveMatch = ref(false)
+  const showSubDrawer = ref(false)
+  const teamActionError = ref('')
+  const selectedOutgoingId = ref('')
+  const selectedIncomingId = ref('')
+  const playerDirectory = ref(new Map<string, Player>())
+  const homeClub = ref<Club | null>(null)
+  const awayClub = ref<Club | null>(null)
+  const allEvents = ref<MatchEvent[]>([])
+  const displayedEvents = ref<MatchEvent[]>([])
+  const matchFinished = ref(false)
+  const currentHomeGoals = ref(0)
+  const currentAwayGoals = ref(0)
+  const currentMinute = ref(0)
+  const layerPassingLines = ref(true)
+  const layerHeatMap = ref(false)
+  const replayStats = ref<MatchStats>(createEmptyStats())
+  const activePresetId = ref('')
+  const selectedPressIndex = ref<number | null>(null)
+  const pressFeedbackMessage = ref('')
+
+  let eventTimer: number | undefined
+
+  const homeClubName = computed(
+    () => homeClub.value?.name || match.value?.homeClubId || '',
+  )
+  const awayClubName = computed(
+    () => awayClub.value?.name || match.value?.awayClubId || '',
+  )
+
+  const isManagedTeamInMatch = computed(
+    () =>
+      Boolean(match.value) &&
+      (match.value?.homeClubId === saveStore.currentSave?.playerClubId ||
+        match.value?.awayClubId === saveStore.currentSave?.playerClubId),
+  )
+
+  const managedTactics = computed(() => {
+    const tactics = liveMatch.currentTactics || match.value?.tactics
+    const clubId = saveStore.currentSave?.playerClubId
+    if (!tactics || !clubId || !match.value) return null
+    if (match.value.homeClubId === clubId) return tactics.home
+    if (match.value.awayClubId === clubId) return tactics.away
+    return tactics.home
+  })
+
+  const currentStats = computed(() => (isLiveMatch.value ? liveMatch.stats : replayStats.value))
+
+  const currentMinuteFormatted = computed(
+    () => `${String(currentMinute.value).padStart(2, '0')}:00`,
+  )
+
+  const currentPeriodLabel = computed(() => {
+    if (matchFinished.value) return 'FIM DE JOGO'
+    if (currentMinute.value <= 45) return '1º TEMPO'
+    return '2º TEMPO'
+  })
+
+  const homeGoalEvents = computed(() =>
+    allEvents.value.filter((e) => e.type === 'goal' && e.clubId === match.value?.homeClubId),
+  )
+
+  const awayGoalEvents = computed(() =>
+    allEvents.value.filter((e) => e.type === 'goal' && e.clubId === match.value?.awayClubId),
+  )
+
+  const latestEventText = computed(() => {
+    if (displayedEvents.value.length === 0) return ''
+    return displayedEvents.value[displayedEvents.value.length - 1]?.description || ''
+  })
+
+  const activeTacticalStyleLabel = computed(() => {
+    const style = managedTactics.value?.style
+    if (style === 'offensive') return 'Ofensivo'
+    if (style === 'defensive') return 'Defensivo'
+    return 'Equilibrado'
+  })
+
+  const remainingSubs = computed(() => {
+    const used = allEvents.value.filter(
+      (e) => e.type === 'substitution' && e.clubId === saveStore.currentSave?.playerClubId,
+    ).length
+    return Math.max(0, 5 - used)
+  })
+
+  const matchPerformances = computed(
+    () => match.value?.playerPerformances ?? liveMatch.playerPerformances,
+  )
+
+  function playerName(playerId: string): string {
+    const player = playerDirectory.value.get(playerId)
+    return player?.displayName || player?.name || playerId
+  }
+
+  function getClubName(clubId: string): string {
+    if (clubId === match.value?.homeClubId) return homeClubName.value
+    if (clubId === match.value?.awayClubId) return awayClubName.value
+    return clubId
+  }
+
+  function teamNameForPlayer(playerId: string): string {
+    const clubId = playerDirectory.value.get(playerId)?.clubId
+    if (clubId === match.value?.homeClubId) return homeClubName.value
+    if (clubId === match.value?.awayClubId) return awayClubName.value
+    return '—'
+  }
+
+  function getPlayerShirtNumber(playerId: string): number {
+    return playerDirectory.value.get(playerId)?.shirtNumber || 10
+  }
+
+  function getPlayerPosition(playerId: string): string {
+    return playerDirectory.value.get(playerId)?.position || 'MC'
+  }
+
+  function getPlayerCondition(playerId: string): number {
+    return playerDirectory.value.get(playerId)?.fitness ?? 95
+  }
+
+  function getPlayerYellowCards(playerId: string): number {
+    return matchPerformances.value.find((p) => p.playerId === playerId)?.yellowCards || 0
+  }
+
+  function getPlayerGoals(playerId: string): number {
+    return matchPerformances.value.find((p) => p.playerId === playerId)?.goals || 0
+  }
+
+  function performanceRating(performance: PlayerMatchPerformance): number {
+    const playerClubId = playerDirectory.value.get(performance.playerId)?.clubId
+    const isHome = playerClubId === match.value?.homeClubId
+    const won = isHome
+      ? currentHomeGoals.value > currentAwayGoals.value
+      : currentAwayGoals.value > currentHomeGoals.value
+    const lost = isHome
+      ? currentHomeGoals.value < currentAwayGoals.value
+      : currentAwayGoals.value < currentHomeGoals.value
+    return calculatePerformanceRating(performance, won, lost)
+  }
+
+  function getPlayerLiveRating(playerId: string): number {
+    const perf = matchPerformances.value.find((p) => p.playerId === playerId)
+    return perf ? performanceRating(perf) : 7.0
+  }
+
+  const hasFatiguedOrCardedPlayer = computed(() =>
+    (managedTactics.value?.lineup ?? []).some(
+      (entry) => getPlayerCondition(entry.playerId) < 70 || getPlayerYellowCards(entry.playerId) > 0,
+    ),
+  )
+
+  const tacticalAdviceText = computed(() => {
+    const lineup = managedTactics.value?.lineup ?? []
+    const tiredPlayer = lineup.find((e) => getPlayerCondition(e.playerId) < 70)
+    if (tiredPlayer) {
+      return `${playerName(tiredPlayer.playerId)} fadigado no setor (${getPlayerCondition(tiredPlayer.playerId)}%). Recomendamos substituição.`
+    }
+    const bookedPlayer = lineup.find((e) => getPlayerYellowCards(e.playerId) > 0)
+    if (bookedPlayer) {
+      return `${playerName(bookedPlayer.playerId)} tem cartão amarelo e risco de expulsão.`
+    }
+    if (
+      currentAwayGoals.value > currentHomeGoals.value &&
+      match.value?.homeClubId === saveStore.currentSave?.playerClubId
+    ) {
+      return 'Estamos atrás no placar. Que tal adiantar as linhas para Pressão Total?'
+    }
+    return 'Equilíbrio tático mantido. Linhas compactas e boa circulação de bola.'
+  })
+
+  const verticalStatsList = computed<VerticalStatItem[]>(() => {
+    const s = currentStats.value
+    const homeCorners = Math.round(s.homeShots * 0.45)
+    const awayCorners = Math.round(s.awayShots * 0.45)
+    const homeTackles = Math.max(
+      0,
+      Math.round(18 + (100 - s.homePossession) * 0.15 + s.homeFouls * 0.5),
+    )
+    const awayTackles = Math.max(
+      0,
+      Math.round(18 + (100 - s.awayPossession) * 0.15 + s.awayFouls * 0.5),
+    )
+    const homeCards = s.homeYellowCards + s.homeRedCards
+    const awayCards = s.awayYellowCards + s.awayRedCards
+
+    const calcBar = (h: number, a: number) => {
+      const total = h + a
+      if (total === 0) return { home: 50, away: 50 }
+      return { home: Math.round((h / total) * 100), away: Math.round((a / total) * 100) }
+    }
+
+    const pShots = calcBar(s.homeShots, s.awayShots)
+    const pTarget = calcBar(s.homeShotsOnTarget, s.awayShotsOnTarget)
+    const pCorners = calcBar(homeCorners, awayCorners)
+    const pFouls = calcBar(s.homeFouls, s.awayFouls)
+    const pTackles = calcBar(homeTackles, awayTackles)
+    const pCards = calcBar(homeCards, awayCards)
+    const pxG = calcBar(s.homexG, s.awayxG)
+
+    return [
+      { key: 'shots', label: 'Finalizações', homeDisplay: String(s.homeShots), awayDisplay: String(s.awayShots), barHomePct: pShots.home, barAwayPct: pShots.away },
+      { key: 'shotsOnTarget', label: '(ao Gol)', homeDisplay: String(s.homeShotsOnTarget), awayDisplay: String(s.awayShotsOnTarget), barHomePct: pTarget.home, barAwayPct: pTarget.away },
+      { key: 'corners', label: 'Escanteios', homeDisplay: String(homeCorners), awayDisplay: String(awayCorners), barHomePct: pCorners.home, barAwayPct: pCorners.away },
+      { key: 'fouls', label: 'Faltas', homeDisplay: String(s.homeFouls), awayDisplay: String(s.awayFouls), barHomePct: pFouls.home, barAwayPct: pFouls.away },
+      { key: 'possession', label: 'Posse de Bola', homeDisplay: `${s.homePossession}%`, awayDisplay: `${s.awayPossession}%`, barHomePct: s.homePossession, barAwayPct: s.awayPossession },
+      { key: 'tackles', label: 'Desarmes', homeDisplay: String(homeTackles), awayDisplay: String(awayTackles), barHomePct: pTackles.home, barAwayPct: pTackles.away },
+      { key: 'cards', label: 'Cartões', homeDisplay: `${s.homeYellowCards}🟨${s.homeRedCards ? ' ' + s.homeRedCards + '🟥' : ''}`, awayDisplay: `${s.awayYellowCards}🟨${s.awayRedCards ? ' ' + s.awayRedCards + '🟥' : ''}`, barHomePct: pCards.home, barAwayPct: pCards.away },
+      { key: 'xg', label: 'xG', homeDisplay: s.homexG.toFixed(2), awayDisplay: s.awayxG.toFixed(2), barHomePct: pxG.home, barAwayPct: pxG.away },
+    ]
+  })
+
+  const startersOnPitch = computed<PitchStarterToken[]>(() => {
+    const formation = managedTactics.value?.formation || '4-3-3'
+    const slots = HORIZONTAL_PITCH_SLOTS[formation] || HORIZONTAL_PITCH_SLOTS['4-3-3']
+    const lineup = managedTactics.value?.lineup || []
+
+    return lineup.slice(0, slots.length).map((entry, index) => {
+      const point = slots[index] || { x: 50, y: 50 }
+      const player = playerDirectory.value.get(entry.playerId)
+      const rating = getPlayerLiveRating(entry.playerId)
+      const condition = getPlayerCondition(entry.playerId)
+      const yellowCards = getPlayerYellowCards(entry.playerId)
+      const goals = getPlayerGoals(entry.playerId)
+
+      return {
+        id: entry.playerId,
+        number: player?.shirtNumber || index + 1,
+        name: player?.name.split(' ').pop() || player?.name || `J${index + 1}`,
+        position: entry.position,
+        x: point.x,
+        y: point.y,
+        rating,
+        condition,
+        yellowCards,
+        goals,
+        isWarning: condition < 70 || yellowCards > 0,
+        isStar: rating >= 8.0,
+      }
+    })
+  })
+
+  const pitchPlayersVertical = computed<PitchPlayer[]>(() => {
+    const formation = managedTactics.value?.formation || '4-3-3'
+    const slots = VERTICAL_PITCH_SLOTS[formation] || VERTICAL_PITCH_SLOTS['4-3-3']
+    const lineup = managedTactics.value?.lineup || []
+
+    return lineup.slice(0, slots.length).map((entry, index) => {
+      const point = slots[index] || { x: 50, y: 50 }
+      const player = playerDirectory.value.get(entry.playerId)
+      return {
+        id: entry.playerId,
+        slot: entry.slot ?? index,
+        x: point.x,
+        y: point.y,
+        inicial: String(player?.shirtNumber || index + 1),
+        label: player?.name.split(' ').pop() || player?.name || `J${index + 1}`,
+        position: entry.position as PositionCode,
+        fitness: player?.fitness ?? 95,
+        isGK: entry.position === 'GK',
+      }
+    })
+  })
+
+  const projectedImpactTitle = computed(() => {
+    if (!selectedIncomingId.value) return 'Selecione um substituto para projetar impacto'
+    const inPlayer = playerDirectory.value.get(selectedIncomingId.value)
+    if (['CB', 'LB', 'RB', 'GK'].includes(inPlayer?.position || '')) {
+      return '+18% Solidez Defensiva'
+    }
+    if (['ST', 'CF', 'LW', 'RW'].includes(inPlayer?.position || '')) {
+      return '+22% Aceleração e Ameaça de Área'
+    }
+    return '+15% Circulação e Fôlego no Meio-Campo'
+  })
+
+  const subPairLabel = computed(() => {
+    if (!selectedOutgoingId.value || !selectedIncomingId.value) return 'Nenhuma troca selecionada'
+    return `Entra: ${playerName(selectedIncomingId.value)} / Sai: ${playerName(selectedOutgoingId.value)}`
+  })
+
+  const projectedImpactDescription = computed(() => {
+    if (!selectedOutgoingId.value || !selectedIncomingId.value) {
+      return 'Selecione os jogadores no campinho e no banco para visualizar a telemetria do ajuste tático.'
+    }
+    return 'Ajuste projetado para estancar a fadiga do setor e reduzir risco de segundo cartão amarelo na equipe.'
+  })
+
+  const rankedPerformances = computed(() =>
+    matchPerformances.value
+      .filter((performance) => performance.minutesPlayed > 0)
+      .map((performance) => ({ performance, rating: performanceRating(performance) }))
+      .sort(
+        (a, b) =>
+          b.rating - a.rating ||
+          b.performance.minutesPlayed - a.performance.minutesPlayed ||
+          playerName(a.performance.playerId).localeCompare(playerName(b.performance.playerId)),
+      ),
+  )
+
+  const playerOfTheMatch = computed(() =>
+    rankedPerformances.value.find((item) => item.performance.minutesPlayed > 0),
+  )
+
+  const userClubWon = computed(() => {
+    const pId = saveStore.currentSave?.playerClubId
+    if (!pId || !match.value) return false
+    if (match.value.homeClubId === pId) return currentHomeGoals.value > currentAwayGoals.value
+    return currentAwayGoals.value > currentHomeGoals.value
+  })
+
+  const userClubLost = computed(() => {
+    const pId = saveStore.currentSave?.playerClubId
+    if (!pId || !match.value) return false
+    if (match.value.homeClubId === pId) return currentHomeGoals.value < currentAwayGoals.value
+    return currentAwayGoals.value < currentHomeGoals.value
+  })
+
+  const pressQuestionText = computed(() => {
+    if (userClubWon.value) return t('match.pressQuestions.win')
+    if (userClubLost.value) return t('match.pressQuestions.loss')
+    return t('match.pressQuestions.draw')
+  })
+
+  const pressAnswers = computed(() => {
+    if (userClubWon.value) {
+      return [
+        { text: t('match.pressAnswers.winTactical'), impact: t('match.pressAnswers.winTacticalImpact') },
+        { text: t('match.pressAnswers.winEffort'), impact: t('match.pressAnswers.winEffortImpact') },
+        { text: t('match.pressAnswers.winCalm'), impact: t('match.pressAnswers.winCalmImpact') },
+      ]
+    }
+    if (userClubLost.value) {
+      return [
+        { text: t('match.pressAnswers.lossResponsibility'), impact: t('match.pressAnswers.lossResponsibilityImpact') },
+        { text: t('match.pressAnswers.lossClinical'), impact: t('match.pressAnswers.lossClinicalImpact') },
+        { text: t('match.pressAnswers.lossBounce'), impact: t('match.pressAnswers.lossBounceImpact') },
+      ]
+    }
+    return [
+      { text: t('match.pressAnswers.drawHard'), impact: t('match.pressAnswers.drawHardImpact') },
+      { text: t('match.pressAnswers.drawChances'), impact: t('match.pressAnswers.drawChancesImpact') },
+      { text: t('match.pressAnswers.drawReaction'), impact: t('match.pressAnswers.drawReactionImpact') },
+    ]
+  })
+
+  const matchSuspendedPlayers = computed(() => {
+    const suspended: Array<{
+      playerId: string
+      player: Player | undefined
+      clubId: string
+      reason: string
+    }> = []
+
+    for (const perf of matchPerformances.value) {
+      if (perf.redCards > 0 || perf.yellowCards >= 2) {
+        const player = playerDirectory.value.get(perf.playerId)
+        const clubId =
+          player?.clubId ??
+          (allEvents.value.find((e) => e.playerId === perf.playerId)?.clubId || '')
+        suspended.push({
+          playerId: perf.playerId,
+          player,
+          clubId,
+          reason:
+            perf.redCards > 0
+              ? t('match.postMatch.actionRedCard')
+              : t('match.postMatch.suspensionNotice'),
+        })
+      }
+    }
+
+    for (const ev of allEvents.value) {
+      if (ev.type === 'red_card' && ev.playerId && !suspended.some((s) => s.playerId === ev.playerId)) {
+        suspended.push({
+          playerId: ev.playerId,
+          player: playerDirectory.value.get(ev.playerId),
+          clubId: ev.clubId,
+          reason: t('match.postMatch.actionRedCard'),
+        })
+      }
+    }
+
+    return suspended
+  })
+
+  const matchInjuredPlayers = computed(() => {
+    const injured: Array<{
+      playerId: string
+      player: Player | undefined
+      clubId: string
+      minute?: number
+    }> = []
+
+    for (const perf of matchPerformances.value) {
+      if (perf.injured) {
+        const player = playerDirectory.value.get(perf.playerId)
+        const injuryEv = allEvents.value.find(
+          (e) => e.type === 'injury' && e.playerId === perf.playerId,
+        )
+        injured.push({
+          playerId: perf.playerId,
+          player,
+          clubId: player?.clubId ?? (injuryEv?.clubId || ''),
+          minute: injuryEv?.minute,
+        })
+      }
+    }
+
+    for (const ev of allEvents.value) {
+      if (ev.type === 'injury' && ev.playerId && !injured.some((inj) => inj.playerId === ev.playerId)) {
+        injured.push({
+          playerId: ev.playerId,
+          player: playerDirectory.value.get(ev.playerId),
+          clubId: ev.clubId,
+          minute: ev.minute,
+        })
+      }
+    }
+
+    return injured
+  })
+
+  function getEventHeadline(e: MatchEvent): string {
+    const pName = e.playerId ? playerName(e.playerId) : ''
+    switch (e.type) {
+      case 'goal':
+        return pName ? `${t('match.postMatch.actionGoal')} — ${pName}` : t('match.postMatch.actionGoal')
+      case 'yellow_card':
+        return pName
+          ? `${t('match.postMatch.actionYellowCard')} — ${pName}`
+          : t('match.postMatch.actionYellowCard')
+      case 'red_card':
+        return pName
+          ? `${t('match.postMatch.actionRedCard')} — ${pName}`
+          : t('match.postMatch.actionRedCard')
+      case 'substitution': {
+        const outName = e.playerId ? playerName(e.playerId) : '—'
+        const inName = e.relatedPlayerId ? playerName(e.relatedPlayerId) : '—'
+        return `${t('match.postMatch.actionSub')}: ${outName} ➔ ${inName}`
+      }
+      case 'injury':
+        return pName
+          ? `${t('match.postMatch.actionInjury')} — ${pName}`
+          : t('match.postMatch.actionInjury')
+      default:
+        return e.type
+    }
+  }
+
+  function openSubDrawer() {
+    showSubDrawer.value = true
+    teamActionError.value = ''
+    if (isLiveMatch.value) liveMatch.pause()
+  }
+
+  function closeSubDrawer() {
+    showSubDrawer.value = false
+    selectedOutgoingId.value = ''
+    selectedIncomingId.value = ''
+    teamActionError.value = ''
+    if (isLiveMatch.value && !matchFinished.value) liveMatch.resume()
+  }
+
+  function onPitchPlayerClick(playerId: string) {
+    if (!isLiveMatch.value || !isManagedTeamInMatch.value) return
+    selectedOutgoingId.value = playerId
+    openSubDrawer()
+  }
+
+  function toggleSimPlayback() {
+    if (!isLiveMatch.value || matchFinished.value) return
+    if (liveMatch.isPaused) liveMatch.resume()
+    else liveMatch.pause()
+  }
+
+  function setSimSpeed(duration: MatchDuration) {
+    matchSettings.setDuration(duration)
+  }
+
+  async function onFormationChange(event: Event) {
+    const form = (event.target as HTMLSelectElement).value as Formation
+    await liveMatch.setTactics({ formation: form })
+  }
+
+  async function applyPreset(preset: TacticalPreset) {
+    activePresetId.value = preset.id
+    await liveMatch.setTactics({ style: preset.style, instructions: preset.instructions })
+  }
+
+  async function confirmSubstitution() {
+    if (!selectedOutgoingId.value || !selectedIncomingId.value) return
+    try {
+      await liveMatch.substitute(selectedOutgoingId.value, selectedIncomingId.value)
+      closeSubDrawer()
+    } catch (cause) {
+      teamActionError.value = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  function choosePressResponse(index: number) {
+    if (liveMatch.pressResolved) return
+    selectedPressIndex.value = index
+    liveMatch.resolvePress()
+    pressFeedbackMessage.value = pressAnswers.value[index]?.impact ?? t('match.pressResolvedBadge')
+  }
+
+  function delegatePressToAssistant() {
+    if (liveMatch.pressResolved) return
+    liveMatch.delegatePress()
+    pressFeedbackMessage.value = t('match.pressDelegateFeedback')
+  }
+
+  function goToPlayer(playerId: string): void {
+    router.push({ name: 'player', params: { id: playerId } })
+  }
+
+  function finishNarration() {
+    if (eventTimer) clearInterval(eventTimer)
+    matchFinished.value = true
+    displayedEvents.value = allEvents.value.filter((e) => e.type !== 'tactic_highlight')
+    currentMinute.value = 90
+    if (match.value?.result) {
+      currentHomeGoals.value = match.value.result.homeGoals
+      currentAwayGoals.value = match.value.result.awayGoals
+    }
+    if (match.value?.stats) {
+      replayStats.value = { ...match.value.stats }
+    }
+  }
+
+  function skipToSummary() {
+    if (isLiveMatch.value) {
+      liveMatch.finishImmediately()
+      matchFinished.value = true
+      currentMinute.value = 90
+      displayedEvents.value = liveMatch.events.filter((e) => e.type !== 'tactic_highlight')
+      currentHomeGoals.value = liveMatch.score.homeGoals
+      currentAwayGoals.value = liveMatch.score.awayGoals
+    } else {
+      finishNarration()
+    }
+  }
+
+  function updateProportionalStats(minute: number) {
+    const fs = match.value?.stats
+    if (!fs) return
+    const f = Math.min(minute / 90, 1)
+    replayStats.value = {
+      homePossession: fs.homePossession || 50,
+      awayPossession: fs.awayPossession || 50,
+      homeShots: Math.floor(fs.homeShots * f),
+      awayShots: Math.floor(fs.awayShots * f),
+      homeShotsOnTarget: Math.floor(fs.homeShotsOnTarget * f),
+      awayShotsOnTarget: Math.floor(fs.awayShotsOnTarget * f),
+      homeFouls: Math.floor(fs.homeFouls * f),
+      awayFouls: Math.floor(fs.awayFouls * f),
+      homeYellowCards: Math.floor(fs.homeYellowCards * f),
+      awayYellowCards: Math.floor(fs.awayYellowCards * f),
+      homeRedCards: Math.floor(fs.homeRedCards * f),
+      awayRedCards: Math.floor(fs.awayRedCards * f),
+      homexG: fs.homexG * f,
+      awayxG: fs.awayxG * f,
+    }
+  }
+
+  function startNarration() {
+    if (eventTimer !== undefined) clearInterval(eventTimer)
+    eventTimer = window.setInterval(() => {
+      currentMinute.value++
+      const minEvents = allEvents.value.filter(
+        (e) => e.minute === currentMinute.value && e.type !== 'tactic_highlight',
+      )
+      if (minEvents.length > 0) {
+        displayedEvents.value.push(...minEvents)
+        minEvents.forEach((e) => {
+          if (e.type === 'goal') {
+            if (e.clubId === match.value?.homeClubId) currentHomeGoals.value++
+            else currentAwayGoals.value++
+          }
+        })
+      }
+      updateProportionalStats(currentMinute.value)
+      if (currentMinute.value >= 90) finishNarration()
+    }, matchSettings.minuteInterval)
+  }
+
+  async function loadMatch() {
+    try {
+      const matchId = route.params.id as string
+      if (!matchId) return
+      const m = await matchesRepo.getById(matchId)
+      if (!m) {
+        matchError.value = t('match.notFound')
+        return
+      }
+      match.value = m
+
+      const [hClub, aClub, hPlayers, aPlayers] = await Promise.all([
+        clubsRepo.getById(m.homeClubId),
+        clubsRepo.getById(m.awayClubId),
+        playersRepo.getByClubId(m.homeClubId),
+        playersRepo.getByClubId(m.awayClubId),
+      ])
+      homeClub.value = hClub ?? null
+      awayClub.value = aClub ?? null
+      const directory = new Map<string, Player>()
+      for (const p of [...hPlayers, ...aPlayers]) directory.set(p.id, p)
+      playerDirectory.value = directory
+
+      if (m.status === 'live') {
+        await liveMatch.startMatch(
+          m,
+          saveStore.currentSave?.playerClubId ?? '',
+          saveStore.currentSave?.id ?? '',
+        )
+        isLiveMatch.value = true
+        currentMinute.value = liveMatch.minute
+        allEvents.value = liveMatch.events
+        displayedEvents.value = liveMatch.events.filter((event) => event.type !== 'tactic_highlight')
+        currentHomeGoals.value = liveMatch.score.homeGoals
+        currentAwayGoals.value = liveMatch.score.awayGoals
+        matchFinished.value = liveMatch.finished
+      } else {
+        if (m.events) allEvents.value = [...m.events].sort((a, b) => a.minute - b.minute)
+        if (m.result) {
+          currentHomeGoals.value = 0
+          currentAwayGoals.value = 0
+        }
+        startNarration()
+      }
+    } catch (cause) {
+      matchError.value = cause instanceof Error ? cause.message : String(cause)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  onBeforeRouteLeave((to) => {
+    if (isLiveMatch.value && !matchFinished.value) {
+      window.alert(t('match.alerts.inProgress'))
+      return false
+    }
+    if (isLiveMatch.value && matchFinished.value && !liveMatch.pressResolved) {
+      if (to.name === 'player' || to.name === 'club') return true
+      window.alert(t('match.alerts.pressRequired'))
+      return false
+    }
+    return true
+  })
+
+  watch(
+    () => liveMatch.minute,
+    (minute) => {
+      if (!isLiveMatch.value) return
+      currentMinute.value = minute
+      allEvents.value = liveMatch.events
+      displayedEvents.value = liveMatch.events.filter((event) => event.type !== 'tactic_highlight')
+      currentHomeGoals.value = liveMatch.score.homeGoals
+      currentAwayGoals.value = liveMatch.score.awayGoals
+      matchFinished.value = liveMatch.finished
+    },
+  )
+
+  watch(
+    () => matchSettings.minuteInterval,
+    () => {
+      if (!isLiveMatch.value && eventTimer !== undefined && !matchFinished.value) {
+        startNarration()
+      }
+    },
+  )
+
+  onUnmounted(() => {
+    if (eventTimer) clearInterval(eventTimer)
+  })
+
+  return {
+    loading,
+    match,
+    matchError,
+    isLiveMatch,
+    showSubDrawer,
+    teamActionError,
+    selectedOutgoingId,
+    selectedIncomingId,
+    playerDirectory,
+    allEvents,
+    displayedEvents,
+    matchFinished,
+    currentHomeGoals,
+    currentAwayGoals,
+    currentMinute,
+    layerPassingLines,
+    layerHeatMap,
+    liveMatch,
+    matchSettings,
+    speedOptions: MATCH_SPEED_OPTIONS,
+    formations: MATCH_FORMATIONS,
+    tacticalPresets: TACTICAL_PRESETS,
+    opponentTokens: OPPONENT_TOKENS,
+    activePresetId,
+    selectedPressIndex,
+    pressFeedbackMessage,
+    homeClubName,
+    awayClubName,
+    isManagedTeamInMatch,
+    managedTactics,
+    currentMinuteFormatted,
+    currentPeriodLabel,
+    homeGoalEvents,
+    awayGoalEvents,
+    latestEventText,
+    activeTacticalStyleLabel,
+    remainingSubs,
+    hasFatiguedOrCardedPlayer,
+    tacticalAdviceText,
+    verticalStatsList,
+    startersOnPitch,
+    pitchPlayersVertical,
+    projectedImpactTitle,
+    subPairLabel,
+    projectedImpactDescription,
+    playerOfTheMatch,
+    userClubWon,
+    userClubLost,
+    pressQuestionText,
+    pressAnswers,
+    matchSuspendedPlayers,
+    matchInjuredPlayers,
+    playerName,
+    getClubName,
+    teamNameForPlayer,
+    getPlayerShirtNumber,
+    getPlayerPosition,
+    getPlayerCondition,
+    getEventHeadline,
+    openSubDrawer,
+    closeSubDrawer,
+    onPitchPlayerClick,
+    toggleSimPlayback,
+    setSimSpeed,
+    onFormationChange,
+    applyPreset,
+    confirmSubstitution,
+    choosePressResponse,
+    delegatePressToAssistant,
+    goToPlayer,
+    skipToSummary,
+    loadMatch,
+  }
+}

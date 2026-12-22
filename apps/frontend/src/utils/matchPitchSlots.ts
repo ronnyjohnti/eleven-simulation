@@ -1,0 +1,202 @@
+import type {
+  Formation,
+  PlayerMatchPerformance,
+  TacticalInstruction,
+  TacticalStyle,
+} from '@eleven/shared-types'
+import type { MatchDuration } from '@/stores/useMatchSettingsStore'
+
+export const MATCH_SPEED_OPTIONS: Array<{ label: string; desc: string; duration: MatchDuration }> = [
+  { label: '0.5x', desc: 'Lenta', duration: 'slow' },
+  { label: '1x', desc: 'Normal', duration: 'normal' },
+  { label: '2x', desc: 'Rápida', duration: 'fast' },
+  { label: '4x', desc: 'Muito Rápida', duration: 'very-fast' },
+]
+
+export const MATCH_FORMATIONS: Formation[] = ['4-3-3', '4-4-2', '3-5-2', '5-4-1']
+
+export interface TacticalPreset {
+  id: string
+  label: string
+  style: TacticalStyle
+  instructions: TacticalInstruction[]
+}
+
+export const TACTICAL_PRESETS: TacticalPreset[] = [
+  {
+    id: 'all-out',
+    label: 'Pressão Total',
+    style: 'offensive',
+    instructions: ['high_press', 'high_defensive_line'],
+  },
+  { id: 'balanced', label: 'Equilibrado', style: 'balanced', instructions: ['possession'] },
+  {
+    id: 'counter',
+    label: 'Contra-Ataque',
+    style: 'defensive',
+    instructions: ['counter_attack', 'long_ball'],
+  },
+  { id: 'park-bus', label: 'Retranca', style: 'defensive', instructions: ['low_defensive_line'] },
+]
+
+export const HORIZONTAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: number }>> = {
+  '4-3-3': [
+    { x: 92, y: 50 },
+    { x: 80, y: 82 },
+    { x: 82, y: 62 },
+    { x: 82, y: 38 },
+    { x: 80, y: 18 },
+    { x: 67, y: 70 },
+    { x: 70, y: 50 },
+    { x: 67, y: 30 },
+    { x: 38, y: 80 },
+    { x: 28, y: 50 },
+    { x: 38, y: 20 },
+  ],
+  '4-4-2': [
+    { x: 92, y: 50 },
+    { x: 80, y: 82 },
+    { x: 82, y: 62 },
+    { x: 82, y: 38 },
+    { x: 80, y: 18 },
+    { x: 60, y: 82 },
+    { x: 64, y: 60 },
+    { x: 64, y: 40 },
+    { x: 60, y: 18 },
+    { x: 32, y: 60 },
+    { x: 32, y: 40 },
+  ],
+  '3-5-2': [
+    { x: 92, y: 50 },
+    { x: 82, y: 72 },
+    { x: 84, y: 50 },
+    { x: 82, y: 28 },
+    { x: 62, y: 85 },
+    { x: 66, y: 62 },
+    { x: 70, y: 50 },
+    { x: 66, y: 38 },
+    { x: 62, y: 15 },
+    { x: 32, y: 60 },
+    { x: 32, y: 40 },
+  ],
+  '5-4-1': [
+    { x: 92, y: 50 },
+    { x: 78, y: 85 },
+    { x: 82, y: 66 },
+    { x: 84, y: 50 },
+    { x: 82, y: 34 },
+    { x: 78, y: 15 },
+    { x: 58, y: 80 },
+    { x: 62, y: 60 },
+    { x: 62, y: 40 },
+    { x: 58, y: 20 },
+    { x: 28, y: 50 },
+  ],
+}
+
+export const VERTICAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: number }>> = {
+  '4-3-3': [
+    { x: 50, y: 86 },
+    { x: 14, y: 66 },
+    { x: 36, y: 71 },
+    { x: 64, y: 71 },
+    { x: 86, y: 66 },
+    { x: 28, y: 47 },
+    { x: 50, y: 52 },
+    { x: 72, y: 47 },
+    { x: 18, y: 24 },
+    { x: 50, y: 16 },
+    { x: 82, y: 24 },
+  ],
+  '4-4-2': [
+    { x: 50, y: 86 },
+    { x: 14, y: 66 },
+    { x: 36, y: 71 },
+    { x: 64, y: 71 },
+    { x: 86, y: 66 },
+    { x: 14, y: 48 },
+    { x: 36, y: 51 },
+    { x: 64, y: 51 },
+    { x: 86, y: 48 },
+    { x: 39, y: 24 },
+    { x: 61, y: 24 },
+  ],
+  '3-5-2': [
+    { x: 50, y: 86 },
+    { x: 25, y: 69 },
+    { x: 50, y: 73 },
+    { x: 75, y: 69 },
+    { x: 10, y: 48 },
+    { x: 30, y: 51 },
+    { x: 50, y: 55 },
+    { x: 70, y: 51 },
+    { x: 90, y: 48 },
+    { x: 42, y: 24 },
+    { x: 58, y: 24 },
+  ],
+  '5-4-1': [
+    { x: 50, y: 86 },
+    { x: 10, y: 66 },
+    { x: 30, y: 71 },
+    { x: 50, y: 73 },
+    { x: 70, y: 71 },
+    { x: 90, y: 66 },
+    { x: 17, y: 48 },
+    { x: 39, y: 51 },
+    { x: 61, y: 51 },
+    { x: 83, y: 48 },
+    { x: 50, y: 24 },
+  ],
+}
+
+export const OPPONENT_TOKENS = [
+  { id: 'opp-1', number: 1, x: 8, y: 50 },
+  { id: 'opp-2', number: 2, x: 20, y: 80 },
+  { id: 'opp-3', number: 3, x: 18, y: 60 },
+  { id: 'opp-4', number: 4, x: 18, y: 40 },
+  { id: 'opp-5', number: 6, x: 20, y: 20 },
+  { id: 'opp-6', number: 7, x: 42, y: 80 },
+  { id: 'opp-7', number: 8, x: 38, y: 58 },
+  { id: 'opp-8', number: 10, x: 38, y: 42 },
+  { id: 'opp-9', number: 11, x: 42, y: 20 },
+  { id: 'opp-10', number: 9, x: 58, y: 50 },
+  { id: 'opp-11', number: 17, x: 68, y: 35 },
+]
+
+export function calculatePerformanceRating(
+  performance: PlayerMatchPerformance,
+  won: boolean,
+  lost: boolean,
+): number {
+  return Math.max(
+    1,
+    Math.min(
+      10,
+      6 +
+        (performance.minutesPlayed > 0 ? (won ? 0.4 : lost ? -0.4 : 0) : 0) +
+        performance.goals * 0.9 -
+        performance.yellowCards * 0.3 -
+        performance.redCards * 2 -
+        (performance.injured ? 0.5 : 0),
+    ),
+  )
+}
+
+export function getMatchEventIcon(type: string): string {
+  switch (type) {
+    case 'goal':
+      return 'sports_soccer'
+    case 'yellow_card':
+    case 'red_card':
+      return 'style'
+    case 'substitution':
+      return 'swap_horiz'
+    case 'injury':
+      return 'medical_services'
+    case 'shot':
+    case 'chance':
+      return 'target'
+    default:
+      return 'sports'
+  }
+}
