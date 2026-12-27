@@ -48,7 +48,7 @@ test('core loop: create save, play matches, and persist data', async ({ page }) 
   }
 
   await page.goto('/#/game/standings')
-  const clubRow = page.locator('.standings-table tbody tr').filter({ hasText: 'FLA' })
+  const clubRow = page.locator('.standings-table tbody tr').filter({ hasText: 'Flamengo' })
   const played = clubRow.locator('td').nth(2)
   await expect(played).toHaveText(String(weeks))
 

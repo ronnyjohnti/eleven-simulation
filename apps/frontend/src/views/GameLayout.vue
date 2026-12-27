@@ -157,6 +157,10 @@ async function advanceWeek() {
   try {
     if (route.name === 'match') {
       if (liveMatch.isPreparing) return
+      if (liveMatch.activeMatchId !== route.params.id) {
+        await router.push({ name: 'inbox' })
+        return
+      }
       if (!liveMatch.finished) {
         liveMatch.finishImmediately()
         return

@@ -43,7 +43,7 @@
 
         <MatchPressConferenceCard
           v-if="matchFinished"
-          :press-resolved="liveMatch.pressResolved"
+          :press-resolved="!isLiveMatch || liveMatch.pressResolved"
           :question-text="pressQuestionText"
           :answers="pressAnswers"
           :selected-index="selectedPressIndex"

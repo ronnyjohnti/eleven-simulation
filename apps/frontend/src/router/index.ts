@@ -80,7 +80,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'standings',
         name: 'standings',
-        component: () => import('@/views/StandingsView.vue'),
+        redirect: { name: 'competitions', query: { tab: 'table' } },
       },
       {
         path: 'training',

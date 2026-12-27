@@ -27,3 +27,14 @@ export function formatMonthYear(iso: string, locale: string): string {
   if (Number.isNaN(date.getTime())) return '—'
   return date.toLocaleDateString(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
+
+/** Parts of a career date in the given language, always read in UTC. */
+export function formatDatePart(
+  iso: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString(locale, { ...options, timeZone: 'UTC' })
+}

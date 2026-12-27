@@ -29,7 +29,6 @@ const SCREENS = [
   '/history',
   '/settings',
   '/calendar',
-  '/standings',
   '/training',
   '/scout',
   '/youth',
@@ -56,6 +55,15 @@ async function expectTranslated(page: Page) {
     .map((line) => line.replace(CLUB_NAMES, ''))
     .filter((line) => PORTUGUESE.test(line) || RAW_KEY.test(line))
   expect.soft(lines, page.url()).toEqual([])
+}
+
+async function expectTabsTranslated(page: Page) {
+  const tabs = page.getByRole('tab')
+  await expect(tabs.first()).toBeVisible() // `all()` does not wait for the screen
+  for (const tab of await tabs.all()) {
+    await tab.click()
+    await expectTranslated(page)
+  }
 }
 
 /** Adds to the open save a message in the format used before texts became translation keys. */
@@ -128,13 +136,16 @@ for (const language of LANGUAGES) {
       await page.waitForTimeout(300)
       await expectTranslated(page)
       if (screen === '/finances') await expect(page.getByText(language.wages).first()).toBeVisible()
-      if (screen === '/standings') {
-        const tabs = page.locator('.tab-btn')
-        await expect(tabs.first()).toBeVisible()
-        for (const tab of await tabs.all()) {
-          await tab.click()
-          await expectTranslated(page)
-        }
+      if (['/competitions', '/club/palmeiras'].includes(screen)) await expectTabsTranslated(page)
+      if (screen === '/competitions') {
+        // The cup has its own tabs and rules
+        await page.getByRole('button', { name: 'Copa do Brasil' }).click()
+        await expectTabsTranslated(page)
+      }
+      if (screen === '/calendar') {
+        await page.locator('[data-day] button').first().click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        await expectTranslated(page)
       }
     }
 

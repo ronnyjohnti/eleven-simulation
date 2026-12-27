@@ -55,6 +55,7 @@ export {
   rolloverPlayersForNewSeason,
 } from './season/rollover'
 export {
+  pairLeagueTiers,
   planSeasonRollover,
   type SeasonRolloverSnapshot,
   type SeasonRolloverPatch,

@@ -192,8 +192,6 @@ const navGroups = computed(() => [
 ])
 
 function isActive(routeName: string): boolean {
-  if (route.name === routeName) return true
-  if (routeName === 'competitions' && route.name === 'standings') return true
-  return false
+  return route.name === routeName
 }
 </script>

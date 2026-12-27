@@ -4,7 +4,8 @@ import { hashSeed } from '../transfer/dates'
 import { advanceCupRound } from './cup'
 import { localized } from '../utils/localized'
 
-const DAYS_UNTIL_NEXT_ROUND = 14
+/** Two weeks and three days: career dates fall on league days, and nobody plays twice in one day. */
+const DAYS_UNTIL_NEXT_ROUND = 17
 
 export interface CupProgressInput {
   saveId: string

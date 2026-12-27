@@ -1,263 +1,199 @@
 <template>
   <PageShell>
-    <div class="page-head">
-      <h1 class="page-title">{{ t('nav.competitions') }}</h1>
-      <select
-        v-if="allCompetitions.length > 1"
-        v-model="selectedCompetitionId"
-        class="comp-select"
+    <p v-if="loading" class="p-12 text-center text-sm text-on-surface-variant">
+      {{ t('common.loading') }}
+    </p>
+    <p v-else-if="!competition" class="p-12 text-center text-sm text-on-surface-variant">
+      {{ t('common.empty') }}
+    </p>
+    <div v-else class="flex flex-col gap-5">
+      <CompetitionPicker
+        :competitions="competitions"
+        :selected-id="latestId"
+        :own-club-id="ownClubId"
+        @select="selectCompetition"
+      />
+
+      <header class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-1.5">
+          <span class="flex items-center gap-2 text-xs text-on-surface-variant">
+            <CountryFlag v-if="competition.country" :country="competition.country" size="small" />
+            {{ t(isCup ? 'competitions.info.knockout' : 'competitions.info.roundRobin') }}
+          </span>
+          <h1
+            class="font-headline-lg text-2xl lg:text-3xl text-on-surface tracking-tight font-semibold"
+          >
+            {{ competition.name }}
+          </h1>
+        </div>
+        <select
+          v-if="seasons.length > 1"
+          :value="competition.seasonId"
+          :aria-label="t('calendar.selectSeason')"
+          class="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface text-sm"
+          @change="selectSeason(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="season in seasons" :key="season" :value="season">
+            {{ t('competitions.season', { season }) }}
+          </option>
+        </select>
+        <span v-else class="text-sm text-on-surface-variant">
+          {{ t('competitions.season', { season: competition.seasonId }) }}
+        </span>
+      </header>
+
+      <TabsNav :tabs="tabs" :model-value="tab" @update:model-value="openTab" />
+
+      <CompetitionOverview
+        v-if="tab === 'overview'"
+        v-bind="common"
+        :players="players"
+        :zones="zones"
+        :champion="champion"
+        @select="selectedMatch = $event"
+        @open-tab="openTab"
+      />
+      <CompetitionPanel
+        v-else-if="tab === 'table'"
+        :title="t('standings.title')"
+        icon="leaderboard"
       >
-        <option v-for="c in allCompetitions" :key="c.id" :value="c.id">
-          {{ c.name }}
-        </option>
-      </select>
+        <CompetitionTable
+          :competition="competition"
+          :matches="matches"
+          :clubs="clubs"
+          :zones="zones"
+          :own-club-id="ownClubId"
+        />
+      </CompetitionPanel>
+      <CompetitionBracket
+        v-else-if="tab === 'bracket'"
+        :competition="competition"
+        :rounds="cupStages"
+        :clubs="clubs"
+        :own-club-id="ownClubId"
+        :round-label="roundLabel"
+        @select="selectedMatch = $event"
+      />
+      <CompetitionFixtures
+        v-else-if="tab === 'fixtures'"
+        :key="competition.id"
+        :matches="matches"
+        :clubs="clubs"
+        :own-club-id="ownClubId"
+        :round-label="roundLabel"
+        @select="selectedMatch = $event"
+      />
+      <CompetitionStats
+        v-else-if="tab === 'stats'"
+        v-bind="common"
+        :players="players"
+        @select="selectedMatch = $event"
+      />
+      <CompetitionInfo
+        v-else
+        :competition="competition"
+        :clubs="clubs"
+        :zones="zones"
+        :own-club-id="ownClubId"
+        :champion="champion"
+      />
+
+      <MatchDetailsModal
+        v-if="selectedMatch"
+        :match="selectedMatch"
+        :clubs="clubs"
+        :subtitle="`${competition.name} • ${roundLabel(selectedMatch.round)} • ${formatGameDate(selectedMatch.date)}`"
+        @close="selectedMatch = null"
+      />
     </div>
-
-    <p v-if="loading" class="muted center">{{ t('common.loading') }}</p>
-    <p v-else-if="!competition" class="empty muted">{{ t('common.empty') }}</p>
-    <template v-else>
-      <section class="competition-card">
-        <div>
-          <h2>{{ competition.name }}</h2>
-          <p class="muted">
-            {{ t('competitions.season', { season: competition.seasonId }) }}
-            <span v-if="competition.championId">
-              • {{ t('competitions.champion', { club: clubName(competition.championId) }) }}
-            </span>
-          </p>
-        </div>
-        <div class="progress">
-          <strong>{{ playedMatches }} / {{ totalMatches }}</strong>
-          <span class="muted">{{ t('competitions.matchesPlayed') }}</span>
-        </div>
-        <RouterLink :to="{ name: 'calendar' }">{{ t('competitions.viewCalendar') }}</RouterLink>
-      </section>
-
-      <section class="section">
-        <header class="section-heading">
-          <h2>
-            {{ competition.type === 'cup' ? `Mata-mata — Fase ${displayRound ?? 1}` : t('competitions.currentRound') }}
-          </h2>
-          <RouterLink v-if="competition.type === 'league'" :to="{ name: 'standings' }">
-            {{ t('standings.title') }}
-          </RouterLink>
-        </header>
-        <p v-if="!displayRound" class="empty muted">{{ t('competitions.seasonComplete') }}</p>
-        <div v-else class="fixture-list">
-          <div v-for="match in currentRoundMatches" :key="match.id" class="fixture">
-            <span class="club">{{ clubName(match.homeClubId) }}</span>
-            <strong v-if="match.result" class="score">
-              {{ match.result.homeGoals }} — {{ match.result.awayGoals }}
-              <small v-if="match.result.penalties" class="pens">
-                {{ t('match.penaltyScore', match.result.penalties) }}
-              </small>
-            </strong>
-            <span v-else class="vs">{{ t('calendar.vs') }}</span>
-            <span class="club away">{{ clubName(match.awayClubId) }}</span>
-            <span class="date">{{ formatDate(match.date) }}</span>
-          </div>
-        </div>
-      </section>
-    </template>
   </PageShell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Competition, Match } from '@eleven/shared-types'
-import { useSaveStore } from '@/stores/useSaveStore'
-import competitionsRepo from '@/db/repositories/competitionsRepo'
-import matchesRepo from '@/db/repositories/matchesRepo'
-import clubsRepo from '@/db/repositories/clubsRepo'
+import type { Match } from '@eleven/shared-types'
+import { baseCompetitionId } from '@eleven/simulation-engine'
+import { useCompetitionCenter } from '@/composables/useCompetitionCenter'
+import { standingsBySide } from '@/utils/competitionStats'
+import { formatGameDate } from '@/utils/gameText'
 import PageShell from '@/components/base/PageShell.vue'
+import CountryFlag from '@/components/app/CountryFlag.vue'
+import TabsNav from '@/components/app/TabsNav.vue'
+import CompetitionBracket from '@/components/competitions/CompetitionBracket.vue'
+import CompetitionFixtures from '@/components/competitions/CompetitionFixtures.vue'
+import CompetitionInfo from '@/components/competitions/CompetitionInfo.vue'
+import CompetitionOverview from '@/components/competitions/CompetitionOverview.vue'
+import CompetitionPanel from '@/components/competitions/CompetitionPanel.vue'
+import CompetitionPicker from '@/components/competitions/CompetitionPicker.vue'
+import CompetitionStats from '@/components/competitions/CompetitionStats.vue'
+import CompetitionTable from '@/components/competitions/CompetitionTable.vue'
+import MatchDetailsModal from '@/components/fixtures/MatchDetailsModal.vue'
 
-const { t, d } = useI18n()
-const saveStore = useSaveStore()
-const loading = ref(true)
-const allCompetitions = ref<Competition[]>([])
-const selectedCompetitionId = ref('')
-const allMatchesRef = ref<Match[]>([])
-const clubNames = ref<Record<string, string>>({})
+const TABS = [
+  { id: 'overview', icon: 'dashboard' },
+  { id: 'table', icon: 'leaderboard' },
+  { id: 'bracket', icon: 'account_tree' },
+  { id: 'fixtures', icon: 'event' },
+  { id: 'stats', icon: 'query_stats' },
+  { id: 'info', icon: 'info' },
+] as const
+type TabId = (typeof TABS)[number]['id']
 
-const competition = computed(
-  () => allCompetitions.value.find((c) => c.id === selectedCompetitionId.value) ?? null,
-)
-const matches = computed(() =>
-  competition.value
-    ? allMatchesRef.value.filter((match) => match.competitionId === competition.value?.id)
-    : [],
-)
+const { t } = useI18n()
+const route = useRoute()
+const {
+  loading,
+  clubs,
+  players,
+  matches,
+  ownClubId,
+  competitions,
+  competition,
+  seasons,
+  zones,
+  cupStages,
+  roundLabel,
+  updateQuery,
+  selectCompetition,
+  selectSeason,
+} = useCompetitionCenter()
 
-const totalMatches = computed(() => matches.value.length)
-const playedMatches = computed(() => matches.value.filter((match) => match.result).length)
-const currentRound = computed(() => {
-  const scheduled = matches.value
-    .filter((match) => match.status === 'scheduled')
-    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
-  return scheduled[0]?.round
+const selectedMatch = ref<Match | null>(null)
+
+const isCup = computed(() => competition.value?.type === 'cup')
+const latestId = computed(() => {
+  const base = baseCompetitionId(competition.value?.id ?? '')
+  return competitions.value.find((item) => baseCompetitionId(item.id) === base)?.id ?? ''
 })
-const displayRound = computed(() => {
-  if (currentRound.value !== undefined) return currentRound.value
-  const rounds = matches.value.map((m) => m.round)
-  return rounds.length > 0 ? Math.max(...rounds) : undefined
-})
-const currentRoundMatches = computed(() =>
-  matches.value
-    .filter((match) => match.round === displayRound.value)
-    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date)),
+
+const tabs = computed(() =>
+  TABS.filter(({ id }) => id !== (isCup.value ? 'table' : 'bracket')).map((item) => ({
+    ...item,
+    label: t(`competitions.tabs.${item.id}`),
+  })),
 )
+const tab = computed<TabId>(
+  () => tabs.value.find((item) => item.id === route.query.tab)?.id ?? 'overview',
+)
+const openTab = (id: TabId) => updateQuery({ tab: id })
 
-function clubName(id: string): string {
-  return clubNames.value[id] ?? id
-}
+const champion = computed(() => {
+  const current = competition.value
+  if (!current) return null
+  if (current.type === 'cup') return current.championId ?? null
+  const isOver =
+    matches.value.length > 0 && matches.value.every((match) => match.status === 'simulated')
+  return isOver ? (standingsBySide(current, matches.value, 'all')[0]?.clubId ?? null) : null
+})
 
-function formatDate(value: string): string {
-  return d(new Date(value), 'short')
-}
-
-async function loadCompetition() {
-  loading.value = true
-  try {
-    const [competitions, allMatches, clubs] = await Promise.all([
-      competitionsRepo.getCurrentSeason(),
-      matchesRepo.getAll(),
-      clubsRepo.getAll(),
-    ])
-    allCompetitions.value = competitions
-    allMatchesRef.value = allMatches
-    const clubId = saveStore.currentSave?.playerClubId
-    if (!selectedCompetitionId.value || !competitions.some((c) => c.id === selectedCompetitionId.value)) {
-      const defaultComp =
-        competitions.find((item) => item.type === 'league' && clubId && item.clubIds.includes(clubId)) ??
-        competitions[0]
-      selectedCompetitionId.value = defaultComp?.id ?? ''
-    }
-    clubNames.value = Object.fromEntries(
-      clubs.map((club) => [club.id, club.shortName || club.name]),
-    )
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(loadCompetition)
-watch(() => saveStore.currentSave?.currentDate, loadCompetition)
+const common = computed(() => ({
+  competition: competition.value!,
+  matches: matches.value,
+  clubs: clubs.value,
+  ownClubId: ownClubId.value,
+  roundLabel,
+}))
 </script>
-
-<style scoped>
-.page-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-sm);
-}
-.comp-select {
-  padding: 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 13px;
-}
-.pens {
-  display: block;
-  font-size: 10px;
-  color: var(--color-text-secondary);
-}
-.page-title {
-  margin: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
-}
-.competition-card,
-.section {
-  padding: var(--spacing-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-}
-.competition-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-}
-h2,
-p {
-  margin-top: 0;
-}
-.competition-card h2,
-.section-heading h2 {
-  margin-bottom: 4px;
-  font-size: 16px;
-}
-.muted {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-.progress {
-  display: grid;
-  gap: 4px;
-  text-align: center;
-}
-.section {
-  margin-top: var(--spacing-sm);
-}
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--spacing-sm);
-}
-.fixture-list {
-  display: grid;
-}
-.fixture {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) 110px;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
-  font-size: 13px;
-}
-.fixture:last-child {
-  border-bottom: 0;
-}
-.club.away {
-  text-align: right;
-}
-.score,
-.vs,
-.date {
-  text-align: center;
-  font-family: var(--font-mono);
-}
-.vs,
-.date {
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-.empty,
-.center {
-  padding: 24px;
-  text-align: center;
-}
-@media (max-width: 700px) {
-  .competition-card {
-    flex-wrap: wrap;
-  }
-  .fixture {
-    grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
-  }
-  .date {
-    grid-column: 1 / -1;
-  }
-}
-</style>

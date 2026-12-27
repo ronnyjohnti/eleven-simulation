@@ -101,15 +101,15 @@
       <!-- Primary Advance Action -->
       <button
         type="button"
-        :disabled="isMatchRoute ? liveMatch.isPreparing || (liveMatch.finished && !liveMatch.pressResolved) : advancing"
+        :disabled="isMatchRoute ? liveMatch.isPreparing || isPressPending : advancing"
         class="glow-action-btn flex items-center gap-2 px-4 lg:px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline-sm text-xs lg:text-sm font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-        :class="{ 'opacity-60 ring-2 ring-tertiary-container/50': isMatchRoute && liveMatch.finished && !liveMatch.pressResolved }"
+        :class="{ 'opacity-60 ring-2 ring-tertiary-container/50': isMatchRoute && isPressPending }"
         @click="$emit('advance')"
       >
         <span class="material-symbols-outlined text-[18px] material-symbols-filled">
           {{
             isMatchRoute
-              ? liveMatch.finished
+              ? isMatchOver
                 ? 'check_circle'
                 : 'fast_forward'
               : advancing
@@ -123,7 +123,7 @@
           <span class="text-[11px] lg:text-xs font-bold uppercase tracking-wider">
             {{
               isMatchRoute
-                ? liveMatch.finished
+                ? isMatchOver
                   ? t('topHeader.finishMatch')
                   : t('topHeader.skipToEnd')
                 : advancing
@@ -138,10 +138,10 @@
           <span class="hidden sm:block text-[9px] font-medium opacity-80 mt-0.5">
             {{
               isMatchRoute
-                ? liveMatch.finished
-                  ? liveMatch.pressResolved
-                    ? t('topHeader.continue')
-                    : t('topHeader.pressRequired')
+                ? isMatchOver
+                  ? isPressPending
+                    ? t('topHeader.pressRequired')
+                    : t('topHeader.continue')
                   : t('topHeader.advanceMatch')
                 : hasLiveMatch
                   ? t('topHeader.matchInProgress')
@@ -197,6 +197,15 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const liveMatch = useLiveMatchStore()
 const isMatchRoute = computed(() => route.name === 'match')
+/** A match already in the save, only being looked at: nothing to skip and nobody to answer. */
+const isPastMatch = computed(
+  () =>
+    isMatchRoute.value && !liveMatch.isPreparing && liveMatch.activeMatchId !== route.params.id,
+)
+const isMatchOver = computed(() => isPastMatch.value || liveMatch.finished)
+const isPressPending = computed(
+  () => !isPastMatch.value && liveMatch.finished && !liveMatch.pressResolved,
+)
 
 const formattedDate = computed(() => {
   if (!props.currentDate) return '—'

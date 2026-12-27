@@ -62,11 +62,15 @@ function leagueTier(league: Competition): number {
   return league.tier ?? ((league.rules.promotionSpots ?? 0) > 0 ? 2 : 1)
 }
 
-/** Pairs each league with the next tier of its own country and swaps the same number of clubs. */
-function planLeagueMoves(
-  leagues: Competition[],
-  standingsByLeague: Map<string, Standing[]>,
-): LeagueMove[] {
+export interface LeagueTierPair {
+  upper: Competition
+  lower: Competition
+  /** Clubs that swap places between both leagues at the end of the season. */
+  spots: number
+}
+
+/** Pairs each league with the next tier of its own country. Leagues without one swap no clubs. */
+export function pairLeagueTiers(leagues: Competition[]): LeagueTierPair[] {
   return leagues.flatMap((upper) => {
     const lower = leagues
       .filter((l) => l.country === upper.country && leagueTier(l) > leagueTier(upper))
@@ -74,15 +78,22 @@ function planLeagueMoves(
     if (!lower) return []
 
     const spots = Math.min(upper.rules.relegationSpots ?? 0, lower.rules.promotionSpots ?? 0)
-    if (spots <= 0) return []
+    return spots > 0 ? [{ upper, lower, spots }] : []
+  })
+}
 
+function planLeagueMoves(
+  leagues: Competition[],
+  standingsByLeague: Map<string, Standing[]>,
+): LeagueMove[] {
+  return pairLeagueTiers(leagues).map(({ upper, lower, spots }) => {
     const { promotedIds, relegatedIds } = applyPromotionRelegation(
       standingsByLeague.get(upper.id) ?? [],
       standingsByLeague.get(lower.id) ?? [],
       spots,
       spots,
     )
-    return [{ upper, lower, promotedIds, relegatedIds }]
+    return { upper, lower, promotedIds, relegatedIds }
   })
 }
 

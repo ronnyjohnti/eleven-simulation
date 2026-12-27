@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Competition } from '@eleven/shared-types'
+import { progressCup } from '../src/competition/cupProgress'
 import { advanceCupRound, generateCupDraw, resolveKnockoutWinner } from '../src/competition/cup'
 
 describe('cup knockout engine', () => {
@@ -81,5 +82,26 @@ describe('cup knockout engine', () => {
     expect(finalAdv.ready).toBe(true)
     expect(finalAdv.finished).toBe(true)
     expect(finalAdv.championId).toBeTruthy()
+  })
+
+  it('draws the next round away from the league day', () => {
+    const clubIds = ['a', 'b', 'c', 'd']
+    const draw = generateCupDraw(clubIds, new Date('2025-01-04T00:00:00.000Z'), 7)
+    const played = draw.matches.map((match) => ({
+      ...match,
+      status: 'simulated' as const,
+      result: { homeGoals: 1, awayGoals: 0 },
+    }))
+    const leagueDay = '2025-01-08T00:00:00.000Z'
+    const progress = progressCup({
+      saveId: 'save',
+      playerClubId: 'a',
+      date: leagueDay,
+      cup: { id: 'br-copa', name: 'Copa', type: 'cup', clubIds, rounds: [draw.round] } as Competition,
+      matches: played,
+      clubs: [],
+    })
+    const nextDate = new Date(progress!.newMatches[0]!.date)
+    expect(nextDate.getUTCDay()).not.toBe(new Date(leagueDay).getUTCDay())
   })
 })

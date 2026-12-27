@@ -1,0 +1,194 @@
+<template>
+  <Teleport to="body">
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('calendar.matchDetails')"
+      @click.self="$emit('close')"
+    >
+      <div
+        class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-2xl p-5 flex flex-col gap-5"
+      >
+        <header class="flex items-center justify-between gap-3">
+          <p class="text-xs text-on-surface-variant">{{ subtitle }}</p>
+          <button
+            ref="closeButton"
+            type="button"
+            class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high cursor-pointer"
+            :aria-label="t('common.close')"
+            @click="$emit('close')"
+          >
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </header>
+
+        <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
+          <RouterLink
+            v-for="side in sides"
+            :key="side.clubId"
+            :to="{ name: 'club', params: { id: side.clubId } }"
+            class="flex flex-col items-center gap-2 text-center text-sm font-semibold text-on-surface hover:text-primary"
+            :class="side.key === 'home' ? 'order-1' : 'order-3'"
+            @click="$emit('close')"
+          >
+            <ClubCrest :club="clubs[side.clubId]" :club-id="side.clubId" :size="48" />
+            {{ clubs[side.clubId]?.name ?? side.clubId }}
+          </RouterLink>
+          <div class="order-2 text-center">
+            <strong class="font-display text-4xl text-on-surface whitespace-nowrap">
+              {{ match.result?.homeGoals }} – {{ match.result?.awayGoals }}
+            </strong>
+            <p v-if="match.result?.penalties" class="text-xs text-on-surface-variant mt-1">
+              {{ t('match.penaltyScore', match.result.penalties) }}
+            </p>
+          </div>
+        </div>
+
+        <section>
+          <h3 class="font-headline-sm text-sm text-on-surface mb-2">{{ t('calendar.keyEvents') }}</h3>
+          <p v-if="keyEvents.length === 0" class="text-xs text-on-surface-variant">
+            {{ t('calendar.noKeyEvents') }}
+          </p>
+          <ol v-else class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-on-surface">
+            <li
+              v-for="(event, index) in keyEvents"
+              :key="index"
+              class="flex items-center gap-2"
+              :class="
+                event.clubId === match.homeClubId ? 'col-start-1' : 'col-start-2 flex-row-reverse'
+              "
+            >
+              <span class="font-data-mono text-on-surface-variant">{{ event.minute }}'</span>
+              <span
+                v-if="event.type === 'goal'"
+                class="material-symbols-outlined text-[16px]"
+                role="img"
+                :aria-label="t('match.postMatch.actionGoal')"
+              >
+                sports_soccer
+              </span>
+              <span
+                v-else
+                class="w-2.5 h-3.5 rounded-[2px]"
+                :class="event.type === 'red_card' ? 'bg-red-600' : 'bg-yellow-400'"
+                role="img"
+                :aria-label="
+                  t(
+                    event.type === 'red_card'
+                      ? 'match.postMatch.actionRedCard'
+                      : 'match.postMatch.actionYellowCard',
+                  )
+                "
+              />
+              <span class="truncate">{{ playerName(event.playerId) }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <section class="flex flex-col gap-2">
+          <h3 class="font-headline-sm text-sm text-on-surface">{{ t('match.matchStats') }}</h3>
+          <div
+            v-for="row in statRows"
+            :key="row.label"
+            class="grid grid-cols-[48px_1fr_48px] items-center gap-3 text-xs"
+          >
+            <span class="font-data-mono font-bold text-on-surface">{{ row.home }}</span>
+            <div class="flex flex-col gap-1">
+              <span class="text-center text-on-surface-variant">{{ row.label }}</span>
+              <div class="flex h-1.5 rounded-full overflow-hidden bg-surface-container-highest">
+                <div class="bg-tertiary-container" :style="{ width: `${row.homePct}%` }" />
+                <div class="bg-primary ml-auto" :style="{ width: `${row.awayPct}%` }" />
+              </div>
+            </div>
+            <span class="font-data-mono font-bold text-on-surface text-right">{{ row.away }}</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import type { Club, Match } from '@eleven/shared-types'
+import playersRepo from '@/db/repositories/playersRepo'
+import ClubCrest from '@/components/app/ClubCrest.vue'
+
+const props = defineProps<{
+  match: Match
+  clubs: Record<string, Club>
+  /** Competition, round and date. */
+  subtitle: string
+}>()
+
+const emit = defineEmits<{ close: [] }>()
+
+const { t } = useI18n()
+const closeButton = ref<HTMLButtonElement>()
+const playerNames = ref<Record<string, string>>({})
+
+const sides = computed(() => [
+  { key: 'home', clubId: props.match.homeClubId },
+  { key: 'away', clubId: props.match.awayClubId },
+])
+
+const keyEvents = computed(() =>
+  props.match.events
+    .filter((event) => ['goal', 'yellow_card', 'red_card'].includes(event.type))
+    .sort((a, b) => a.minute - b.minute),
+)
+
+const statRows = computed(() => {
+  const s = props.match.stats
+  const row = (
+    label: string,
+    home: number,
+    away: number,
+    format: (value: number) => string = String,
+  ) => {
+    const total = home + away
+    return {
+      label,
+      home: format(home),
+      away: format(away),
+      homePct: total ? (home / total) * 100 : 0,
+      awayPct: total ? (away / total) * 100 : 0,
+    }
+  }
+  return [
+    row(t('calendar.stats.possession'), s.homePossession, s.awayPossession, (v) => `${Math.round(v)}%`),
+    row(t('calendar.stats.shots'), s.homeShots, s.awayShots),
+    row(t('calendar.stats.shotsOnTarget'), s.homeShotsOnTarget, s.awayShotsOnTarget),
+    row(t('calendar.stats.expectedGoals'), s.homexG, s.awayxG, (v) => v.toFixed(1)),
+    row(t('calendar.stats.fouls'), s.homeFouls, s.awayFouls),
+  ]
+})
+
+function playerName(id: string | undefined): string {
+  return (id && playerNames.value[id]) || '—'
+}
+
+watch(
+  keyEvents,
+  async (events) => {
+    const ids = [...new Set(events.flatMap((event) => (event.playerId ? [event.playerId] : [])))]
+    const players = await Promise.all(ids.map((id) => playersRepo.getById(id)))
+    playerNames.value = Object.fromEntries(
+      players.flatMap((player) => (player ? [[player.id, player.displayName || player.name]] : [])),
+    )
+  },
+  { immediate: true },
+)
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') emit('close')
+}
+onMounted(() => {
+  closeButton.value?.focus()
+  window.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+</script>
