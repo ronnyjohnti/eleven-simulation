@@ -5,7 +5,7 @@
       <TransferHeaderKpis
         :balance="currentClub?.finances?.balance ?? 0"
         :transfer-budget="currentClub?.finances?.transferBudget ?? 0"
-        :wage-budget="currentClub?.finances?.wageBudget ?? 0"
+        :wage-budget="weeklyWageLimit"
         :current-wages="currentWagesTotal"
         :obligations-total="obligationsPayableTotal"
         :transfer-ban="transferStore.transferBan"
@@ -50,7 +50,7 @@
       <!-- 3. Tab Contents -->
       <!-- Tab 1: Mercado -->
       <div v-if="currentTab === 'market'" class="flex flex-col gap-4">
-        <TransferMarketFilters
+        <TransferMarketFiltersPanel
           :filters="filters"
           :clubs="otherClubs"
           :has-active-filters="hasActiveFilters"
@@ -155,12 +155,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
+import type { Match, Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import { addCareerMonths, toCareerDateKey, homeMatchesPerWeek, sustainableWeeklyWages } from '@eleven/simulation-engine'
+import matchesRepo from '@/db/repositories/matchesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import { useSaveStore } from '@/stores/useSaveStore'
-import { useTransferStore } from '@/stores/useTransferStore'
+import { useTransferStore, type CounterOfferPayload } from '@/stores/useTransferStore'
 import { generateUuid } from '@/utils/uuid'
 import {
   createDefaultMarketFilters,
@@ -170,7 +171,7 @@ import {
 } from '@/utils/transferMarketFilters'
 import PageShell from '@/components/base/PageShell.vue'
 import TransferHeaderKpis from '@/components/transfer/TransferHeaderKpis.vue'
-import TransferMarketFiltersComponent from '@/components/transfer/TransferMarketFilters.vue'
+import TransferMarketFiltersPanel from '@/components/transfer/TransferMarketFilters.vue'
 import TransferMarketTable from '@/components/transfer/TransferMarketTable.vue'
 import TransferWatchlistTable from '@/components/transfer/TransferWatchlistTable.vue'
 import TransferObligationsPanel from '@/components/transfer/TransferObligationsPanel.vue'
@@ -178,9 +179,6 @@ import TransferOffersList from '@/components/transfer/TransferOffersList.vue'
 import TransferHistoryTable from '@/components/transfer/TransferHistoryTable.vue'
 import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
 import TransferCounterModal from '@/components/transfer/TransferCounterModal.vue'
-
-// Alias filter component for template clarity
-const TransferMarketFilters = TransferMarketFiltersComponent
 
 const { t } = useI18n()
 const router = useRouter()
@@ -200,6 +198,7 @@ const currentTab = ref('market')
 const filters = ref<TransferMarketFilters>(createDefaultMarketFilters())
 const allPlayers = ref<Player[]>([])
 const allClubs = ref<Club[]>([])
+const matches = ref<Match[]>([])
 const currentClub = ref<Club | null>(null)
 
 const negotiatingPlayer = ref<Player | null>(null)
@@ -230,6 +229,7 @@ onMounted(async () => {
   }
   allPlayers.value = await playersRepo.getAll()
   allClubs.value = await clubsRepo.getAll()
+  matches.value = await matchesRepo.getAll()
 })
 
 const hasActiveFilters = computed(() => checkActiveFilters(filters.value))
@@ -271,6 +271,17 @@ const outgoingOffers = computed(() => {
 
 const filteredOffers = computed(() => {
   return currentTab.value === 'incoming' ? incomingOffers.value : outgoingOffers.value
+})
+
+/** Weekly wage bill the club's income can sustain. */
+const weeklyWageLimit = computed(() => {
+  const save = saveStore.currentSave
+  if (!currentClub.value || !save) return 0
+  return sustainableWeeklyWages(
+    currentClub.value,
+    homeMatchesPerWeek(currentClub.value.id, matches.value, save.currentDate),
+    save.currentDate,
+  )
 })
 
 const currentWagesTotal = computed(() => {
@@ -391,10 +402,9 @@ async function handleSubmitNegotiation(offerData: {
           },
         }
       : {
-          paymentSchedule:
-            offerData.schedule && offerData.schedule.length > 0
-              ? offerData.schedule.map((inst) => ({ ...inst }))
-              : undefined,
+          ...(offerData.schedule && offerData.schedule.length > 0
+            ? { paymentSchedule: offerData.schedule.map((inst) => ({ ...inst })) }
+            : {}),
         }),
   }
 
@@ -415,7 +425,7 @@ function openCounterModal(offer: TransferOffer): void {
   modalError.value = ''
 }
 
-async function submitCounterOffer(counterData: any): Promise<void> {
+async function submitCounterOffer(counterData: number | CounterOfferPayload): Promise<void> {
   if (!counteringOffer.value) return
   actionBusy.value = true
   modalError.value = ''

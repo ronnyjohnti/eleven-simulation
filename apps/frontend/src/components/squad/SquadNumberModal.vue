@@ -223,9 +223,9 @@ function autoAssignStarterNumbers(): void {
   const map: Record<string, number | null> = {}
 
   // 1 for top goalkeeper
-  const gks = sortedPlayers.value.filter((p) => primaryPosition(p) === 'GK')
-  if (gks.length > 0) {
-    map[gks[0].id] = 1
+  const firstGoalkeeper = sortedPlayers.value.find((p) => primaryPosition(p) === 'GK')
+  if (firstGoalkeeper) {
+    map[firstGoalkeeper.id] = 1
     used.add(1)
   }
 
@@ -259,8 +259,11 @@ async function saveNumbers(): Promise<void> {
   isSaving.value = true
   try {
     const updatedPlayers = props.players.map((p) => {
-      const shirt = numbersMap.value[p.id] ?? undefined
-      return { ...p, shirtNumber: shirt }
+      const updated: Player = { ...p }
+      const shirt = numbersMap.value[p.id]
+      if (shirt) updated.shirtNumber = shirt
+      else delete updated.shirtNumber
+      return updated
     })
 
     for (const p of updatedPlayers) {

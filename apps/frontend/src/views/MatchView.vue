@@ -131,12 +131,10 @@
       :active-preset-id="activePresetId"
       :error="teamActionError"
       :pitch-players="pitchPlayersVertical"
-      :substitutes="managedTactics?.substitutes ?? []"
+      :substitutes="managedBenchIds"
       :selected-outgoing-id="selectedOutgoingId"
       :selected-incoming-id="selectedIncomingId"
-      :projected-impact-title="projectedImpactTitle"
-      :sub-pair-label="subPairLabel"
-      :projected-impact-description="projectedImpactDescription"
+      :impact="substitutionImpact"
       :player-name="playerName"
       :get-shirt-number="getPlayerShirtNumber"
       :get-position="getPlayerPosition"
@@ -196,6 +194,7 @@ const {
   homeClubName,
   awayClubName,
   isManagedTeamInMatch,
+  managedBenchIds,
   managedTactics,
   currentMinuteFormatted,
   currentPeriodLabel,
@@ -209,9 +208,7 @@ const {
   verticalStatsList,
   startersOnPitch,
   pitchPlayersVertical,
-  projectedImpactTitle,
-  subPairLabel,
-  projectedImpactDescription,
+  substitutionImpact,
   playerOfTheMatch,
   userClubWon,
   userClubLost,

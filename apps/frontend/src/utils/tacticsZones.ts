@@ -225,6 +225,17 @@ function assignPlayersToFormationSlots(
   return entries
 }
 
+export function formationSlots(formation: Formation): TacticalSlot[] {
+  return FORMATION_SLOTS[formation] ?? FORMATION_SLOTS['4-4-2'] ?? []
+}
+
+/** Puts another player in a lineup spot, dropping the hydrated player it carried. */
+export function assignPlayerToEntry(entry: LineupEntry, playerId: string): LineupEntry {
+  const next: LineupEntry = { ...entry, playerId }
+  delete next.player
+  return next
+}
+
 export function buildAutoPickSetup(
   setup: TacticalSetup,
   players: Player[],
@@ -250,7 +261,7 @@ export function buildAutoPickSetup(
     { playerId: goalkeeper.id, position: 'GK', slot: GOALKEEPER_ZONE_SLOT },
     ...assignPlayersToFormationSlots(
       outfieldPlayers,
-      FORMATION_SLOTS[formation].slice(1),
+      formationSlots(formation).slice(1),
       occupiedZones,
       '',
     ),
@@ -292,7 +303,7 @@ export function buildDefaultLineupSetup(
 
   const occupiedZones = new Set<number>()
   const lineup = starters.map((player, index): LineupEntry => {
-    const templateSlot = FORMATION_SLOTS[formation][index]
+    const templateSlot = formationSlots(formation)[index]
     const position = templateSlot?.positions[0] ?? player.positions[0]?.code ?? 'CM'
     const targetZone = findNearestZone(
       position,
@@ -337,7 +348,7 @@ export function buildFormationSetup(
     { playerId: goalkeeper.id, position: 'GK', slot: GOALKEEPER_ZONE_SLOT },
     ...assignPlayersToFormationSlots(
       outfieldPlayers,
-      FORMATION_SLOTS[formation].slice(1).slice(0, outfieldPlayers.length),
+      formationSlots(formation).slice(1).slice(0, outfieldPlayers.length),
       occupiedZones,
       'Não há quadrantes disponíveis para a formação escolhida',
     ),
@@ -355,7 +366,7 @@ export function buildFormationSetup(
 }
 
 export function migrateLegacySetupData(setup: TacticalSetup): TacticalSetup {
-  const legacyFormation = FORMATION_SLOTS[setup.formation]
+  const legacyFormation = formationSlots(setup.formation)
   const occupiedZones = new Set<number>()
   const legacyToFieldZone = new Map<number, number>()
   const lineup = setup.lineup.map((entry, index) => {

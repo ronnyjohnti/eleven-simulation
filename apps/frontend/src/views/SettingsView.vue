@@ -178,7 +178,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <RouterLink to="/patch-editor">
-                  <BaseButton variant="secondary" radius="control">
+                  <BaseButton variant="ghost" radius="control">
                     🛠️ {{ t('patchEditor.title') }}
                   </BaseButton>
                 </RouterLink>
@@ -204,7 +204,7 @@
               />
               <div v-if="importProgress" class="space-y-2">
                 <div class="text-sm font-medium">
-                  {{ t(`common.${importProgress.status}`) || importProgress.status }}
+                  {{ t(`settings.data.progress.${importProgress.status}`) }}
                 </div>
                 <div
                   class="w-full h-2 rounded-full overflow-hidden"
@@ -308,14 +308,21 @@ function handleSkinDrop(e: DragEvent) {
   if (file) startSkinImport(file)
 }
 
+async function importJsonDatabase(json: string) {
+  await importDatabase(json, (progress) => {
+    importProgress.value = progress
+  })
+  message.value = { type: 'success', text: t('settings.data.importSuccess') }
+}
+
 async function startImport(file: File) {
   message.value = null
-  importProgress.value = { processed: 0, total: 1, status: 'loading' }
+  importProgress.value = { processed: 0, total: 1, status: 'parsing' }
 
   try {
     if (file.name.endsWith('.elevenpatch') || file.name.endsWith('.zip')) {
       const patchPkg = await readElevenPatch(file, (_status, percent) => {
-        importProgress.value = { processed: percent, total: 100, status: 'loading' }
+        importProgress.value = { processed: percent, total: 100, status: 'parsing' }
       })
 
       const res = await installElevenPatch(patchPkg, (_status, current, total) => {
@@ -327,23 +334,7 @@ async function startImport(file: File) {
         text: `${t('settings.data.importSuccess')} (${res.clubsImported} escudos, ${res.facesImported} faces instaladas)`,
       }
     } else {
-      const text = await file.text()
-      const data = JSON.parse(text)
-      const result = await importDatabase(data, (p) => {
-        importProgress.value = p
-      })
-
-      if (result.success) {
-        message.value = {
-          type: 'success',
-          text: t('settings.data.importSuccess'),
-        }
-      } else {
-        message.value = {
-          type: 'error',
-          text: t('settings.data.importError', { error: result.errors.join(', ') }),
-        }
-      }
+      await importJsonDatabase(await file.text())
     }
   } catch (err: unknown) {
     message.value = {
@@ -362,21 +353,7 @@ async function loadBundledRealDb() {
   try {
     const res = await fetch('/databases/eleven-real-world-2026.json')
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = await res.json()
-    const result = await importDatabase(data, (p) => {
-      importProgress.value = p
-    })
-    if (result.success) {
-      message.value = {
-        type: 'success',
-        text: t('settings.data.importSuccess'),
-      }
-    } else {
-      message.value = {
-        type: 'error',
-        text: t('settings.data.importError', { error: result.errors.join(', ') }),
-      }
-    }
+    await importJsonDatabase(await res.text())
   } catch (err: unknown) {
     message.value = {
       type: 'error',
@@ -384,6 +361,8 @@ async function loadBundledRealDb() {
         error: err instanceof Error ? err.message : String(err),
       }),
     }
+  } finally {
+    importProgress.value = null
   }
 }
 
@@ -391,19 +370,8 @@ async function startSkinImport(file: File) {
   skinMessage.value = null
   try {
     const text = await file.text()
-    const skinJson = JSON.parse(text)
-    const res = themeStore.importSkin(skinJson)
-    if (res.success) {
-      skinMessage.value = {
-        type: 'success',
-        text: t('settings.customSkin.success'),
-      }
-    } else {
-      skinMessage.value = {
-        type: 'error',
-        text: res.error || t('settings.customSkin.error', { error: 'Unknown' }),
-      }
-    }
+    themeStore.importSkin(JSON.parse(text))
+    skinMessage.value = { type: 'success', text: t('settings.customSkin.success') }
   } catch (err: unknown) {
     skinMessage.value = {
       type: 'error',
@@ -417,7 +385,7 @@ async function startSkinImport(file: File) {
 }
 
 function exportTheme() {
-  const currentTokens = themeStore.exportCurrentTheme()
+  const currentTokens = themeStore.getThemeConfig()
   const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(currentTokens, null, 2))
   const downloadAnchor = document.createElement('a')
   downloadAnchor.setAttribute('href', dataStr)

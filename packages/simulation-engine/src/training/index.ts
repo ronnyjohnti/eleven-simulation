@@ -1,4 +1,5 @@
 import type { Player } from '@eleven/shared-types'
+import { WEEKLY_FITNESS_RECOVERY_RATE } from '../constants'
 
 export type TrainingFocus = 'physical' | 'technical' | 'tactical' | 'rest'
 
@@ -13,6 +14,18 @@ export interface TrainingPlan {
   clubId?: string
   weekId?: string
   sessions?: TrainingSession[]
+}
+
+/**
+ * Natural recovery between two weeks, applied to every player of every club.
+ * It is proportional to the missing fitness, so tired players regain more, while
+ * congested fixtures and heavy training still leave a squad below its peak.
+ */
+export function applyWeeklyRecovery(players: Player[]): Player[] {
+  return players.map((player) => ({
+    ...player,
+    fitness: Math.min(100, player.fitness + (100 - player.fitness) * WEEKLY_FITNESS_RECOVERY_RATE),
+  }))
 }
 
 /**

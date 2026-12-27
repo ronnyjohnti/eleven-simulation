@@ -101,7 +101,7 @@
       <!-- Primary Advance Action -->
       <button
         type="button"
-        :disabled="isMatchRoute ? (liveMatch.finished && !liveMatch.pressResolved) : advancing"
+        :disabled="isMatchRoute ? liveMatch.isPreparing || (liveMatch.finished && !liveMatch.pressResolved) : advancing"
         class="glow-action-btn flex items-center gap-2 px-4 lg:px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline-sm text-xs lg:text-sm font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         :class="{ 'opacity-60 ring-2 ring-tertiary-container/50': isMatchRoute && liveMatch.finished && !liveMatch.pressResolved }"
         @click="$emit('advance')"

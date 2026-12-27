@@ -24,8 +24,10 @@ export function primaryPosition(player: Player): PositionCode {
     const sorted = [...player.positions].sort((a, b) => (b.familiarity ?? 0) - (a.familiarity ?? 0))
     if (sorted[0]?.code) return sorted[0].code
   }
-  if ((player as any)?.position) {
-    const raw = String((player as any).position).split(/[/,]/)[0].trim()
+  // Imported databases may still carry a single raw `position` string.
+  const legacyPosition = (player as Player & { position?: unknown }).position
+  if (legacyPosition) {
+    const raw = String(legacyPosition).split(/[/,]/)[0]?.trim()
     return (raw as PositionCode) || 'CM'
   }
   return 'CM'

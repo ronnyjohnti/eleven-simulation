@@ -70,7 +70,7 @@ import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import playersRepo from '@/db/repositories/playersRepo'
-import { calculateStandings } from '@eleven/simulation-engine'
+import { DEFAULT_FORMATION, calculateStandings } from '@eleven/simulation-engine'
 import type {
   Club,
   Competition,
@@ -107,7 +107,7 @@ const activeMessage = ref<InboxMessage | null>(null)
 const playerClubId = computed(() => saveStore.currentSave?.playerClubId ?? null)
 
 const DEFAULT_TACTICS: TacticalSetup = {
-  formation: '4-3-3',
+  formation: DEFAULT_FORMATION,
   style: 'balanced',
   instructions: [],
   lineup: [],
@@ -134,8 +134,8 @@ const nextCompetitionName = computed(() => {
 function standingForClub(clubId: string | undefined) {
   if (!clubId) return null
   const idx = standings.value.findIndex((s) => s.clubId === clubId)
-  if (idx < 0) return null
-  return { rank: idx + 1, points: standings.value[idx].points }
+  const standing = standings.value[idx]
+  return standing ? { rank: idx + 1, points: standing.points } : null
 }
 
 const homeStanding = computed(() => standingForClub(homeClub.value?.id))
@@ -232,7 +232,7 @@ async function loadDashboardData() {
   const [clubMatches, allClubs, allComps, clubInbox, clubSquad] = await Promise.all([
     clubId ? matchesRepo.getByClubId(clubId) : Promise.resolve([]),
     clubsRepo.getAll(),
-    competitionsRepo.getAll(),
+    competitionsRepo.getCurrentSeason(),
     clubId ? inboxRepo.getByClubId(clubId) : Promise.resolve([]),
     clubId ? playersRepo.getByClubId(clubId) : Promise.resolve([]),
   ])

@@ -727,7 +727,21 @@ const enUS: TranslationSchema = {
     noSubsAvailable: 'No substitutes available on the bench.',
     subChosen: 'Selected',
     subPick: '+ Line up',
-    projectedImpact: 'Projected Impact Telemetry',
+    projectedImpact: 'Projected Impact',
+    subPair: 'On: {incoming} / Off: {outgoing}',
+    impactHint: 'Pick who goes off and who comes on to see the effect on the team\'s strength.',
+    impact: {
+      attack: 'Attack',
+      defense: 'Defense',
+      possession: 'Possession',
+    },
+    formationLabel: 'Formation:',
+    presets: {
+      'all-out': 'All-Out Press',
+      balanced: 'Balanced',
+      counter: 'Counter-Attack',
+      'park-bus': 'Park the Bus',
+    },
     confirmSub: 'Confirm Substitution',
     concludeAndAdvance: 'Conclude Post-Match & Advance Calendar',
     alerts: {
@@ -1175,6 +1189,12 @@ const enUS: TranslationSchema = {
       error: 'Error parsing JSON file: {error}',
     },
     data: {
+      progress: {
+        parsing: 'Reading file',
+        validating: 'Validating data',
+        importing: 'Importing',
+        done: 'Done',
+      },
       title: 'Data Management & Patches',
       exportSave: 'Export Active Save',
       exportSaveDesc: 'Download the current state of your game for backup or transfer.',

@@ -149,8 +149,8 @@ const displayName = computed(() => props.managerName || t('sidebar.manager'))
 
 const managerInitials = computed(() => {
   const name = displayName.value.trim()
-  const parts = name.split(/\s+/)
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+  const [first, second] = name.split(/\s+/)
+  if (first && second) return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase()
   return name.slice(0, 2).toUpperCase() || 'TP'
 })
 

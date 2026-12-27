@@ -194,6 +194,29 @@ describe('simulator', () => {
     expect(restored.finalResult).toEqual(session.finalResult)
   })
 
+  it('should accept manual substitutions when the bench lists whole players', () => {
+    const home = createMockTeam('home')
+    const away = createMockTeam('away')
+    const playerById = new Map(home.players.map((player) => [player.id, player]))
+    home.tactics.lineup = home.tactics.lineup.map((entry) => ({
+      ...entry,
+      player: playerById.get(entry.playerId!)!,
+    }))
+    home.tactics.substitutes = home.tactics.substitutes.map(
+      (id) => playerById.get(id as string)!,
+    )
+
+    const session = createMatchSession(home, away, 7)
+    session.advanceMinute()
+    session.substitute('home', 'home-start-5', 'home-sub1')
+
+    const { lineup, substitutes } = session.tactics.home
+    const entered = lineup.find((entry) => entry.playerId === 'home-sub1')
+    expect(entered?.player?.id).toBe('home-sub1')
+    expect(lineup.some((entry) => entry.playerId === 'home-start-5')).toBe(false)
+    expect(substitutes).toEqual(['home-sub2', 'home-sub3', 'home-sub4', 'home-sub5'])
+  })
+
   it('should report playing time, fitness, goals, cards, and injuries', () => {
     const home = createMockTeam('home')
     const away = createMockTeam('away')

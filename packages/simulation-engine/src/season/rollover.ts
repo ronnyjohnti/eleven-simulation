@@ -6,6 +6,7 @@ import type {
   SeasonSnapshot,
 } from '@eleven/shared-types'
 import { generateLeagueCalendar } from '../calendar'
+import { seasonCompetitionId } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
 
 export function isSeasonComplete(matches: Match[]): boolean {
@@ -207,8 +208,7 @@ export function createNextSeasonCompetition(
   startDate: Date,
 ): { competition: Competition; matches: Match[] } {
   const nextSeasonId = String(nextYear)
-  const baseId = previousCompetition.id.replace(/_s\d+$/, '')
-  const nextCompetitionId = `${baseId}_s${nextYear}`
+  const nextCompetitionId = seasonCompetitionId(previousCompetition.id, nextYear)
   const calendar = generateLeagueCalendar(previousCompetition.clubIds, startDate)
 
   const matches: Match[] = []

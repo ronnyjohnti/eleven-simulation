@@ -600,7 +600,7 @@
               <button
                 type="button"
                 class="px-6 py-2.5 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
-                :disabled="actionBusy || (sellerClub && !stage1Completed)"
+                :disabled="actionBusy || Boolean(sellerClub && !stage1Completed)"
                 @click="handleSubmitFinal"
               >
                 {{ t('transfers.submitContractTerms') }}
@@ -772,13 +772,12 @@ function adjustDownpayment(): void {
 }
 
 function addInstallmentRow(): void {
-  const d = new Date(props.currentDate)
-  const due = addCareerMonths(d, (scheduleRows.value.length + 1) * 6)
+  const due = addCareerMonths(props.currentDate, (scheduleRows.value.length + 1) * 6)
   const equalPart = Math.round(installmentRemainder.value / Math.max(1, scheduleRows.value.length + 1))
   scheduleRows.value.push({
     id: `inst_${generateUuid()}`,
     amount: equalPart,
-    dueDate: toCareerDateKey(due),
+    dueDate: due,
   })
 }
 

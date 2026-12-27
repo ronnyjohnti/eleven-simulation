@@ -148,11 +148,11 @@ const parsedMatchups = computed(() => {
     if ((trimmed.startsWith('•') || trimmed.startsWith('⭐')) && trimmed.includes(' vs ')) {
       const isUserMatch = trimmed.startsWith('⭐')
       const clean = trimmed.replace(/^[•⭐]\s*/, '')
-      const parts = clean.split(' vs ')
-      if (parts.length === 2) {
+      const [home, away, ...rest] = clean.split(' vs ')
+      if (home !== undefined && away !== undefined && rest.length === 0) {
         matches.push({
-          home: parts[0].trim(),
-          away: parts[1].trim(),
+          home: home.trim(),
+          away: away.trim(),
           isUserMatch,
         })
       }
@@ -164,13 +164,13 @@ const parsedMatchups = computed(() => {
 const userMatchup = computed(() => {
   const lines = bodyLines.value
   const confrontIdx = lines.findIndex((l) => l.startsWith('CONFRONTO DO SEU CLUBE:'))
-  if (confrontIdx >= 0 && lines[confrontIdx + 1]) {
-    const versusLine = lines[confrontIdx + 1]
+  const versusLine = lines[confrontIdx + 1]
+  if (confrontIdx >= 0 && versusLine) {
     const detailsLine = lines[confrontIdx + 2] ?? ''
-    const parts = versusLine.split(' vs ')
-    if (parts.length === 2) {
-      const homeName = parts[0].trim()
-      const awayName = parts[1].trim()
+    const [home, away, ...rest] = versusLine.split(' vs ')
+    if (home !== undefined && away !== undefined && rest.length === 0) {
+      const homeName = home.trim()
+      const awayName = away.trim()
       const homeClub = Object.values(props.clubsMap).find((c) => c.name === homeName) ?? null
       const awayClub = Object.values(props.clubsMap).find((c) => c.name === awayName) ?? null
       const isHome = detailsLine.includes('Mandante')

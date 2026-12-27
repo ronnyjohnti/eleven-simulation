@@ -148,7 +148,7 @@
                 {{ t('inbox.playerCard.matchesSeason', { season: seasonLabel }) }}
               </span>
               <span class="font-data-mono text-xs text-on-surface">
-                {{ player.stats?.matchesPlayed ?? 0 }}
+                {{ seasonAppearances }}
               </span>
             </div>
           </div>
@@ -395,13 +395,14 @@ const props = defineProps<{
   proposingClub?: Club | null
   transferOffer?: TransferOffer | null
   seasonLabel: string
-  currentDate?: string
+  currentDate?: string | undefined
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'accept'): void
   (e: 'reject'): void
   (e: 'negotiate'): void
+  (e: 'defer'): void
 }>()
 
 const { t } = useI18n()
@@ -430,9 +431,15 @@ const isExpired = computed(() => {
 const clubNameFallback = computed(() => {
   if (props.proposingClub?.name) return props.proposingClub.name
   const sub = props.message.subtitle || ''
-  if (sub.includes('→')) return sub.split('→')[0].trim()
+  if (sub.includes('→')) return sub.split('→')[0]?.trim() ?? ''
   return t('inbox.playerCard.title')
 })
+
+const seasonAppearances = computed(() =>
+  (props.player?.history ?? [])
+    .filter((entry) => entry.seasonId === props.seasonLabel)
+    .reduce((total, entry) => total + entry.appearances, 0),
+)
 
 const playerPositionLabel = computed(() => {
   return props.player ? primaryPosition(props.player) : 'ATA'
@@ -476,9 +483,8 @@ function requestBoardOpinion(): void {
   statusFeedback.value = t('inbox.actions.opinionReceived')
 }
 
-async function deferDecision(): Promise<void> {
-  props.message.selectedOptionId = 'deferred'
-  await inboxRepo.update(props.message.id, { selectedOptionId: 'deferred', read: true })
+function deferDecision(): void {
+  emit('defer')
   statusFeedback.value = t('inbox.actions.decisionDeferred')
 }
 </script>

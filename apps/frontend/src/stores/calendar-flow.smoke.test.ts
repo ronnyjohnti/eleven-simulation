@@ -3,7 +3,12 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Club, Competition, Match, Player, Save } from '@eleven/shared-types'
-import { calculateWeeklyFinances, simulateMatch } from '@eleven/simulation-engine'
+import {
+  calculateWeeklyFinances,
+  homeMatchesPerWeek,
+  simulateMatch,
+  withOperatingRevenue,
+} from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useCalendarStore } from './useCalendarStore'
 import { useSaveStore } from './useSaveStore'
@@ -94,7 +99,11 @@ describe('calendar save flow', () => {
       (match) => match.status === 'scheduled' && Date.parse(match.date) < Date.parse('2025-01-08'),
     )
     const expectedWeeklyFinance = calculateWeeklyFinances(
-      managedClubBeforeRound,
+      withOperatingRevenue(
+        managedClubBeforeRound,
+        flamengoPlayersBeforeRound,
+        homeMatchesPerWeek(save.playerClubId, await matchesTable.toArray(), save.currentDate),
+      ),
       flamengoPlayersBeforeRound,
       {
         date: '2025-01-08T00:00:00.000Z',
@@ -146,7 +155,7 @@ describe('calendar save flow', () => {
       .value!.table('players')
       .get(trainedPlayerBeforeRound.id)
     expect(trainedPlayerAfterRound?.fitness).toBe(
-      Math.min(100, trainedPlayerBeforeRound.fitness + 10),
+      Math.min(100, trainedPlayerBeforeRound.fitness / 2 + 50 + 10),
     )
     const managedClubAfterRound = await activeDb.value!.table('clubs').get(save.playerClubId)
     expect(managedClubAfterRound?.finances.balance).toBe(expectedWeeklyFinance.balance)

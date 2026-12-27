@@ -3,8 +3,25 @@ import { planWeek, type WeekSnapshot } from '../src/calendar/planWeek'
 import { applyMatchConsequences } from '../src/match/consequences'
 import { generateWeeklyDilemma } from '../src/calendar/events'
 import { advanceDateByDaysUtc } from '../src/utils/date'
-import type { Club, Competition, Match, Player } from '@eleven/shared-types'
+import type { Club, Competition, Match, MatchStats, Player, PositionCode } from '@eleven/shared-types'
 import type { SimulationResult } from '../src/match/simulator'
+
+const EMPTY_STATS: MatchStats = {
+  homePossession: 50,
+  awayPossession: 50,
+  homeShots: 0,
+  awayShots: 0,
+  homeShotsOnTarget: 0,
+  awayShotsOnTarget: 0,
+  homeFouls: 0,
+  awayFouls: 0,
+  homeYellowCards: 0,
+  awayYellowCards: 0,
+  homeRedCards: 0,
+  awayRedCards: 0,
+  homexG: 0,
+  awayxG: 0,
+}
 
 function createMockPlayer(id: string, clubId: string, name: string): Player {
   return {
@@ -73,10 +90,10 @@ function createMockClub(id: string, name: string): Club {
 }
 
 function createMockSquad(clubId: string): Player[] {
-  const positions = ['GK', 'CB', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST', 'CM', 'CB']
+  const positions: PositionCode[] = ['GK', 'CB', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST', 'CM', 'CB']
   return positions.map((pos, idx) => ({
     ...createMockPlayer(`${clubId}-p${idx + 1}`, clubId, `Player ${idx + 1}`),
-    positions: [{ code: pos as any, familiarity: 100 }],
+    positions: [{ code: pos, familiarity: 100 }],
   }))
 }
 
@@ -88,8 +105,6 @@ describe('planWeek (Functional Core)', () => {
   })
 
   it('accumulates player consequences across multiple matches in the same weekly window without overwriting', () => {
-    const clubA = createMockClub('club-a', 'Club A')
-    const clubB = createMockClub('club-b', 'Club B')
     const seasonId = '2026'
 
     const striker = createMockPlayer('striker-1', 'club-a', 'Pedro')
@@ -110,14 +125,14 @@ describe('planWeek (Functional Core)', () => {
         home: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
         away: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
       },
-      stats: {} as any,
+      stats: EMPTY_STATS,
       seed: 1,
     }
 
     const simResult1: SimulationResult = {
       result: { homeGoals: 1, awayGoals: 0 },
       events: dummyMatch1.events,
-      stats: {} as any,
+      stats: EMPTY_STATS,
       tactics: dummyMatch1.tactics,
       playerPerformances: [
         {
@@ -153,14 +168,14 @@ describe('planWeek (Functional Core)', () => {
       status: 'scheduled',
       events: [{ minute: 70, type: 'goal', playerId: striker.id, clubId: 'club-a', description: 'Goal' }],
       tactics: dummyMatch1.tactics,
-      stats: {} as any,
+      stats: EMPTY_STATS,
       seed: 2,
     }
 
     const simResult2: SimulationResult = {
       result: { homeGoals: 2, awayGoals: 1 },
       events: dummyMatch2.events,
-      stats: {} as any,
+      stats: EMPTY_STATS,
       tactics: dummyMatch2.tactics,
       playerPerformances: [
         {
@@ -192,7 +207,7 @@ describe('planWeek (Functional Core)', () => {
     let totalEvents = 0
 
     // Sample across 400 consecutive weeks
-    let currentDate = new Date('2026-01-01T00:00:00.000Z')
+    const currentDate = new Date('2026-01-01T00:00:00.000Z')
     for (let i = 0; i < 400; i++) {
       currentDate.setUTCDate(currentDate.getUTCDate() + 7)
       const dateIso = currentDate.toISOString()
@@ -246,7 +261,7 @@ describe('planWeek (Functional Core)', () => {
         home: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
         away: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
       },
-      stats: {} as any,
+      stats: EMPTY_STATS,
       seed: 42,
     }
 

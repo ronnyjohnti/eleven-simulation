@@ -117,7 +117,7 @@ const props = defineProps<{
   currentWages: number
   obligationsTotal: number
   transferBan: TransferBanStatus
-  currentDate?: string
+  currentDate?: string | undefined
 }>()
 
 const { t } = useI18n()

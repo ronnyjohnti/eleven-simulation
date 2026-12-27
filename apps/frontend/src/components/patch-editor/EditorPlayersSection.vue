@@ -167,8 +167,8 @@ const POSITIONS: PositionCode[] = [
   'ST',
 ]
 
+const players = defineModel<Player[]>('players', { required: true })
 const props = defineProps<{
-  players: Player[]
   clubs: Club[]
 }>()
 
@@ -177,8 +177,8 @@ const searchTerm = ref('')
 
 const filteredPlayers = computed(() => {
   const term = searchTerm.value.toLowerCase().trim()
-  if (!term) return props.players.slice(0, 100)
-  return props.players
+  if (!term) return players.value.slice(0, 100)
+  return players.value
     .filter(
       (p) =>
         p.name.toLowerCase().includes(term) ||
@@ -189,7 +189,7 @@ const filteredPlayers = computed(() => {
 })
 
 function getBirthDate(p: Player): string {
-  if (p.birthDate) return p.birthDate.split('T')[0]
+  if (p.birthDate) return p.birthDate.slice(0, 10)
   // Fallback baseado na idade se ainda não tiver data exata definida
   const year = 2026 - (p.age || 20)
   return `${year}-01-01`
@@ -235,7 +235,7 @@ function updateLoan(p: Player, event: Event) {
   const select = event.target as HTMLSelectElement
   const fromClubId = select.value
   if (!fromClubId) {
-    p.loan = undefined
+    delete p.loan
   } else {
     p.loan = {
       loanedFromClubId: fromClubId,
@@ -247,7 +247,7 @@ function updateLoan(p: Player, event: Event) {
 
 function addPlayer() {
   const newId = `player_${Date.now()}`
-  props.players.unshift({
+  const player: Player = {
     id: newId,
     name: 'Novo Jogador',
     birthDate: '2004-06-15',
@@ -280,14 +280,12 @@ function addPlayer() {
     value: 1000000,
     clubId: props.clubs[0]?.id || null, // null = sem clube
     history: [],
-  })
+  }
+  players.value = [player, ...players.value]
 }
 
 function removePlayer(playerId: string) {
-  const idx = props.players.findIndex((p) => p.id === playerId)
-  if (idx !== -1) {
-    props.players.splice(idx, 1)
-  }
+  players.value = players.value.filter((p) => p.id !== playerId)
 }
 </script>
 

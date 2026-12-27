@@ -121,7 +121,7 @@ async function loadCompetition() {
   loading.value = true
   try {
     const [competitions, allMatches, clubs] = await Promise.all([
-      competitionsRepo.getAll(),
+      competitionsRepo.getCurrentSeason(),
       matchesRepo.getAll(),
       clubsRepo.getAll(),
     ])

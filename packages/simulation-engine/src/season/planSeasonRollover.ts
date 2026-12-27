@@ -6,6 +6,7 @@ import type {
   Player,
   Save,
   SeasonSnapshot,
+  Standing,
 } from '@eleven/shared-types'
 import {
   buildSeasonSnapshot,
@@ -13,6 +14,11 @@ import {
   rolloverPlayersForNewSeason,
 } from './rollover'
 import { applyPromotionRelegation } from '../competition/season'
+import {
+  baseCompetitionId,
+  currentSeasonCompetitions,
+  seasonCompetitionId,
+} from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
 import { generateCupDraw } from '../competition/cup'
 import { generateYouthIntake } from '../youth/academy'
@@ -42,6 +48,41 @@ export interface SeasonRolloverPatch {
   nextMatches: Match[]
   newYouth: Player[]
   seasonInbox: InboxMessage[]
+}
+
+interface LeagueMove {
+  upper: Competition
+  lower: Competition
+  promotedIds: string[]
+  relegatedIds: string[]
+}
+
+function leagueTier(league: Competition): number {
+  return league.tier ?? ((league.rules.promotionSpots ?? 0) > 0 ? 2 : 1)
+}
+
+/** Pairs each league with the next tier of its own country and swaps the same number of clubs. */
+function planLeagueMoves(
+  leagues: Competition[],
+  standingsByLeague: Map<string, Standing[]>,
+): LeagueMove[] {
+  return leagues.flatMap((upper) => {
+    const lower = leagues
+      .filter((l) => l.country === upper.country && leagueTier(l) > leagueTier(upper))
+      .sort((a, b) => leagueTier(a) - leagueTier(b))[0]
+    if (!lower) return []
+
+    const spots = Math.min(upper.rules.relegationSpots ?? 0, lower.rules.promotionSpots ?? 0)
+    if (spots <= 0) return []
+
+    const { promotedIds, relegatedIds } = applyPromotionRelegation(
+      standingsByLeague.get(upper.id) ?? [],
+      standingsByLeague.get(lower.id) ?? [],
+      spots,
+      spots,
+    )
+    return [{ upper, lower, promotedIds, relegatedIds }]
+  })
 }
 
 /**
@@ -76,51 +117,60 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   const clubIdsOverride = new Map<string, string[]>()
   const seasonInbox: InboxMessage[] = []
 
-  // Dynamic promotion & relegation between tier 1 and tier 2 leagues
-  const leagues = snapshot.competitions.filter((c) => c.type === 'league')
-  const tier1 =
-    leagues.find((l) => (l.rules.relegationSpots ?? 0) > 0 && !(l.rules.promotionSpots ?? 0)) ??
-    leagues.find((l) => l.id === 'br-serie-a')
-  const tier2 =
-    leagues.find((l) => (l.rules.promotionSpots ?? 0) > 0 && l.id !== tier1?.id) ??
-    leagues.find((l) => l.id === 'br-serie-b')
+  // Promotion & relegation between consecutive tiers of the same country
+  const competitions = currentSeasonCompetitions(snapshot.competitions)
+  const leagues = competitions.filter((c) => c.type === 'league')
+  const standingsByLeague = new Map(
+    leagues.map((league) => [
+      league.id,
+      calculateStandings(
+        snapshot.matches.filter((m) => m.competitionId === league.id),
+        league.clubIds,
+        league.rules.pointsForWin,
+      ),
+    ]),
+  )
+  const moves = planLeagueMoves(leagues, standingsByLeague)
 
-  if (tier1 && tier2) {
-    const matchesA = snapshot.matches.filter((m) => m.competitionId === tier1.id)
-    const matchesB = snapshot.matches.filter((m) => m.competitionId === tier2.id)
-
-    const standingsA = calculateStandings(matchesA, tier1.clubIds, tier1.rules.pointsForWin)
-    const standingsB = calculateStandings(matchesB, tier2.clubIds, tier2.rules.pointsForWin)
-
-    const promoRel = applyPromotionRelegation(
-      standingsA,
-      standingsB,
-      tier1.rules.relegationSpots || 4,
-      tier2.rules.promotionSpots || 4,
+  for (const league of leagues) {
+    const leaving = new Set(
+      moves.flatMap((move) => [
+        ...(move.upper.id === league.id ? move.relegatedIds : []),
+        ...(move.lower.id === league.id ? move.promotedIds : []),
+      ]),
     )
-    clubIdsOverride.set(tier1.id, promoRel.nextSerieAClubIds)
-    clubIdsOverride.set(tier2.id, promoRel.nextSerieBClubIds)
-
-    const promotedSet = new Set(promoRel.promotedIds)
-    const relegatedSet = new Set(promoRel.relegatedIds)
-
-    for (const [clubId, c] of clubsById.entries()) {
-      if (promotedSet.has(clubId)) {
-        const promotedClub: Club = { ...c, competitionId: tier1.id }
-        clubsById.set(clubId, promotedClub)
-        updatedClubsList.push(promotedClub)
-      } else if (relegatedSet.has(clubId)) {
-        const relegatedClub: Club = { ...c, competitionId: tier2.id }
-        clubsById.set(clubId, relegatedClub)
-        updatedClubsList.push(relegatedClub)
-      }
+    const arriving = moves.flatMap((move) => [
+      ...(move.upper.id === league.id ? move.promotedIds : []),
+      ...(move.lower.id === league.id ? move.relegatedIds : []),
+    ])
+    clubIdsOverride.set(league.id, [
+      ...league.clubIds.filter((id) => !leaving.has(id)),
+      ...arriving,
+    ])
+    for (const clubId of arriving) {
+      const club = clubsById.get(clubId)
+      if (!club) continue
+      const movedClub: Club = { ...club, competitionId: baseCompetitionId(league.id) }
+      clubsById.set(clubId, movedClub)
+      updatedClubsList.push(movedClub)
     }
+  }
 
-    const champName = clubsById.get(promoRel.championId)?.name ?? promoRel.championId
-    const promotedNames = promoRel.promotedIds
+  const activeLeague = leagues.find((l) => l.id === snapshot.activeCompetition.id)
+  const topLeague = activeLeague
+    ? leagues
+        .filter((l) => l.country === activeLeague.country)
+        .sort((x, y) => leagueTier(x) - leagueTier(y))[0]
+    : undefined
+
+  if (topLeague) {
+    const topMove = moves.find((move) => move.upper.id === topLeague.id)
+    const championId = standingsByLeague.get(topLeague.id)?.[0]?.clubId ?? ''
+    const champName = clubsById.get(championId)?.name ?? championId
+    const promotedNames = (topMove?.promotedIds ?? [])
       .map((id) => clubsById.get(id)?.shortName ?? id)
       .join(', ')
-    const relegatedNames = promoRel.relegatedIds
+    const relegatedNames = (topMove?.relegatedIds ?? [])
       .map((id) => clubsById.get(id)?.shortName ?? id)
       .join(', ')
 
@@ -129,8 +179,10 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       clubId: snapshot.playerClubId,
       date: nextStartDate,
       category: 'competition',
-      title: `Fim da Temporada ${seasonSnapshot.year}: ${champName} campeão de ${tier1.name}!`,
-      subtitle: `Acesso: ${promotedNames} • Rebaixados: ${relegatedNames}`,
+      title: `Fim da Temporada ${seasonSnapshot.year}: ${champName} campeão de ${topLeague.name}!`,
+      subtitle: topMove
+        ? `Acesso: ${promotedNames} • Rebaixados: ${relegatedNames}`
+        : `Temporada ${seasonSnapshot.year} encerrada`,
       read: false,
       actionRoute: '/game/standings',
     })
@@ -157,13 +209,11 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       }
     }
 
-    if (promoRel.championId) {
-      awardTrophy(promoRel.championId, tier1.id, tier1.name)
+    for (const league of leagues) {
+      const leagueChampionId = standingsByLeague.get(league.id)?.[0]?.clubId
+      if (leagueChampionId) awardTrophy(leagueChampionId, league.id, league.name)
     }
-    if (standingsB[0]?.clubId) {
-      awardTrophy(standingsB[0].clubId, tier2.id, tier2.name)
-    }
-    const cupCompFound = snapshot.competitions.find((c) => c.type === 'cup' && c.championId)
+    const cupCompFound = competitions.find((c) => c.type === 'cup' && c.championId)
     if (cupCompFound?.championId) {
       awardTrophy(cupCompFound.championId, cupCompFound.id, cupCompFound.name)
     }
@@ -209,8 +259,7 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   // Generate next season league competitions and fixtures
   const nextCompetitions: Competition[] = []
   const nextMatches: Match[] = []
-  const leagueComps = snapshot.competitions.filter((c) => c.type === 'league')
-  for (const lg of leagueComps) {
+  for (const lg of leagues) {
     const updatedClubIds = clubIdsOverride.get(lg.id) ?? lg.clubIds
     const { competition: nextComp, matches: lgMatches } = createNextSeasonCompetition(
       { ...lg, clubIds: updatedClubIds },
@@ -222,16 +271,15 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   }
 
   // Generate next season cup competition and draw
-  const cupComp = snapshot.competitions.find((c) => c.type === 'cup')
+  const cupComp = competitions.find((c) => c.type === 'cup')
   if (cupComp) {
+    const nextCupId = seasonCompetitionId(cupComp.id, nextYear)
     const cupStart = new Date(nextStartDate)
     cupStart.setUTCDate(cupStart.getUTCDate() + 3)
     const relevantClubIds = snapshot.clubs
       .filter(
         (c) =>
-          (c.countryCode && c.countryCode === cupComp.country) ||
-          c.competitionId === 'br-serie-a' ||
-          c.competitionId === 'br-serie-b',
+          (c.countryCode && c.countryCode === cupComp.country) || cupComp.clubIds.includes(c.id),
       )
       .sort((a, b) => b.reputation - a.reputation)
       .map((c) => c.id)
@@ -241,12 +289,13 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       cupStart,
       nextYear * 100 + 1,
       1,
-      cupComp.id,
+      nextCupId,
     )
     const cupRest = { ...cupComp }
     delete cupRest.championId
     nextCompetitions.push({
       ...cupRest,
+      id: nextCupId,
       seasonId: String(nextYear),
       clubIds: relevantClubIds.length >= 2 ? relevantClubIds : cupComp.clubIds,
       rounds: [cupDraw.round],

@@ -153,6 +153,13 @@ async function completeTransfer(
   )
 }
 
+/** An answered offer no longer waits for a response date. */
+function withoutScheduledResponse(offer: TransferOffer): TransferOffer {
+  const answered = { ...offer }
+  delete answered.responseScheduledDate
+  return answered
+}
+
 export const useTransferStore = defineStore('transfer', () => {
   const offers = ref<TransferOffer[]>([])
   const history = ref<TransferRecord[]>([])
@@ -482,9 +489,8 @@ export const useTransferStore = defineStore('transfer', () => {
           const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
           const accepted = offer.fee <= maxBudget && offer.fee <= player.value * 1.6
           const updated: TransferOffer = {
-            ...offer,
+            ...withoutScheduledResponse(offer),
             status: accepted ? 'accepted' : 'rejected',
-            responseScheduledDate: undefined,
             responseReason: accepted
               ? `O ${buyer.name} aceitou sua contraproposta de R$ ${(offer.fee / 1_000_000).toFixed(1)}M!`
               : `O ${buyer.name} considerou os termos da contraproposta incompatíveis com seu orçamento.`,
@@ -513,9 +519,8 @@ export const useTransferStore = defineStore('transfer', () => {
 
         if (evaluation.decision === 'accepted') {
           resolvedOffer = {
-            ...offer,
+            ...withoutScheduledResponse(offer),
             status: 'accepted',
-            responseScheduledDate: undefined,
             responseReason: `A diretoria do ${seller.name} aceitou a proposta formal!`,
           }
           if (db.inbox_messages) {
@@ -533,10 +538,9 @@ export const useTransferStore = defineStore('transfer', () => {
           }
         } else if (evaluation.decision === 'countered' && evaluation.counterOffer) {
           resolvedOffer = {
-            ...offer,
+            ...withoutScheduledResponse(offer),
             status: 'countered',
             fee: evaluation.counterOffer.fee,
-            responseScheduledDate: undefined,
             responseReason: `${seller.name} exige R$ ${(evaluation.counterOffer.fee / 1_000_000).toFixed(1)}M para liberar o atleta.`,
           }
           if (db.inbox_messages) {
@@ -554,9 +558,8 @@ export const useTransferStore = defineStore('transfer', () => {
           }
         } else {
           resolvedOffer = {
-            ...offer,
+            ...withoutScheduledResponse(offer),
             status: 'rejected',
-            responseScheduledDate: undefined,
             responseReason: evaluation.reason ?? `Proposta recusada pelo ${seller.name}.`,
           }
           if (db.inbox_messages) {

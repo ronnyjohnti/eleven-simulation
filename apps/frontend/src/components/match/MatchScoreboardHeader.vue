@@ -41,7 +41,7 @@
               :key="idx"
               class="font-data text-[10px] text-tertiary-container"
             >
-              {{ playerName(g.playerId) }} {{ g.minute }}'{{
+              {{ g.playerId ? playerName(g.playerId) : '—' }} {{ g.minute }}'{{
                 idx < homeGoalEvents.length - 1 ? ',' : ''
               }}
             </span>
@@ -112,7 +112,7 @@
               :key="idx"
               class="font-data text-[10px] text-primary"
             >
-              {{ playerName(g.playerId) }} {{ g.minute }}'{{
+              {{ g.playerId ? playerName(g.playerId) : '—' }} {{ g.minute }}'{{
                 idx < awayGoalEvents.length - 1 ? ',' : ''
               }}
             </span>

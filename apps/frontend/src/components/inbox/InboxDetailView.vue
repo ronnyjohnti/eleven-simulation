@@ -135,6 +135,7 @@
       @accept="$emit('accept-proposal', message)"
       @reject="$emit('reject-proposal', message)"
       @negotiate="$emit('negotiate-proposal', message)"
+      @defer="$emit('defer-proposal', message)"
     />
 
     <!-- CONTEXTUAL CARD 2: Match Summary (ONLY for matches) -->
@@ -215,7 +216,7 @@ const props = defineProps<{
   squad: Player[]
   clubsMap: Record<string, Club>
   seasonLabel: string
-  currentDate?: string
+  currentDate?: string | undefined
 }>()
 
 console.log(props.clubsMap)
@@ -225,6 +226,7 @@ const emit = defineEmits<{
   (e: 'accept-proposal', msg: InboxMessage): void
   (e: 'reject-proposal', msg: InboxMessage): void
   (e: 'negotiate-proposal', msg: InboxMessage): void
+  (e: 'defer-proposal', msg: InboxMessage): void
   (e: 'close'): void
 }>()
 

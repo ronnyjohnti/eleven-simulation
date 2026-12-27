@@ -176,7 +176,7 @@
         </div>
 
         <div class="flex justify-between pt-2">
-          <BaseButton variant="secondary" radius="control" @click="addTrophy(selectedClubForTrophies)">
+          <BaseButton variant="ghost" radius="control" @click="addTrophy(selectedClubForTrophies)">
             + Adicionar Título
           </BaseButton>
           <BaseButton variant="primary" radius="control" @click="selectedClubForTrophies = null">
@@ -196,8 +196,8 @@ import type { DatabaseDefinition } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 
+const clubs = defineModel<Club[]>('clubs', { required: true })
 const props = defineProps<{
-  clubs: Club[]
   leagues: DatabaseDefinition['leagues']
 }>()
 
@@ -208,7 +208,7 @@ const selectedClubForTrophies = ref<Club | null>(null)
 // Permite usar um estádio como casa de mais de um clube facilmente
 const uniqueStadiums = computed(() => {
   const set = new Set<string>()
-  for (const c of props.clubs) {
+  for (const c of clubs.value) {
     if (c.stadium?.name) set.add(c.stadium.name)
   }
   return Array.from(set)
@@ -216,8 +216,8 @@ const uniqueStadiums = computed(() => {
 
 const filteredClubs = computed(() => {
   const term = searchTerm.value.toLowerCase().trim()
-  if (!term) return props.clubs
-  return props.clubs.filter(
+  if (!term) return clubs.value
+  return clubs.value.filter(
     (c) =>
       c.name.toLowerCase().includes(term) ||
       c.shortName.toLowerCase().includes(term) ||
@@ -254,7 +254,7 @@ function removeTrophy(club: Club, index: number) {
 
 function addClub() {
   const newId = `clube-${Date.now()}`
-  props.clubs.unshift({
+  const club: Club = {
     id: newId,
     name: 'Novo Clube',
     shortName: 'NCB',
@@ -300,14 +300,12 @@ function addClub() {
     playerIds: [],
     youthAcademy: { level: 5 },
     trophies: [],
-  })
+  }
+  clubs.value = [club, ...clubs.value]
 }
 
 function removeClub(clubId: string) {
-  const idx = props.clubs.findIndex((c) => c.id === clubId)
-  if (idx !== -1) {
-    props.clubs.splice(idx, 1)
-  }
+  clubs.value = clubs.value.filter((c) => c.id !== clubId)
 }
 </script>
 

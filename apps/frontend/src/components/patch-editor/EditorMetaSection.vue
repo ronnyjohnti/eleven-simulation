@@ -194,17 +194,15 @@ import { useI18n } from 'vue-i18n'
 import type { DatabaseDefinition, DatabaseLeagueDefinition } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 
-const props = defineProps<{
-  database: DatabaseDefinition
-}>()
+const database = defineModel<DatabaseDefinition>('database', { required: true })
 
 const { t } = useI18n()
 
 function addLeague() {
-  const currentLeaguesInCountry = props.database.leagues.filter((l) => l.country === 'BRA')
+  const currentLeaguesInCountry = database.value.leagues.filter((l) => l.country === 'BRA')
   const nextTier = currentLeaguesInCountry.length + 1
 
-  props.database.leagues.push({
+  database.value.leagues.push({
     id: `comp-${Date.now()}`,
     name: 'Nova Competição',
     country: 'BRA',
@@ -225,7 +223,7 @@ function addLeague() {
 }
 
 function removeLeague(index: number) {
-  props.database.leagues.splice(index, 1)
+  database.value.leagues.splice(index, 1)
 }
 
 function updatePrize(lg: DatabaseLeagueDefinition, event: Event) {

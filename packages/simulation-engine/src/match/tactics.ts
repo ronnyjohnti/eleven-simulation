@@ -1,3 +1,5 @@
+import { DEFAULT_FORMATION } from '../constants'
+import { calculateFamiliarityMultiplier } from './strength'
 import type {
   TacticalStyle,
   TacticalInstruction,
@@ -155,45 +157,139 @@ export function bestPosition(player: Player): PositionCode {
   )
 }
 
-export function buildTactics(players: Player[]): TacticalSetup {
-  const goalkeepers = players
-    .filter((player) => bestPosition(player) === 'GK')
-    .sort((a, b) => {
-      const familiarity = (p: Player) =>
-        p.positions.find((position) => position.code === 'GK')?.familiarity ?? 0
-      return familiarity(b) - familiarity(a) || b.attributes.reflexes - a.attributes.reflexes
-    })
-  const goalkeeper =
-    goalkeepers[0] ?? [...players].sort((a, b) => b.attributes.reflexes - a.attributes.reflexes)[0]
-  const outfieldPlayers = players
-    .filter((player) => player.id !== goalkeeper?.id)
-    .sort((a, b) => playerRating(b) - playerRating(a))
-  const starters = [...(goalkeeper ? [goalkeeper] : []), ...outfieldPlayers.slice(0, 10)]
-  if (starters.length < 11) {
+/** Position of each lineup spot per formation, from the goalkeeper to the attack. */
+const FORMATION_POSITIONS: Record<string, PositionCode[]> = {
+  '4-3-3': ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CDM', 'CM', 'LW', 'ST', 'RW'],
+  '4-4-2': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CM', 'RM', 'ST', 'ST'],
+  '3-5-2': ['GK', 'CB', 'CB', 'CB', 'LWB', 'CM', 'CDM', 'CM', 'RWB', 'ST', 'ST'],
+  '5-4-1': ['GK', 'LWB', 'CB', 'CB', 'CB', 'RWB', 'LM', 'CM', 'CM', 'RM', 'ST'],
+}
+
+function familiarityAt(player: Player, position: string): number {
+  return player.positions.find((item) => item.code === position)?.familiarity ?? 0
+}
+
+/** Picks the best starters for each spot of the formation, natural players first. */
+export function buildTactics(
+  players: Player[],
+  formation: string = DEFAULT_FORMATION,
+): TacticalSetup {
+  if (players.length < 11) {
     throw new Error('Each club needs at least 11 players to simulate a match')
   }
+  const positions = FORMATION_POSITIONS[formation] ?? FORMATION_POSITIONS[DEFAULT_FORMATION]!
+  const goalkeeper = [...players].sort(
+    (a, b) =>
+      Number(bestPosition(b) === 'GK') - Number(bestPosition(a) === 'GK') ||
+      familiarityAt(b, 'GK') - familiarityAt(a, 'GK') ||
+      b.attributes.reflexes - a.attributes.reflexes,
+  )[0]!
 
-  const startingIds = new Set(starters.map((player) => player.id))
+  const starters: Array<Player | undefined> = positions.map((_, index) =>
+    index === 0 ? goalkeeper : undefined,
+  )
+  const usedIds = new Set([goalkeeper.id])
+  const fillSpots = (isCandidate: (player: Player, position: PositionCode) => boolean) => {
+    positions.forEach((position, index) => {
+      if (starters[index]) return
+      const player = pickReplacement(
+        players.filter(
+          (candidate) => !usedIds.has(candidate.id) && isCandidate(candidate, position),
+        ),
+        position,
+      )
+      if (!player) return
+      starters[index] = player
+      usedIds.add(player.id)
+    })
+  }
+  fillSpots((player, position) => bestPosition(player) === position)
+  fillSpots((player, position) => familiarityAt(player, position) > 0)
+  fillSpots((player) => bestPosition(player) !== 'GK')
+  fillSpots(() => true)
+
   return {
-    formation: '4-3-3',
+    formation,
     style: 'balanced',
     instructions: [],
-    lineup: starters.map((player, index) => ({
-      player,
-      playerId: player.id,
-      position:
-        index === 0 && goalkeeper
-          ? 'GK'
-          : bestPosition(player) === 'GK'
-            ? 'CM'
-            : bestPosition(player),
-      slot: index,
-    })),
+    lineup: positions.flatMap((position, slot) => {
+      const player = starters[slot]
+      return player ? [{ player, playerId: player.id, position, slot }] : []
+    }),
     substitutes: players
-      .filter((player) => !startingIds.has(player.id))
+      .filter((player) => !usedIds.has(player.id))
       .sort((a, b) => playerRating(b) - playerRating(a))
       .slice(0, 7),
     players,
+  }
+}
+
+function pickReplacement(candidates: Player[], position: string): Player | undefined {
+  const score = (player: Player) =>
+    playerRating(player) * calculateFamiliarityMultiplier(familiarityAt(player, position))
+
+  return [...candidates].sort(
+    (a, b) =>
+      Number(familiarityAt(b, position) > 0) - Number(familiarityAt(a, position) > 0) ||
+      score(b) - score(a),
+  )[0]
+}
+
+/**
+ * Revalidates a saved setup against the players who can actually play: starters who are
+ * injured, suspended or no longer at the club give way to the best available option for
+ * their position, and unavailable substitutes leave the bench.
+ */
+export function replaceUnavailablePlayers(
+  tactics: TacticalSetup,
+  availablePlayers: Player[],
+): TacticalSetup {
+  const availableById = new Map(availablePlayers.map((player) => [player.id, player]))
+  const starterId = (entry: TacticalSetup['lineup'][number]) => entry.playerId ?? entry.player?.id
+  const usedIds = new Set(
+    tactics.lineup.map(starterId).filter((id): id is string => !!id && availableById.has(id)),
+  )
+  const bench = tactics.substitutes
+    .map((item) => availableById.get(typeof item === 'string' ? item : item.id))
+    .filter((player): player is Player => player !== undefined && !usedIds.has(player.id))
+
+  const lineup = tactics.lineup.flatMap((entry) => {
+    const id = starterId(entry)
+    const current = id ? availableById.get(id) : undefined
+    const player =
+      current ??
+      pickReplacement(
+        availablePlayers.filter((candidate) => !usedIds.has(candidate.id)),
+        entry.position,
+      )
+    if (!player) return []
+    usedIds.add(player.id)
+    return [{ ...entry, player, playerId: player.id }]
+  })
+
+  const remainingBench = bench.filter((player) => !usedIds.has(player.id))
+  const benchIds = new Set(remainingBench.map((player) => player.id))
+  const benchFillers = availablePlayers
+    .filter((player) => !usedIds.has(player.id) && !benchIds.has(player.id))
+    .sort((a, b) => playerRating(b) - playerRating(a))
+    .slice(0, Math.max(0, tactics.substitutes.length - remainingBench.length))
+
+  return {
+    ...tactics,
+    lineup,
+    substitutes: [...remainingBench, ...benchFillers],
+    players: availablePlayers,
+  }
+}
+
+/** A setup without a lineup still carries the chosen formation, style and instructions. */
+function resolveTactics(players: Player[], saved?: TacticalSetup | null): TacticalSetup {
+  if (!saved) return buildTactics(players)
+  if (saved.lineup.length > 0) return replaceUnavailablePlayers(saved, players)
+  return {
+    ...buildTactics(players, saved.formation),
+    style: saved.style,
+    instructions: saved.instructions,
   }
 }
 
@@ -211,6 +307,6 @@ export function createTeamMatchInput(
   if (availablePlayers.length < 11) {
     throw new Error(`Club "${clubId}" has fewer than 11 available players`)
   }
-  const tactics = tacticsOverride ?? buildTactics(availablePlayers)
+  const tactics = resolveTactics(availablePlayers, tacticsOverride)
   return { clubId, tactics, players: availablePlayers }
 }

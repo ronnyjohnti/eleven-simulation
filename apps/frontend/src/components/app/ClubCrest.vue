@@ -52,8 +52,8 @@ import { getCustomGraphicUrl } from '@/services/custom-graphics'
 
 const props = withDefaults(
   defineProps<{
-    clubId?: string
-    club?: Club | null
+    clubId?: string | undefined
+    club?: Club | null | undefined
     initials?: string
     primary?: string
     secondary?: string

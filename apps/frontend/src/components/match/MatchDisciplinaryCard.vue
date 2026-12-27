@@ -150,15 +150,15 @@ import ClubCrest from '@/components/app/ClubCrest.vue'
 const props = defineProps<{
   suspendedPlayers: Array<{
     playerId: string
-    player?: Player
+    player?: Player | undefined
     clubId: string
     reason: string
   }>
   injuredPlayers: Array<{
     playerId: string
-    player?: Player
+    player?: Player | undefined
     clubId: string
-    minute?: number
+    minute?: number | undefined
   }>
   getClubName: (id: string) => string
 }>()

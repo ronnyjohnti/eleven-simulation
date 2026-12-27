@@ -22,6 +22,8 @@ export interface Debt {
 export interface ClubFinances {
   balance: number
   weeklyWage: number
+  /** Fixed weekly income (TV rights, members, merchandising), set once per club. */
+  operatingRevenue?: number
   transferBudget: number
   revenues: FinanceEntry[]
   expenses: FinanceEntry[]

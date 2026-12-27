@@ -532,7 +532,7 @@
                 {{ playerStats(player).assists }}
               </td>
               <td class="py-3 px-4 text-center font-data-mono text-xs font-bold text-on-surface">
-                {{ playerStats(player).averageRating.toFixed(1) }}
+                {{ playerStats(player).appearances ? playerStats(player).averageRating.toFixed(1) : '—' }}
               </td>
             </template>
 
@@ -884,14 +884,14 @@ function playerStats(player: Player) {
   const apps = hist.reduce((sum, h) => sum + (h.appearances ?? 0), 0)
   const goals = hist.reduce((sum, h) => sum + (h.goals ?? 0), 0)
   const assists = hist.reduce((sum, h) => sum + (h.assists ?? 0), 0)
-  const avgRating = hist.length > 0 ? hist.reduce((sum, h) => sum + (h.averageRating ?? 6.5), 0) / hist.length : 6.8
+  const avgRating = hist.length > 0 ? hist.reduce((sum, h) => sum + (h.averageRating ?? 6.5), 0) / hist.length : 0
 
   return {
-    appearances: (player as any).stats?.matchesPlayed ?? (apps || 12),
+    appearances: apps,
     subs: 0,
-    goals: (player as any).stats?.goals ?? goals,
-    assists: (player as any).stats?.assists ?? assists,
-    averageRating: (player as any).stats?.averageRating ?? avgRating,
+    goals,
+    assists,
+    averageRating: avgRating,
   }
 }
 

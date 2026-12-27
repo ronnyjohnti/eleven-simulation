@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
+  DEFAULT_FORMATION,
   advanceCupRound,
   applyMatchConsequences,
   calculateStandings,
@@ -12,8 +13,6 @@ import {
   type WeekSnapshot,
 } from '@eleven/simulation-engine'
 import type {
-  Club,
-  Competition,
   InboxMessage,
   Match,
   TacticalSetup,
@@ -34,14 +33,26 @@ async function getSavedTactics(
 ): Promise<TacticalSetup | null> {
   const playerMap = new Map(players.map((player) => [player.id, player]))
 
+  // Formation, style and instructions are kept even when there is no usable lineup
+  let withoutLineup: TacticalSetup | null = null
+
   // 1. Try Dexie table first
   try {
     const record = await getClubTactics(db, clubId)
+    if (record) {
+      withoutLineup = {
+        formation: record.formation ?? DEFAULT_FORMATION,
+        style: record.style ?? 'balanced',
+        instructions: record.instructions ?? [],
+        lineup: [],
+        substitutes: [],
+      }
+    }
     if (record && Array.isArray(record.lineup) && record.lineup.length === 11) {
       const lineupPlayerIds = record.lineup.map((e) => e.playerId).filter(Boolean)
       if (new Set(lineupPlayerIds).size === 11 && lineupPlayerIds.every((id) => playerMap.has(id))) {
         return {
-          formation: record.formation ?? '4-4-2',
+          formation: record.formation ?? DEFAULT_FORMATION,
           style: record.style ?? 'balanced',
           instructions: record.instructions ?? [],
           lineup: record.lineup.map((entry, index) => ({
@@ -64,26 +75,26 @@ async function getSavedTactics(
   // 2. Fallback to localStorage with safe try/catch
   try {
     const saved = localStorage.getItem(`eleven:tactics:${clubId}`)
-    if (!saved) return null
+    if (!saved) return withoutLineup
 
     const parsed: unknown = JSON.parse(saved)
-    if (!parsed || typeof parsed !== 'object') return null
+    if (!parsed || typeof parsed !== 'object') return withoutLineup
     const setup = parsed as Partial<TacticalSetup>
     const lineup = setup.lineup
-    if (!Array.isArray(lineup) || lineup.length !== 11) return null
+    if (!Array.isArray(lineup) || lineup.length !== 11) return withoutLineup
 
     const lineupPlayerIds: string[] = []
     for (const entry of lineup) {
       const pId = entry?.player?.id ?? (entry as { playerId?: string })?.playerId
-      if (!pId || !playerMap.has(pId)) return null
+      if (!pId || !playerMap.has(pId)) return withoutLineup
       lineupPlayerIds.push(pId)
     }
 
     // Comparing player IDs rather than object references prevents duplicated entries
-    if (new Set(lineupPlayerIds).size !== 11) return null
+    if (new Set(lineupPlayerIds).size !== 11) return withoutLineup
 
     return {
-      formation: setup.formation ?? '4-4-2',
+      formation: setup.formation ?? DEFAULT_FORMATION,
       style: setup.style ?? 'balanced',
       instructions: Array.isArray(setup.instructions) ? setup.instructions : [],
       lineup: lineup.map((entry, index) => {
@@ -102,7 +113,7 @@ async function getSavedTactics(
       players,
     }
   } catch {
-    return null
+    return withoutLineup
   }
 }
 
@@ -152,13 +163,14 @@ export const useCalendarStore = defineStore('calendar', () => {
     const seasonId = competition?.seasonId ?? new Date(match.date).getUTCFullYear().toString()
 
     const updatedPlayers = applyMatchConsequences(match, result, matchPlayers, seasonId)
-    const { liveState: _unusedLiveState, ...completedMatch } = {
+    const completedMatch: Match = {
       ...match,
       homeClubId,
       awayClubId,
-      status: 'simulated' as const,
+      status: 'simulated',
       ...result,
     }
+    delete completedMatch.liveState
 
     const allClubs = await db.clubs.toArray()
     const clubsById = new Map(allClubs.map((c) => [c.id, c]))
@@ -318,10 +330,12 @@ export const useCalendarStore = defineStore('calendar', () => {
           ? {
               trainingPlan: {
                 focus: savedTrainingPlan.focus,
-                intensity: savedTrainingPlan.intensity,
+                ...(savedTrainingPlan.intensity !== undefined
+                  ? { intensity: savedTrainingPlan.intensity }
+                  : {}),
                 clubId: save.playerClubId,
                 weekId: 'recurring',
-                sessions: savedTrainingPlan.sessions,
+                ...(savedTrainingPlan.sessions ? { sessions: savedTrainingPlan.sessions } : {}),
               },
             }
           : {}),

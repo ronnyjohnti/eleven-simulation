@@ -45,7 +45,7 @@
           class="rounded-xl bg-surface-container p-3 flex flex-wrap items-center justify-between gap-3 border border-outline-variant/10"
         >
           <div class="flex items-center gap-2">
-            <span class="font-data text-[10px] text-outline font-bold uppercase">Formação:</span>
+            <span class="font-data text-[10px] text-outline font-bold uppercase">{{ t('match.formationLabel') }}</span>
             <select
               :value="formation"
               class="bg-surface-container-high border border-outline-variant/30 text-on-surface text-xs rounded-lg px-2 py-1 font-data"
@@ -68,7 +68,7 @@
               "
               @click="emit('apply-preset', preset)"
             >
-              {{ preset.label }}
+              {{ t(`match.presets.${preset.id}`) }}
             </button>
           </div>
         </div>
@@ -98,10 +98,10 @@
             </div>
 
             <div
-              class="relative w-full rounded-2xl bg-surface-container-lowest border border-outline-variant/20 p-2 overflow-hidden flex justify-center shadow-inner"
+              class="relative w-full h-[400px] rounded-2xl bg-surface-container-lowest border border-outline-variant/20 p-2 overflow-hidden flex justify-center shadow-inner"
             >
               <FootballPitch
-                class="w-full max-w-[320px] h-[380px] select-none"
+                class="select-none"
                 orientation="vertical"
                 interactive
                 :players="pitchPlayers"
@@ -182,28 +182,11 @@
           </div>
         </div>
 
-        <!-- TELEMETRIA DE IMPACTO PROJETADO -->
-        <div
-          class="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/20 flex flex-col gap-1 mt-1"
-        >
-          <span class="font-data text-[10px] text-outline uppercase tracking-wider font-bold">
-            {{ t('match.projectedImpact') }}
-          </span>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-primary text-[20px]">trending_up</span>
-              <span class="font-headline text-xs text-primary font-bold">
-                {{ projectedImpactTitle }}
-              </span>
-            </div>
-            <span class="font-data text-[10px] text-on-surface-variant">
-              {{ subPairLabel }}
-            </span>
-          </div>
-          <p class="font-body text-xs text-on-surface-variant leading-relaxed">
-            {{ projectedImpactDescription }}
-          </p>
-        </div>
+        <MatchSubstitutionImpact
+          :impact="impact"
+          :incoming-name="playerName(selectedIncomingId)"
+          :outgoing-name="playerName(selectedOutgoingId)"
+        />
       </div>
 
       <!-- Footer do Drawer -->
@@ -233,6 +216,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { Formation } from '@eleven/shared-types'
+import type { SubstitutionImpact } from '@eleven/simulation-engine'
+import MatchSubstitutionImpact from './MatchSubstitutionImpact.vue'
 import FootballPitch, { type PitchPlayer } from '@/components/app/FootballPitch.vue'
 import type { TacticalPreset } from '@/utils/matchPitchSlots'
 
@@ -249,11 +234,9 @@ defineProps<{
   substitutes: string[]
   selectedOutgoingId: string
   selectedIncomingId: string
-  projectedImpactTitle: string
-  subPairLabel: string
-  projectedImpactDescription: string
+  impact: SubstitutionImpact | null
   playerName: (playerId: string) => string
-  getShirtNumber: (playerId: string) => number
+  getShirtNumber: (playerId: string) => number | string
   getPosition: (playerId: string) => string
   getCondition: (playerId: string) => number
 }>()

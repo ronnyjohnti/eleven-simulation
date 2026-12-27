@@ -8,7 +8,6 @@ import type {
   PlayerMatchPerformance,
   PositionCode,
   Match,
-  Club,
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { getTacticalModifiers } from './tactics'
@@ -81,6 +80,11 @@ function createInitialStats(): MatchStats {
   }
 }
 
+/** Setups may list the bench as players or ids; a live session always works with ids. */
+function toBenchIds(substitutes: TacticalSetup['substitutes']): string[] {
+  return substitutes.map((item) => (typeof item === 'string' ? item : item.id))
+}
+
 class MatchSimulationSessionImpl implements MatchSimulationSession {
   private readonly rng: SeededRandom
   private readonly home: TeamMatchInput
@@ -135,13 +139,13 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.awayTactics = clone(snapshot?.awayTeam.tactics ?? away.tactics)
     this.homeSubState = {
       lineup: this.homeTactics.lineup,
-      bench: clone(snapshot?.homeTeam.substitutes ?? this.homeTactics.substitutes),
+      bench: toBenchIds(snapshot?.homeTeam.substitutes ?? this.homeTactics.substitutes),
       subsMade: snapshot?.homeTeam.substitutionsMade ?? 0,
       maxSubs: 5,
     }
     this.awaySubState = {
       lineup: this.awayTactics.lineup,
-      bench: clone(snapshot?.awayTeam.substitutes ?? this.awayTactics.substitutes),
+      bench: toBenchIds(snapshot?.awayTeam.substitutes ?? this.awayTactics.substitutes),
       subsMade: snapshot?.awayTeam.substitutionsMade ?? 0,
       maxSubs: 5,
     }
@@ -289,7 +293,11 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
 
     const lineupEntry = team.state.lineup[lineupIndex]
     if (!lineupEntry) throw new Error('Outgoing player is not in the lineup')
-    team.state.lineup[lineupIndex] = { ...lineupEntry, playerId: incomingPlayerId }
+    team.state.lineup[lineupIndex] = {
+      ...lineupEntry,
+      playerId: incomingPlayerId,
+      ...(lineupEntry.player ? { player: incomingPlayer } : {}),
+    }
     team.state.bench.splice(benchIndex, 1)
     team.state.subsMade++
 

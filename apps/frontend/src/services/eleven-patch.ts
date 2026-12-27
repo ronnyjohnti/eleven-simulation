@@ -94,7 +94,7 @@ export async function readElevenPatch(
   }
 
   onProgress?.('Lendo base de dados...', 30)
-  let database: ImportPayload = { version: '1.0.0' }
+  let database: ImportPayload
   const dbFile = zip.file('database.json') || zip.file('patch-data.json')
   if (dbFile) {
     const dbStr = await dbFile.async('string')

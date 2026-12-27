@@ -12,7 +12,9 @@ import {
   type ClubSeed,
 } from '@eleven/database-schema'
 import {
+  baseCompetitionId,
   calculateStandings,
+  currentSeasonCompetitions,
   generateCupDraw,
   generateLeagueCalendar,
 } from '@eleven/simulation-engine'
@@ -86,9 +88,10 @@ function createSeedClubs(leagueId: string): Array<Club & { competitionId: string
     ...FOREIGN_CLUBS,
   ]
   const league = DATABASES.flatMap((database) => database.leagues).find((l) => l.id === leagueId)
-  const clubSet = league ? new Set(league.clubIds) : null
+  if (!league) return []
+  const clubSet = new Set(league.clubIds)
   return allSeeds
-    .filter((club) => !clubSet || clubSet.has(club.id))
+    .filter((club) => clubSet.has(club.id))
     .map((club) => buildClubEntity(club, leagueId, countryCode, ALL_SEED_PLAYERS))
 }
 
@@ -121,11 +124,13 @@ function seedFromMatchId(id: string): number {
 
 async function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
   const competitions = await db.competitions.toArray()
-  const competition = competitions.find((item) => item.clubIds.includes(playerClubId))
+  const competition = currentSeasonCompetitions(competitions).find(
+    (item) => item.type === 'league' && item.clubIds.includes(playerClubId),
+  )
   if (!competition) return
 
   const existingClubs = new Map((await db.clubs.toArray()).map((club) => [club.id, club]))
-  const clubs = createSeedClubs(competition.id).map((club) => {
+  const clubs = createSeedClubs(baseCompetitionId(competition.id)).map((club) => {
     const existing = existingClubs.get(club.id)
     const resolvedCountry = existing?.countryCode || club.countryCode
     return {

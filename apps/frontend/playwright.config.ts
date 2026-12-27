@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// Dedicated port, so the suite never talks to another app running on Vite's default one.
+const BASE_URL = 'http://localhost:5183'
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -8,7 +11,10 @@ export default defineConfig({
   workers: process.env['CI'] ? 1 : undefined,
   reporter: 'html',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: BASE_URL,
+    locale: 'pt-BR',
+    actionTimeout: 15_000,
+    screenshot: 'only-on-failure',
     trace: 'on-first-retry',
   },
   projects: [
@@ -18,8 +24,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:5173',
+    command: 'pnpm exec vite --port 5183 --strictPort',
+    url: BASE_URL,
     reuseExistingServer: !process.env['CI'],
   },
 })

@@ -1,4 +1,5 @@
 import type { Competition } from '@eleven/shared-types'
+import { currentSeasonCompetitions } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 
 function table() {
@@ -19,6 +20,11 @@ const competitionsRepo = {
     const t = table()
     if (!t) return []
     return t.toArray()
+  },
+
+  /** Latest edition of each competition; past seasons stay stored but are left out. */
+  async getCurrentSeason(): Promise<Competition[]> {
+    return currentSeasonCompetitions(await competitionsRepo.getAll())
   },
 
   async update(id: string, changes: Partial<Competition>): Promise<number> {

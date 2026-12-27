@@ -34,6 +34,7 @@
           @accept-proposal="handleAcceptProposal"
           @reject-proposal="handleRejectProposal"
           @negotiate-proposal="handleNegotiateProposal"
+          @defer-proposal="handleDeferProposal"
           @close="activeMessage = null"
         />
 
@@ -77,6 +78,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { useCurrentSeasonLabel } from '@/composables/useCurrentSeasonLabel'
 import { useTransferStore } from '@/stores/useTransferStore'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import playersRepo from '@/db/repositories/playersRepo'
@@ -86,7 +88,7 @@ import InboxFeedList from '@/components/inbox/InboxFeedList.vue'
 import InboxDetailView from '@/components/inbox/InboxDetailView.vue'
 import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
 import { useActiveDb } from '@/composables/useActiveDb'
-import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferOffer } from '@eleven/shared-types'
+import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -110,7 +112,7 @@ const modalError = ref('')
 
 const playerClubId = computed(() => saveStore.currentSave?.playerClubId ?? null)
 const currentClub = computed(() => (playerClubId.value ? clubMap.value[playerClubId.value] ?? null : null))
-const currentSeasonLabel = computed(() => saveStore.currentSave?.season ?? '2026/27')
+const currentSeasonLabel = useCurrentSeasonLabel()
 
 const currentTimeFormatted = computed(() => {
   const dObj = saveStore.currentSave?.currentDate ? new Date(saveStore.currentSave.currentDate) : new Date()
@@ -265,12 +267,17 @@ async function handleNegotiateProposal(msg: InboxMessage): Promise<void> {
   }
 }
 
+async function handleDeferProposal(msg: InboxMessage): Promise<void> {
+  msg.selectedOptionId = 'deferred'
+  await inboxRepo.update(msg.id, { selectedOptionId: 'deferred', read: true })
+}
+
 async function handleCounterSubmit(counterData: {
   offerId: string
   fee: number
   downpayment?: number
-  schedule: any[]
-  bonuses?: any
+  schedule: TransferInstallment[]
+  bonuses?: { championsLeague?: boolean; goals15?: boolean }
   sellOnClause?: number
   responseScheduledDate: string
   delayHours: number
@@ -320,7 +327,7 @@ async function loadInboxData() {
   }
 
   if (messages.value.length > 0 && !activeMessage.value) {
-    activeMessage.value = messages.value[0]
+    activeMessage.value = messages.value[0] ?? null
   }
 }
 

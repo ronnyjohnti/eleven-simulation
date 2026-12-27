@@ -23,7 +23,7 @@ type ScoutDatabase = Dexie & {
 function getDb(): ScoutDatabase {
   const { activeDb } = useActiveDb()
   if (!activeDb.value) throw new Error('No active career database')
-  return activeDb.value as ScoutDatabase
+  return activeDb.value as unknown as ScoutDatabase
 }
 
 export const useScoutStore = defineStore('scout', () => {

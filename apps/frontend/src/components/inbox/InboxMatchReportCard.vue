@@ -248,26 +248,25 @@ const parsedTitle = computed(() => {
   const m = props.message.title.match(regex)
   if (m) {
     return {
-      homeName: m[1].trim(),
+      homeName: m[1]?.trim() ?? '',
       homeGoals: m[2],
       awayGoals: m[3],
-      awayName: m[4].trim(),
+      awayName: m[4]?.trim() ?? '',
     }
   }
   return null
 })
 
+const matchHomeClub = computed(() => props.clubsMap[matchData.value?.homeClubId ?? ''])
+const matchAwayClub = computed(() => props.clubsMap[matchData.value?.awayClubId ?? ''])
+
 const homeClubName = computed(() => {
-  if (matchData.value?.homeClubId && props.clubsMap[matchData.value.homeClubId]) {
-    return props.clubsMap[matchData.value.homeClubId].name
-  }
+  if (matchHomeClub.value) return matchHomeClub.value.name
   return parsedTitle.value?.homeName ?? 'Mandante'
 })
 
 const awayClubName = computed(() => {
-  if (matchData.value?.awayClubId && props.clubsMap[matchData.value.awayClubId]) {
-    return props.clubsMap[matchData.value.awayClubId].name
-  }
+  if (matchAwayClub.value) return matchAwayClub.value.name
   return parsedTitle.value?.awayName ?? 'Visitante'
 })
 
@@ -286,9 +285,7 @@ const awayGoals = computed(() => {
 })
 
 const homeClub = computed<Club | null>(() => {
-  if (matchData.value?.homeClubId && props.clubsMap[matchData.value.homeClubId]) {
-    return props.clubsMap[matchData.value.homeClubId]
-  }
+  if (matchHomeClub.value) return matchHomeClub.value
   const name = homeClubName.value.toLowerCase()
   return Object.values(props.clubsMap).find((c) =>
     c.name.toLowerCase().includes(name) || (c.shortName && c.shortName.toLowerCase().includes(name)),
@@ -296,9 +293,7 @@ const homeClub = computed<Club | null>(() => {
 })
 
 const awayClub = computed<Club | null>(() => {
-  if (matchData.value?.awayClubId && props.clubsMap[matchData.value.awayClubId]) {
-    return props.clubsMap[matchData.value.awayClubId]
-  }
+  if (matchAwayClub.value) return matchAwayClub.value
   const name = awayClubName.value.toLowerCase()
   return Object.values(props.clubsMap).find((c) =>
     c.name.toLowerCase().includes(name) || (c.shortName && c.shortName.toLowerCase().includes(name)),
@@ -321,8 +316,8 @@ const realKeyActions = computed(() => {
       const club = props.clubsMap[ev.clubId]
       const cName = club?.shortName || club?.name || ev.clubId
 
-      let actionName = ''
-      let badgeClass = ''
+      let actionName: string
+      let badgeClass: string
       let detail = ''
 
       switch (ev.type) {

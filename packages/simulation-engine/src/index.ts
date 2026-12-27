@@ -13,6 +13,11 @@ export {
   type CupTieResolution,
 } from './competition/cup'
 export {
+  baseCompetitionId,
+  currentSeasonCompetitions,
+  seasonCompetitionId,
+} from './competition/currentSeason'
+export {
   applyPromotionRelegation,
   type PromotionRelegationResult,
 } from './competition/season'
@@ -26,8 +31,15 @@ export {
   type TeamMatchInput,
   type SimulationResult
 } from './match/simulator'
-export { calculateWeeklyFinances, type FinanceResult } from './finance/calculator'
 export {
+  calculateWeeklyFinances,
+  homeMatchesPerWeek,
+  sustainableWeeklyWages,
+  withOperatingRevenue,
+  type FinanceResult,
+} from './finance/calculator'
+export {
+  applyWeeklyRecovery,
   applyWeeklyTraining,
   type TrainingPlan,
   type TrainingFocus,
@@ -107,10 +119,15 @@ export {
 } from './calendar/planWeek'
 export { generateWeeklyDilemma } from './calendar/events'
 export { advanceDateByDaysUtc } from './utils/date'
+export {
+  projectSubstitutionImpact,
+  type SubstitutionImpact,
+} from './match/substitutionImpact'
 export { applyMatchConsequences } from './match/consequences'
 export {
   buildTactics,
   createTeamMatchInput,
+  replaceUnavailablePlayers,
   playerRating,
   bestPosition,
   getTacticalModifiers,

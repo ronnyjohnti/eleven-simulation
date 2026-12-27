@@ -89,7 +89,7 @@ async function loadHeaderMeta() {
   const [inbox, clubs, competitions, matches] = await Promise.all([
     inboxRepo.getByClubId(clubId),
     clubsRepo.getAll(),
-    competitionsRepo.getAll(),
+    competitionsRepo.getCurrentSeason(),
     matchesRepo.getByClubId(clubId),
   ])
 
@@ -143,6 +143,7 @@ function goToSaves() {
 async function advanceWeek() {
   try {
     if (route.name === 'match') {
+      if (liveMatch.isPreparing) return
       if (!liveMatch.finished) {
         liveMatch.finishImmediately()
         return
@@ -164,6 +165,7 @@ async function advanceWeek() {
     }
     const liveMatchId = await calendarStore.advanceWeek()
     if (liveMatchId) {
+      liveMatch.prepareMatch()
       await router.push({ name: 'match', params: { id: liveMatchId } })
     }
   } catch (error) {

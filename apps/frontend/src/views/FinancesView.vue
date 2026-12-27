@@ -159,6 +159,7 @@ import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type { Club, Competition, Player, Sponsorship, TransferInstallment } from '@eleven/shared-types'
 import {
+  currentSeasonCompetitions,
   evaluateBoardConfidence,
   generateSponsorOffers,
   getStadiumUpgradeQuote,
@@ -261,7 +262,7 @@ async function loadLookups(): Promise<void> {
   clubNames.value = new Map(clubs.map((club) => [club.id, club.name]))
   playerNames.value = new Map(players.map((player) => [player.id, player.name]))
   const clubId = currentClubId.value
-  const league = competitions.find((c) => c.type === 'league' && c.clubIds.includes(clubId))
+  const league = currentSeasonCompetitions(competitions).find((c) => c.type === 'league' && c.clubIds.includes(clubId))
   if (league) {
     const idx = (league.standings ?? []).findIndex((s) => s.clubId === clubId)
     leagueStandingInfo.value = {

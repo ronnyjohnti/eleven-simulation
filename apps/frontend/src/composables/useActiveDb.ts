@@ -1,5 +1,4 @@
 import { ref, shallowRef, type ShallowRef } from 'vue'
-import Dexie from 'dexie'
 import { createDb } from '@/db/index'
 import type { SaveDatabase } from '@/db/saveDatabase'
 

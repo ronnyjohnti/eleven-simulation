@@ -1,3 +1,4 @@
+import { DEFAULT_FORMATION } from '@eleven/simulation-engine'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { TACTICAL_ZONE_COUNT, TACTICAL_ZONE_LAYOUT_VERSION } from '@eleven/shared-types'
@@ -66,6 +67,17 @@ function isTacticalSetup(value: unknown): value is TacticalSetup {
   )
 }
 
+type LayoutFields = Pick<TacticalSetup, 'lineupCleared' | 'slotPositions' | 'zoneLayoutVersion'>
+
+/** Copies only the optional layout fields that are set. */
+function pickLayoutFields(source: LayoutFields): LayoutFields {
+  return {
+    ...(source.lineupCleared !== undefined ? { lineupCleared: source.lineupCleared } : {}),
+    ...(source.slotPositions ? { slotPositions: source.slotPositions } : {}),
+    ...(source.zoneLayoutVersion ? { zoneLayoutVersion: source.zoneLayoutVersion } : {}),
+  }
+}
+
 export const useTacticsStore = defineStore('tactics', () => {
   const currentSetup = ref<TacticalSetup | null>(null)
   const savedSetups = ref<TacticalSetup[]>([])
@@ -77,7 +89,7 @@ export const useTacticsStore = defineStore('tactics', () => {
     try {
       if (!clubId) {
         currentSetup.value = {
-          formation: '4-4-2',
+          formation: DEFAULT_FORMATION,
           style: 'balanced',
           instructions: [],
           lineup: [],
@@ -119,9 +131,7 @@ export const useTacticsStore = defineStore('tactics', () => {
               style: record.style,
               instructions: record.instructions,
               lineup: hydratedLineup,
-              lineupCleared: record.lineupCleared,
-              slotPositions: record.slotPositions,
-              zoneLayoutVersion: record.zoneLayoutVersion,
+              ...pickLayoutFields(record),
               substitutes: hydratedSubs,
               players: allPlayers,
             }
@@ -147,7 +157,7 @@ export const useTacticsStore = defineStore('tactics', () => {
       }
 
       currentSetup.value = {
-        formation: '4-4-2',
+        formation: DEFAULT_FORMATION,
         style: 'balanced',
         instructions: [],
         lineup: [],
@@ -168,7 +178,7 @@ export const useTacticsStore = defineStore('tactics', () => {
         }
       } else {
         currentSetup.value = {
-          formation: '4-4-2',
+          formation: DEFAULT_FORMATION,
           style: 'balanced',
           instructions: [],
           lineup: setup,
@@ -231,17 +241,17 @@ export const useTacticsStore = defineStore('tactics', () => {
             position: entry.position,
             slot: entry.slot ?? index,
           })),
-          lineupCleared: currentSetup.value.lineupCleared,
-          slotPositions: currentSetup.value.slotPositions,
-          zoneLayoutVersion: currentSetup.value.zoneLayoutVersion,
+          ...pickLayoutFields(currentSetup.value),
           substitutePlayerIds: currentSetup.value.substitutes.map(
             (s) => (typeof s === 'string' ? s : s.id),
           ),
           updatedAt: new Date().toISOString(),
         }
-        await saveClubTactics(activeDb.value, record)
-      } catch {
+        // IndexedDB cannot clone Vue's reactive proxies, so store a plain copy
+        await saveClubTactics(activeDb.value, JSON.parse(JSON.stringify(record)) as TacticsRecord)
+      } catch (error) {
         // Continue to localStorage mirror
+        console.error('Could not store tactics in the save database', error)
       }
     }
 

@@ -56,6 +56,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { useCurrentSeasonLabel } from '@/composables/useCurrentSeasonLabel'
 import { useTrainingStore } from '@/stores/useTrainingStore'
 import type { Club, Match, Player } from '@eleven/shared-types'
 import playersRepo from '@/db/repositories/playersRepo'
@@ -92,7 +93,7 @@ const nextOpponentClub = ref<Club | null>(null)
 const nextMatchIsAway = ref(false)
 
 const playerClubId = computed(() => saveStore.currentSave?.playerClubId ?? null)
-const currentSeasonLabel = computed(() => saveStore.currentSave?.season ?? '2026/27')
+const currentSeasonLabel = useCurrentSeasonLabel()
 
 // KPI Calculations
 const totalWagesMonthly = computed(() =>
@@ -201,13 +202,13 @@ async function loadSquadData(): Promise<void> {
       .filter((m) => m.status === 'scheduled')
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
-    if (scheduled.length > 0) {
-      const m = scheduled[0]
+    const m = scheduled[0]
+    if (m) {
       nextMatch.value = m
       const isHome = m.homeClubId === clubId
       nextMatchIsAway.value = !isHome
       const oppId = isHome ? m.awayClubId : m.homeClubId
-      nextOpponentClub.value = await clubsRepo.getById(oppId)
+      nextOpponentClub.value = (await clubsRepo.getById(oppId)) ?? null
     }
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : String(error)

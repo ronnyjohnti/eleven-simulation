@@ -120,8 +120,9 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { buildTactics } from '@eleven/simulation-engine'
 import type { Player, PositionCode, TacticalSetup } from '@eleven/shared-types'
-import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
+import { calculatePlayerOverall } from '@/utils/playerPositions'
 
 interface Props {
   tactics: TacticalSetup
@@ -177,16 +178,20 @@ const starters = computed(() => {
   if (props.tactics.lineup.length > 0) {
     return props.tactics.lineup
       .map((entry) => {
-        const player = playerMap.value.get(entry.playerId)
+        const player = entry.playerId ? playerMap.value.get(entry.playerId) : undefined
         return player ? { player, pos: entry.position } : null
       })
       .filter((x): x is { player: Player; pos: PositionCode } => x !== null)
       .slice(0, 11)
   }
-  return props.squad.slice(0, 11).map((player) => ({
-    player,
-    pos: primaryPosition(player),
-  }))
+  // Without a saved lineup, show the same team the engine will field
+  const available = props.squad.filter(
+    (player) => !player.injuryMatchesRemaining && !player.suspensionMatchesRemaining,
+  )
+  if (available.length < 11) return []
+  return buildTactics(available, props.tactics.formation).lineup.flatMap((entry) =>
+    entry.player ? [{ player: entry.player, pos: entry.position as PositionCode }] : [],
+  )
 })
 
 const pitchNodes = computed(() => {

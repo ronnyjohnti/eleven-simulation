@@ -750,7 +750,21 @@ const ptBR = {
     noSubsAvailable: 'Sem reservas disponíveis no banco.',
     subChosen: 'Escolhido',
     subPick: '+ Escalar',
-    projectedImpact: 'Telemetria de Impacto Projetado',
+    projectedImpact: 'Impacto Projetado',
+    subPair: 'Entra: {incoming} / Sai: {outgoing}',
+    impactHint: 'Escolha quem sai e quem entra para ver o efeito na força do time.',
+    impact: {
+      attack: 'Ataque',
+      defense: 'Defesa',
+      possession: 'Posse de bola',
+    },
+    formationLabel: 'Formação:',
+    presets: {
+      'all-out': 'Pressão Total',
+      balanced: 'Equilibrado',
+      counter: 'Contra-Ataque',
+      'park-bus': 'Retranca',
+    },
     confirmSub: 'Confirmar Substituição',
     concludeAndAdvance: 'Concluir Pós-Jogo & Avançar Calendário',
     alerts: {
@@ -1217,6 +1231,12 @@ const ptBR = {
       error: 'Erro ao ler o arquivo JSON: {error}',
     },
     data: {
+      progress: {
+        parsing: 'Lendo arquivo',
+        validating: 'Validando dados',
+        importing: 'Importando',
+        done: 'Concluído',
+      },
       title: 'Gestão de Dados & Patches',
       exportSave: 'Exportar Save Ativo',
       exportSaveDesc: 'Baixe o estado atual do seu jogo para backup ou transferência.',

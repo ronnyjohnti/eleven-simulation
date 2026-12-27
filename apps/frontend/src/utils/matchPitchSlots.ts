@@ -4,6 +4,8 @@ import type {
   TacticalInstruction,
   TacticalStyle,
 } from '@eleven/shared-types'
+import { positionRank } from '@/utils/playerPositions'
+import { formationSlots } from '@/utils/tacticsZones'
 import type { MatchDuration } from '@/stores/useMatchSettingsStore'
 
 export const MATCH_SPEED_OPTIONS: Array<{ label: string; desc: string; duration: MatchDuration }> = [
@@ -17,7 +19,6 @@ export const MATCH_FORMATIONS: Formation[] = ['4-3-3', '4-4-2', '3-5-2', '5-4-1'
 
 export interface TacticalPreset {
   id: string
-  label: string
   style: TacticalStyle
   instructions: TacticalInstruction[]
 }
@@ -25,18 +26,16 @@ export interface TacticalPreset {
 export const TACTICAL_PRESETS: TacticalPreset[] = [
   {
     id: 'all-out',
-    label: 'Pressão Total',
     style: 'offensive',
     instructions: ['high_press', 'high_defensive_line'],
   },
-  { id: 'balanced', label: 'Equilibrado', style: 'balanced', instructions: ['possession'] },
+  { id: 'balanced', style: 'balanced', instructions: ['possession'] },
   {
     id: 'counter',
-    label: 'Contra-Ataque',
     style: 'defensive',
     instructions: ['counter_attack', 'long_ball'],
   },
-  { id: 'park-bus', label: 'Retranca', style: 'defensive', instructions: ['low_defensive_line'] },
+  { id: 'park-bus', style: 'defensive', instructions: ['low_defensive_line'] },
 ]
 
 export const HORIZONTAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: number }>> = {
@@ -199,4 +198,33 @@ export function getMatchEventIcon(type: string): string {
     default:
       return 'sports'
   }
+}
+
+/**
+ * Slot of the formation where each lineup position is drawn, in lineup order. Everyone
+ * goes to the closest free slot for the position they play, whatever the lineup order.
+ */
+export function placeOnFormation(positions: string[], formation: Formation): number[] {
+  const slots = formationSlots(formation)
+  const cost = (position: string, slotIndex: number): number => {
+    const accepted = slots[slotIndex]?.positions ?? []
+    const preference = accepted.findIndex((code) => code === position)
+    if (preference >= 0) return preference
+    return 10 + Math.abs(positionRank(position) - positionRank(accepted[0] ?? 'CM'))
+  }
+
+  const pairs = positions
+    .flatMap((position, entry) =>
+      slots.map((_, slot) => ({ entry, slot, cost: cost(position, slot) })),
+    )
+    .sort((a, b) => a.cost - b.cost || Math.abs(a.entry - a.slot) - Math.abs(b.entry - b.slot))
+
+  const placed: number[] = []
+  const usedSlots = new Set<number>()
+  for (const { entry, slot } of pairs) {
+    if (placed[entry] !== undefined || usedSlots.has(slot)) continue
+    placed[entry] = slot
+    usedSlots.add(slot)
+  }
+  return placed
 }

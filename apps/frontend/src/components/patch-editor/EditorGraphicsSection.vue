@@ -102,16 +102,14 @@ function triggerFacesInput() {
 }
 
 function processClubFiles(files: FileList | File[]) {
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i]
+  for (const f of Array.from(files)) {
     const key = f.name.replace(/\.[^/.]+$/, '').toLowerCase()
     props.clubLogos.set(key, f)
   }
 }
 
 function processFaceFiles(files: FileList | File[]) {
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i]
+  for (const f of Array.from(files)) {
     let key = f.name.replace(/\.[^/.]+$/, '').toLowerCase()
     if (key.startsWith('face_')) {
       key = key.replace(/^face_/, '')

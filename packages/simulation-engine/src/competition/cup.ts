@@ -192,7 +192,9 @@ export function advanceCupRound(
 
   // Include clubs in competition.clubIds that haven't played yet (first-round byes)
   const playedClubIds = new Set<string>()
+  const editionMatchIds = new Set(competition.rounds.flatMap((round) => round.matchIds))
   for (const m of existingMatches) {
+    if (!editionMatchIds.has(m.id)) continue
     playedClubIds.add(m.homeClubId)
     playedClubIds.add(m.awayClubId)
   }

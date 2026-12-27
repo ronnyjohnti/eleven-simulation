@@ -34,7 +34,7 @@
             {{ playerNameFallback }}
           </span>
           <span v-if="player" class="font-label-xs text-xs text-on-surface-variant">
-            {{ player.position }} • {{ t('squad.kpi.ageYears', { age: player.age }) }}
+            {{ primaryPosition(player) }} • {{ t('squad.kpi.ageYears', { age: player.age }) }}
           </span>
           <div v-if="player" class="flex items-center gap-1.5 mt-1">
             <span class="font-label-xs text-[11px] text-outline">
@@ -105,6 +105,7 @@
 import { computed } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { primaryPosition } from '@/utils/playerPositions'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import type { InboxMessage, InboxOption, Player } from '@eleven/shared-types'
 

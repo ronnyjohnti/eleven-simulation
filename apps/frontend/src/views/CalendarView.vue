@@ -103,7 +103,7 @@ async function loadCalendar() {
   loading.value = true
   try {
     const [competitions, allMatches, clubs] = await Promise.all([
-      competitionsRepo.getAll(),
+      competitionsRepo.getCurrentSeason(),
       matchesRepo.getAll(),
       clubsRepo.getAll(),
     ])

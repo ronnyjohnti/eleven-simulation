@@ -11,8 +11,12 @@ import type {
   TransferOffer,
   TransferRecord,
 } from '@eleven/shared-types'
-import { applyWeeklyTraining, type TrainingPlan } from '../training'
-import { calculateWeeklyFinances } from '../finance/calculator'
+import { applyWeeklyRecovery, applyWeeklyTraining, type TrainingPlan } from '../training'
+import {
+  calculateWeeklyFinances,
+  homeMatchesPerWeek,
+  withOperatingRevenue,
+} from '../finance/calculator'
 import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
 import { generateAIOffers } from '../transfer/ai-market'
@@ -99,20 +103,21 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     return new Date(match.date).getTime() < nextDateTime
   })
 
-  // 2. Weekly Training for the user club
+  // 2. Weekly recovery for everyone, then training for the user club
   const trainingPlan: TrainingPlan = snapshot.trainingPlan ?? {
     focus: 'physical',
     intensity: 50,
     clubId: snapshot.playerClubId,
     weekId: 'recurring',
   }
-  const userClubPlayers = snapshot.players.filter((p) => p.clubId === snapshot.playerClubId)
+  const recoveredPlayers = applyWeeklyRecovery(snapshot.players)
+  const userClubPlayers = recoveredPlayers.filter((p) => p.clubId === snapshot.playerClubId)
   const trainedPlayers = applyWeeklyTraining(userClubPlayers, trainingPlan)
   const trainedMap = new Map(trainedPlayers.map((p) => [p.id, p]))
 
   // Mutable player map for folding match consequences
   const currentPlayersById = new Map<string, Player>(
-    snapshot.players.map((p) => [p.id, trainedMap.get(p.id) ?? { ...p }]),
+    recoveredPlayers.map((p) => [p.id, trainedMap.get(p.id) ?? p]),
   )
 
   // 3. Weekly Finances
@@ -128,8 +133,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     playersByClub.set(player.clubId, list)
   }
 
-  const updatedClubsList = snapshot.clubs.map((club) => {
-    const clubPlayers = playersByClub.get(club.id) ?? []
+  const updatedClubsList = snapshot.clubs.map((snapshotClub) => {
+    const clubPlayers = playersByClub.get(snapshotClub.id) ?? []
+    const club =
+      snapshotClub.finances.operatingRevenue === undefined
+        ? withOperatingRevenue(
+            snapshotClub,
+            clubPlayers,
+            homeMatchesPerWeek(snapshotClub.id, snapshot.matches, snapshot.currentDate),
+          )
+        : snapshotClub
     const financeResult = calculateWeeklyFinances(club, clubPlayers, {
       date: nextDate,
       homeMatch: homeMatchClubIds.has(club.id),
@@ -143,6 +156,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
               amount: financeResult.breakdown.sponsorshipRevenue,
               category: 'Patrocínio',
               description: 'Receita semanal de patrocínio',
+              date: nextDate,
+            },
+          ]
+        : []),
+      ...(financeResult.breakdown.operatingRevenue > 0
+        ? [
+            {
+              amount: financeResult.breakdown.operatingRevenue,
+              category: 'Receitas fixas',
+              description: 'Direitos de TV, sócios e produtos',
               date: nextDate,
             },
           ]
@@ -280,14 +303,14 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       if (player && buyer && offer.status === 'countered') {
         const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
         const accepted = offer.fee <= maxBudget && offer.fee <= player.value * 1.6
-        const { responseScheduledDate: _discard, ...offerRest } = offer
         const updated: TransferOffer = {
-          ...offerRest,
+          ...offer,
           status: accepted ? 'accepted' : 'rejected',
           responseReason: accepted
             ? `O ${buyer.name} aceitou sua contraproposta de R$ ${(offer.fee / 1_000_000).toFixed(1)}M!`
             : `O ${buyer.name} considerou os termos da contraproposta incompatíveis com seu orçamento.`,
         }
+        delete updated.responseScheduledDate
         transferOffersToPut.push(updated)
       }
     }

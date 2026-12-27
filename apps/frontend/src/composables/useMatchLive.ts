@@ -11,9 +11,11 @@ import type {
   PlayerMatchPerformance,
   PositionCode,
 } from '@eleven/shared-types'
+import { DEFAULT_FORMATION, projectSubstitutionImpact } from '@eleven/simulation-engine'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
+import { primaryPosition } from '@/utils/playerPositions'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
@@ -28,6 +30,7 @@ import {
   TACTICAL_PRESETS,
   VERTICAL_PITCH_SLOTS,
   calculatePerformanceRating,
+  placeOnFormation,
   type TacticalPreset,
 } from '@/utils/matchPitchSlots'
 
@@ -169,16 +172,18 @@ export function useMatchLive() {
     return '—'
   }
 
-  function getPlayerShirtNumber(playerId: string): number {
-    return playerDirectory.value.get(playerId)?.shirtNumber || 10
+  function getPlayerShirtNumber(playerId: string): number | string {
+    return playerDirectory.value.get(playerId)?.shirtNumber ?? '—'
   }
 
   function getPlayerPosition(playerId: string): string {
-    return playerDirectory.value.get(playerId)?.position || 'MC'
+    const player = playerDirectory.value.get(playerId)
+    return player ? primaryPosition(player) : '—'
   }
 
   function getPlayerCondition(playerId: string): number {
-    return playerDirectory.value.get(playerId)?.fitness ?? 95
+    const current = matchPerformances.value.find((p) => p.playerId === playerId)?.fitness
+    return Math.round(current ?? playerDirectory.value.get(playerId)?.fitness ?? 95)
   }
 
   function getPlayerYellowCards(playerId: string): number {
@@ -206,21 +211,30 @@ export function useMatchLive() {
     return perf ? performanceRating(perf) : 7.0
   }
 
+  const managedLineupIds = computed(() =>
+    (managedTactics.value?.lineup ?? []).flatMap((entry) => (entry.playerId ? [entry.playerId] : [])),
+  )
+
+  const managedBenchIds = computed(() =>
+    (managedTactics.value?.substitutes ?? []).map((item) =>
+      typeof item === 'string' ? item : item.id,
+    ),
+  )
+
   const hasFatiguedOrCardedPlayer = computed(() =>
-    (managedTactics.value?.lineup ?? []).some(
-      (entry) => getPlayerCondition(entry.playerId) < 70 || getPlayerYellowCards(entry.playerId) > 0,
+    managedLineupIds.value.some(
+      (playerId) => getPlayerCondition(playerId) < 70 || getPlayerYellowCards(playerId) > 0,
     ),
   )
 
   const tacticalAdviceText = computed(() => {
-    const lineup = managedTactics.value?.lineup ?? []
-    const tiredPlayer = lineup.find((e) => getPlayerCondition(e.playerId) < 70)
-    if (tiredPlayer) {
-      return `${playerName(tiredPlayer.playerId)} fadigado no setor (${getPlayerCondition(tiredPlayer.playerId)}%). Recomendamos substituição.`
+    const tiredPlayerId = managedLineupIds.value.find((id) => getPlayerCondition(id) < 70)
+    if (tiredPlayerId) {
+      return `${playerName(tiredPlayerId)} fadigado no setor (${getPlayerCondition(tiredPlayerId)}%). Recomendamos substituição.`
     }
-    const bookedPlayer = lineup.find((e) => getPlayerYellowCards(e.playerId) > 0)
-    if (bookedPlayer) {
-      return `${playerName(bookedPlayer.playerId)} tem cartão amarelo e risco de expulsão.`
+    const bookedPlayerId = managedLineupIds.value.find((id) => getPlayerYellowCards(id) > 0)
+    if (bookedPlayerId) {
+      return `${playerName(bookedPlayerId)} tem cartão amarelo e risco de expulsão.`
     }
     if (
       currentAwayGoals.value > currentHomeGoals.value &&
@@ -273,12 +287,14 @@ export function useMatchLive() {
   })
 
   const startersOnPitch = computed<PitchStarterToken[]>(() => {
-    const formation = managedTactics.value?.formation || '4-3-3'
-    const slots = HORIZONTAL_PITCH_SLOTS[formation] || HORIZONTAL_PITCH_SLOTS['4-3-3']
+    const formation = managedTactics.value?.formation || DEFAULT_FORMATION
+    const slots = HORIZONTAL_PITCH_SLOTS[formation] ?? HORIZONTAL_PITCH_SLOTS['4-3-3'] ?? []
     const lineup = managedTactics.value?.lineup || []
+    const placement = placeOnFormation(lineup.map((entry) => entry.position), formation)
 
-    return lineup.slice(0, slots.length).map((entry, index) => {
-      const point = slots[index] || { x: 50, y: 50 }
+    return lineup.slice(0, slots.length).flatMap((entry, index) => {
+      if (!entry.playerId) return []
+      const point = slots[placement[index] ?? index] || { x: 50, y: 50 }
       const player = playerDirectory.value.get(entry.playerId)
       const rating = getPlayerLiveRating(entry.playerId)
       const condition = getPlayerCondition(entry.playerId)
@@ -303,12 +319,14 @@ export function useMatchLive() {
   })
 
   const pitchPlayersVertical = computed<PitchPlayer[]>(() => {
-    const formation = managedTactics.value?.formation || '4-3-3'
-    const slots = VERTICAL_PITCH_SLOTS[formation] || VERTICAL_PITCH_SLOTS['4-3-3']
+    const formation = managedTactics.value?.formation || DEFAULT_FORMATION
+    const slots = VERTICAL_PITCH_SLOTS[formation] ?? VERTICAL_PITCH_SLOTS['4-3-3'] ?? []
     const lineup = managedTactics.value?.lineup || []
+    const placement = placeOnFormation(lineup.map((entry) => entry.position), formation)
 
-    return lineup.slice(0, slots.length).map((entry, index) => {
-      const point = slots[index] || { x: 50, y: 50 }
+    return lineup.slice(0, slots.length).flatMap((entry, index) => {
+      if (!entry.playerId) return []
+      const point = slots[placement[index] ?? index] || { x: 50, y: 50 }
       const player = playerDirectory.value.get(entry.playerId)
       return {
         id: entry.playerId,
@@ -316,7 +334,7 @@ export function useMatchLive() {
         x: point.x,
         y: point.y,
         inicial: String(player?.shirtNumber || index + 1),
-        label: player?.name.split(' ').pop() || player?.name || `J${index + 1}`,
+        label: playerName(entry.playerId),
         position: entry.position as PositionCode,
         fitness: player?.fitness ?? 95,
         isGK: entry.position === 'GK',
@@ -324,28 +342,18 @@ export function useMatchLive() {
     })
   })
 
-  const projectedImpactTitle = computed(() => {
-    if (!selectedIncomingId.value) return 'Selecione um substituto para projetar impacto'
-    const inPlayer = playerDirectory.value.get(selectedIncomingId.value)
-    if (['CB', 'LB', 'RB', 'GK'].includes(inPlayer?.position || '')) {
-      return '+18% Solidez Defensiva'
-    }
-    if (['ST', 'CF', 'LW', 'RW'].includes(inPlayer?.position || '')) {
-      return '+22% Aceleração e Ameaça de Área'
-    }
-    return '+15% Circulação e Fôlego no Meio-Campo'
-  })
-
-  const subPairLabel = computed(() => {
-    if (!selectedOutgoingId.value || !selectedIncomingId.value) return 'Nenhuma troca selecionada'
-    return `Entra: ${playerName(selectedIncomingId.value)} / Sai: ${playerName(selectedOutgoingId.value)}`
-  })
-
-  const projectedImpactDescription = computed(() => {
-    if (!selectedOutgoingId.value || !selectedIncomingId.value) {
-      return 'Selecione os jogadores no campinho e no banco para visualizar a telemetria do ajuste tático.'
-    }
-    return 'Ajuste projetado para estancar a fadiga do setor e reduzir risco de segundo cartão amarelo na equipe.'
+  const substitutionImpact = computed(() => {
+    if (!managedTactics.value || !selectedOutgoingId.value || !selectedIncomingId.value) return null
+    const players = [...managedLineupIds.value, ...managedBenchIds.value].flatMap((id) => {
+      const player = playerDirectory.value.get(id)
+      return player ? [{ ...player, fitness: getPlayerCondition(id) }] : []
+    })
+    return projectSubstitutionImpact(
+      managedTactics.value,
+      players,
+      selectedOutgoingId.value,
+      selectedIncomingId.value,
+    )
   })
 
   const rankedPerformances = computed(() =>
@@ -409,7 +417,7 @@ export function useMatchLive() {
   const matchSuspendedPlayers = computed(() => {
     const suspended: Array<{
       playerId: string
-      player: Player | undefined
+      player?: Player | undefined
       clubId: string
       reason: string
     }> = []
@@ -449,9 +457,9 @@ export function useMatchLive() {
   const matchInjuredPlayers = computed(() => {
     const injured: Array<{
       playerId: string
-      player: Player | undefined
+      player?: Player | undefined
       clubId: string
-      minute?: number
+      minute?: number | undefined
     }> = []
 
     for (const perf of matchPerformances.value) {
@@ -695,6 +703,7 @@ export function useMatchLive() {
       matchError.value = cause instanceof Error ? cause.message : String(cause)
     } finally {
       loading.value = false
+      liveMatch.isPreparing = false
     }
   }
 
@@ -767,6 +776,7 @@ export function useMatchLive() {
     homeClubName,
     awayClubName,
     isManagedTeamInMatch,
+    managedBenchIds,
     managedTactics,
     currentMinuteFormatted,
     currentPeriodLabel,
@@ -780,9 +790,7 @@ export function useMatchLive() {
     verticalStatsList,
     startersOnPitch,
     pitchPlayersVertical,
-    projectedImpactTitle,
-    subPairLabel,
-    projectedImpactDescription,
+    substitutionImpact,
     playerOfTheMatch,
     userClubWon,
     userClubLost,

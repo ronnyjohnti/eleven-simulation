@@ -727,7 +727,21 @@ const esES: TranslationSchema = {
     noSubsAvailable: 'Sin suplentes disponibles en el banquillo.',
     subChosen: 'Elegido',
     subPick: '+ Alinear',
-    projectedImpact: 'Telemetría de Impacto Proyectado',
+    projectedImpact: 'Impacto Proyectado',
+    subPair: 'Entra: {incoming} / Sale: {outgoing}',
+    impactHint: 'Elige quién sale y quién entra para ver el efecto en la fuerza del equipo.',
+    impact: {
+      attack: 'Ataque',
+      defense: 'Defensa',
+      possession: 'Posesión',
+    },
+    formationLabel: 'Formación:',
+    presets: {
+      'all-out': 'Presión Total',
+      balanced: 'Equilibrado',
+      counter: 'Contraataque',
+      'park-bus': 'Cerrojo',
+    },
     confirmSub: 'Confirmar Sustitución',
     concludeAndAdvance: 'Concluir Pospartido y Avanzar Calendario',
     alerts: {
@@ -1175,6 +1189,12 @@ const esES: TranslationSchema = {
       error: 'Error al leer el archivo JSON: {error}',
     },
     data: {
+      progress: {
+        parsing: 'Leyendo archivo',
+        validating: 'Validando datos',
+        importing: 'Importando',
+        done: 'Completado',
+      },
       title: 'Gestión de Datos y Parches',
       exportSave: 'Exportar Partida Activa',
       exportSaveDesc:

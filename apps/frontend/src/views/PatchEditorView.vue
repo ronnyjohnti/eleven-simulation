@@ -10,10 +10,10 @@
         <BaseButton variant="ghost" radius="control" @click="goBack">
           {{ t('patchEditor.actions.backToSaves') }}
         </BaseButton>
-        <BaseButton variant="secondary" radius="control" @click="loadRealWorldPatch">
+        <BaseButton variant="ghost" radius="control" @click="loadRealWorldPatch">
           {{ t('patchEditor.actions.loadRealWorld') }}
         </BaseButton>
-        <BaseButton variant="secondary" radius="control" @click="exportJson">
+        <BaseButton variant="ghost" radius="control" @click="exportJson">
           {{ t('patchEditor.actions.exportJson') }}
         </BaseButton>
         <BaseButton
@@ -72,18 +72,18 @@
     <div class="tab-content">
       <EditorMetaSection
         v-if="activeTab === 'general' && payload.database"
-        :database="payload.database"
+        v-model:database="payload.database"
       />
 
       <EditorClubsSection
         v-if="activeTab === 'clubs' && payload.clubs && payload.database"
-        :clubs="payload.clubs"
+        v-model:clubs="payload.clubs"
         :leagues="payload.database.leagues"
       />
 
       <EditorPlayersSection
         v-if="activeTab === 'players' && payload.players && payload.clubs"
-        :players="payload.players"
+        v-model:players="payload.players"
         :clubs="payload.clubs"
       />
 
@@ -227,7 +227,7 @@ async function exportPatch() {
       meta: {
         version: payload.version,
         name: payload.database?.name || 'Patch Eleven',
-        description: payload.database?.description,
+        ...(payload.database?.description ? { description: payload.database.description } : {}),
         createdAt: new Date().toISOString(),
       },
       database: payload,

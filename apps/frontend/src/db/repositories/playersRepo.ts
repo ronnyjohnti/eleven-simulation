@@ -49,10 +49,14 @@ const playersRepo = {
     await t.put(player)
   },
 
-  async update(id: string, changes: Partial<Player>): Promise<number> {
+  /** An explicit `undefined` removes the field from the stored player. */
+  async update(
+    id: string,
+    changes: { [K in keyof Player]?: Player[K] | undefined },
+  ): Promise<number> {
     const t = table()
     if (!t) return 0
-    return t.update(id, changes)
+    return t.update(id, changes as Partial<Player>)
   },
 }
 

@@ -406,7 +406,7 @@ async function loadStandings() {
   loading.value = true
   try {
     const [comps, matches, all, players] = await Promise.all([
-      competitionsRepo.getAll(),
+      competitionsRepo.getCurrentSeason(),
       matchesRepo.getAll(),
       clubsRepo.getAll(),
       playersRepo.getAll(),

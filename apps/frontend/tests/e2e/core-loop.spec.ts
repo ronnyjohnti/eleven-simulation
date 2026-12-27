@@ -1,48 +1,51 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+import { createSave } from './helpers'
 
-test('core loop: create save, advance weeks, and persist data', async ({ page }) => {
-  // Go to home page
-  await page.goto('/')
+const advanceButton = (page: Page) => page.locator('.glow-action-btn')
 
-  // New Save
-  await page.click('text=Novo Save')
+async function makeSubstitution(page: Page, formation: string) {
+  await page.getByRole('button', { name: 'Abrir Substituições' }).click()
+  const confirm = page.getByRole('button', { name: 'Confirmar Substituição' })
+  const drawer = page.locator('.fixed').filter({ has: confirm })
 
-  // Fill the wizard steps
-  // Step 1: Career Mode
-  await page.click('button:has-text("Próximo")')
+  await expect(drawer.locator('select')).toHaveValue(formation)
+  await drawer.locator('button.token').last().click()
+  await drawer.getByText('+ Escalar').first().click()
+  await expect(drawer.getByTestId('substitution-impact')).toContainText('%')
+  await confirm.click()
 
-  // Step 2: Gender
-  await page.click('button:has-text("Próximo")')
+  // The drawer only closes when the engine accepts the substitution.
+  await expect(confirm).toBeHidden()
+}
 
-  // Step 3: Database
-  await page.selectOption('select', 'eleven-vanilla')
-  await page.click('button:has-text("Próximo")')
+async function finishMatch(page: Page) {
+  await advanceButton(page).click() // Skip to full time
+  await page.getByRole('button', { name: 'Delegar para o Assistente Técnico' }).click()
+  await advanceButton(page).click()
+  await expect(page).toHaveURL(/#\/game\/inbox$/)
+}
 
-  // Step 4: League
-  await page.selectOption('select', 'br-serie-a')
-  await page.click('button:has-text("Próximo")')
+test('core loop: create save, play matches, and persist data', async ({ page }) => {
+  test.setTimeout(120_000)
+  await createSave(page)
 
-  // Step 5: Club
-  await page.selectOption('select', { index: 1 })
-  await page.click('button:has-text("Iniciar")')
-  
-  // Wait to be redirected to inbox
-  await expect(page).toHaveURL(/\/game\/inbox/)
+  // Formation picked on the home screen, without ever saving a lineup
+  await page.getByRole('button', { name: '3-5-2', exact: true }).click()
 
-  // Advance 5 weeks
-  for (let i = 0; i < 5; i++) {
-    await page.click('button:has-text("Avançar Semana")')
-    // Wait until it finishes (becomes "Avançar Semana" again, not "Carregando...")
-    await expect(page.locator('button:has-text("Avançar Semana")')).toBeEnabled({ timeout: 15000 })
+  const weeks = 3
+  for (let week = 1; week <= weeks; week++) {
+    await advanceButton(page).click()
+    await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+    if (week === 1) await makeSubstitution(page, '3-5-2')
+    await finishMatch(page)
   }
 
-  // Go to Standings
-  await page.waitForTimeout(2000)
-  await page.goto('/game/standings')
+  await page.goto('/#/game/standings')
+  const clubRow = page.locator('.standings-table tbody tr').filter({ hasText: 'FLA' })
+  const played = clubRow.locator('td').nth(2)
+  await expect(played).toHaveText(String(weeks))
 
-  await expect(page.locator('.standings-table')).toBeVisible({ timeout: 15000 })
-
-  // Reload page to test persistence
+  // Reload to prove the results came from the saved game
   await page.reload()
-  await expect(page.locator('.standings-table')).toBeVisible({ timeout: 15000 })
+  await expect(played).toHaveText(String(weeks))
 })

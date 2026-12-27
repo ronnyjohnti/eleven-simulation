@@ -48,6 +48,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   const playerPerformances = ref<NonNullable<Match['playerPerformances']>>([])
   const finished = ref(false)
   const pressResolved = ref(false)
+  /** A new match is opening; the state still shown belongs to the previous one. */
+  const isPreparing = ref(false)
   const managedClubId = ref('')
   const { activeDb } = useActiveDb()
   let session: MatchSimulationSession | null = null
@@ -203,6 +205,15 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     startTimer()
   }
 
+  function prepareMatch(): void {
+    stopTimer()
+    session = null
+    activeMatchId.value = ''
+    finished.value = false
+    pressResolved.value = false
+    isPreparing.value = true
+  }
+
   function pause(): void {
     isPaused.value = true
     isRunning.value = false
@@ -271,6 +282,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     playerPerformances,
     finished,
     pressResolved,
+    isPreparing,
+    prepareMatch,
     startMatch,
     pause,
     resume,

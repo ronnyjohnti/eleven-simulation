@@ -31,7 +31,7 @@
         <hr class="w-full my-2 border-[var(--color-border)]" />
 
         <RouterLink to="/patch-editor" class="link">
-          <BaseButton variant="secondary" radius="pill">🛠️ {{ t('patchEditor.title') }}</BaseButton>
+          <BaseButton variant="ghost" radius="pill">🛠️ {{ t('patchEditor.title') }}</BaseButton>
         </RouterLink>
       </aside>
     </div>

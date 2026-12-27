@@ -148,6 +148,19 @@ export const useThemeStore = defineStore('theme', () => {
     }
   }
 
+  /** Applies a skin file; throws when it holds no theme token. */
+  function importSkin(skin: unknown): void {
+    const tokens = Object.entries(skin && typeof skin === 'object' ? skin : {}).filter(
+      (entry): entry is [string, string] => {
+        const [key, value] = entry as [string, unknown]
+        const name = key.startsWith('--') ? key : `--${key}`
+        return typeof value === 'string' && (THEME_VARIABLES as readonly string[]).includes(name)
+      },
+    )
+    if (tokens.length === 0) throw new Error('No theme tokens found')
+    applyExternalSkin(Object.fromEntries(tokens))
+  }
+
   function getThemeConfig(): Record<string, string> {
     const styles = getComputedStyle(document.documentElement)
     const config: Record<string, string> = {}
@@ -179,6 +192,7 @@ export const useThemeStore = defineStore('theme', () => {
     updateThemeVariables,
     loadAndApplySkin,
     applyExternalSkin,
+    importSkin,
     getThemeConfig,
   }
 })

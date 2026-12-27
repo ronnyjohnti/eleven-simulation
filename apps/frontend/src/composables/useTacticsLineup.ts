@@ -1,3 +1,4 @@
+import { DEFAULT_FORMATION } from '@eleven/simulation-engine'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -13,6 +14,7 @@ import type { PitchPlayer, PitchZone } from '@/components/app/FootballPitch.vue'
 import type { TacticsContextMenu } from '@/components/tactics/TacticsContextMenus.vue'
 import { positionRank } from '@/utils/playerPositions'
 import {
+  assignPlayerToEntry,
   FIELD_ZONES,
   TACTICAL_FORMATIONS,
   buildAutoPickSetup,
@@ -57,7 +59,7 @@ export function useTacticsLineup() {
     pinned: boolean
   } | null>(null)
 
-  const currentFormation = computed(() => tacticsStore.currentSetup?.formation ?? '4-4-2')
+  const currentFormation = computed(() => tacticsStore.currentSetup?.formation ?? DEFAULT_FORMATION)
 
   const lineupBySlot = computed(() => {
     const result = new Map<number, LineupEntry>()
@@ -167,7 +169,7 @@ export function useTacticsLineup() {
   const lineupPositionMap = computed(() => {
     const map: Record<string, PositionCode> = {}
     for (const entry of tacticsStore.currentSetup?.lineup ?? []) {
-      map[entry.playerId] = entry.position as PositionCode
+      if (entry.playerId) map[entry.playerId] = entry.position as PositionCode
     }
     return map
   })
@@ -401,12 +403,12 @@ export function useTacticsLineup() {
         const currentEntry = lineup[currentIndex]
         const targetEntry = lineup[targetIndex]
         if (!currentEntry || !targetEntry) return
-        lineup[currentIndex] = { ...currentEntry, playerId: targetEntry.playerId }
-        lineup[targetIndex] = { ...targetEntry, playerId: currentEntry.playerId }
+        lineup[currentIndex] = assignPlayerToEntry(currentEntry, playerId)
+        lineup[targetIndex] = assignPlayerToEntry(targetEntry, currentId)
       } else {
         const currentEntry = lineup[currentIndex]
         if (!currentEntry) return
-        lineup[currentIndex] = { ...currentEntry, playerId }
+        lineup[currentIndex] = assignPlayerToEntry(currentEntry, playerId)
       }
       tacticsStore.updateLineup(lineup)
       statusMessage.value = ''
@@ -422,7 +424,7 @@ export function useTacticsLineup() {
         return
       }
       const lineup = setup.lineup.map((entry) => ({ ...entry }))
-      lineup[targetIndex] = { ...targetEntry, playerId: currentId }
+      lineup[targetIndex] = assignPlayerToEntry(targetEntry, currentId)
       tacticsStore.updateLineup(lineup)
       statusMessage.value = ''
       clearSelection()
@@ -457,10 +459,11 @@ export function useTacticsLineup() {
 
     const validPlayerIds = new Set(players.value.map((player) => player.id))
     const seenSlots = new Set<number>()
-    const lineup: LineupEntry[] = []
+    const lineup: Array<LineupEntry & { playerId: string }> = []
     setup.lineup.forEach((entry, index) => {
       const slot = entry.slot ?? index
       if (
+        !entry.playerId ||
         !validPlayerIds.has(entry.playerId) ||
         slot < 0 ||
         slot >= TACTICAL_ZONE_COUNT ||
@@ -507,7 +510,7 @@ export function useTacticsLineup() {
         }
       }
     } else {
-      const newEntry: LineupEntry = {
+      const newEntry = {
         playerId: payload.playerId,
         position: slotPosition(targetSlot),
         slot: targetSlot,
