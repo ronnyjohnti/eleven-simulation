@@ -10,9 +10,6 @@
             <h1 class="font-headline-md text-xl lg:text-2xl tracking-tight text-on-surface">
               {{ t('inbox.title') }}
             </h1>
-            <span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-data-mono text-[11px] uppercase">
-              {{ t('inbox.routeBadge') }}
-            </span>
           </div>
           <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
             {{ t('inbox.subtitle') }}

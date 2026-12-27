@@ -62,7 +62,7 @@
       v-if="promoting"
       :title="t('youth.promoteConfirm.title', { name: promoting.name })"
       :message="
-        t('youth.promoteConfirm.message', { wage: formatCurrencyBRL(promoting.salary) })
+        t('youth.promoteConfirm.message', { wage: formatMonthlyWage(promoting.salary) })
       "
       :confirm-label="t('youth.actions.promote')"
       :busy="saving"
@@ -98,7 +98,7 @@ import { useClubFinances } from '@/composables/useClubFinances'
 import { useStaffStore } from '@/stores/useStaffStore'
 import { useYouthStore } from '@/stores/useYouthStore'
 import { formatCurrencyBRL } from '@/utils/formatters'
-import { errorText } from '@/utils/gameText'
+import { errorText, formatMonthlyWage } from '@/utils/gameText'
 
 const { t } = useI18n()
 const youthStore = useYouthStore()

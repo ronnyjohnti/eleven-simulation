@@ -220,15 +220,8 @@ async function handleAcceptProposal(msg: InboxMessage): Promise<void> {
     await loadInboxData()
     return
   }
-  msg.selectedOptionId = 'accepted'
-  msg.read = true
   await inboxRepo.update(msg.id, { read: true, selectedOptionId: 'accepted' })
-  activeMessage.value = msg
   await loadInboxData()
-  const reloaded = messages.value.find((m) => m.id === msg.id)
-  if (reloaded) {
-    activeMessage.value = reloaded
-  }
 }
 
 async function handleRejectProposal(msg: InboxMessage): Promise<void> {
@@ -240,15 +233,8 @@ async function handleRejectProposal(msg: InboxMessage): Promise<void> {
   } catch (err) {
     console.warn('Reject offer error or fallback:', err)
   }
-  msg.selectedOptionId = 'rejected'
-  msg.read = true
   await inboxRepo.update(msg.id, { read: true, selectedOptionId: 'rejected' })
-  activeMessage.value = msg
   await loadInboxData()
-  const reloaded = messages.value.find((m) => m.id === msg.id)
-  if (reloaded) {
-    activeMessage.value = reloaded
-  }
 }
 
 async function handleNegotiateProposal(msg: InboxMessage): Promise<void> {
@@ -306,7 +292,6 @@ async function handleCounterSubmit(counterData: {
   try {
     await transferStore.counterOffer(counterData.offerId, counterData)
     if (activeMessage.value) {
-      activeMessage.value.selectedOptionId = 'countered'
       await inboxRepo.update(activeMessage.value.id, { selectedOptionId: 'countered' })
     }
     await loadInboxData()
@@ -329,40 +314,20 @@ async function loadInboxData() {
   for (const c of allClubs) map[c.id] = c
   clubMap.value = map
 
-  messages.value = clubInbox.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  messages.value = clubInbox
   squad.value = clubSquad
 
-  const targetId = (route.query.messageId as string) || null
-  if (targetId) {
-    const found = messages.value.find((m) => m.id === targetId)
-    if (found) {
-      activeMessage.value = found
-      if (!found.read) {
-        await inboxRepo.markAsRead(found.id)
-        found.read = true
-      }
-      return
-    }
-  }
-
-  if (messages.value.length > 0 && !activeMessage.value) {
-    activeMessage.value = messages.value[0] ?? null
-  }
+  // The open message stays open; the address only chooses the first one
+  const openId = activeMessage.value?.id ?? route.query.messageId
+  const open = clubInbox.find((message) => message.id === openId) ?? clubInbox[0]
+  if (open) await selectMessage(open)
 }
 
 watch(
   () => route.query.messageId,
-  async (newId) => {
-    if (newId) {
-      const found = messages.value.find((m) => m.id === newId)
-      if (found) {
-        activeMessage.value = found
-        if (!found.read) {
-          await inboxRepo.markAsRead(found.id)
-          found.read = true
-        }
-      }
-    }
+  async (id) => {
+    const found = messages.value.find((message) => message.id === id)
+    if (found) await selectMessage(found)
   },
 )
 

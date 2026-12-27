@@ -10,9 +10,6 @@
           R$ {{ formatCompactNumber(totalWagesMonthly) }}
           <span class="font-label-xs text-xs text-on-surface-variant font-normal">{{ t('squad.kpi.perMonth') }}</span>
         </span>
-        <span class="font-label-xs text-[11px] text-primary mt-0.5">
-          {{ t('squad.kpi.wagesCap', { pct: 82 }) }}
-        </span>
       </div>
       <div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-tertiary-container">
         <span class="material-symbols-outlined text-[22px]">payments</span>
@@ -27,9 +24,6 @@
         </span>
         <span class="font-headline-md text-xl text-secondary font-bold mt-1">
           R$ {{ formatCompactNumber(totalSquadMarketValue) }}
-        </span>
-        <span class="font-label-xs text-[11px] text-secondary mt-0.5">
-          {{ t('squad.kpi.squadValueRank') }}
         </span>
       </div>
       <div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-secondary">

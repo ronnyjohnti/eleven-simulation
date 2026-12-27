@@ -39,7 +39,7 @@
           <div class="flex items-center gap-3 text-body-sm font-data-mono flex-wrap">
             <span class="text-primary font-bold">{{ formatCurrency(o.fee) }}</span>
             <span class="text-outline">•</span>
-            <span class="text-on-surface-variant">{{ formatCurrency(o.salary * 4) }}/{{ t('player.month') }}</span>
+            <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary) }}</span>
             <span class="text-outline">•</span>
             <span class="text-outline text-xs">
               {{ isIncoming ? getClubName(o.fromClubId) : getClubName(o.toClubId) }}
@@ -56,7 +56,7 @@
             <span>{{ t('transfers.expiresInDays', { days: calculateRemainingDays(o) }) }}</span>
           </div>
 
-          <div v-else-if="!isIncoming && o.status === 'pending' && o.responseScheduledDate" class="flex items-center gap-1 text-[11px] font-data-mono text-secondary font-semibold mt-0.5">
+          <div v-else-if="o.responseScheduledDate && (o.status === 'countered' || (!isIncoming && o.status === 'pending'))" class="flex items-center gap-1 text-[11px] font-data-mono text-secondary font-semibold mt-0.5">
             <span class="material-symbols-outlined text-[14px]">hourglass_top</span>
             <span>{{ t('transfers.awaitingResponse') }}</span>
           </div>
@@ -73,7 +73,7 @@
 
           <!-- Incoming pending / countered actions -->
           <div
-            v-if="(isIncoming && (o.status === 'pending' || o.status === 'countered')) || (!isIncoming && o.status === 'countered')"
+            v-if="(isIncoming && o.status === 'pending') || (o.status === 'countered' && !o.responseScheduledDate)"
             class="flex items-center gap-2"
           >
             <button
@@ -114,7 +114,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { TransferOffer } from '@eleven/shared-types'
-import { offerResponse } from '@/utils/gameText'
+import { formatMonthlyWage, offerResponse } from '@/utils/gameText'
 import { formatCompactNumber } from '@/utils/formatters'
 
 const props = defineProps<{

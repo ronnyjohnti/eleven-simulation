@@ -20,6 +20,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
 import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const props = defineProps<{ player: Player; potential: [number, number] }>()
 defineEmits<{ close: []; promote: [] }>()
@@ -36,7 +37,7 @@ const facts = computed(() => [
   },
   {
     label: t('youth.details.wage'),
-    value: t('finances.wages.perWeek', { value: formatCurrencyBRL(props.player.salary) }),
+    value: formatMonthlyWage(props.player.salary),
   },
   {
     label: t('youth.details.contract'),

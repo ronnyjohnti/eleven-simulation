@@ -11,6 +11,8 @@ import type {
 } from '@eleven/shared-types'
 import { LocalizedError, localized } from '../utils/localized'
 
+const BENCH_SIZE = 7
+
 export interface TacticalModifiers {
   possessionBonus: number
   attackBonus: number
@@ -224,7 +226,7 @@ export function buildTactics(
     substitutes: players
       .filter((player) => !usedIds.has(player.id))
       .sort((a, b) => playerRating(b) - playerRating(a))
-      .slice(0, 7),
+      .slice(0, BENCH_SIZE),
     players,
   }
 }
@@ -243,7 +245,8 @@ function pickReplacement(candidates: Player[], position: string): Player | undef
 /**
  * Revalidates a saved setup against the players who can actually play: starters who are
  * injured, suspended or no longer at the club give way to the best available option for
- * their position, and unavailable substitutes leave the bench.
+ * their position, and unavailable substitutes leave the bench. Free places on the bench go to
+ * a goalkeeper, when there is none, and then to the best players left.
  */
 export function replaceUnavailablePlayers(
   tactics: TacticalSetup,
@@ -274,10 +277,20 @@ export function replaceUnavailablePlayers(
 
   const remainingBench = bench.filter((player) => !usedIds.has(player.id))
   const benchIds = new Set(remainingBench.map((player) => player.id))
+  const isGoalkeeper = (player: Player) => bestPosition(player) === 'GK'
+  const backupGoalkeeper = remainingBench.some(isGoalkeeper)
+    ? undefined
+    : availablePlayers
+        .filter((player) => !usedIds.has(player.id) && isGoalkeeper(player))
+        .sort((a, b) => playerRating(b) - playerRating(a))[0]
   const benchFillers = availablePlayers
     .filter((player) => !usedIds.has(player.id) && !benchIds.has(player.id))
-    .sort((a, b) => playerRating(b) - playerRating(a))
-    .slice(0, Math.max(0, tactics.substitutes.length - remainingBench.length))
+    .sort(
+      (a, b) =>
+        Number(b === backupGoalkeeper) - Number(a === backupGoalkeeper) ||
+        playerRating(b) - playerRating(a),
+    )
+    .slice(0, Math.max(0, BENCH_SIZE - remainingBench.length))
 
   return {
     ...tactics,

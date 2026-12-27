@@ -7,6 +7,7 @@ import type {
   InboxMessage,
   LocalizedText,
   Player,
+  PlayerListing,
   TransferBanStatus,
   TransferInstallment,
   TransferObligation,
@@ -101,6 +102,28 @@ function withResponse(offer: TransferOffer, responseText?: LocalizedText): Trans
   return responseText ? { ...updated, responseText } : updated
 }
 
+function withoutListing(player: Player): Player {
+  const unlisted = { ...player }
+  delete unlisted.listedFor
+  return unlisted
+}
+
+/** The club that borrowed a player cannot dispose of him. */
+async function isBorrowed(db: TransferDatabase, player: Player): Promise<boolean> {
+  const now = useSaveStore().currentSave?.currentDate
+  const loans = await db.transfer_offers
+    .where('status')
+    .equals('accepted')
+    .filter(
+      ({ loan, playerId }) =>
+        playerId === player.id &&
+        loan?.toClubId === player.clubId &&
+        (!now || compareCareerDates(loan!.endDate, now) > 0),
+    )
+    .count()
+  return loans > 0 || Boolean(player.loan && player.loan.loanedFromClubId !== player.clubId)
+}
+
 async function completeTransfer(
   db: TransferDatabase,
   offer: TransferOffer,
@@ -172,7 +195,7 @@ async function completeTransfer(
 
       const writes: Promise<unknown>[] = [
         db.players.put({
-          ...player,
+          ...withoutListing(player),
           clubId: buyer.id,
           ...(offer.type === 'permanent'
             ? {
@@ -439,6 +462,10 @@ export const useTransferStore = defineStore('transfer', () => {
     if (!offer || (offer.status !== 'pending' && offer.status !== 'countered')) {
       throw new LocalizedError(localized('errors.offerUnavailable'))
     }
+    // The terms are the ones the manager asked for, and the buyer has not agreed to them yet
+    if (offer.status === 'countered' && offer.responseScheduledDate) {
+      throw new LocalizedError(localized('errors.counterUnanswered'))
+    }
     const [player, buyer, buyerObligations] = await Promise.all([
       db.players.get(offer.playerId),
       db.clubs.get(offer.fromClubId),
@@ -499,17 +526,26 @@ export const useTransferStore = defineStore('transfer', () => {
         : undefined
 
     // The previous schedule adds up to the previous fee
-    const baseOffer = withResponse(offer)
+    const baseOffer: TransferOffer = {
+      ...withResponse(offer),
+      originalTerms: offer.originalTerms ?? {
+        fee: offer.fee,
+        ...(offer.paymentSchedule ? { paymentSchedule: offer.paymentSchedule } : {}),
+      },
+    }
     delete baseOffer.paymentSchedule
+    const countered: TransferOffer = {
+      ...baseOffer,
+      fee: counterFee,
+      ...(downpayment !== undefined ? { downpayment } : {}),
+      ...(schedule && schedule.length > 0 ? { paymentSchedule: schedule } : {}),
+      ...(bonuses ? { bonuses } : {}),
+      ...(sellOnClause !== undefined ? { sellOnClause } : {}),
+    }
 
     if (responseScheduledDate) {
       const updated: TransferOffer = {
-        ...baseOffer,
-        fee: counterFee,
-        ...(downpayment !== undefined ? { downpayment } : {}),
-        ...(schedule && schedule.length > 0 ? { paymentSchedule: schedule } : {}),
-        ...(bonuses ? { bonuses } : {}),
-        ...(sellOnClause !== undefined ? { sellOnClause } : {}),
+        ...countered,
         status: 'countered',
         responseScheduledDate,
         responseText: localized('transfers.reasons.counterSent'),
@@ -519,7 +555,7 @@ export const useTransferStore = defineStore('transfer', () => {
       return
     }
 
-    if (!buyerAcceptsCounter(buyer, buyerObligations, { ...baseOffer, fee: counterFee }, player)) {
+    if (!buyerAcceptsCounter(buyer, buyerObligations, countered, player)) {
       const rejected = {
         ...withResponse(offer, localized('transfers.reasons.counterTooHigh')),
         status: 'rejected' as const,
@@ -530,8 +566,7 @@ export const useTransferStore = defineStore('transfer', () => {
     }
 
     const updated = {
-      ...baseOffer,
-      fee: counterFee,
+      ...countered,
       status: 'pending' as const,
       responseText: localized('transfers.reasons.counterInPrinciple'),
     }
@@ -659,30 +694,35 @@ export const useTransferStore = defineStore('transfer', () => {
         throw new Error('Player is not contracted to a club')
       }
       // Otherwise the borrower could release and sign for free the player of another club
-      const now = useSaveStore().currentSave?.currentDate
-      const loans = await db.transfer_offers
-        .where('status')
-        .equals('accepted')
-        .filter(
-          ({ loan, playerId: id }) =>
-            id === playerId &&
-            loan?.toClubId === player.clubId &&
-            (!now || compareCareerDates(loan!.endDate, now) > 0),
-        )
-        .count()
-      if (loans > 0 || (player.loan && player.loan.loanedFromClubId !== player.clubId)) {
+      if (await isBorrowed(db, player)) {
         throw new LocalizedError(localized('errors.releaseOnLoan'))
       }
       const club = await db.clubs.get(player.clubId)
       if (!club) {
         throw new Error('Club was not found')
       }
-      const updatedPlayer: Player = { ...player, clubId: null }
+      const updatedPlayer: Player = { ...withoutListing(player), clubId: null }
       const updatedClub: Club = {
         ...club,
         playerIds: club.playerIds.filter((id) => id !== playerId),
       }
       await Promise.all([db.players.put(updatedPlayer), db.clubs.put(updatedClub)])
+    })
+  }
+
+  /** Puts the player on the market, or takes him off it with an empty list. */
+  async function setPlayerListing(playerId: string, listedFor: PlayerListing[]): Promise<Player> {
+    const db = getDb()
+    return db.transaction('rw', [db.players, db.transfer_offers], async () => {
+      const player = await db.players.get(playerId)
+      if (!player?.clubId) throw new LocalizedError(localized('errors.partiesUnavailable'))
+      if (listedFor.length > 0 && (await isBorrowed(db, player))) {
+        throw new LocalizedError(localized('errors.listOnLoan'))
+      }
+      const updated = withoutListing(player)
+      if (listedFor.length > 0) updated.listedFor = [...listedFor]
+      await db.players.put(updated)
+      return updated
     })
   }
 
@@ -730,6 +770,7 @@ export const useTransferStore = defineStore('transfer', () => {
     renegotiateDebt,
     renewContract,
     releaseClubPlayer,
+    setPlayerListing,
     processDueLoanReturns,
   }
 })

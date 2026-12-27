@@ -58,6 +58,9 @@ export interface PlayerDiscipline {
   suspensionMatchesRemaining: number
 }
 
+/** Tipo de negócio em que o clube oferece o jogador */
+export type PlayerListing = 'transfer' | 'loan'
+
 export interface Player {
   id: string
   name: string
@@ -86,6 +89,7 @@ export interface Player {
   clubId: string | null // null = sem clube (agente livre)
   freeSince?: string // ISO date em que ficou sem clube
   retired?: boolean // Encerrou a carreira; continua salvo por causa do histórico
+  listedFor?: PlayerListing[] // Oferecido pelo clube para venda, empréstimo ou ambos
   loan?: PlayerLoan // Informações de empréstimo (se emprestado)
   history: PlayerHistoryEntry[]
   recentMatches?: (number | null)[] // Notas nos últimos jogos do clube, do mais antigo ao mais novo; null = não jogou

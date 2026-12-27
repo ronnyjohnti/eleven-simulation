@@ -35,8 +35,7 @@
       <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
         <span class="text-outline text-label-xs font-label-xs">{{ t('player.monthlySalary') }}</span>
         <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
-          {{ formatCurrency(player.salary * 4) }}
-          <span class="text-[10px] text-outline font-normal">{{ t('player.monthly') }}</span>
+          {{ formatMonthlyWage(player.salary) }}
         </span>
       </div>
       <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
@@ -159,6 +158,7 @@ import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
 import { getPlayerForm } from '@eleven/simulation-engine'
 import { formatCompactNumber, formatMonthYear } from '@/utils/formatters'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const props = defineProps<{
   player: Player

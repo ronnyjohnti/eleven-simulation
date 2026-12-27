@@ -24,7 +24,7 @@
         <KpiTile
           :label="t('staff.kpis.wages')"
           icon="payments"
-          :value="formatCurrencyBRL(staffStore.wages)"
+          :value="formatMonthlyWage(staffStore.wages)"
           :hint="t('staff.kpis.wagesHint')"
         />
         <KpiTile
@@ -105,7 +105,7 @@ import { useClubFinances } from '@/composables/useClubFinances'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useStaffStore } from '@/stores/useStaffStore'
 import { formatCurrencyBRL, formatMonthYear, formatSignedBRL } from '@/utils/formatters'
-import { errorText } from '@/utils/gameText'
+import { errorText, formatMonthlyWage } from '@/utils/gameText'
 
 const { t, locale } = useI18n()
 const staffStore = useStaffStore()
@@ -155,7 +155,7 @@ const candidates = computed(() =>
 function renewalMessage(member: StaffMember): string {
   const { salary, contractUntil } = getStaffRenewal(member)
   return t('staff.renewConfirm.message', {
-    value: formatCurrencyBRL(salary),
+    value: formatMonthlyWage(salary),
     date: formatMonthYear(contractUntil, locale.value),
   })
 }

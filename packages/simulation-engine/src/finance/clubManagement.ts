@@ -123,6 +123,37 @@ export function upgradeTrainingCenter(club: Club, currentDate: string): Club {
   return { ...payForFacility(club, cost, text, currentDate), trainingCenter: { level } }
 }
 
+/** Yearly value of a shirt deal of the biggest clubs; it falls fast with the reputation. */
+const TOP_MASTER_VALUE = 50_000_000
+const TOP_REPUTATION = 95
+const SPONSOR_REPUTATION_WEIGHT = 4.5
+const SIGNING_BONUS_SHARE = 0.1
+
+const SPONSOR_SLOTS: Array<{ type: Sponsorship['type']; share: number; months: number }> = [
+  { type: 'master', share: 1, months: 12 },
+  { type: 'kit', share: 0.5, months: 12 },
+  { type: 'sleeve', share: 0.2, months: 6 },
+]
+
+function sponsorMarketValue(club: Club, share: number): number {
+  const size = (club.reputation / TOP_REPUTATION) ** SPONSOR_REPUTATION_WEIGHT
+  return TOP_MASTER_VALUE * size * share
+}
+
+/** Deals signed when sponsors paid far less than a club of this size is worth get a fair value. */
+export function withFairSponsorValues(club: Club): Club {
+  const sponsors = club.finances.sponsors.map((sponsor) => {
+    const slot = SPONSOR_SLOTS.find((item) => item.type === sponsor.type)
+    const fair = slot ? sponsorMarketValue(club, slot.share) : 0
+    return sponsor.value < fair / 5 ? { ...sponsor, value: roundToThousands(fair) } : sponsor
+  })
+  return sponsors.some((sponsor, index) => sponsor !== club.finances.sponsors[index])
+    ? { ...club, finances: { ...club.finances, sponsors } }
+    : club
+}
+
+const roundToThousands = (value: number) => Math.round(value / 1000) * 1000
+
 export function generateSponsorOffers(
   club: Club,
   currentDate: string,
@@ -130,20 +161,14 @@ export function generateSponsorOffers(
 ): Sponsorship[] {
   const rng = new SeededRandom(seed)
   const dateKey = toCareerDateKey(currentDate)
-  const baseValue = Math.max(50_000, Math.round(club.reputation * 2500))
-  const types: Array<{ type: Sponsorship['type']; mult: number; months: number }> = [
-    { type: 'master', mult: 1.8, months: 12 },
-    { type: 'kit', mult: 1.2, months: 12 },
-    { type: 'sleeve', mult: 0.75, months: 6 },
-  ]
 
-  return types.map((entry, idx) => {
+  return SPONSOR_SLOTS.map((entry, idx) => {
     const brand = SPONSOR_BRANDS[(Math.floor(rng.next() * SPONSOR_BRANDS.length) + idx) % SPONSOR_BRANDS.length]!
     const variance = 0.9 + rng.next() * 0.25
     return {
       type: entry.type,
       sponsorName: brand,
-      value: Math.round((baseValue * entry.mult * variance) / 1000) * 1000,
+      value: roundToThousands(sponsorMarketValue(club, entry.share) * variance),
       contractUntil: addCareerMonths(dateKey, entry.months),
     }
   })
@@ -151,7 +176,7 @@ export function generateSponsorOffers(
 
 export function signSponsorDeal(club: Club, offer: Sponsorship, currentDate: string): Club {
   const dateKey = toCareerDateKey(currentDate)
-  const signingBonus = Math.round(offer.value * 0.25)
+  const signingBonus = Math.round(offer.value * SIGNING_BONUS_SHARE)
   const filteredSponsors = club.finances.sponsors.filter((s) => s.type !== offer.type)
   return {
     ...club,

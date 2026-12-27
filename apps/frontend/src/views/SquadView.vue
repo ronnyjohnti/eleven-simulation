@@ -68,7 +68,7 @@ import SquadTable from '@/components/squad/SquadTable.vue'
 import SquadAdvancedFilters, { type SquadFiltersState } from '@/components/squad/SquadAdvancedFilters.vue'
 import SquadNumberModal from '@/components/squad/SquadNumberModal.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
-import { errorText } from '@/utils/gameText'
+import { errorText, toMonthlyWage } from '@/utils/gameText'
 
 const router = useRouter()
 const saveStore = useSaveStore()
@@ -98,7 +98,7 @@ const currentSeasonLabel = useCurrentSeasonLabel()
 
 // KPI Calculations
 const totalWagesMonthly = computed(() =>
-  players.value.reduce((acc, p) => acc + (p.salary ?? 25000) * 4, 0),
+  toMonthlyWage(players.value.reduce((acc, p) => acc + p.salary, 0)),
 )
 
 const totalSquadMarketValue = computed(() =>

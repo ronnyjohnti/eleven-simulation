@@ -41,6 +41,8 @@ import {
   type TacticalPreset,
 } from '@/utils/matchPitchSlots'
 import { errorText } from '@/utils/gameText'
+import { formatPoints } from '@/utils/formatters'
+import { postMatchPress } from '@/utils/pressConference'
 
 function createEmptyStats(): MatchStats {
   return {
@@ -62,7 +64,7 @@ function createEmptyStats(): MatchStats {
 }
 
 export function useMatchLive() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const route = useRoute()
   const router = useRouter()
   const saveStore = useSaveStore()
@@ -390,47 +392,35 @@ export function useMatchLive() {
     rankedPerformances.value.find((item) => item.performance.minutesPlayed > 0),
   )
 
-  const userClubWon = computed(() => {
-    const pId = saveStore.currentSave?.playerClubId
-    if (!pId || !match.value) return false
-    if (match.value.homeClubId === pId) return currentHomeGoals.value > currentAwayGoals.value
-    return currentAwayGoals.value > currentHomeGoals.value
+  /** Goals for minus goals against the managed club. */
+  const userGoalDifference = computed(() => {
+    const clubId = saveStore.currentSave?.playerClubId
+    if (!clubId || !match.value) return 0
+    const difference = currentHomeGoals.value - currentAwayGoals.value
+    return match.value.homeClubId === clubId ? difference : -difference
+  })
+  const userClubWon = computed(() => userGoalDifference.value > 0)
+  const userClubLost = computed(() => userGoalDifference.value < 0)
+
+  const press = computed(() => {
+    const clubId = saveStore.currentSave?.playerClubId
+    if (!match.value || !clubId) return null
+    return postMatchPress(
+      { ...match.value, events: allEvents.value },
+      { homeGoals: currentHomeGoals.value, awayGoals: currentAwayGoals.value },
+      clubId,
+    )
   })
 
-  const userClubLost = computed(() => {
-    const pId = saveStore.currentSave?.playerClubId
-    if (!pId || !match.value) return false
-    if (match.value.homeClubId === pId) return currentHomeGoals.value < currentAwayGoals.value
-    return currentAwayGoals.value < currentHomeGoals.value
-  })
+  const pressQuestionText = computed(() => (press.value ? t(press.value.questionKey) : ''))
 
-  const pressQuestionText = computed(() => {
-    if (userClubWon.value) return t('match.pressQuestions.win')
-    if (userClubLost.value) return t('match.pressQuestions.loss')
-    return t('match.pressQuestions.draw')
-  })
-
-  const pressAnswers = computed(() => {
-    if (userClubWon.value) {
-      return [
-        { text: t('match.pressAnswers.winTactical'), impact: t('match.pressAnswers.winTacticalImpact') },
-        { text: t('match.pressAnswers.winEffort'), impact: t('match.pressAnswers.winEffortImpact') },
-        { text: t('match.pressAnswers.winCalm'), impact: t('match.pressAnswers.winCalmImpact') },
-      ]
-    }
-    if (userClubLost.value) {
-      return [
-        { text: t('match.pressAnswers.lossResponsibility'), impact: t('match.pressAnswers.lossResponsibilityImpact') },
-        { text: t('match.pressAnswers.lossClinical'), impact: t('match.pressAnswers.lossClinicalImpact') },
-        { text: t('match.pressAnswers.lossBounce'), impact: t('match.pressAnswers.lossBounceImpact') },
-      ]
-    }
-    return [
-      { text: t('match.pressAnswers.drawHard'), impact: t('match.pressAnswers.drawHardImpact') },
-      { text: t('match.pressAnswers.drawChances'), impact: t('match.pressAnswers.drawChancesImpact') },
-      { text: t('match.pressAnswers.drawReaction'), impact: t('match.pressAnswers.drawReactionImpact') },
-    ]
-  })
+  const pressAnswers = computed(() =>
+    (press.value?.answers ?? []).map(({ key, moraleDelta }) => ({
+      text: t(key),
+      impact: t('match.press.impact', { value: formatPoints(moraleDelta, locale.value) }),
+      moraleDelta,
+    })),
+  )
 
   const matchSuspendedPlayers = computed(() => {
     const current = match.value
@@ -600,10 +590,11 @@ export function useMatchLive() {
   }
 
   function choosePressResponse(index: number) {
-    if (liveMatch.pressResolved) return
+    const answer = pressAnswers.value[index]
+    if (liveMatch.pressResolved || !answer) return
     selectedPressIndex.value = index
-    liveMatch.resolvePress()
-    pressFeedbackMessage.value = pressAnswers.value[index]?.impact ?? t('match.pressResolvedBadge')
+    void liveMatch.resolvePress(answer.moraleDelta)
+    pressFeedbackMessage.value = answer.impact
   }
 
   function delegatePressToAssistant() {

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import type { Match, MatchEvent, MatchSimulationSnapshot, MatchStats } from '@eleven/shared-types'
+import type { Match, MatchEvent, MatchSimulationSnapshot, MatchStats, Player } from '@eleven/shared-types'
 import {
   createMatchSession,
   type MatchSimulationSession,
@@ -16,6 +16,7 @@ import { errorText } from '@/utils/gameText'
 
 type SaveDatabase = Dexie & {
   matches: Table<Match, string>
+  players: Table<Player, string>
 }
 
 const INITIAL_STATS: MatchStats = {
@@ -57,6 +58,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   let timer: number | undefined
   let tickInProgress = false
   let persistenceQueue = Promise.resolve()
+  /** Ends when the finished match and its players are saved. */
+  let completion: Promise<void> = Promise.resolve()
 
   function syncSession(): void {
     if (!session) return
@@ -120,7 +123,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
         finished.value = true
         isRunning.value = false
         stopTimer()
-        await useCalendarStore().completeLiveMatch(activeMatchId.value, session.finalResult)
+        completion = useCalendarStore().completeLiveMatch(activeMatchId.value, session.finalResult)
+        await completion
       } else {
         await persistSnapshot()
       }
@@ -252,7 +256,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     stopTimer()
     const finalResult = session.finalResult
     if (finalResult) {
-      void persistenceQueue
+      completion = persistenceQueue
         .then(() => useCalendarStore().completeLiveMatch(activeMatchId.value, finalResult))
         .catch((cause) => {
           error.value = errorText(cause)
@@ -260,8 +264,22 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     }
   }
 
-  function resolvePress(): void {
+  /** The answer to the press reaches the squad after the match changed its morale. */
+  async function resolvePress(moraleDelta: number): Promise<void> {
     pressResolved.value = true
+    const db = activeDb.value as SaveDatabase | null
+    const clubId = managedClubId.value
+    try {
+      await completion
+      await db?.players
+        .where('clubId')
+        .equals(clubId)
+        .modify((player) => {
+          player.morale = Math.max(0, Math.min(100, player.morale + moraleDelta))
+        })
+    } catch (cause) {
+      error.value = errorText(cause)
+    }
   }
 
   function delegatePress(): void {

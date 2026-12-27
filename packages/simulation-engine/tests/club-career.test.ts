@@ -7,6 +7,7 @@ import {
   getYouthAcademyUpgradeCost,
   signSponsorDeal,
   upgradeStadium,
+  withFairSponsorValues,
   upgradeYouthAcademy,
 } from '../src/finance/clubManagement'
 import { generateManagerJobOffers } from '../src/season/careerOffers'
@@ -84,8 +85,25 @@ describe('clubManagement', () => {
     const masterOffer = offers[0]!
     const updated = signSponsorDeal(club, masterOffer, '2026-03-01')
     expect(updated.finances.sponsors).toHaveLength(1)
-    expect(updated.finances.balance).toBe(club.finances.balance + Math.round(masterOffer.value * 0.25))
+    expect(updated.finances.balance).toBe(club.finances.balance + Math.round(masterOffer.value * 0.1))
     expect(updated.finances.revenues).toHaveLength(1)
+  })
+
+  it('pays sponsors by the size of the club and corrects the old tiny deals', () => {
+    const master = (reputation: number) =>
+      generateSponsorOffers(makeClub({ reputation }), '2026-03-01', 1)[0]!
+    expect(master(90).value).toBeGreaterThan(25_000_000)
+    expect(master(60).value).toBeLessThan(master(90).value / 3)
+
+    const club = makeClub({ reputation: 90 })
+    const withDeal = (value: number) => ({
+      ...club,
+      finances: { ...club.finances, sponsors: [{ ...master(90), value }] },
+    })
+    const fixed = withFairSponsorValues(withDeal(500_000)).finances.sponsors[0]!
+    expect(fixed.value).toBeGreaterThan(25_000_000)
+    const fair = withDeal(master(90).value)
+    expect(withFairSponsorValues(fair)).toBe(fair)
   })
 
   it('evaluates board confidence according to club reputation and table position', () => {

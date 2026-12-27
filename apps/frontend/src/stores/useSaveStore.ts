@@ -21,12 +21,14 @@ import {
   getDisciplineRules,
   generateLeagueCalendar,
   localized,
+  withFairSponsorValues,
   withIndividualPotential,
   withMarketValue,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getSaveDbName } from '@/db'
 import { importSaveFile } from '@/services/save-file'
+import { stampArrival } from '@/db/repositories/inboxRepo'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 import { getCustomDatabase } from '@/services/custom-databases'
 
@@ -156,7 +158,9 @@ function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<voi
 }
 
 async function updateSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
-  await db.clubs.bulkPut((await db.clubs.toArray()).map(withRealTransferBudget))
+  await db.clubs.bulkPut(
+    (await db.clubs.toArray()).map((club) => withFairSponsorValues(withRealTransferBudget(club))),
+  )
 
   await Promise.all([refreshPlayers(db.players), refreshPlayers(db.youth_players)])
 
@@ -449,7 +453,7 @@ export const useSaveStore = defineStore('save', () => {
     await adb.competitions.bulkPut(competitions)
     await adb.matches.bulkPut(matches)
     if (adb.inbox_messages) {
-      await adb.inbox_messages.bulkPut(initialInbox)
+      await adb.inbox_messages.bulkPut(stampArrival(initialInbox))
     }
     await savesRepo.create(save)
     currentSave.value = save

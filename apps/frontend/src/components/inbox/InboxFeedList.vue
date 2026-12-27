@@ -61,6 +61,12 @@
             ✕ {{ t('inbox.proposalStatus.statusRejected') }}
           </span>
           <span
+            v-else-if="msg.selectedOptionId === 'countered'"
+            class="px-1.5 py-0.5 rounded-md bg-secondary/20 text-secondary font-label-xs text-[10px] font-bold uppercase tracking-wider"
+          >
+            {{ t('inbox.proposalStatus.statusCountered') }}
+          </span>
+          <span
             v-else-if="msg.selectedOptionId === 'deferred'"
             class="px-1.5 py-0.5 rounded-md bg-surface-container-highest text-secondary font-label-xs text-[10px] font-bold uppercase tracking-wider"
           >

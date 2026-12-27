@@ -68,6 +68,7 @@
             @update:renew-salary="renewSalary = $event"
             @update:renew-years="renewYears = $event"
           />
+          <PlayerListingCard v-if="isOwnPlayer" :player="player" @updated="player = $event" />
           <PlayerDevelopmentCard v-if="isOwnPlayer && club" :player="player" :club="club" />
           <PlayerPositionsPitch :positions="player.positions" />
         </div>
@@ -91,10 +92,10 @@ import PlayerAttributesRadar from '@/components/player/PlayerAttributesRadar.vue
 import PlayerAttributesMatrix from '@/components/player/PlayerAttributesMatrix.vue'
 import PlayerHistoryTable from '@/components/player/PlayerHistoryTable.vue'
 import PlayerContractCard from '@/components/player/PlayerContractCard.vue'
+import PlayerListingCard from '@/components/player/PlayerListingCard.vue'
 import PlayerDevelopmentCard from '@/components/player/PlayerDevelopmentCard.vue'
 import PlayerPositionsPitch from '@/components/player/PlayerPositionsPitch.vue'
-import { formatCompactNumber } from '@/utils/formatters'
-import { errorText } from '@/utils/gameText'
+import { errorText, formatMonthlyWage, toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -124,7 +125,7 @@ const isOwnPlayer = computed(
 
 function openRenewForm(): void {
   if (!player.value) return
-  renewSalary.value = Math.max(500, Math.round(player.value.salary * 1.1))
+  renewSalary.value = Math.max(500, Math.round(toMonthlyWage(player.value.salary) * 1.1))
   renewYears.value = 2
   showRenewForm.value = true
   confirmingRelease.value = false
@@ -138,7 +139,7 @@ async function handleRenew(): Promise<void> {
   try {
     const res = await transferStore.renewContract(
       player.value.id,
-      renewSalary.value,
+      toWeeklyWage(renewSalary.value),
       renewYears.value,
       saveStore.currentSave.currentDate,
     )
@@ -150,7 +151,7 @@ async function handleRenew(): Promise<void> {
     } else {
       feedbackType.value = 'error'
       const requested = res.requestedSalary
-        ? ` (${formatCurrency(res.requestedSalary * 4)}${t('player.monthly')})`
+        ? ` (${formatMonthlyWage(res.requestedSalary)})`
         : ''
       feedbackMsg.value = `${t('player.renewRejected')}${requested}`
     }
@@ -176,17 +177,6 @@ async function handleRelease(): Promise<void> {
   } finally {
     actionBusy.value = false
   }
-}
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
 }
 
 onMounted(async () => {

@@ -377,6 +377,7 @@ async function handleSubmitNegotiation(offerData: {
   schedule: TransferInstallment[]
   contractYears: number
   squadRole: string
+  bonuses?: { championsLeague?: boolean; goals15?: boolean }
 }): Promise<void> {
   const save = saveStore.currentSave
   if (!negotiatingPlayer.value || !save) return
@@ -399,6 +400,7 @@ async function handleSubmitNegotiation(offerData: {
     contractYears: offerData.contractYears,
     status: 'pending',
     date: save.currentDate,
+    ...(offerData.bonuses ? { bonuses: offerData.bonuses } : {}),
     ...(isLoan
       ? {
           loan: {

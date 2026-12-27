@@ -32,6 +32,8 @@ export interface InboxMessage {
   id: string
   clubId: string
   date: string // ISO date
+  /** Order of arrival, for messages of the same date. */
+  receivedAt?: number | undefined
   category: InboxCategory
   text?: { title: LocalizedText; subtitle: LocalizedText; body?: LocalizedText } | undefined
   /** Only in saves created before texts were stored as translation keys. */

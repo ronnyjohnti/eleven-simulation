@@ -112,7 +112,7 @@ export {
   isFreeAgent,
   joinClub,
 } from './transfer/freeAgents'
-export { generateAIOffers } from './transfer/ai-market'
+export { generateAIOffers, generateListedPlayerOffers } from './transfer/ai-market'
 export { calculateMarketValue, withMarketValue } from './transfer/valuation'
 export {
   buyerAcceptsCounter,
@@ -172,6 +172,7 @@ export {
   upgradeYouthAcademy,
   getTrainingCenterUpgradeCost,
   upgradeTrainingCenter,
+  withFairSponsorValues,
   type BoardConfidenceReport,
   type StadiumUpgradeQuote,
 } from './finance/clubManagement'
@@ -183,6 +184,7 @@ export {
 export { createLiveMatch, scheduledClubMatchesBefore } from './calendar/userMatch'
 export { describeCupDraw, progressCup, type CupProgress, type CupProgressInput } from './competition/cupProgress'
 export { generateWeeklyDilemma } from './calendar/events'
+export { pressTopicOf } from './calendar/press'
 export { advanceDateByDaysUtc } from './utils/date'
 export {
   projectSubstitutionImpact,

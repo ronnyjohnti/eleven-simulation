@@ -304,6 +304,52 @@ describe('transfer career flows', () => {
     ])
   })
 
+  it('keeps the first offer next to the counter-offer and waits for the answer of the buyer', async () => {
+    const { db, buyer, seller } = await seedCareer('manager', 500_000)
+    const transferStore = useTransferStore()
+    const player = { ...makePlayer('mine', 'buyer'), listedFor: ['transfer'] }
+    await db.table('players').put(player)
+    await db.table('transfer_offers').put({
+      id: 'incoming',
+      playerId: player.id,
+      fromClubId: seller.id,
+      toClubId: buyer.id,
+      type: 'permanent',
+      fee: 1_000_000,
+      salary: 10_000,
+      contractYears: 2,
+      status: 'pending',
+      date: '2026-01-01',
+    })
+    await transferStore.loadTransferData('buyer')
+
+    await transferStore.counterOffer('incoming', {
+      fee: 1_400_000,
+      sellOnClause: 20,
+      bonuses: { goals15: true },
+      responseScheduledDate: '2026-01-04',
+    })
+    expect(await db.table('transfer_offers').get('incoming')).toMatchObject({
+      status: 'countered',
+      fee: 1_400_000,
+      originalTerms: { fee: 1_000_000 },
+      sellOnClause: 20,
+      bonuses: { goals15: true },
+    })
+    await expect(transferStore.acceptOffer('incoming')).rejects.toThrow()
+    expect((await db.table('players').get('mine')).clubId).toBe('buyer')
+  })
+
+  it('puts a player on the market and takes him off', async () => {
+    const { db } = await seedCareer('manager', 500_000)
+    await db.table('players').put(makePlayer('mine', 'buyer'))
+    const transferStore = useTransferStore()
+    await transferStore.setPlayerListing('mine', ['transfer', 'loan'])
+    expect((await db.table('players').get('mine')).listedFor).toEqual(['transfer', 'loan'])
+    await transferStore.setPlayerListing('mine', [])
+    expect((await db.table('players').get('mine')).listedFor).toBeUndefined()
+  })
+
   it('enforces weekly-wage reserve in coach mode when advancing the calendar', async () => {
     const { db } = await seedCareer('coach', 50_000)
     const transferStore = useTransferStore()

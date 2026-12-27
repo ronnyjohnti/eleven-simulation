@@ -2,6 +2,7 @@ import type { Player, InboxMessage } from '@eleven/shared-types'
 import { hashSeed } from '../transfer/dates'
 import { localized } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
+import { createPressConference, EMPTY_PRESS_CONTEXT, type PressContext } from './press'
 
 /**
  * Generates an optional weekly dilemma (Press Conference or Locker Room meeting)
@@ -13,6 +14,7 @@ export function generateWeeklyDilemma(
   playerClubId: string,
   dateIso: string,
   squadPlayers: Player[],
+  pressContext: PressContext = EMPTY_PRESS_CONTEXT,
 ): InboxMessage | null {
   if (squadPlayers.length === 0) return null
   const dateKey = dateIso.slice(0, 10)
@@ -30,44 +32,8 @@ export function generateWeeklyDilemma(
   const isPressConference = typeRng.next() < 0.5
 
   if (isPressConference) {
-    return {
-      id: `press_${dateKey}`,
-      clubId: playerClubId,
-      date: dateIso,
-      category: 'press',
-      text: {
-        title: localized('news.press.title'),
-        subtitle: localized('news.press.subtitle'),
-        body: localized('news.press.body'),
-      },
-      read: false,
-      options: [
-        {
-          id: 'opt_1',
-          text: {
-            label: localized('news.press.attack.label'),
-            response: localized('news.press.attack.response', { morale: 4 }),
-          },
-          moraleDelta: 4,
-        },
-        {
-          id: 'opt_2',
-          text: {
-            label: localized('news.press.defend.label'),
-            response: localized('news.press.defend.response', { morale: 2 }),
-          },
-          moraleDelta: 2,
-        },
-        {
-          id: 'opt_3',
-          text: {
-            label: localized('news.press.silent.label'),
-            response: localized('news.press.silent.response'),
-          },
-          moraleDelta: 0,
-        },
-      ],
-    }
+    const topicSeed = hashSeed(`${saveId}:${playerClubId}:event-topic:${dateKey}`)
+    return createPressConference(playerClubId, dateIso, topicSeed, pressContext)
   }
 
   const playerSeed = hashSeed(`${saveId}:${playerClubId}:event-player:${dateKey}`)

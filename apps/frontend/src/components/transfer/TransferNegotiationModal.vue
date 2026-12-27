@@ -269,11 +269,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
               <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-secondary">
                 <input v-model="bonuses.championsLeague" type="checkbox" class="accent-secondary" />
-                <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(5_000_000) }) }}</span>
+                <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(TRANSFER_BONUSES.championsLeague) }) }}</span>
               </label>
               <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-secondary">
-                <input v-model="bonuses.goals20" type="checkbox" class="accent-secondary" />
-                <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(3_000_000), goals: 15 }) }}</span>
+                <input v-model="bonuses.goals15" type="checkbox" class="accent-secondary" />
+                <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(TRANSFER_BONUSES.goals15), goals: 15 }) }}</span>
               </label>
             </div>
 
@@ -457,11 +457,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
                   <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-primary">
                     <input v-model="bonuses.championsLeague" type="checkbox" class="accent-primary" />
-                    <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(5_000_000) }) }}</span>
+                    <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(TRANSFER_BONUSES.championsLeague) }) }}</span>
                   </label>
                   <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-primary">
-                    <input v-model="bonuses.goals20" type="checkbox" class="accent-primary" />
-                    <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(3_000_000), goals: 15 }) }}</span>
+                    <input v-model="bonuses.goals15" type="checkbox" class="accent-primary" />
+                    <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(TRANSFER_BONUSES.goals15), goals: 15 }) }}</span>
                   </label>
                 </div>
               </div>
@@ -527,7 +527,7 @@
               <div class="flex items-center justify-between">
                 <span class="text-label-xs uppercase text-outline">{{ t('transfers.salary') }} ({{ t('player.monthly') }})</span>
                 <span class="text-label-xs text-outline font-data-mono">
-                  {{ t('transfers.negotiation.currentSalary', { value: formatCurrency(player.salary * 4) }) }}
+                  {{ t('transfers.negotiation.currentSalary', { value: formatCurrency(toMonthlyWage(player.salary)) }) }}
                 </span>
               </div>
               <div class="flex items-center gap-2">
@@ -589,7 +589,7 @@
             <!-- Final Action Buttons -->
             <div class="flex items-center justify-between pt-3 border-t border-outline-variant/60">
               <span v-if="isFree" class="text-body-sm text-on-surface-variant">
-                {{ t('transfers.negotiation.freeAgentDemand', { value: formatCurrency(freeAgentDemand * 4) }) }}
+                {{ t('transfers.negotiation.freeAgentDemand', { value: formatCurrency(toMonthlyWage(freeAgentDemand)) }) }}
               </span>
               <button
                 v-else
@@ -668,7 +668,8 @@ import CountryFlag from '@/components/app/CountryFlag.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 import { formatCompactNumber } from '@/utils/formatters'
-import { generateUuid } from '@/utils/uuid'
+import { toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
+import { TRANSFER_BONUSES } from '@/utils/transferTerms'
 import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
 
 const props = withDefaults(
@@ -703,6 +704,7 @@ const emit = defineEmits<{
       schedule: TransferInstallment[]
       contractYears: number
       squadRole: string
+      bonuses?: { championsLeague?: boolean; goals15?: boolean }
       responseScheduledDate?: string
       delayHours?: number
     },
@@ -761,17 +763,17 @@ const budgetYears = computed(() =>
 const fitsBudget = computed(() => budgetYears.value.every((item) => item.fits))
 const loanMonths = ref<6 | 12>(12)
 const salaryShare = ref<number>(1.0)
-const sellOnPercent = ref<number>(15)
+const sellOnPercent = ref<number>(props.incomingOffer?.sellOnClause ?? 0)
 const bonuses = ref({
-  championsLeague: false,
-  goals20: false,
+  championsLeague: props.incomingOffer?.bonuses?.championsLeague ?? false,
+  goals15: props.incomingOffer?.bonuses?.goals15 ?? false,
 })
 
 // Stage 2 fields
 const playerMonthlySalary = ref<number>(
   isFree.value
-    ? freeAgentDemand.value * 4
-    : Math.max(2000, Math.round(props.player.salary * 4 * 1.15)),
+    ? toMonthlyWage(freeAgentDemand.value)
+    : Math.max(2000, Math.round(toMonthlyWage(props.player.salary) * 1.15)),
 )
 const contractYears = ref<number>(3)
 const squadRole = ref<string>('crucial')
@@ -848,7 +850,7 @@ function handleSendOfferToClub(): void {
     type: offerType.value,
     // The loan terms have no fee, only the share of the wages
     fee: offerType.value === 'loan' ? 0 : offerFee.value,
-    salary: Math.round(playerMonthlySalary.value / 4),
+    salary: toWeeklyWage(playerMonthlySalary.value),
     loanMonths: loanMonths.value,
     salaryShare: salaryShare.value,
     schedule: finalSchedule,
@@ -876,10 +878,7 @@ function handleSendCounterOffer(): void {
     fee: offerFee.value,
     downpayment: downpayment.value,
     schedule: plan.toSchedule(),
-    bonuses: {
-      championsLeague: bonuses.value.championsLeague,
-      goals15: bonuses.value.goals20,
-    },
+    bonuses: { ...bonuses.value },
     sellOnClause: sellOnPercent.value,
     responseScheduledDate,
     delayHours,
@@ -887,7 +886,7 @@ function handleSendCounterOffer(): void {
 }
 
 const playerInterestAssessment = computed(() => {
-  const weeklyOfferedSalary = Math.round(playerMonthlySalary.value / 4)
+  const weeklyOfferedSalary = toWeeklyWage(playerMonthlySalary.value)
   if (isFree.value) {
     const terms = evaluateFreeAgentOffer(
       props.player,
@@ -902,7 +901,7 @@ const playerInterestAssessment = computed(() => {
 })
 
 function handleSubmitFinal(): void {
-  const weeklyOfferedSalary = Math.round(playerMonthlySalary.value / 4)
+  const weeklyOfferedSalary = toWeeklyWage(playerMonthlySalary.value)
   const hasFee = offerType.value === 'permanent' && !isFree.value
 
   emit('submit', {
@@ -913,6 +912,7 @@ function handleSubmitFinal(): void {
     loanMonths: loanMonths.value,
     salaryShare: salaryShare.value,
     schedule: hasFee ? plan.toSchedule() : [],
+    ...(hasFee ? { bonuses: { ...bonuses.value } } : {}),
     contractYears: contractYears.value,
     squadRole: squadRole.value,
   })

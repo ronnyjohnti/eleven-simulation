@@ -110,6 +110,7 @@
             </th>
             <th class="py-3 px-4 min-w-[140px] cursor-pointer hover:text-on-surface" @click="sortBy('contract')">
               {{ t('squad.headers.contractExpiry') }}
+              <span v-if="sortKey === 'contract'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
             </th>
             <th class="py-3 px-4 text-right min-w-[110px] cursor-pointer hover:text-on-surface" @click="sortBy('value')">
               {{ t('squad.headers.marketValue') }}
@@ -213,9 +214,11 @@
             </th>
             <th class="py-3 px-4 min-w-[140px] cursor-pointer hover:text-on-surface" @click="sortBy('salary')">
               {{ t('squad.headers.wages') }}
+              <span v-if="sortKey === 'salary'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
             </th>
             <th class="py-3 px-4 min-w-[160px] cursor-pointer hover:text-on-surface" @click="sortBy('contract')">
               {{ t('squad.headers.contractExpiry') }}
+              <span v-if="sortKey === 'contract'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
             </th>
             <th class="py-3 px-4 text-right min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('value')">
               {{ t('squad.headers.marketValue') }}
@@ -306,6 +309,7 @@
                     >
                       {{ t('squad.statusBadges.rested') }}
                     </span>
+                    <PlayerListingBadge :listed-for="player.listedFor" />
                     <DisciplineBadge :suspension="suspensionOf(player)" :at-risk="isAtRisk(player)" />
                   </div>
                   <span class="font-label-xs text-[11px] text-on-surface-variant">
@@ -383,7 +387,7 @@
               <td class="py-3 px-4">
                 <div class="flex flex-col">
                   <span class="font-data-mono text-xs text-tertiary-container font-semibold">
-                    R$ {{ formatCompactNumber((player.salary ?? 25000) * 4) }}{{ t('player.monthly') }}
+                    {{ formatMonthlyWage(player.salary) }}
                   </span>
                   <span class="font-label-xs text-[10px] text-on-surface-variant">
                     {{ formatContractDate(player.contractUntil) }}
@@ -518,7 +522,7 @@
                 {{ player.age }}
               </td>
               <td class="py-3 px-4 font-data-mono text-xs text-tertiary-container font-semibold">
-                R$ {{ formatCompactNumber((player.salary ?? 25000) * 4) }}{{ t('player.monthly') }}
+                {{ formatMonthlyWage(player.salary) }}
               </td>
               <td class="py-3 px-4 font-label-xs text-xs text-on-surface-variant">
                 {{ formatContractDate(player.contractUntil) }}
@@ -623,6 +627,7 @@
 <script setup lang="ts">
 import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
 import { useCalendarStore } from '@/stores/useCalendarStore'
+import PlayerListingBadge from '@/components/app/PlayerListingBadge.vue'
 import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -637,6 +642,7 @@ import {
   comparePlayerPosition,
   primaryPosition,
 } from '@/utils/playerPositions'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const props = defineProps<{
   players: Player[]
@@ -735,6 +741,9 @@ const sortedAndFilteredPlayers = computed(() => {
     }
     if (sortKey.value === 'salary') {
       return ((a.salary ?? 0) - (b.salary ?? 0)) * dir
+    }
+    if (sortKey.value === 'contract') {
+      return a.contractUntil.localeCompare(b.contractUntil) * dir
     }
     if (sortKey.value === 'shirtNumber') {
       return ((a.shirtNumber ?? 999) - (b.shirtNumber ?? 999)) * dir

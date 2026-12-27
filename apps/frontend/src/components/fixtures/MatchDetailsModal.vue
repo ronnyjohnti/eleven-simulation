@@ -81,7 +81,15 @@
                   )
                 "
               />
-              <span class="truncate">{{ playerName(event.playerId) }}</span>
+              <RouterLink
+                v-if="event.playerId && playerNames[event.playerId]"
+                :to="{ name: 'player', params: { id: event.playerId } }"
+                class="truncate hover:text-primary hover:underline"
+                @click="$emit('close')"
+              >
+                {{ playerNames[event.playerId] }}
+              </RouterLink>
+              <span v-else>—</span>
             </li>
           </ol>
         </section>
@@ -166,10 +174,6 @@ const statRows = computed(() => {
     row(t('calendar.stats.fouls'), s.homeFouls, s.awayFouls),
   ]
 })
-
-function playerName(id: string | undefined): string {
-  return (id && playerNames.value[id]) || '—'
-}
 
 watch(
   keyEvents,

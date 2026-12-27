@@ -99,6 +99,8 @@ export interface TransferOffer {
   toClubId: string // Vazio quando o jogador está sem clube
   type: TransferType
   fee: number
+  /** What the buyer first offered, kept when a counter-offer changes the terms. */
+  originalTerms?: { fee: number; paymentSchedule?: TransferInstallment[] }
   salary: number
   contractYears: number
   status: TransferStatus

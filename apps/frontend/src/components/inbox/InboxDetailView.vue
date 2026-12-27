@@ -16,12 +16,6 @@
           >
             {{ categoryLabel(message.category) }}
           </span>
-          <span
-            v-if="isProposal && !proposalResolved"
-            class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error font-label-xs text-xs uppercase tracking-wider font-semibold"
-          >
-            {{ t('inbox.responseDeadline', { hours: 48 }) }}
-          </span>
         </div>
         <div class="flex items-center gap-2 text-on-surface-variant">
           <span class="font-data-mono text-xs flex items-center gap-1">
@@ -64,17 +58,6 @@
               {{ categoryLabel(message.category) }}
             </span>
           </div>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="px-2 py-1 rounded-md bg-surface-container-lowest text-outline font-data-mono text-xs">
-            {{ t('inbox.dispatchId', { id: message.id.slice(0, 8).toUpperCase() }) }}
-          </span>
-          <span
-            v-if="isProposal"
-            class="px-2 py-1 rounded-md bg-primary/10 text-primary font-data-mono text-xs font-semibold"
-          >
-            {{ t('inbox.viaTms') }}
-          </span>
         </div>
       </div>
     </div>
@@ -210,6 +193,7 @@ import {
   messageSubtitle,
   messageTitle,
   offerIdFromMessage,
+  withOriginalTerms,
   optionLabel,
   optionResponse,
 } from '@/utils/gameText'
@@ -239,7 +223,6 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const proposalResolved = ref(false)
 
 // Classify message type accurately
 const isProposal = computed(
@@ -266,9 +249,11 @@ const proposingClub = ref<Club | null>(null)
 const transferOffer = ref<TransferOffer | null>(null)
 
 async function resolveProposalDetails(): Promise<void> {
-  resolvedPlayer.value = null
-  proposingClub.value = null
-  transferOffer.value = null
+  if (transferOffer.value?.id !== offerIdFromMessage(props.message)) {
+    resolvedPlayer.value = null
+    proposingClub.value = null
+    transferOffer.value = null
+  }
   if (!isProposal.value) return
 
   const message = props.message
@@ -282,7 +267,7 @@ async function resolveProposalDetails(): Promise<void> {
     ])
     // Another message may have been opened meanwhile
     if (message.id !== props.message.id) return
-    transferOffer.value = offer
+    transferOffer.value = withOriginalTerms(offer, message)
     resolvedPlayer.value = player ?? null
     proposingClub.value = club ?? null
   } catch (cause) {
@@ -291,7 +276,8 @@ async function resolveProposalDetails(): Promise<void> {
 }
 
 onMounted(resolveProposalDetails)
-watch(() => props.message.id, resolveProposalDetails)
+// The same message is read again after an answer, which changes the offer
+watch(() => props.message, resolveProposalDetails)
 
 const selectedOption = computed(() => {
   return props.message.options?.find((o) => o.id === props.message.selectedOptionId)
@@ -316,6 +302,11 @@ const directActionButtonLabel = computed(() => {
   }
   if (props.message.category === 'youth') {
     return t('inbox.actions.viewYouth')
+  }
+  // The card of a cup draw already has the way to its bracket
+  if (isCupDraw.value) return null
+  if (props.message.category === 'competition') {
+    return t('inbox.actions.viewCompetitions')
   }
   if (props.message.actionRoute) {
     return t('inbox.actions.viewSquad')

@@ -3,16 +3,16 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <SectionPanel :title="t('finances.wages.limit')" icon="speed">
         <div class="flex items-baseline justify-between gap-3 text-on-surface">
-          <strong class="font-data-mono text-xl">{{ perWeek(projection.weeklyWages) }}</strong>
+          <strong class="font-data-mono text-xl">{{ formatMonthlyWage(projection.weeklyWages) }}</strong>
           <span class="text-xs text-on-surface-variant">
-            {{ t('finances.wages.limitValue', { value: perWeek(projection.wageLimit) }) }}
+            {{ t('finances.wages.limitValue', { value: formatMonthlyWage(projection.wageLimit) }) }}
           </span>
         </div>
         <MeterBar :value="projection.weeklyWages" :max="projection.wageLimit" :level="level" />
         <p class="text-xs text-on-surface-variant">
           {{
             t(margin >= 0 ? 'finances.wages.margin' : 'finances.wages.over', {
-              value: perWeek(Math.abs(margin)),
+              value: formatMonthlyWage(Math.abs(margin)),
             })
           }}
         </p>
@@ -31,7 +31,7 @@
             <span class="w-2.5 h-2.5 rounded-full" :style="{ background: sector.color }" />
             {{ t(`finances.wages.sectors.${sector.id}`) }}
             <strong class="ml-auto font-data-mono">
-              {{ formatCurrencyBRL(sector.amount) }} • {{ Math.round(sector.share) }}%
+              {{ formatMonthlyWage(sector.amount) }} • {{ Math.round(sector.share) }}%
             </strong>
           </li>
         </ul>
@@ -53,7 +53,7 @@
         <thead>
           <tr class="text-left text-[11px] uppercase text-on-surface-variant">
             <th class="py-2 font-semibold">{{ t('finances.wages.player') }}</th>
-            <th class="py-2 font-semibold text-right">{{ t('finances.wages.weekly') }}</th>
+            <th class="py-2 font-semibold text-right">{{ t('finances.wages.monthly') }}</th>
             <th class="py-2 font-semibold text-right hidden sm:table-cell">
               {{ t('finances.wages.share') }}
             </th>
@@ -74,7 +74,7 @@
               </span>
             </td>
             <td class="py-2 text-right font-data-mono whitespace-nowrap">
-              {{ formatCurrencyBRL(row.salary) }}
+              {{ formatMonthlyWage(row.salary) }}
             </td>
             <td class="py-2 text-right font-data-mono hidden sm:table-cell">
               {{ Math.round(row.share) }}%
@@ -104,6 +104,7 @@ import SectionPanel from '@/components/app/SectionPanel.vue'
 import { SQUAD_SECTORS, squadSector, type FinanceProjection } from '@/utils/finances'
 import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const EXPIRING_MONTHS = 6
 
@@ -112,8 +113,6 @@ const props = defineProps<{ players: Player[]; projection: FinanceProjection; da
 const { t, locale } = useI18n()
 
 const order = ref<'salary' | 'contract'>('salary')
-const perWeek = (value: number) =>
-  t('finances.wages.perWeek', { value: formatCurrencyBRL(value) })
 
 const total = computed(() => Math.max(1, props.projection.weeklyWages))
 const margin = computed(() => props.projection.wageLimit - props.projection.weeklyWages)

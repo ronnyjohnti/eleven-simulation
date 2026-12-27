@@ -23,7 +23,7 @@
           :facts="[
             {
               label: t('staff.wage'),
-              value: t('finances.wages.perWeek', { value: formatCurrencyBRL(candidate.salary) }),
+              value: formatMonthlyWage(candidate.salary),
             },
             {
               label: t('staff.contract'),
@@ -49,6 +49,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
 import { useStaffEffectText } from '@/composables/useStaffEffectText'
 import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 defineProps<{ role: HireableRole; candidates: StaffMember[]; busy: boolean }>()
 defineEmits<{ hire: [candidate: StaffMember]; close: [] }>()

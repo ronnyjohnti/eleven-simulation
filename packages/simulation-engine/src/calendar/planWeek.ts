@@ -33,7 +33,7 @@ import { planStaffContracts } from '../staff/contracts'
 import { hashSeed } from '../transfer/dates'
 import { SeededRandom } from '../utils/rng'
 import { isFreeAgent, signFreeAgents } from '../transfer/freeAgents'
-import { generateAIOffers } from '../transfer/ai-market'
+import { generateAIOffers, generateListedPlayerOffers } from '../transfer/ai-market'
 import { simulateMatch, type TeamMatchInput } from '../match/simulator'
 import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
 import { applyMatchConsequences } from '../match/consequences'
@@ -41,6 +41,7 @@ import { createTeamMatchInput } from '../match/tactics'
 import { progressCup } from '../competition/cupProgress'
 import { calculateStandings } from '../competition/standings'
 import { generateWeeklyDilemma } from './events'
+import { getPressContext } from './press'
 import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
 import { advanceDateByDaysUtc } from '../utils/date'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
@@ -64,6 +65,8 @@ export interface WeekSnapshot {
   savedTactics?: TacticalSetup | null
   transferOffers: TransferOffer[]
   transferObligations: TransferObligation[]
+  /** Subjects of the last press conferences, so the next one brings another. */
+  recentPressTopics?: string[]
 }
 
 export interface WeekPatch {
@@ -409,6 +412,26 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     snapshot.playerClubId,
   ).filter((o) => !existingOfferIds.has(o.id))
 
+  const latestOffers = new Map(
+    [...snapshot.transferOffers, ...transferOffersToPut, ...weeklyOffers].map((o) => [o.id, o]),
+  )
+  const negotiatedIds = new Set(
+    Array.from(latestOffers.values())
+      .filter((o) => o.status === 'pending' || o.status === 'countered')
+      .map((o) => o.playerId),
+  )
+  weeklyOffers.push(
+    ...generateListedPlayerOffers({
+      clubs: Array.from(currentClubsById.values()),
+      players: Array.from(currentPlayersById.values()).filter(
+        (p) => p.clubId === snapshot.playerClubId && p.listedFor && !negotiatedIds.has(p.id),
+      ),
+      obligations: obligationResult.obligations,
+      seed: transferOfferSeed(snapshot.saveId, nextDate),
+      date: nextDate,
+    }),
+  )
+
   for (const offer of weeklyOffers) {
     transferOffersToPut.push(offer)
     if (offer.toClubId === snapshot.playerClubId || offer.fromClubId === snapshot.playerClubId) {
@@ -424,11 +447,14 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
           title: localized('news.offer.title', {
             player: targetPlayer?.displayName ?? targetPlayer?.name ?? offer.playerId,
           }),
-          subtitle: localized('news.offer.subtitle', {
-            from: fromName,
-            to: toName,
-            fee: { money: offer.fee },
-          }),
+          subtitle:
+            offer.type === 'loan'
+              ? localized('news.offer.loanSubtitle', { from: fromName, to: toName })
+              : localized('news.offer.subtitle', {
+                  from: fromName,
+                  to: toName,
+                  fee: { money: offer.fee },
+                }),
         },
         read: false,
         actionRoute: '/game/transfers',
@@ -595,6 +621,18 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     snapshot.playerClubId,
     nextDate,
     squadPlayers,
+    getPressContext({
+      clubId: snapshot.playerClubId,
+      matches: snapshot.matches,
+      competitions: Array.from(competitionById.values()),
+      clubs: snapshot.clubs,
+      squad: squadPlayers,
+      date: nextDate,
+      hasOffers: transferOffersToPut.some(
+        (o) => o.toClubId === snapshot.playerClubId && o.status === 'pending',
+      ),
+      recentTopics: snapshot.recentPressTopics ?? [],
+    }),
   )
   if (dilemma) {
     inboxMessages.push(dilemma)

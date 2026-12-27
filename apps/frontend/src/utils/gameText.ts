@@ -78,6 +78,29 @@ export function offerIdFromMessage(message: InboxMessage): string {
   return message.id.replace(OFFER_MESSAGE_PREFIX, '')
 }
 
+/** Older saves lost the first fee in the offer when countering, but the message still has it. */
+export function withOriginalTerms(offer: TransferOffer, message: InboxMessage): TransferOffer {
+  if (offer.originalTerms || offer.status !== 'countered') return offer
+  const fee = message.text?.subtitle.params?.fee
+  return typeof fee === 'object' && 'money' in fee
+    ? { ...offer, originalTerms: { fee: fee.money } }
+    : offer
+}
+
+export function cupIdFromDraw(message: InboxMessage): string | undefined {
+  return /^inbox_cup_draw_(.+)_r\d+$/.exec(message.id)?.[1]
+}
+
+/** The engine pays wages by the week; the game always shows them by the month of four weeks. */
+const WEEKS_PER_MONTH = 4
+
+export const toMonthlyWage = (weekly: number) => weekly * WEEKS_PER_MONTH
+export const toWeeklyWage = (monthly: number) => Math.round(monthly / WEEKS_PER_MONTH)
+
+export function formatMonthlyWage(weekly: number): string {
+  return `${formatCurrencyBRL(toMonthlyWage(weekly))}${t('player.monthly', {})}`
+}
+
 const LEGACY_FINANCE_CATEGORIES: Record<string, FinanceCategory> = {
   Patrocínio: 'sponsorship',
   'Receitas fixas': 'operating',

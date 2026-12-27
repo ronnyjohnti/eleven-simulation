@@ -126,6 +126,7 @@ import type { TransferBanStatus } from '@eleven/shared-types'
 import MeterBar from '@/components/app/MeterBar.vue'
 import { useTransferBudget } from '@/composables/useTransferBudget'
 import { formatCompactNumber } from '@/utils/formatters'
+import { toMonthlyWage } from '@/utils/gameText'
 
 const props = defineProps<{
   balance: number
@@ -152,7 +153,7 @@ const daysRemaining = computed(() => {
 
 const availableMonthlyWage = computed(() => {
   const weeklyRoom = Math.max(0, props.wageBudget - props.currentWages)
-  return weeklyRoom * 4
+  return toMonthlyWage(weeklyRoom)
 })
 
 function formatCurrency(value: number): string {

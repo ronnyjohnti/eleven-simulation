@@ -111,7 +111,7 @@
 
         <!-- Salário -->
         <td class="text-right text-on-surface-variant text-[12px]">
-          {{ formatCurrency(p.salary * 4) }}/{{ t('player.month') }}
+          {{ formatMonthlyWage(p.salary) }}
         </td>
 
         <!-- Clube -->
@@ -163,6 +163,7 @@ import CountryFlag from '@/components/app/CountryFlag.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition, comparePlayerPosition } from '@/utils/playerPositions'
 import { formatCompactNumber } from '@/utils/formatters'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const props = defineProps<{
   players: Player[]

@@ -105,7 +105,7 @@
       <!-- Footer Action -->
       <div class="pt-3 border-t border-outline-variant/15 flex items-center justify-end">
         <RouterLink
-          to="/game/competitions"
+          :to="bracketRoute"
           class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 font-bold shadow-sm"
         >
           <span class="material-symbols-outlined text-[16px]">account_tree</span>
@@ -120,7 +120,8 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { messageBody, messageSubtitle, messageTitle } from '@/utils/gameText'
+import { baseCompetitionId } from '@eleven/simulation-engine'
+import { cupIdFromDraw, messageBody, messageSubtitle, messageTitle } from '@/utils/gameText'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import type { Club, InboxMessage } from '@eleven/shared-types'
 
@@ -128,6 +129,18 @@ const props = defineProps<{
   message: InboxMessage
   clubsMap: Record<string, Club>
 }>()
+
+/** The bracket of the cup that was drawn, in the season of the draw. */
+const bracketRoute = computed(() => {
+  const cupId = cupIdFromDraw(props.message)
+  return {
+    name: 'competitions',
+    query: {
+      tab: 'bracket',
+      ...(cupId ? { id: baseCompetitionId(cupId), season: props.message.date.slice(0, 4) } : {}),
+    },
+  }
+})
 
 const { t } = useI18n()
 

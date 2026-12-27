@@ -19,8 +19,8 @@
     <KpiTile
       :label="t('finances.kpis.wages')"
       icon="payments"
-      :value="formatCurrencyBRL(projection.weeklyWages)"
-      :hint="t('finances.kpis.wagesHint', { value: formatCurrencyBRL(projection.wageLimit) })"
+      :value="formatMonthlyWage(projection.weeklyWages)"
+      :hint="t('finances.kpis.wagesHint', { value: formatMonthlyWage(projection.wageLimit) })"
     />
     <KpiTile
       :label="t('finances.transferBudget')"
@@ -44,6 +44,7 @@ import KpiTile from '@/components/app/KpiTile.vue'
 import { useTransferBudget } from '@/composables/useTransferBudget'
 import type { FinanceProjection } from '@/utils/finances'
 import { formatCurrencyBRL, formatSignedBRL } from '@/utils/formatters'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 defineProps<{ finances: ClubFinances; projection: FinanceProjection; debt: number }>()
 

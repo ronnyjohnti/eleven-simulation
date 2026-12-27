@@ -4,6 +4,7 @@ import {
   buildTactics,
   createTeamMatchInput,
   projectSubstitutionImpact,
+  replaceUnavailablePlayers,
   sustainableWeeklyWages,
 } from '../src'
 
@@ -44,6 +45,18 @@ const SQUAD_POSITIONS: PositionCode[] = [
 const squad = SQUAD_POSITIONS.map((position, index) =>
   player(`p${index}`, position, position === 'CB' ? 90 : 60 + index),
 )
+
+describe('bench of a saved lineup', () => {
+  const saved = { ...buildTactics(squad, '4-3-3'), substitutes: [] }
+
+  it('is filled with a backup goalkeeper first', () => {
+    const { substitutes, lineup } = replaceUnavailablePlayers(saved, squad)
+    expect(substitutes).toHaveLength(7)
+    expect((substitutes[0] as Player).positions[0]!.code).toBe('GK')
+    const starters = new Set(lineup.map((entry) => entry.playerId))
+    expect(substitutes.some((item) => starters.has((item as Player).id))).toBe(false)
+  })
+})
 
 describe('automatic lineup', () => {
   it.each(['4-3-3', '4-4-2', '3-5-2', '5-4-1'])('fields natural players in a %s', (formation) => {

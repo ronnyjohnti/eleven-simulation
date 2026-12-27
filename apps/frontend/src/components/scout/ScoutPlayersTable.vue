@@ -35,7 +35,7 @@
           {{ formatCurrencyBRL(player.value) }}
         </td>
         <td class="text-right font-data-mono whitespace-nowrap">
-          {{ formatCurrencyBRL(player.salary) }}
+          {{ formatMonthlyWage(player.salary) }}
         </td>
         <td class="text-right">
           <span
@@ -79,6 +79,7 @@ import ClubCrest from '@/components/app/ClubCrest.vue'
 import PlayerCell from '@/components/app/PlayerCell.vue'
 import RowButton from '@/components/app/RowButton.vue'
 import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const PAGE = 25
 

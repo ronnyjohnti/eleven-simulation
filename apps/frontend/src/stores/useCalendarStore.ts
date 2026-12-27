@@ -13,6 +13,7 @@ import {
   LocalizedError,
   planSeasonRollover,
   planWeek,
+  pressTopicOf,
   progressCup,
   scheduledClubMatchesBefore,
   type SimulationResult,
@@ -28,9 +29,12 @@ import type {
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useSaveStore } from './useSaveStore'
 import savesRepo from '@/db/applicationRepos/savesRepo'
+import inboxRepo, { stampArrival } from '@/db/repositories/inboxRepo'
 import { getClubTactics } from '@/db/repositories/tacticsRepo'
 import { GAME_ROUTES } from '@/router/routes'
 import type { SaveDatabase } from '@/db/saveDatabase'
+
+const RECENT_PRESS_TOPICS = 4
 
 async function getSavedTactics(
   db: SaveDatabase,
@@ -210,6 +214,8 @@ export const useCalendarStore = defineStore('calendar', () => {
     const clubsById = new Map(allClubs.map((c) => [c.id, c]))
     const playerClubId = saveStore.currentSave?.playerClubId
     const inboxItems: InboxMessage[] = []
+    // The match is played after the other messages of the week arrived, dated the end of the week
+    const receivedDate = saveStore.currentSave?.currentDate ?? match.date
 
     if (playerClubId && (homeClubId === playerClubId || awayClubId === playerClubId)) {
       const homeName = clubsById.get(homeClubId)?.shortName ?? homeClubId
@@ -217,7 +223,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       inboxItems.push({
         id: `inbox_match_${match.id}`,
         clubId: playerClubId,
-        date: match.date,
+        date: receivedDate,
         category: 'match',
         text: {
           title: localized('news.match.title', {
@@ -241,7 +247,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         inboxItems.push({
           id: `inbox_dm_${match.id}_${p.id}`,
           clubId: playerClubId,
-          date: match.date,
+          date: receivedDate,
           category: 'medical',
           text: {
             title: localized('news.injury.title', { player: p.displayName ?? p.name }),
@@ -309,7 +315,7 @@ export const useCalendarStore = defineStore('calendar', () => {
           await db.competitions.put(updatedCompetition)
         }
         if (inboxItems.length > 0 && db.inbox_messages) {
-          await db.inbox_messages.bulkPut(inboxItems)
+          await db.inbox_messages.bulkPut(stampArrival(inboxItems))
         }
       },
     )
@@ -350,8 +356,16 @@ export const useCalendarStore = defineStore('calendar', () => {
       }
 
       // Collect complete snapshot for functional core simulation
-      const [allClubs, allPlayers, allCompetitions, allOffers, allObligations, savedTrainingPlan, staff] =
-        await Promise.all([
+      const [
+        allClubs,
+        allPlayers,
+        allCompetitions,
+        allOffers,
+        allObligations,
+        savedTrainingPlan,
+        staff,
+        inbox,
+      ] = await Promise.all([
           db.clubs.toArray(),
           db.players.toArray(),
           db.competitions.toArray(),
@@ -359,6 +373,7 @@ export const useCalendarStore = defineStore('calendar', () => {
           db.transfer_obligations.toArray(),
           db.training_plans.get(save.playerClubId),
           db.staff.where('clubId').equals(save.playerClubId).toArray(),
+          inboxRepo.getByClubId(save.playerClubId),
         ])
 
       const userClubPlayers = allPlayers.filter((p) => p.clubId === save.playerClubId)
@@ -377,6 +392,9 @@ export const useCalendarStore = defineStore('calendar', () => {
         savedTactics,
         transferOffers: allOffers,
         transferObligations: allObligations,
+        recentPressTopics: inbox
+          .flatMap((message) => pressTopicOf(message) ?? [])
+          .slice(0, RECENT_PRESS_TOPICS),
         ...(savedTrainingPlan
           ? {
               trainingPlan: {
@@ -439,7 +457,7 @@ export const useCalendarStore = defineStore('calendar', () => {
             await db.transfers.bulkPut(patch.transfersToPut)
           }
           if (patch.inboxMessages.length > 0 && db.inbox_messages) {
-            await db.inbox_messages.bulkPut(patch.inboxMessages)
+            await db.inbox_messages.bulkPut(stampArrival(patch.inboxMessages))
           }
         },
       )
@@ -531,7 +549,7 @@ export const useCalendarStore = defineStore('calendar', () => {
               responseText: localized('transfers.reasons.retired'),
             })
           if (patch.seasonInbox.length > 0 && db.inbox_messages) {
-            await db.inbox_messages.bulkPut(patch.seasonInbox)
+            await db.inbox_messages.bulkPut(stampArrival(patch.seasonInbox))
           }
         },
       )

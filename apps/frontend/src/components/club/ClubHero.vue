@@ -26,6 +26,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMonthlyWage } from '@/utils/gameText'
 
 const props = defineProps<{ club: Club }>()
 
@@ -34,7 +35,7 @@ const { t, locale } = useI18n()
 const facts = computed(() => [
   t('clubView.reputation', { value: Math.round(props.club.reputation) }),
   t('clubView.budget', { value: formatCurrencyBRL(props.club.finances.transferBudget) }),
-  t('clubView.weeklyWage', { value: formatCurrencyBRL(props.club.finances.weeklyWage) }),
+  t('clubView.monthlyWage', { value: formatMonthlyWage(props.club.finances.weeklyWage) }),
   t('clubView.academy', { level: props.club.youthAcademy.level }),
 ])
 </script>
