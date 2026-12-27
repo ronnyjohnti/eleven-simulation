@@ -342,9 +342,10 @@ const realKeyActions = computed(() => {
         case 'substitution': {
           actionName = t('match.postMatch.actionSub')
           badgeClass = 'bg-surface-container-high text-on-surface border border-outline-variant/30'
-          const inP = ev.relatedPlayerId ? playersMap.value.get(ev.relatedPlayerId) : undefined
-          const inName = inP?.displayName || inP?.name || ev.relatedPlayerId
-          detail = inName ? `➔ ${inName}` : ''
+          // The event's player comes on; the related player goes off
+          const outP = ev.relatedPlayerId ? playersMap.value.get(ev.relatedPlayerId) : undefined
+          const outName = outP?.displayName || outP?.name || ev.relatedPlayerId
+          detail = outName ? `(${t('match.playerOutgoing', { name: outName })})` : ''
           break
         }
         case 'injury':

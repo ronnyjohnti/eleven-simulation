@@ -505,8 +505,8 @@ export function useMatchLive() {
           ? `${t('match.postMatch.actionRedCard')} — ${pName}`
           : t('match.postMatch.actionRedCard')
       case 'substitution': {
-        const outName = e.playerId ? playerName(e.playerId) : '—'
-        const inName = e.relatedPlayerId ? playerName(e.relatedPlayerId) : '—'
+        const inName = e.playerId ? playerName(e.playerId) : '—'
+        const outName = e.relatedPlayerId ? playerName(e.relatedPlayerId) : '—'
         return `${t('match.postMatch.actionSub')}: ${outName} ➔ ${inName}`
       }
       case 'injury':
