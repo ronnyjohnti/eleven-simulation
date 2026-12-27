@@ -46,12 +46,12 @@
               <CountryFlag :country="player.nationality" size="small" />
               <span class="text-on-surface font-medium">{{ player.nationality }}</span>
             </div>
-            <span class="text-outline-variant">•</span>
+            <span class="text-outline">•</span>
             <div>
               <span class="text-outline">{{ t('squad.columns.age') }}:</span>
               <span class="text-on-surface font-medium ml-1">{{ player.age }} {{ t('player.yearsOld') }}</span>
             </div>
-            <span class="text-outline-variant">•</span>
+            <span class="text-outline">•</span>
             <div>
               <span class="text-outline">{{ t('player.dominantFoot') }}:</span>
               <span class="text-on-surface font-medium ml-1">{{ footText }}</span>

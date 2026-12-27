@@ -60,13 +60,13 @@
         <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/15">
           <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
             <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#303542" stroke-width="3.5" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--color-surface-container-highest)" stroke-width="3.5" />
               <circle
                 cx="18"
                 cy="18"
                 r="15.5"
                 fill="none"
-                stroke="#75ff9e"
+                stroke="var(--color-primary)"
                 stroke-width="3.5"
                 stroke-linecap="round"
                 :stroke-dasharray="`${Math.min(100, avgOverall)}, 100`"
@@ -84,13 +84,13 @@
         <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/15">
           <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
             <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#303542" stroke-width="3.5" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--color-surface-container-highest)" stroke-width="3.5" />
               <circle
                 cx="18"
                 cy="18"
                 r="15.5"
                 fill="none"
-                stroke="#8dcdff"
+                stroke="var(--color-secondary)"
                 stroke-width="3.5"
                 stroke-linecap="round"
                 :stroke-dasharray="`${Math.min(100, avgFitness)}, 100`"

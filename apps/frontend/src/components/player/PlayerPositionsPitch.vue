@@ -179,7 +179,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-goalkeeper, #f97316);
 }
 .text-position-goalkeeper {
-  color: var(--color-position-goalkeeper, #f97316);
+  color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) var(--position-text-strength), black);
 }
 .border-position-goalkeeper\/40 {
   border-color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) 40%, transparent);
@@ -189,7 +189,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-defense, #3b82f6);
 }
 .text-position-defense {
-  color: var(--color-position-defense, #3b82f6);
+  color: color-mix(in srgb, var(--color-position-defense, #3b82f6) var(--position-text-strength), black);
 }
 .border-position-defense\/40 {
   border-color: color-mix(in srgb, var(--color-position-defense, #3b82f6) 40%, transparent);
@@ -199,7 +199,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-midfield, #22c55e);
 }
 .text-position-midfield {
-  color: var(--color-position-midfield, #22c55e);
+  color: color-mix(in srgb, var(--color-position-midfield, #22c55e) var(--position-text-strength), black);
 }
 .border-position-midfield\/40 {
   border-color: color-mix(in srgb, var(--color-position-midfield, #22c55e) 40%, transparent);
@@ -209,7 +209,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-attack, #ef4444);
 }
 .text-position-attack {
-  color: var(--color-position-attack, #ef4444);
+  color: color-mix(in srgb, var(--color-position-attack, #ef4444) var(--position-text-strength), black);
 }
 .border-position-attack\/40 {
   border-color: color-mix(in srgb, var(--color-position-attack, #ef4444) 40%, transparent);

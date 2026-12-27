@@ -261,9 +261,9 @@ const matchSettings = useMatchSettingsStore()
 
 const currentLocale = computed(() => locale.value)
 const availableLanguages: Array<{ code: SupportedLocale; label: string }> = [
-  { code: 'pt-BR', label: t('settings.languages.ptBR') },
-  { code: 'en-US', label: t('settings.languages.enUS') },
-  { code: 'es-ES', label: t('settings.languages.esES') },
+  { code: 'pt-BR', label: t('settings.languages.pt-BR') },
+  { code: 'en-US', label: t('settings.languages.en-US') },
+  { code: 'es-ES', label: t('settings.languages.es-ES') },
 ]
 
 function changeLocale(newLocale: SupportedLocale) {

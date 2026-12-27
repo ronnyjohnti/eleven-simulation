@@ -52,6 +52,8 @@ const esES: TranslationSchema = {
     advanceError: 'No se pudo avanzar la semana: {message}',
   },
   common: {
+    actions: 'Acciones',
+    syncNow: 'Sincronizar',
     save: 'Guardar',
     cancel: 'Cancelar',
     confirm: 'Confirmar',
@@ -232,6 +234,7 @@ const esES: TranslationSchema = {
     advanceWeek: 'Avanzar Semana',
     noMessages: 'No hay mensajes en este momento.',
     categories: {
+      lockerRoom: 'Vestuario',
       result: 'Resultado',
       news: 'Noticia',
       proposal: 'Propuesta',
@@ -438,6 +441,8 @@ const esES: TranslationSchema = {
     },
   },
   calendar: {
+    finishSeason: 'Finalizar Temporada',
+    topScorer: 'Máximo Goleador',
     title: 'Calendario',
     round: 'Jornada {n}',
     nextMatch: 'Próximo Partido',
@@ -454,6 +459,7 @@ const esES: TranslationSchema = {
     selectRound: 'Seleccionar jornada',
   },
   squad: {
+    mySquad: 'Mi Plantilla',
     title: 'Plantilla',
     seasonSquadBadge: 'Plantilla Temporada {season}',
     windowClosed: 'Mercado de Fichajes Cerrado',

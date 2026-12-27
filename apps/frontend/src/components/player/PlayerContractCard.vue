@@ -38,7 +38,7 @@
       <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
         <span class="text-outline text-label-xs font-label-xs">{{ t('player.contractTerm') }}</span>
         <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
-          {{ player.contractUntil }}
+          {{ formatMonthYear(player.contractUntil, locale) }}
         </span>
       </div>
     </div>
@@ -48,7 +48,7 @@
       <div v-if="!showRenewForm && !confirmingRelease" class="flex flex-col gap-2">
         <button
           type="button"
-          class="w-full flex items-center justify-center gap-1.5 bg-primary-container hover:bg-[#2EFA92] text-on-primary font-headline-sm text-label-md font-bold py-2.5 rounded uppercase tracking-wider transition-all duration-150 active:scale-95 shadow-[0_0_12px_rgba(0,230,118,0.25)]"
+          class="w-full flex items-center justify-center gap-1.5 bg-primary-container hover:bg-primary text-on-primary font-headline-sm text-label-md font-bold py-2.5 rounded uppercase tracking-wider transition-all duration-150 active:scale-95 shadow-[0_0_12px_rgba(0,230,118,0.25)]"
           @click="emit('openRenew')"
         >
           <span class="material-symbols-outlined text-[18px]">history_edu</span>
@@ -152,7 +152,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
-import { formatCompactNumber } from '@/utils/formatters'
+import { formatCompactNumber, formatMonthYear } from '@/utils/formatters'
 
 const props = defineProps<{
   player: Player
@@ -177,7 +177,7 @@ const emit = defineEmits<{
   (e: 'update:renewYears', value: number): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 function formatCurrency(value: number): string {
   if (value >= 1_000_000) {

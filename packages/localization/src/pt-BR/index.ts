@@ -58,6 +58,8 @@ const ptBR = {
 
   // ── Common actions ──────────────────────────────────────────────
   common: {
+    actions: 'Ações',
+    syncNow: 'Sincronizar',
     save: 'Salvar',
     cancel: 'Cancelar',
     confirm: 'Confirmar',
@@ -243,6 +245,7 @@ const ptBR = {
     advanceWeek: 'Avançar Semana',
     noMessages: 'Nenhuma mensagem no momento.',
     categories: {
+      lockerRoom: 'Vestiário',
       result: 'Resultado',
       news: 'Notícia',
       proposal: 'Proposta',
@@ -455,6 +458,8 @@ const ptBR = {
 
   // ── Calendar ────────────────────────────────────────────────────
   calendar: {
+    finishSeason: 'Encerrar Temporada',
+    topScorer: 'Artilheiro',
     title: 'Calendário',
     round: 'Rodada {n}',
     nextMatch: 'Próxima Partida',
@@ -473,6 +478,7 @@ const ptBR = {
 
   // ── Squad ───────────────────────────────────────────────────────
   squad: {
+    mySquad: 'Meu Elenco',
     title: 'Elenco',
     seasonSquadBadge: 'Plantel Temporada {season}',
     windowClosed: 'Janela Fechada (Atualizado há pouco)',

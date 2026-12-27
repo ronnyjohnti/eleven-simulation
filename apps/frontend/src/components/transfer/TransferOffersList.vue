@@ -51,7 +51,7 @@
           </div>
 
           <!-- Patience or Waiting Indicator -->
-          <div v-if="isIncoming && o.status === 'pending' && (o.patienceDays || o.responseDeadline)" class="flex items-center gap-1 text-[11px] font-data-mono text-amber-500 font-semibold mt-0.5">
+          <div v-if="isIncoming && o.status === 'pending' && (o.patienceDays || o.responseDeadline)" class="flex items-center gap-1 text-[11px] font-data-mono text-tertiary-container font-semibold mt-0.5">
             <span class="material-symbols-outlined text-[14px]">schedule</span>
             <span>{{ t('transfers.expiresInDays', { days: calculateRemainingDays(o) }) }}</span>
           </div>
@@ -78,7 +78,7 @@
           >
             <button
               type="button"
-              class="px-3 py-1 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-bold text-label-xs uppercase tracking-wider transition-all shadow-sm"
+              class="px-3 py-1 rounded bg-primary-container hover:bg-primary text-on-primary font-bold text-label-xs uppercase tracking-wider transition-all shadow-sm"
               @click="emit('accept', o.id)"
             >
               {{ t('transfers.accept') }}

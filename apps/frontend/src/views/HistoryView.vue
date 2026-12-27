@@ -9,7 +9,7 @@
         :disabled="calendarStore.isAdvancing"
         @click="finishSeason"
       >
-        {{ t('calendar.advance') }}
+        {{ t('calendar.finishSeason') }}
       </BaseButton>
     </div>
 
@@ -82,7 +82,7 @@
             <strong>{{ clubName(season.summary.championId) }}</strong>
           </div>
           <div v-if="season.summary.topScorerId" class="stat">
-            <span class="label">{{ t('match.stats.goals') }}</span>
+            <span class="label">{{ t('calendar.topScorer') }}</span>
             <strong>{{ playerName(season.summary.topScorerId) }}</strong>
           </div>
           <div v-if="season.summary.topAssistsId" class="stat">

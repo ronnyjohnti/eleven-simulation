@@ -351,11 +351,11 @@ const navItems = [
 }
 .nav-item.active {
   background: var(--color-primary);
-  color: #09090b;
+  color: var(--color-on-primary);
   border-color: var(--color-primary);
 }
 .nav-item.active .label {
-  color: #09090b;
+  color: var(--color-on-primary);
 }
 .icon {
   display: grid;

@@ -28,7 +28,7 @@
               cy="28"
               r="22"
               fill="transparent"
-              stroke="#303542"
+              stroke="var(--color-surface-container-highest)"
               stroke-width="5"
             />
             <circle
@@ -36,7 +36,7 @@
               cy="28"
               r="22"
               fill="transparent"
-              stroke="#75ff9e"
+              stroke="var(--color-primary)"
               stroke-width="5"
               stroke-linecap="round"
               :stroke-dasharray="CIRCUMFERENCE"
@@ -64,7 +64,7 @@
               cy="28"
               r="22"
               fill="transparent"
-              stroke="#303542"
+              stroke="var(--color-surface-container-highest)"
               stroke-width="5"
             />
             <circle
@@ -72,7 +72,7 @@
               cy="28"
               r="22"
               fill="transparent"
-              stroke="#8dcdff"
+              stroke="var(--color-secondary)"
               stroke-width="5"
               stroke-linecap="round"
               :stroke-dasharray="CIRCUMFERENCE"

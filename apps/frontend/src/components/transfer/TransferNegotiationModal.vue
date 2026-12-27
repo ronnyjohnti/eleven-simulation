@@ -112,7 +112,7 @@
           </div>
         </div>
 
-        <div v-if="remainingPatienceDays !== null" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-data-mono font-bold" :class="remainingPatienceDays <= 2 ? 'bg-error/20 text-error border border-error/40' : 'bg-amber-500/10 border border-amber-500/30 text-amber-500'">
+        <div v-if="remainingPatienceDays !== null" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-data-mono font-bold" :class="remainingPatienceDays <= 2 ? 'bg-error/20 text-error border border-error/40' : 'bg-amber-500/10 border border-amber-500/30 text-tertiary-container'">
           <span class="material-symbols-outlined text-[16px]">schedule</span>
           <span>{{ t('inbox.proposalOverview.patienceRemaining', { days: remainingPatienceDays }) }}</span>
         </div>
@@ -143,7 +143,7 @@
           </div>
           <button
             type="button"
-            class="mt-2 px-6 py-2.5 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-bold text-label-md uppercase tracking-wider transition-all cursor-pointer"
+            class="mt-2 px-6 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-bold text-label-md uppercase tracking-wider transition-all cursor-pointer"
             @click="emit('close')"
           >
             {{ t('common.close') }}
@@ -496,7 +496,7 @@
             <div class="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                class="px-5 py-2.5 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer"
+                class="px-5 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer"
                 :disabled="actionBusy"
                 @click="handleSendOfferToClub"
               >
@@ -599,7 +599,7 @@
 
               <button
                 type="button"
-                class="px-6 py-2.5 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                class="px-6 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
                 :disabled="actionBusy || Boolean(sellerClub && !stage1Completed)"
                 @click="handleSubmitFinal"
               >

@@ -20,3 +20,10 @@ export function formatCurrencyEUR(val: number): string {
   if (isNaN(val) || val === null || val === undefined) return '€ 0'
   return `€ ${formatCompactNumber(val)}`
 }
+
+/** Dates are stored in UTC; reading them locally could show the previous month. */
+export function formatMonthYear(iso: string, locale: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+}

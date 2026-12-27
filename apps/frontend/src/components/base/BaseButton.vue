@@ -54,12 +54,12 @@ withDefaults(
 }
 .base-button.variant-primary {
   background: var(--color-primary);
-  color: #09090b;
+  color: var(--color-on-primary);
   border-color: var(--color-primary);
 }
 .base-button.variant-accent {
   background: var(--color-accent);
-  color: #09090b;
+  color: var(--color-on-primary);
   border-color: var(--color-accent);
 }
 .base-button.variant-ghost {

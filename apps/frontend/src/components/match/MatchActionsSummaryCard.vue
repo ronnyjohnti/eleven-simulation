@@ -227,7 +227,7 @@ function badgeMinuteClass(type: MatchEvent['type']): string {
     case 'goal':
       return 'bg-primary text-on-primary'
     case 'yellow_card':
-      return 'bg-yellow-500 text-yellow-800'
+      return 'bg-yellow-500 text-black'
     case 'red_card':
     case 'injury':
       return 'bg-red-400 text-red-900'
@@ -241,13 +241,13 @@ function badgeActionClass(type: MatchEvent['type']): string {
     case 'goal':
       return 'bg-primary/15 text-primary border border-primary/30'
     case 'yellow_card':
-      return 'bg-yellow-500/15 text-yellow-500 border border-yellow-500/30'
+      return 'bg-yellow-500/15 text-tertiary-container border border-yellow-500/30'
     case 'red_card':
-      return 'bg-red-400/20 text-red-400 border border-red-400/30'
+      return 'bg-red-400/20 text-error border border-red-400/30'
     case 'injury':
-      return 'bg-red-400/15 text-red-400 border border-red-400/30'
+      return 'bg-red-400/15 text-error border border-red-400/30'
     default:
-      return 'bg-gray-400/15 text-gray-400 border border-gray-400/30'
+      return 'bg-gray-400/15 text-outline border border-gray-400/30'
   }
 }
 </script>

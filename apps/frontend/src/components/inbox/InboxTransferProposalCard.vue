@@ -50,7 +50,7 @@
           <div
             v-if="remainingPatienceDays !== null && !isAccepted && !isRejected"
             class="px-2.5 py-0.5 rounded-full text-[11px] font-data-mono font-bold flex items-center gap-1"
-            :class="remainingPatienceDays <= 2 ? 'bg-error/20 text-error border border-error/30' : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'"
+            :class="remainingPatienceDays <= 2 ? 'bg-error/20 text-error border border-error/30' : 'bg-amber-500/15 text-tertiary-container border border-amber-500/30'"
           >
             <span class="material-symbols-outlined text-[14px]">schedule</span>
             <span>{{ t('inbox.proposalOverview.patienceRemaining', { days: remainingPatienceDays }) }}</span>

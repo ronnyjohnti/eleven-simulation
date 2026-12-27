@@ -53,6 +53,8 @@ const enUS: TranslationSchema = {
     advanceError: 'Could not advance the week: {message}',
   },
   common: {
+    actions: 'Actions',
+    syncNow: 'Sync Now',
     save: 'Save',
     cancel: 'Cancel',
     confirm: 'Confirm',
@@ -232,6 +234,7 @@ const enUS: TranslationSchema = {
     advanceWeek: 'Advance Week',
     noMessages: 'No messages at the moment.',
     categories: {
+      lockerRoom: 'Locker Room',
       result: 'Result',
       news: 'News',
       proposal: 'Proposal',
@@ -438,6 +441,8 @@ const enUS: TranslationSchema = {
     },
   },
   calendar: {
+    finishSeason: 'Finish Season',
+    topScorer: 'Top Scorer',
     title: 'Calendar',
     round: 'Round {n}',
     nextMatch: 'Next Match',
@@ -454,6 +459,7 @@ const enUS: TranslationSchema = {
     selectRound: 'Select round',
   },
   squad: {
+    mySquad: 'My Squad',
     title: 'Squad',
     seasonSquadBadge: 'Season Roster {season}',
     windowClosed: 'Transfer Window Closed',

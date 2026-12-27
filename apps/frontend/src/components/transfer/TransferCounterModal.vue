@@ -52,7 +52,7 @@
           </button>
           <button
             type="submit"
-            class="px-5 py-2 rounded bg-primary-container hover:bg-[#2EFA92] text-on-primary font-bold text-label-xs uppercase tracking-wider disabled:opacity-50"
+            class="px-5 py-2 rounded bg-primary-container hover:bg-primary text-on-primary font-bold text-label-xs uppercase tracking-wider disabled:opacity-50"
             :disabled="actionBusy"
           >
             {{ t('transfers.counterModalSubmit') }}

@@ -64,7 +64,7 @@
           >
             {{ matchFinished ? t('match.fulltime') : t('match.live') }}
           </span>
-          <span class="text-outline-variant text-[10px]">•</span>
+          <span class="text-outline text-[10px]">•</span>
           <span class="font-data text-xs text-primary font-bold">
             {{ matchFinished ? "90'" : currentMinuteFormatted }}
           </span>
@@ -74,7 +74,7 @@
           <span class="font-display text-3xl sm:text-4xl font-bold text-on-surface">
             {{ currentHomeGoals }}
           </span>
-          <span class="font-headline text-2xl text-outline-variant font-bold">:</span>
+          <span class="font-headline text-2xl text-outline font-bold">:</span>
           <span class="font-display text-3xl sm:text-4xl font-bold text-primary">
             {{ currentAwayGoals }}
           </span>
@@ -156,7 +156,7 @@
           </div>
 
           <span
-            class="font-data text-[10px] text-outline-variant font-semibold text-center whitespace-nowrap min-w-[85px] sm:min-w-[100px] shrink-0 uppercase tracking-wider"
+            class="font-data text-[10px] text-outline font-semibold text-center whitespace-nowrap min-w-[85px] sm:min-w-[100px] shrink-0 uppercase tracking-wider"
           >
             {{ st.label }}
           </span>

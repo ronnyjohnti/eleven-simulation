@@ -4,7 +4,7 @@
       <!-- Cup Draw Header -->
       <div class="flex items-center justify-between border-b border-outline-variant/15 pb-3 flex-wrap gap-2">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center font-bold">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-tertiary-container flex items-center justify-center font-bold">
             <span class="material-symbols-outlined text-[24px]">emoji_events</span>
           </div>
           <div class="flex flex-col">

@@ -149,7 +149,7 @@
             <!-- Negociar CTA -->
             <button
               type="button"
-              class="px-3 py-1 bg-primary-container hover:bg-[#2EFA92] text-on-primary font-headline-sm font-bold text-label-xs rounded transition-all uppercase tracking-wider shadow-sm active:scale-95"
+              class="px-3 py-1 bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-xs rounded transition-all uppercase tracking-wider shadow-sm active:scale-95"
               @click="emit('negotiate', p)"
             >
               {{ t('transfers.negotiate') }}
