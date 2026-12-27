@@ -1,5 +1,10 @@
 /** Values formatted for the reader's language only when the text is displayed. */
-export type LocalizedParam = string | number | { money: number } | { date: string }
+export type LocalizedParam =
+  | string
+  | number
+  | { money: number }
+  | { date: string }
+  | { text: LocalizedText }
 
 /** Text stored as a translation key, so the same save can be read in any language. */
 export interface LocalizedText {

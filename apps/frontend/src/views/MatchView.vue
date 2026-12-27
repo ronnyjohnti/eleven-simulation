@@ -37,12 +37,13 @@
           :current-period-label="currentPeriodLabel"
           :current-home-goals="currentHomeGoals"
           :current-away-goals="currentAwayGoals"
+          :decision-lines="decisionLines"
           :stats="verticalStatsList"
           :player-name="playerName"
         />
 
         <MatchPressConferenceCard
-          v-if="matchFinished"
+          v-if="matchFinished && (!shootout || shootoutRevealed)"
           :press-resolved="!isLiveMatch || liveMatch.pressResolved"
           :question-text="pressQuestionText"
           :answers="pressAnswers"
@@ -52,6 +53,17 @@
           @delegate="delegatePressToAssistant"
         />
       </div>
+
+      <MatchPenaltyShootout
+        v-if="matchFinished && shootout"
+        :shootout="shootout"
+        :home-club-id="match.homeClubId"
+        :away-club-id="match.awayClubId"
+        :home-club-name="homeClubName"
+        :away-club-name="awayClubName"
+        :player-name="playerName"
+        @revealed="shootoutRevealed = true"
+      />
 
       <!-- SIMULAÇÃO AO VIVO -->
       <div v-show="!matchFinished" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -157,6 +169,7 @@ import MatchActionsSummaryCard from '@/components/match/MatchActionsSummaryCard.
 import MatchDisciplinaryCard from '@/components/match/MatchDisciplinaryCard.vue'
 import MatchScoreboardHeader from '@/components/match/MatchScoreboardHeader.vue'
 import MatchPressConferenceCard from '@/components/match/MatchPressConferenceCard.vue'
+import MatchPenaltyShootout from '@/components/match/MatchPenaltyShootout.vue'
 import MatchLivePitch from '@/components/match/MatchLivePitch.vue'
 import MatchEventFeed from '@/components/match/MatchEventFeed.vue'
 import MatchPostMatchSidebar from '@/components/match/MatchPostMatchSidebar.vue'
@@ -178,6 +191,9 @@ const {
   allEvents,
   displayedEvents,
   matchFinished,
+  shootout,
+  shootoutRevealed,
+  decisionLines,
   currentHomeGoals,
   currentAwayGoals,
   currentMinute,

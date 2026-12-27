@@ -20,12 +20,15 @@ import {
   seasonCompetitionId,
 } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
-import { generateCupDraw } from '../competition/cup'
+import { createCupEdition, nextCupFormat } from '../competition/cupEdition'
 import { ageAcademy, mostNotable, pickRetirements, renewSquad, retirePlayer } from './squadRenewal'
 import { generateYouthIntake } from '../youth/academy'
 import { hashSeed } from '../transfer/dates'
 import { MAX_YOUTH_PLAYERS } from '../constants'
 import { localized } from '../utils/localized'
+
+/** Cups count their weeks from the midweek after the first league day. */
+const DAYS_UNTIL_CUP = 3
 
 export interface SeasonRolloverSnapshot {
   saveId: string
@@ -285,9 +288,8 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       const leagueChampionId = standingsByLeague.get(league.id)?.[0]?.clubId
       if (leagueChampionId) awardTrophy(leagueChampionId, league.id, league.name)
     }
-    const cupCompFound = competitions.find((c) => c.type === 'cup' && c.championId)
-    if (cupCompFound?.championId) {
-      awardTrophy(cupCompFound.championId, cupCompFound.id, cupCompFound.name)
+    for (const cup of competitions) {
+      if (cup.type === 'cup' && cup.championId) awardTrophy(cup.championId, cup.id, cup.name)
     }
 
     // Season awards gala news
@@ -345,37 +347,34 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     nextMatches.push(...lgMatches)
   }
 
-  // Generate next season cup competition and draw
-  const cupComp = competitions.find((c) => c.type === 'cup')
-  if (cupComp) {
-    const nextCupId = seasonCompetitionId(cupComp.id, nextYear)
+  // Next edition of each cup, in the format that the save keeps
+  for (const cup of competitions.filter((c) => c.type === 'cup')) {
     const cupStart = new Date(nextStartDate)
-    cupStart.setUTCDate(cupStart.getUTCDate() + 3)
-    const relevantClubIds = snapshot.clubs
-      .filter(
-        (c) =>
-          (c.countryCode && c.countryCode === cupComp.country) || cupComp.clubIds.includes(c.id),
-      )
-      .sort((a, b) => b.reputation - a.reputation)
-      .map((c) => c.id)
-
-    const cupDraw = generateCupDraw(
-      relevantClubIds.length >= 2 ? relevantClubIds : cupComp.clubIds,
-      cupStart,
-      nextYear * 100 + 1,
-      1,
-      nextCupId,
-    )
-    const cupRest = { ...cupComp }
-    delete cupRest.championId
-    nextCompetitions.push({
-      ...cupRest,
-      id: nextCupId,
+    cupStart.setUTCDate(cupStart.getUTCDate() + DAYS_UNTIL_CUP)
+    const nextCup = createCupEdition({
+      id: seasonCompetitionId(cup.id, nextYear),
+      name: cup.name,
+      country: cup.country ?? '',
+      format: nextCupFormat(cup) ?? {
+        phases: [],
+        foreignPlayerLimit: cup.rules.foreignPlayerLimit,
+        ...(cup.rules.discipline ? { discipline: cup.rules.discipline } : {}),
+      },
       seasonId: String(nextYear),
-      clubIds: relevantClubIds.length >= 2 ? relevantClubIds : cupComp.clubIds,
-      rounds: [cupDraw.round],
+      startDate: cupStart,
+      seed: hashSeed(`${snapshot.saveId}:${cup.id}:${nextYear}`),
+      clubs: [...clubsById.values()].filter(
+        (club) => club.countryCode === cup.country || cup.clubIds.includes(club.id),
+      ),
+      leagueClubIds: (leagueId) =>
+        nextCompetitions.find((c) => c.type === 'league' && baseCompetitionId(c.id) === leagueId)
+          ?.clubIds ?? [],
+      isFirstSeason: false,
     })
-    nextMatches.push(...cupDraw.matches)
+    if (nextCup) {
+      nextCompetitions.push(nextCup.competition)
+      nextMatches.push(...nextCup.matches)
+    }
   }
 
   // The managed club's academy: a year older, plus the new intake

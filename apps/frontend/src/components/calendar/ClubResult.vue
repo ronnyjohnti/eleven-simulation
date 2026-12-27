@@ -11,7 +11,10 @@
       <span
         v-if="match.result.penalties"
         class="text-[10px] font-normal text-on-surface-variant"
-        :title="t('match.penaltyScore', match.result.penalties)"
+        :title="t('match.penaltyScore', {
+            home: match.result.penalties.home,
+            away: match.result.penalties.away,
+          })"
       >
         ({{ match.result.penalties.home }}–{{ match.result.penalties.away }})
       </span>

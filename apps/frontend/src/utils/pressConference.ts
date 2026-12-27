@@ -1,4 +1,4 @@
-import type { Match } from '@eleven/shared-types'
+import type { Match, MatchResult } from '@eleven/shared-types'
 
 export type PressOutcome = 'win' | 'loss' | 'draw'
 
@@ -78,13 +78,19 @@ function possibleQuestions(
 /** The press conference of a finished match: it depends on the match and turns over every week. */
 export function postMatchPress(
   match: Pick<Match, 'date' | 'homeClubId' | 'events'>,
-  score: { homeGoals: number; awayGoals: number },
+  score: MatchResult,
   clubId: string,
 ): PostMatchPress {
   const isHome = match.homeClubId === clubId
   const scored = isHome ? score.homeGoals : score.awayGoals
   const conceded = isHome ? score.awayGoals : score.homeGoals
-  const outcome: PressOutcome = scored > conceded ? 'win' : scored < conceded ? 'loss' : 'draw'
+  const { penalties } = score
+  // A shootout settles the mood, whatever the score of the match was
+  const homeBalance = penalties
+    ? penalties.home - penalties.away
+    : score.homeGoals - score.awayGoals
+  const balance = isHome ? homeBalance : -homeBalance
+  const outcome: PressOutcome = balance > 0 ? 'win' : balance < 0 ? 'loss' : 'draw'
   const hadRedCard = match.events.some(
     (event) => event.type === 'red_card' && event.clubId === clubId,
   )

@@ -51,7 +51,13 @@ export function applyMatchConsequences(
     const events = playerEvents.get(player.id) ?? []
     const injuryMatchesRemaining = Math.max(0, (player.injuryMatchesRemaining ?? 0) - 1)
     const record = player.discipline?.[match.competitionId]
-    const discipline = updateDiscipline(record, performance, match.round, disciplineRules)
+    const discipline = updateDiscipline(
+      record,
+      performance,
+      match.round,
+      disciplineRules,
+      match.leg !== 1,
+    )
     const hasRecord =
       record || discipline.yellowCards > 0 || discipline.suspensionMatchesRemaining > 0
     const clubOutcome = outcomeByClub.get(player.clubId ?? '') ?? 0

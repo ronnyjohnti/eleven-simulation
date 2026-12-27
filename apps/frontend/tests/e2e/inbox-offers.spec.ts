@@ -120,7 +120,7 @@ test('inbox: the cup draw opens its bracket and the match report comes on top', 
 }) => {
   await createSave(page)
   await page.goto('/#/game/inbox')
-  await page.getByRole('heading', { name: /Copa do Brasil: Fase 1/ }).first().click()
+  await page.getByRole('heading', { name: /Copa do Brasil: confrontos sorteados/ }).first().click()
   await page.getByRole('link', { name: /chaveamento/i }).click()
   await expect(page).toHaveURL(/competitions\?.*tab=bracket/)
   await expect(page.getByRole('heading', { name: /Copa do Brasil/ }).first()).toBeVisible()

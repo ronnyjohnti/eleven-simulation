@@ -1,5 +1,7 @@
 import { BRAZIL_SERIE_A_CLUBS } from './brazil-serie-a'
 import { BRAZIL_SERIE_B_CLUBS } from './brazil-serie-b'
+import type { CupDefinition } from '@eleven/shared-types'
+import { COPA_DO_BRASIL } from './brazil-cup-clubs'
 import { FOREIGN_CLUBS, FOREIGN_LEAGUES_META } from './foreign-leagues'
 
 export interface DatabaseLeagueDefinition {
@@ -30,6 +32,7 @@ export interface DatabaseDefinition {
   description?: string
   startDate: string // ISO date
   leagues: DatabaseLeagueDefinition[]
+  cups?: CupDefinition[] // Formato e clubes de cada copa; o jogo só executa o que está aqui
 }
 
 const BRAZIL_SERIE_A_CLUB_IDS = BRAZIL_SERIE_A_CLUBS.map((c) => c.id)
@@ -64,5 +67,6 @@ export const DATABASES: DatabaseDefinition[] = [
         clubIds: FOREIGN_CLUBS.filter((c) => c.leagueId === league.id).map((c) => c.id),
       })),
     ],
+    cups: [COPA_DO_BRASIL],
   },
 ]

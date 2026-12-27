@@ -7,12 +7,24 @@ export { SeededRandom } from './utils/rng'
 export { generateLeagueCalendar } from './calendar'
 export { calculateStandings } from './competition/standings'
 export {
+  addMissingSecondLegs,
   advanceCupRound,
   generateCupDraw,
-  resolveKnockoutWinner,
+  getCupStage,
   type CupRoundAdvanceResult,
-  type CupTieResolution,
+  type CupStage,
 } from './competition/cup'
+export {
+  clubsOutsideLeagues,
+  createCupEdition,
+  cupLeagueIds,
+  cupPhaseSizes,
+  findCupFormatProblem,
+  type CupEditionInput,
+  type CupFormatProblem,
+} from './competition/cupEdition'
+export { aggregateScore, decidingMatches, tieWinnerId, withShootout } from './competition/cupTie'
+export { simulateShootout } from './match/shootout'
 export {
   baseCompetitionId,
   currentSeasonCompetitions,
@@ -192,7 +204,7 @@ export {
   type WeekPatch,
 } from './calendar/planWeek'
 export { createLiveMatch, scheduledClubMatchesBefore } from './calendar/userMatch'
-export { describeCupDraw, progressCup, type CupProgress, type CupProgressInput } from './competition/cupProgress'
+export { cupPhaseText, describeCupDraw, progressCup, type CupProgress, type CupProgressInput } from './competition/cupProgress'
 export { generateWeeklyDilemma } from './calendar/events'
 export { pressTopicOf } from './calendar/press'
 export { advanceDateByDaysUtc } from './utils/date'

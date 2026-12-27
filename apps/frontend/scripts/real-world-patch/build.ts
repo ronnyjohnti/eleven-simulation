@@ -13,6 +13,7 @@ import { rollPotential } from '../../../../packages/simulation-engine/src/traini
 import { hashSeed } from '../../../../packages/simulation-engine/src/transfer/dates'
 import { withMarketValue } from '../../../../packages/simulation-engine/src/transfer/valuation'
 import { SeededRandom } from '../../../../packages/simulation-engine/src/utils/rng'
+import { COPA_DO_BRASIL, withClubState } from '../../../../packages/database-schema/src/seeds/brazil-cup-clubs'
 import { LEAGUES, SERIE_B } from './clubs'
 
 const START = '2026-01-04T00:00:00.000Z'
@@ -391,8 +392,9 @@ export async function build(dataDir: string, output: string) {
         id, name, country, tier,
         clubIds: clubs.filter((club) => club.competitionId === id).map((club) => club.id),
       })),
+      cups: [COPA_DO_BRASIL],
     },
-    clubs,
+    clubs: clubs.map(withClubState),
     players,
   }
   importPayloadSchema.parse(database)

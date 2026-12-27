@@ -39,6 +39,7 @@ import { getDisciplineRules, getMatchSuspensions } from '../competition/discipli
 import { applyMatchConsequences } from '../match/consequences'
 import { createTeamMatchInput } from '../match/tactics'
 import { progressCup } from '../competition/cupProgress'
+import { withShootout } from '../competition/cupTie'
 import { calculateStandings } from '../competition/standings'
 import { planWeekClauses } from './clauses'
 import { generateWeeklyDilemma } from './events'
@@ -487,6 +488,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
   const completedMatches: Match[] = []
+  const snapshotMatchesById = new Map(snapshot.matches.map((match) => [match.id, match]))
   const competitionById = new Map(snapshot.competitions.map((comp) => [comp.id, { ...comp }]))
 
   for (const match of matchesToSimulateInBackground) {
@@ -513,7 +515,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
 
     const result = simulateMatch(homeInput, awayInput, match.seed)
     const competition = competitionById.get(match.competitionId)
-    const completedMatch: Match = {
+    const simulatedMatch: Match = {
       ...match,
       homeClubId,
       awayClubId,
@@ -526,7 +528,14 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         getDisciplineRules(match.competitionId, competition),
       ),
     }
-    delete completedMatch.liveState
+    delete simulatedMatch.liveState
+    const completedMatch =
+      competition?.type === 'cup'
+        ? withShootout(simulatedMatch, snapshotMatchesById.get(match.firstLegId ?? ''), [
+            ...homeRoster,
+            ...awayRoster,
+          ])
+        : simulatedMatch
     completedMatches.push(completedMatch)
 
     // FOLD consequences into currentPlayersById so next matches see updated fitness/history

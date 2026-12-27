@@ -7,6 +7,7 @@
       :away-club="awayClub"
       :player-club-id="playerClubId"
       :competition-name="nextCompetitionName"
+      :round-label="nextCupPhase"
       :home-rank="homeStanding?.rank ?? null"
       :home-points="homeStanding?.points ?? null"
       :away-rank="awayStanding?.rank ?? null"
@@ -24,6 +25,7 @@
       <div class="lg:col-span-7 space-y-6">
         <TacticalOverviewCard
           :tactics="activeTactics"
+          :is-ready="tacticsReady"
           :squad="squad"
           @change-formation="handleFormationChange"
         />
@@ -63,6 +65,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTacticsStore } from '@/stores/useTacticsStore'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -70,7 +73,7 @@ import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import playersRepo from '@/db/repositories/playersRepo'
-import { DEFAULT_FORMATION, calculateStandings } from '@eleven/simulation-engine'
+import { DEFAULT_FORMATION, calculateStandings, getCupStage } from '@eleven/simulation-engine'
 import type {
   Club,
   Competition,
@@ -89,6 +92,7 @@ import SquadReadinessCard from '@/components/dashboard/SquadReadinessCard.vue'
 import MiniStandingsCard from '@/components/dashboard/MiniStandingsCard.vue'
 import InteractiveDilemmaModal from '@/components/dashboard/InteractiveDilemmaModal.vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
 const tacticsStore = useTacticsStore()
@@ -114,6 +118,8 @@ const DEFAULT_TACTICS: TacticalSetup = {
   substitutes: [],
 }
 
+/** A formation picked before the saved one is loaded would be lost. */
+const tacticsReady = ref(false)
 const activeTactics = computed<TacticalSetup>(() => tacticsStore.currentSetup ?? DEFAULT_TACTICS)
 
 const homeClub = computed(() => {
@@ -126,6 +132,13 @@ const awayClub = computed(() => {
   return id ? (clubMap.value[id] ?? null) : null
 })
 
+const nextCupPhase = computed(() => {
+  const match = nextMatch.value
+  const cup = match ? competitionMap.value[match.competitionId] : undefined
+  return match && cup?.type === 'cup'
+    ? t(`competitions.stages.${getCupStage(cup, match.round)}`, { n: match.round })
+    : ''
+})
 const nextCompetitionName = computed(() => {
   const compId = nextMatch.value?.competitionId
   return (compId ? competitionMap.value[compId]?.name : undefined) ?? ''
@@ -229,6 +242,7 @@ function handleFormationChange(formation: TacticalSetup['formation']) {
 
 async function loadDashboardData() {
   const clubId = playerClubId.value
+  tacticsReady.value = false
   const [clubMatches, allClubs, allComps, clubInbox, clubSquad] = await Promise.all([
     clubId ? matchesRepo.getByClubId(clubId) : Promise.resolve([]),
     clubsRepo.getAll(),
@@ -240,6 +254,7 @@ async function loadDashboardData() {
   if (clubId) {
     await tacticsStore.loadTactics(clubId)
   }
+  tacticsReady.value = true
 
   const sorted = clubMatches
     .filter((match) => match.status === 'scheduled')

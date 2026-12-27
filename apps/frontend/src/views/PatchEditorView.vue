@@ -46,6 +46,13 @@
         {{ t('patchEditor.tabs.general') }}
       </BaseButton>
       <BaseButton
+        :variant="activeTab === 'cups' ? 'primary' : 'ghost'"
+        radius="control"
+        @click="activeTab = 'cups'"
+      >
+        {{ t('patchEditor.tabs.cups') }} ({{ payload.database?.cups?.length || 0 }})
+      </BaseButton>
+      <BaseButton
         :variant="activeTab === 'clubs' ? 'primary' : 'ghost'"
         radius="control"
         @click="activeTab = 'clubs'"
@@ -75,6 +82,13 @@
         v-model:database="payload.database"
       />
 
+      <EditorCupsSection
+        v-if="activeTab === 'cups' && payload.database"
+        v-model:cups="payload.database.cups"
+        :leagues="payload.database.leagues"
+        :clubs="payload.clubs ?? []"
+      />
+
       <EditorClubsSection
         v-if="activeTab === 'clubs' && payload.clubs && payload.database"
         v-model:clubs="payload.clubs"
@@ -100,9 +114,10 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { ImportPayload } from '@eleven/database-schema'
+import { getDatabaseCups, type ImportPayload } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import EditorMetaSection from '@/components/patch-editor/EditorMetaSection.vue'
+import EditorCupsSection from '@/components/patch-editor/EditorCupsSection.vue'
 import EditorClubsSection from '@/components/patch-editor/EditorClubsSection.vue'
 import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
 import EditorGraphicsSection from '@/components/patch-editor/EditorGraphicsSection.vue'
@@ -112,7 +127,7 @@ import { errorText } from '@/utils/gameText'
 const { t } = useI18n()
 const router = useRouter()
 
-const activeTab = ref<'general' | 'clubs' | 'players' | 'graphics'>('general')
+const activeTab = ref<'general' | 'cups' | 'clubs' | 'players' | 'graphics'>('general')
 const isExporting = ref(false)
 const statusMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -137,6 +152,7 @@ const payload = reactive<ImportPayload>({
         clubIds: [],
       },
     ],
+    cups: [],
   },
   clubs: [],
   players: [],
@@ -159,7 +175,9 @@ async function loadRealWorldPatch() {
     const data: ImportPayload = await res.json()
 
     payload.version = data.version
-    if (data.database) payload.database = data.database
+    if (data.database) {
+      payload.database = { ...data.database, cups: getDatabaseCups(data.database) }
+    }
     payload.clubs = data.clubs || []
     payload.players = data.players || []
     payload.competitions = data.competitions || []

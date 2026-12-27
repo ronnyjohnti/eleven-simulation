@@ -1,4 +1,5 @@
 import type { Competition, Match } from '@eleven/shared-types'
+import { decidingMatches, getCupStage, tieWinnerId, type CupStage } from '@eleven/simulation-engine'
 
 export type MatchOutcome = 'win' | 'draw' | 'loss'
 
@@ -24,13 +25,19 @@ export interface CalendarDay {
   inMonth: boolean
 }
 
-export type CupStage = 'final' | 'semiFinal' | 'quarterFinal' | 'roundOf16' | 'round'
+export interface CupTie {
+  /** The single match, or the second leg. */
+  decider: Match
+  firstLeg: Match | null
+  winnerId: string | null
+}
 
 export interface CupRound {
   number: number
   stage: CupStage
   matches: Match[]
-  /** Clubs still in the cup that did not have to play this round. */
+  ties: CupTie[]
+  /** Clubs still in the cup that do not play this round. */
   byeClubIds: string[]
 }
 
@@ -50,7 +57,8 @@ export function opponentId(match: Match, clubId: string): string {
 export function winnerId(match: Match): string | null {
   if (match.status !== 'simulated' || !match.result) return null
   const { homeGoals, awayGoals, penalties } = match.result
-  const balance = homeGoals - awayGoals || (penalties ? penalties.home - penalties.away : 0)
+  // A second leg may be won in the match and lost in the shootout, which is what counts
+  const balance = penalties ? penalties.home - penalties.away : homeGoals - awayGoals
   if (balance === 0) return null
   return balance > 0 ? match.homeClubId : match.awayClubId
 }
@@ -129,32 +137,32 @@ export function currentRoundNumber(matches: Match[]): number | null {
     : Math.max(...matches.map((match) => match.round))
 }
 
-function cupStage(clubsLeft: number): CupStage {
-  if (clubsLeft <= 2) return 'final'
-  if (clubsLeft <= 4) return 'semiFinal'
-  if (clubsLeft <= 8) return 'quarterFinal'
-  if (clubsLeft <= 16) return 'roundOf16'
-  return 'round'
-}
-
 /** Rounds of a knockout already drawn, each named after how many clubs were still in it. */
-export function cupRounds(cup: Pick<Competition, 'clubIds'>, matches: Match[]): CupRound[] {
+export function cupRounds(
+  cup: Pick<Competition, 'clubIds'> & { rules?: Pick<Competition['rules'], 'cupPhases'> },
+  matches: Match[],
+): CupRound[] {
   let alive = [...cup.clubIds]
+  const byId = new Map(matches.map((match) => [match.id, match]))
   const numbers = [...new Set(matches.map((match) => match.round))].sort((a, b) => a - b)
   return numbers.map((number) => {
-    const ties = matches.filter((match) => match.round === number)
-    const playing = new Set(ties.flatMap((match) => [match.homeClubId, match.awayClubId]))
+    const played = matches.filter((match) => match.round === number)
+    const playing = new Set(played.flatMap((match) => [match.homeClubId, match.awayClubId]))
+    const ties = decidingMatches(played).map((decider): CupTie => {
+      const firstLeg = byId.get(decider.firstLegId ?? '') ?? null
+      return { decider, firstLeg, winnerId: tieWinnerId(decider, firstLeg) }
+    })
     const round: CupRound = {
       number,
-      stage: cupStage(alive.length),
-      matches: ties,
+      stage: getCupStage(cup, number),
+      matches: played,
+      ties,
       byeClubIds: alive.filter((id) => !playing.has(id)),
     }
     const losers = new Set(
-      ties.flatMap((match) => {
-        const winner = winnerId(match)
-        return winner ? [opponentId(match, winner)] : []
-      }),
+      ties.flatMap(({ decider, winnerId: winner }) =>
+        winner ? [opponentId(decider, winner)] : [],
+      ),
     )
     alive = alive.filter((id) => !losers.has(id))
     return round

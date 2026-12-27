@@ -12,42 +12,24 @@
         </span>
       </header>
 
-      <div
-        v-for="match in round.matches"
-        :key="match.id"
-        class="rounded-lg bg-surface-container p-2 flex flex-col gap-1 border"
-        :class="[
-          involves(match) ? 'border-primary' : 'border-transparent',
-          match.status === 'simulated' ? 'cursor-pointer hover:bg-surface-container-high' : '',
-        ]"
-        @click="match.status === 'simulated' && $emit('select', match)"
-      >
-        <div
-          v-for="side in sidesOf(match)"
-          :key="side.clubId"
-          class="flex items-center gap-2 text-xs"
-          :class="
-            side.isOut ? 'text-on-surface-variant' : 'text-on-surface font-semibold'
-          "
-        >
-          <ClubCrest :club="clubs[side.clubId]" :club-id="side.clubId" :size="20" />
-          <RouterLink
-            :to="{ name: 'club', params: { id: side.clubId } }"
-            class="truncate flex-1 hover:text-primary"
-            @click.stop
-          >
-            {{ clubs[side.clubId]?.name ?? side.clubId }}
-          </RouterLink>
-          <span v-if="side.penalties !== undefined" class="font-data-mono text-[10px]">
-            ({{ side.penalties }})
-          </span>
-          <span class="font-data-mono text-sm">{{ side.goals ?? '–' }}</span>
-        </div>
-      </div>
+      <BracketTie
+        v-for="tie in round.ties"
+        :key="tie.decider.id"
+        :tie="tie"
+        :clubs="clubs"
+        :own-club-id="ownClubId"
+        @select="$emit('select', $event)"
+      />
 
       <details v-if="round.byeClubIds.length > 0" class="text-xs text-on-surface-variant">
         <summary class="cursor-pointer">
-          {{ t('competitions.byes', { count: round.byeClubIds.length }, round.byeClubIds.length) }}
+          {{
+            t(
+              competition.entryPhases ? 'competitions.laterEntries' : 'competitions.byes',
+              { count: round.byeClubIds.length },
+              round.byeClubIds.length,
+            )
+          }}
         </summary>
         <ul class="mt-2 flex flex-col gap-1.5">
           <li v-for="id in round.byeClubIds" :key="id">
@@ -92,10 +74,11 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Match } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
-import { winnerId, type CupRound } from '@/utils/fixtures'
+import BracketTie from './BracketTie.vue'
+import type { CupRound } from '@/utils/fixtures'
 import { formatGameDate } from '@/utils/gameText'
 
-const props = defineProps<{
+defineProps<{
   competition: Competition
   rounds: CupRound[]
   clubs: Record<string, Club>
@@ -106,17 +89,4 @@ const props = defineProps<{
 defineEmits<{ select: [match: Match] }>()
 
 const { t } = useI18n()
-
-function involves(match: Match): boolean {
-  return match.homeClubId === props.ownClubId || match.awayClubId === props.ownClubId
-}
-
-function sidesOf(match: Match) {
-  const winner = winnerId(match)
-  const { result } = match
-  return [
-    { clubId: match.homeClubId, goals: result?.homeGoals, penalties: result?.penalties?.home },
-    { clubId: match.awayClubId, goals: result?.awayGoals, penalties: result?.penalties?.away },
-  ].map((side) => ({ ...side, isOut: winner !== null && winner !== side.clubId }))
-}
 </script>

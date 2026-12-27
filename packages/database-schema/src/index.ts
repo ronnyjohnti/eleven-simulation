@@ -5,6 +5,13 @@ export * from './zod-schemas'
 export { BRAZIL_SERIE_A_CLUBS } from './seeds/brazil-serie-a'
 export type { ClubSeed } from './seeds/brazil-serie-a'
 export { BRAZIL_SERIE_B_CLUBS } from './seeds/brazil-serie-b'
+export { COPA_DO_BRASIL, withClubState } from './seeds/brazil-cup-clubs'
+export {
+  generateCupClubPlayers,
+  getDatabaseCups,
+  getMissingCupClubs,
+  type CupClubSeed,
+} from './seeds/cup-guests'
 export { FOREIGN_CLUBS, FOREIGN_LEAGUES_META } from './seeds/foreign-leagues'
 export type { ForeignClubSeed } from './seeds/foreign-leagues'
 export {

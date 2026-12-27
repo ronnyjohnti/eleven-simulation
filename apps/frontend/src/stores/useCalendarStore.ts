@@ -6,6 +6,7 @@ import {
   applyMatchConsequences,
   calculateStandings,
   createLiveMatch,
+  cupPhaseText,
   getDisciplineRules,
   getMatchSuspensions,
   isSeasonComplete,
@@ -16,11 +17,14 @@ import {
   pressTopicOf,
   progressCup,
   scheduledClubMatchesBefore,
+  withShootout,
   type SimulationResult,
   type WeekSnapshot,
 } from '@eleven/simulation-engine'
 import type {
+  Competition,
   InboxMessage,
+  LocalizedText,
   Match,
   TacticalSetup,
   Player,
@@ -127,6 +131,22 @@ async function getSavedTactics(
   }
 }
 
+function matchSubtitle(match: Match, competition: Competition | undefined): LocalizedText {
+  const name = competition?.name ?? '—'
+  if (competition?.type !== 'cup') {
+    return localized('news.match.subtitle', { competition: name, round: match.round })
+  }
+  const params = { competition: name, phase: cupPhaseText(competition, match.round) }
+  const penalties = match.result?.penalties
+  return penalties
+    ? localized('news.match.cupPenalties', {
+        ...params,
+        home: penalties.home,
+        away: penalties.away,
+      })
+    : localized('news.match.cupSubtitle', params)
+}
+
 export const useCalendarStore = defineStore('calendar', () => {
   const saveStore = useSaveStore()
   const { activeDb } = useActiveDb()
@@ -195,7 +215,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       seasonId,
       competition,
     )
-    const completedMatch: Match = {
+    const playedMatch: Match = {
       ...match,
       homeClubId,
       awayClubId,
@@ -208,7 +228,10 @@ export const useCalendarStore = defineStore('calendar', () => {
         getDisciplineRules(match.competitionId, competition),
       ),
     }
-    delete completedMatch.liveState
+    delete playedMatch.liveState
+    const firstLeg = match.firstLegId ? await db.matches.get(match.firstLegId) : undefined
+    const completedMatch =
+      competition?.type === 'cup' ? withShootout(playedMatch, firstLeg, matchPlayers) : playedMatch
 
     const allClubs = await db.clubs.toArray()
     const clubsById = new Map(allClubs.map((c) => [c.id, c]))
@@ -232,10 +255,7 @@ export const useCalendarStore = defineStore('calendar', () => {
             homeGoals: result.result.homeGoals,
             awayGoals: result.result.awayGoals,
           }),
-          subtitle: localized('news.match.subtitle', {
-            competition: competition?.name ?? '—',
-            round: match.round,
-          }),
+          subtitle: matchSubtitle(completedMatch, competition),
         },
         read: false,
         actionRoute: GAME_ROUTES.COMPETITIONS,

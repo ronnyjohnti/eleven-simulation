@@ -96,10 +96,43 @@ const disciplineLines = computed(() => {
           ? t('competitions.info.banUntil', { ...params, round: ban.untilRound }, ban.matches)
           : t('competitions.info.ban', params, ban.matches)
       })
-  if (clearYellowsAfterRound) {
-    lines.push(t('competitions.info.clearYellows', { round: clearYellowsAfterRound }))
+  for (const round of [clearYellowsAfterRound ?? []].flat()) {
+    lines.push(t('competitions.info.clearYellows', { round }))
   }
   return lines
+})
+
+const formatLines = computed(() => {
+  const phases = props.competition.rules.cupPhases
+  if (!phases) return [t(`competitions.info.${competitionFormat(props.competition)}`)]
+  // Consecutive phases played in the same way share a line; the final has its own
+  const groups: Array<{ first: number; last: number; way: string }> = []
+  phases.forEach(({ weeks, regional }, index) => {
+    const legs = t(`competitions.info.${weeks.length === 2 ? 'twoLegs' : 'oneLeg'}`)
+    const way = regional ? `${legs}, ${t('competitions.info.regionalDraw')}` : legs
+    const previous = groups.at(-1)
+    const isFinal = index === phases.length - 1
+    if (previous?.way === way && !isFinal) previous.last = index + 1
+    else groups.push({ first: index + 1, last: index + 1, way })
+  })
+  return groups.map(({ first, last, way }) => {
+    if (last === phases.length) return `${t('competitions.stages.final')}: ${way}`
+    const name =
+      first === last
+        ? t('competitions.stages.round', { n: first })
+        : t('competitions.info.phaseRange', { first, last })
+    return `${name}: ${way}`
+  })
+})
+
+const entryLines = computed(() => {
+  const counts = new Map<number, number>()
+  for (const phase of Object.values(props.competition.entryPhases ?? {})) {
+    counts.set(phase, (counts.get(phase) ?? 0) + 1)
+  }
+  return [...counts]
+    .sort(([a], [b]) => a - b)
+    .map(([phase, count]) => t('competitions.info.entry', { phase, count }, count))
 })
 
 const rules = computed(() => {
@@ -109,8 +142,9 @@ const rules = computed(() => {
     lines,
   })
   return [
-    rule('format', t(`competitions.info.${competitionFormat(props.competition)}`)),
+    rule('format', ...formatLines.value),
     rule('clubs', String(clubIds.length)),
+    ...(entryLines.value.length > 0 ? [rule('entries', ...entryLines.value)] : []),
     ...(isCup.value
       ? [rule('tiebreak', t('competitions.info.penalties'))]
       : [

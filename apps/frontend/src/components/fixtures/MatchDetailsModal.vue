@@ -40,7 +40,10 @@
               {{ match.result?.homeGoals }} – {{ match.result?.awayGoals }}
             </strong>
             <p v-if="match.result?.penalties" class="text-xs text-on-surface-variant mt-1">
-              {{ t('match.penaltyScore', match.result.penalties) }}
+              {{ t('match.penaltyScore', {
+            home: match.result.penalties.home,
+            away: match.result.penalties.away,
+          }) }}
             </p>
           </div>
         </div>

@@ -54,6 +54,14 @@
                 <td class="p-2">
                   <input v-model="club.name" type="text" class="input-inline font-medium min-w-[120px]" />
                   <input v-model="club.shortName" type="text" class="input-inline w-14 mt-1" maxlength="5" :placeholder="t('patchEditor.clubs.shortName')" />
+                  <input
+                    v-model="club.state"
+                    type="text"
+                    class="input-inline w-14 mt-1 ml-1"
+                    maxlength="2"
+                    :placeholder="t('patchEditor.clubs.state')"
+                    :aria-label="t('patchEditor.clubs.state')"
+                  />
                 </td>
                 <td class="p-2">
                   <select v-model="club.competitionId" class="select-inline w-28">

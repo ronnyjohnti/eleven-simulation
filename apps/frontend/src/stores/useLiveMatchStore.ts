@@ -282,6 +282,17 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     }
   }
 
+  /** The finished match as saved, with the penalty shootout of a cup tie. */
+  async function savedMatch(): Promise<Match | undefined> {
+    const matchId = activeMatchId.value
+    try {
+      await completion
+      return await (activeDb.value as SaveDatabase | null)?.matches.get(matchId)
+    } catch {
+      return undefined // Whoever saves the match already reports the error
+    }
+  }
+
   function delegatePress(): void {
     pressResolved.value = true
   }
@@ -310,6 +321,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     substitute,
     finishImmediately,
     resolvePress,
+    savedMatch,
     delegatePress,
   }
 })

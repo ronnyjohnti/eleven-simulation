@@ -88,6 +88,14 @@
         >
           {{ currentPeriodLabel }}
         </span>
+        <span
+          v-for="line in decisionLines"
+          :key="line"
+          class="mt-1 text-xs font-bold text-on-surface text-center"
+          data-testid="cup-decision"
+        >
+          {{ line }}
+        </span>
       </div>
 
       <!-- CLUBE VISITANTE -->
@@ -211,6 +219,8 @@ defineProps<{
   currentPeriodLabel: string
   currentHomeGoals: number
   currentAwayGoals: number
+  /** Aggregate, penalties and who goes through, in a cup. */
+  decisionLines: string[]
   stats: VerticalStatItem[]
   playerName: (playerId: string) => string
 }>()

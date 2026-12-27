@@ -20,7 +20,7 @@ const DEFAULT_RULES = everyYellows(5)
 const RULES_BY_COMPETITION: Record<string, DisciplineRules> = {
   'br-serie-a': everyYellows(3),
   'br-serie-b': everyYellows(3),
-  'br-copa': { ...everyYellows(3), clearYellowsAfterRound: 2 },
+  'br-copa': { ...everyYellows(3), clearYellowsAfterRound: [4, 7] },
   'eng-premier-league': {
     yellowCardBans: [
       { yellowCards: 5, matches: 1, untilRound: 19 },
@@ -89,12 +89,20 @@ function cardBans(yellowCardsBefore: number, cards: Cards, round: number, rules:
   }
 }
 
-/** A player's record after their club plays: serves one match and adds the new cards. */
+export function clearsYellowsAfter(rules: DisciplineRules, round: number): boolean {
+  return [rules.clearYellowsAfterRound ?? []].flat().includes(round)
+}
+
+/**
+ * A player's record after their club plays: serves one match and adds the new cards.
+ * `isRoundOver` is false after the first leg of a tie.
+ */
 export function updateDiscipline(
   record: PlayerDiscipline | undefined,
   cards: Cards | undefined,
   round: number,
   rules: DisciplineRules,
+  isRoundOver = true,
 ): PlayerDiscipline {
   const bans = cardBans(
     record?.yellowCards ?? 0,
@@ -103,7 +111,7 @@ export function updateDiscipline(
     rules,
   )
   return {
-    yellowCards: rules.clearYellowsAfterRound === round ? 0 : bans.yellowCards,
+    yellowCards: isRoundOver && clearsYellowsAfter(rules, round) ? 0 : bans.yellowCards,
     suspensionMatchesRemaining:
       Math.max(0, (record?.suspensionMatchesRemaining ?? 0) - 1) +
       bans.sendingOff +

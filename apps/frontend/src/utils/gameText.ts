@@ -28,6 +28,7 @@ export function formatGameDate(iso: string): string {
 
 function formatParam(param: LocalizedParam): string | number {
   if (typeof param !== 'object') return param
+  if ('text' in param) return translate(param.text)
   return 'money' in param ? formatCurrencyBRL(param.money) : formatGameDate(param.date)
 }
 

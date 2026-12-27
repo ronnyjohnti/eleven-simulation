@@ -86,7 +86,6 @@
                 <td class="p-2">
                   <select v-model="lg.type" class="select-inline w-28">
                     <option value="league">{{ t('patchEditor.fields.typeLeague') }}</option>
-                    <option value="cup">{{ t('patchEditor.fields.typeCup') }}</option>
                     <option value="continental">{{ t('patchEditor.fields.typeContinental') }}</option>
                   </select>
                 </td>
@@ -107,8 +106,6 @@
                 <td class="p-2">
                   <select v-model="lg.format" class="select-inline w-36">
                     <option value="round_robin">{{ t('patchEditor.fields.formatRoundRobin') }}</option>
-                    <option value="knockout">{{ t('patchEditor.fields.formatKnockout') }}</option>
-                    <option value="two_legged_knockout">{{ t('patchEditor.fields.formatTwoLegs') }}</option>
                     <option value="groups_knockout">{{ t('patchEditor.fields.formatGroups') }}</option>
                   </select>
                 </td>

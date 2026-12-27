@@ -1,0 +1,150 @@
+import 'fake-indexeddb/auto'
+import { readFileSync } from 'node:fs'
+import Dexie from 'dexie'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Club, Competition, CupDefinition, Match, Player } from '@eleven/shared-types'
+import { COPA_DO_BRASIL, importPayloadSchema } from '@eleven/database-schema'
+import { createCupEdition, generateCupDraw } from '@eleven/simulation-engine'
+import { createFirstCup, missingCupWorld, updateCupWorld } from './cup-world'
+
+type CupDb = Dexie & {
+  clubs: Dexie.Table<Club, string>
+  players: Dexie.Table<Player, string>
+  competitions: Dexie.Table<Competition, string>
+  matches: Dexie.Table<Match, string>
+}
+
+const clubs = Array.from(
+  { length: 40 },
+  (_, i) => ({ id: `league-${i}`, name: `Club ${i}`, countryCode: 'BRA', reputation: 90 - i }) as Club,
+)
+const topLeagueClubIds = clubs.slice(0, 20).map((club) => club.id)
+
+describe('careers from before the 2027 cup', () => {
+  let db: CupDb
+
+  beforeEach(async () => {
+    db = new Dexie(`cup-world-${Math.random()}`) as CupDb
+    db.version(1).stores({
+      clubs: 'id',
+      players: 'id, clubId',
+      competitions: 'id',
+      matches: 'id, competitionId',
+    })
+    // The old cup of 40 clubs, with the quarter-finals drawn as single matches
+    const old = createCupEdition({
+      id: 'br-copa',
+      name: 'Copa do Brasil',
+      country: 'BRA',
+      format: { phases: [] },
+      seasonId: '2026',
+      startDate: new Date('2026-01-07T00:00:00.000Z'),
+      seed: 1,
+      clubs,
+      leagueClubIds: () => [],
+      isFirstSeason: true,
+    })!
+    delete old.competition.rules.nextCupFormat
+    const quarterFinals = generateCupDraw(
+      clubs.slice(0, 8).map((club) => club.id),
+      new Date('2026-04-08T00:00:00.000Z'),
+      1,
+      4,
+    )
+    await db.clubs.bulkPut(clubs)
+    await db.matches.bulkPut(quarterFinals.matches)
+    await db.competitions.bulkPut([
+      { ...old.competition, rounds: [...old.competition.rounds, quarterFinals.round] },
+      { id: 'br-serie-a', type: 'league', seasonId: '2026', country: 'BRA', clubIds: topLeagueClubIds } as Competition,
+    ])
+  })
+
+  afterEach(async () => {
+    db.close()
+    await Dexie.delete(db.name)
+  })
+
+  it('gets the missing clubs with squads, and second legs, only once', async () => {
+    await updateCupWorld(db)
+    expect(await db.clubs.count()).toBe(128)
+    expect(await db.players.where('clubId').equals('galvez').count()).toBe(20)
+    expect((await db.clubs.get('galvez'))?.state).toBe('AC')
+    const legs = await db.matches.toArray()
+    expect(legs.map((match) => match.leg).sort()).toEqual([1, 1, 1, 1, 2, 2, 2, 2])
+    expect((await db.competitions.get('br-copa'))?.rounds.at(-1)?.matchIds).toHaveLength(8)
+
+    const played = (await db.players.where('clubId').equals('galvez').first())!
+    await db.players.put({ ...played, fitness: 12 })
+    await updateCupWorld(db)
+    expect(await db.clubs.count()).toBe(128)
+    expect(await db.matches.count()).toBe(8)
+    expect((await db.players.get(played.id))?.fitness).toBe(12)
+
+    // The save now has the format of the next edition, and every club it needs
+    const cup = (await db.competitions.get('br-copa'))!
+    const next = createCupEdition({
+      id: 'br-copa_s2027',
+      name: cup.name,
+      country: 'BRA',
+      format: cup.rules.nextCupFormat!,
+      seasonId: '2027',
+      startDate: new Date('2027-01-08T00:00:00.000Z'),
+      seed: 2,
+      clubs: await db.clubs.toArray(),
+      leagueClubIds: () => topLeagueClubIds,
+      isFirstSeason: false,
+    })!
+    expect(next.competition.clubIds).toHaveLength(128)
+    expect(next.competition.rules.cupPhases).toEqual(COPA_DO_BRASIL.phases)
+    expect(next.matches).toHaveLength(20)
+  })
+})
+
+describe('cups of a database', () => {
+  const leagues = [{ id: 'br-serie-a', country: 'BRA', clubIds: topLeagueClubIds }]
+  const season = { id: '2026', startDate: '2026-01-04T00:00:00.000Z', seed: 3 }
+
+  it('come in the real world patch with the 2027 format, and survive the import', () => {
+    const file = readFileSync('public/databases/eleven-real-world-2026.json', 'utf8')
+    const { database, clubs: patchClubs } = importPayloadSchema.parse(JSON.parse(file))
+    expect(database?.cups).toEqual([COPA_DO_BRASIL])
+    const inBrazil = patchClubs?.filter((club) => club.countryCode === 'BRA') ?? []
+    expect(inBrazil.length).toBeGreaterThanOrEqual(40)
+    expect(inBrazil.every((club) => typeof club['state'] === 'string')).toBe(true)
+  })
+
+  it('follow what a modder writes, using the squads of the patch', () => {
+    const cup: CupDefinition = {
+      id: 'my-cup',
+      name: 'My Cup',
+      country: 'BRA',
+      phases: [
+        { weeks: [1], entries: [{ from: 'ranking', clubs: 24 }] },
+        { weeks: [2, 3], entries: [{ from: 'league', leagueId: 'br-serie-a' }] },
+        { weeks: [5] },
+        { weeks: [7] },
+        { weeks: [9] },
+        { weeks: [11] },
+      ],
+      guestClubs: ['g1', 'g2', 'g3', 'g4', 'g5'].map((id) => ({
+        id,
+        name: id,
+        shortName: id,
+        reputation: 40,
+      })),
+    }
+    const mine = { id: 'mine', clubId: 'g1' } as Player
+    const guests = missingCupWorld(cup, { clubs, players: [mine], leagues }, 2026)
+    expect(guests.clubs.map(({ id }) => id)).toEqual(['g1', 'g2', 'g3', 'g4'])
+    expect(guests.clubs[0]?.playerIds).toEqual(['mine'])
+    expect(guests.players).toHaveLength(60)
+
+    const world = { clubs: [...clubs, ...guests.clubs], leagues }
+    const { competition, matches } = createFirstCup(cup, world, season)!
+    expect(competition.name).toBe('My Cup')
+    expect(competition.rules.cupPhases).toEqual(cup.phases)
+    expect(competition.clubIds).toHaveLength(44)
+    expect(matches).toHaveLength(12)
+    expect(matches[0]?.date.slice(0, 10)).toBe('2026-01-14')
+  })
+})

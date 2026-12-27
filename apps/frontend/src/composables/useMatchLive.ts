@@ -23,6 +23,7 @@ import matchesRepo from '@/db/repositories/matchesRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import { primaryPosition } from '@/utils/playerPositions'
+import { useCupDecision } from '@/composables/useCupDecision'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
@@ -175,6 +176,16 @@ export function useMatchLive() {
     if (clubId === match.value?.awayClubId) return awayClubName.value
     return clubId
   }
+
+  const { shootout, shootoutRevealed, penalties, decisionLines } = useCupDecision({
+    match,
+    competition,
+    isLiveMatch,
+    matchFinished,
+    homeGoals: currentHomeGoals,
+    awayGoals: currentAwayGoals,
+    clubName: getClubName,
+  })
 
   function teamNameForPlayer(playerId: string): string {
     const clubId = playerDirectory.value.get(playerId)?.clubId
@@ -392,11 +403,13 @@ export function useMatchLive() {
     rankedPerformances.value.find((item) => item.performance.minutesPlayed > 0),
   )
 
-  /** Goals for minus goals against the managed club. */
+  /** Goals for minus goals against the managed club, or penalties when they decided the tie. */
   const userGoalDifference = computed(() => {
     const clubId = saveStore.currentSave?.playerClubId
     if (!clubId || !match.value) return 0
-    const difference = currentHomeGoals.value - currentAwayGoals.value
+    const difference = penalties.value
+      ? penalties.value.home - penalties.value.away
+      : currentHomeGoals.value - currentAwayGoals.value
     return match.value.homeClubId === clubId ? difference : -difference
   })
   const userClubWon = computed(() => userGoalDifference.value > 0)
@@ -407,7 +420,11 @@ export function useMatchLive() {
     if (!match.value || !clubId) return null
     return postMatchPress(
       { ...match.value, events: allEvents.value },
-      { homeGoals: currentHomeGoals.value, awayGoals: currentAwayGoals.value },
+      {
+        homeGoals: currentHomeGoals.value,
+        awayGoals: currentAwayGoals.value,
+        ...(penalties.value ? { penalties: penalties.value } : {}),
+      },
       clubId,
     )
   })
@@ -783,6 +800,9 @@ export function useMatchLive() {
     allEvents,
     displayedEvents,
     matchFinished,
+    shootout,
+    shootoutRevealed,
+    decisionLines,
     currentHomeGoals,
     currentAwayGoals,
     currentMinute,

@@ -19,7 +19,7 @@
             </span>
             <span class="font-label-xs text-xs text-outline">•</span>
             <span class="font-label-md text-xs text-on-surface-variant">
-              {{ t('dashboard.nextMatch.round', { round: match.round ?? 1 }) }}
+              {{ roundLabel || t('dashboard.nextMatch.round', { round: match.round ?? 1 }) }}
             </span>
             <span class="font-label-xs text-xs text-outline">•</span>
             <span class="font-data-mono text-xs text-on-surface-variant capitalize">
@@ -217,6 +217,8 @@ interface Props {
   awayClub: Club | null
   playerClubId?: string | null
   competitionName?: string
+  /** Name of the phase, in a cup. */
+  roundLabel?: string
   homeRank?: number | null
   homePoints?: number | null
   awayRank?: number | null

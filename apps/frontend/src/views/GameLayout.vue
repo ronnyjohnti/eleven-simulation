@@ -172,6 +172,7 @@ async function advanceWeek() {
         window.alert(t('match.alerts.pressRequiredToFinish'))
         return
       }
+      await liveMatch.savedMatch() // The inbox shows the report of the match
       await router.push({ name: 'inbox' })
       return
     }

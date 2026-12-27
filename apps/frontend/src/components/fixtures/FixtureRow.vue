@@ -30,7 +30,10 @@
         v-if="match.result?.penalties"
         class="block text-[10px] font-normal text-on-surface-variant"
       >
-        {{ t('match.penaltyScore', match.result.penalties) }}
+        {{ t('match.penaltyScore', {
+            home: match.result.penalties.home,
+            away: match.result.penalties.away,
+          }) }}
       </span>
     </button>
     <span

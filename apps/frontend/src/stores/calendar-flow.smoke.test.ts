@@ -171,7 +171,7 @@ describe('calendar save flow', () => {
       updatedMatches.filter(
         (match) => match.status === 'simulated' && match.competitionId === 'br-copa',
       ),
-    ).toHaveLength(8)
+    ).toHaveLength(20)
     const standingsBeforeLiveMatch = (await competitionTable.get('br-serie-a'))?.standings ?? []
     expect(standingsBeforeLiveMatch.filter((standing) => standing.played === 0)).toHaveLength(2)
     expect(

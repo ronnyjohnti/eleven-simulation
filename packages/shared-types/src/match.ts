@@ -2,13 +2,22 @@ import type { TacticalSetup, MatchTactics } from './tactics'
 import type { Player } from './player'
 import type { Club } from './club'
 
+export interface PenaltyKick {
+  side: 'home' | 'away'
+  playerId?: string
+  scored: boolean
+}
+
+export interface PenaltyShootout {
+  home: number
+  away: number
+  kicks?: PenaltyKick[] // Na ordem em que foram batidos; ausente em partidas antigas
+}
+
 export interface MatchResult {
   homeGoals: number
   awayGoals: number
-  penalties?: {
-    home: number
-    away: number
-  }
+  penalties?: PenaltyShootout
 }
 
 export interface MatchEvent {
@@ -84,6 +93,8 @@ export interface Match {
   competitionId: string
   seasonId?: string
   round: number
+  leg?: 1 | 2 // Ida ou volta de um mata-mata; ausente em jogo único
+  firstLegId?: string // Na volta, a partida de ida
   homeClubId: string
   awayClubId: string
   homeClub?: Club

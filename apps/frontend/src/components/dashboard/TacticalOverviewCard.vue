@@ -19,6 +19,7 @@
             v-for="fmt in formations"
             :key="fmt"
             type="button"
+            :disabled="!isReady"
             class="px-2 py-1 rounded text-[11px] font-data-mono font-bold transition-colors cursor-pointer"
             :class="
               tactics.formation === fmt
@@ -127,6 +128,7 @@ import { calculatePlayerOverall } from '@/utils/playerPositions'
 
 interface Props {
   tactics: TacticalSetup
+  isReady: boolean
   squad: Player[]
 }
 

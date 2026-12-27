@@ -35,20 +35,77 @@ export const competitionSchema = z
   })
   .passthrough()
 
+const cupEntrySchema = z.discriminatedUnion('from', [
+  z.object({ from: z.literal('league'), leagueId: z.string() }),
+  z.object({ from: z.literal('ranking'), clubs: z.number().int().positive() }),
+  z.object({
+    from: z.literal('winners'),
+    clubs: z.number().int().positive(),
+    clubIds: z.array(z.string()).optional(),
+  }),
+])
+
+const weekSchema = z.number().int().min(0).max(51)
+
+export const cupDefinitionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  country: z.string(),
+  foreignPlayerLimit: z.number().int().min(0).nullable().optional(),
+  discipline: z
+    .object({
+      yellowCardBans: z.array(
+        z.object({
+          yellowCards: z.number().int().positive(),
+          matches: z.number().int().positive(),
+          untilRound: z.number().int().positive().optional(),
+        }),
+      ),
+      repeatEvery: z.number().int().positive().optional(),
+      clearYellowsAfterRound: z.union([z.number().int(), z.array(z.number().int())]).optional(),
+    })
+    .optional(),
+  phases: z
+    .array(
+      z.object({
+        weeks: z.union([z.tuple([weekSchema]), z.tuple([weekSchema, weekSchema])]),
+        regional: z.boolean().optional(),
+        avoidSameState: z.boolean().optional(),
+        entries: z.array(cupEntrySchema).optional(),
+      }),
+    )
+    .min(1),
+  guestClubs: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string(),
+        shortName: z.string(),
+        reputation: z.number().min(0).max(100),
+        state: z.string().optional(),
+      }),
+    )
+    .optional(),
+})
+
 export const databaseMetaSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().optional(),
   startDate: z.string(),
   leagues: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      country: z.string(),
-      tier: z.number().int().optional(),
-      clubIds: z.array(z.string()),
-    }),
+    z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        country: z.string(),
+        tier: z.number().int().optional(),
+        clubIds: z.array(z.string()),
+      })
+      // Keeps the rules of the league, such as its places for promotion
+      .passthrough(),
   ),
+  cups: z.array(cupDefinitionSchema).optional(),
 })
 
 export const saveSchema = z.object({

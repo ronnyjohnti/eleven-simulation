@@ -1,0 +1,132 @@
+import type { Table } from 'dexie'
+import type { Club, Competition, CupDefinition, Match, Player } from '@eleven/shared-types'
+import {
+  COPA_DO_BRASIL,
+  generateCupClubPlayers,
+  getMissingCupClubs,
+  withClubState,
+} from '@eleven/database-schema'
+import {
+  addMissingSecondLegs,
+  baseCompetitionId,
+  clubsOutsideLeagues,
+  createCupEdition,
+  cupLeagueIds,
+  currentSeasonCompetitions,
+  withIndividualPotential,
+  withMarketValue,
+} from '@eleven/simulation-engine'
+import { buildClubEntity } from './club-entity'
+
+type LeagueClub = Club & { competitionId?: string }
+type LeagueInfo = Pick<Competition, 'id' | 'clubIds'> & { country?: string }
+
+interface CupTables {
+  clubs: Table<Club, string>
+  players: Table<Player, string>
+  competitions: Table<Competition, string>
+  matches: Table<Match, string>
+}
+
+const DAYS_UNTIL_CUP = 3
+
+const clubIdsOf = (leagues: LeagueInfo[], leagueId: string) =>
+  leagues.find(({ id }) => baseCompetitionId(id) === leagueId)?.clubIds ?? []
+
+/** Clubs that may play a cup: the ones of its country, by their own data or by their league. */
+function clubsOfCountry<T extends LeagueClub>(country: string, clubs: T[], leagues: LeagueInfo[]) {
+  const inLeagues = new Set(
+    leagues.filter((league) => league.country === country).flatMap(({ clubIds }) => clubIds),
+  )
+  return clubs.filter((club) => club.countryCode === country || inLeagues.has(club.id))
+}
+
+/** The guest clubs a world lacks to play the cup, with squads for the ones without players. */
+export function missingCupWorld(
+  cup: CupDefinition,
+  world: { clubs: LeagueClub[]; players: Player[]; leagues: LeagueInfo[] },
+  year: number,
+): { clubs: Array<Club & { competitionId: string }>; players: Player[] } {
+  const entering = new Set(cupLeagueIds(cup.phases).flatMap((id) => clubIdsOf(world.leagues, id)))
+  const others = clubsOfCountry(cup.country, world.clubs, world.leagues).filter(
+    ({ id }) => !entering.has(id),
+  )
+  const seeds = getMissingCupClubs(
+    cup,
+    world.clubs.map(({ id }) => id),
+    clubsOutsideLeagues(cup.phases) - others.length,
+  )
+  const withSquad = new Set(world.players.map(({ clubId }) => clubId))
+  const players = generateCupClubPlayers(
+    seeds.filter(({ id }) => !withSquad.has(id)),
+    year,
+    `pc-${cup.id}`,
+  )
+  const everyone = [...world.players.filter(({ clubId }) => clubId !== null), ...players]
+  return {
+    clubs: seeds.map((seed) => ({
+      ...buildClubEntity(seed, cup.id, seed.countryCode, everyone),
+      stadium: { name: `${seed.name} Arena`, capacity: 2_000 + seed.reputation * 150 },
+    })),
+    players: players.map((player) => withMarketValue(withIndividualPotential(player))),
+  }
+}
+
+/** First edition of a cup in a new career. */
+export function createFirstCup(
+  cup: CupDefinition,
+  world: { clubs: LeagueClub[]; leagues: LeagueInfo[] },
+  season: { id: string; startDate: string; seed: number },
+) {
+  const startDate = new Date(season.startDate)
+  startDate.setUTCDate(startDate.getUTCDate() + DAYS_UNTIL_CUP)
+  return createCupEdition({
+    id: cup.id,
+    name: cup.name,
+    country: cup.country,
+    format: cupFormat(cup),
+    seasonId: season.id,
+    startDate,
+    seed: season.seed,
+    clubs: clubsOfCountry(cup.country, world.clubs, world.leagues),
+    leagueClubIds: (leagueId) => clubIdsOf(world.leagues, leagueId),
+    isFirstSeason: true,
+  })
+}
+
+const cupFormat = ({ phases, discipline, foreignPlayerLimit }: CupDefinition) => ({
+  phases,
+  ...(discipline ? { discipline } : {}),
+  foreignPlayerLimit: foreignPlayerLimit ?? null,
+})
+
+/**
+ * Brings a career from before cups had a format in the save up to date: it receives the one of the
+ * Copa do Brasil for the next edition, with the clubs that are missing for it, and a phase not
+ * started yet gets its second legs.
+ */
+export async function updateCupWorld(db: CupTables): Promise<void> {
+  const competitions = currentSeasonCompetitions(await db.competitions.toArray())
+  const cup = competitions.find((item) => baseCompetitionId(item.id) === COPA_DO_BRASIL.id)
+  if (!cup || cup.rules.cupPhases || cup.rules.nextCupFormat) return
+
+  const legs = addMissingSecondLegs(
+    cup,
+    await db.matches.where('competitionId').equals(cup.id).toArray(),
+  )
+  await db.competitions.put({
+    ...(legs?.cup ?? cup),
+    rules: { ...cup.rules, nextCupFormat: cupFormat(COPA_DO_BRASIL) },
+  })
+  if (legs) await db.matches.bulkPut(legs.matches)
+
+  const leagues = competitions.filter(({ type }) => type === 'league')
+  const clubs = await db.clubs.toArray()
+  const world = missingCupWorld(
+    COPA_DO_BRASIL,
+    { clubs, players: await db.players.toArray(), leagues },
+    Number(cup.seasonId),
+  )
+  await db.clubs.bulkPut([...clubs, ...world.clubs].map(withClubState))
+  await db.players.bulkAdd(world.players)
+}

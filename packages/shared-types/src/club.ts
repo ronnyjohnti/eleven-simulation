@@ -54,6 +54,7 @@ export interface Club {
   name: string
   shortName: string
   countryCode?: string
+  state?: string // Sigla do estado (clubes do Brasil)
   competitionId?: string
   gender: 'male' | 'female' | 'mixed'
   reputation: number // 0-100

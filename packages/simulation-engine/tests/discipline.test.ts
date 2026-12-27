@@ -53,15 +53,17 @@ describe('yellow card rules by competition', () => {
     expect(bansWhenBookedEveryRound(id, 9, 15)).toEqual([[5, 1]])
   })
 
-  it('Copa do Brasil clears yellows after the second phase but keeps a ban already earned', () => {
+  it('Copa do Brasil clears yellows after phases 4 and 7 but keeps a ban already earned', () => {
     const rules = getDisciplineRules('br-copa')
     const two = { yellowCards: 2, suspensionMatchesRemaining: 0 }
-    expect(updateDiscipline(two, undefined, 2, rules).yellowCards).toBe(0)
-    expect(updateDiscipline(two, YELLOW, 2, rules)).toEqual({
+    expect(updateDiscipline(two, undefined, 4, rules).yellowCards).toBe(0)
+    expect(updateDiscipline(two, YELLOW, 7, rules)).toEqual({
       yellowCards: 0,
       suspensionMatchesRemaining: 1,
     })
-    expect(updateDiscipline(two, undefined, 3, rules).yellowCards).toBe(2)
+    expect(updateDiscipline(two, undefined, 5, rules).yellowCards).toBe(2)
+    // The quarter-final is over only after the second leg
+    expect(updateDiscipline(two, undefined, 7, rules, false).yellowCards).toBe(2)
   })
 
   it('uses the rules set on the competition when there are any', () => {
