@@ -10,6 +10,7 @@ const LANGUAGES = [
     welcome: 'Welcome to',
     wages: 'Weekly wage bill',
     candidates: 'See candidates',
+    next: 'Next',
   },
   {
     locale: 'es-ES',
@@ -19,6 +20,7 @@ const LANGUAGES = [
     welcome: 'Bienvenido a',
     wages: 'Masa salarial semanal',
     candidates: 'Ver candidatos',
+    next: 'Siguiente',
   },
 ]
 
@@ -166,7 +168,18 @@ for (const language of LANGUAGES) {
       }
     }
 
-    await page.goto('/#/new-save')
+    for (const screen of ['/', '/settings', '/new-save']) {
+      await page.goto(`/#${screen}`)
+      await expect(page.locator('main h1')).toBeAttached()
+      await expectTranslated(page)
+    }
+    const nextStep = page.getByRole('button', { name: language.next })
+    for (const option of ['[data-database]', '[data-club]']) {
+      await nextStep.click()
+      await expect(page.locator(option).first()).toBeVisible()
+      await expectTranslated(page)
+    }
+    await page.locator('[data-club]').first().click()
     await expectTranslated(page)
     await page.goto('/#/patch-editor')
     const editorTabs = page.locator('.tabs-bar button')

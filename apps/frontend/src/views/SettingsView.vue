@@ -7,7 +7,7 @@
         <AppearanceSettings />
       </div>
       <div class="flex flex-col gap-5 min-w-0">
-        <DataSettings />
+        <DataSettings :in-career="inCareer" />
       </div>
     </div>
   </PageShell>
@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import PageHeader from '@/components/app/PageHeader.vue'
 import PageShell from '@/components/base/PageShell.vue'
 import AppearanceSettings from '@/components/settings/AppearanceSettings.vue'
@@ -22,4 +23,7 @@ import DataSettings from '@/components/settings/DataSettings.vue'
 import GameSettings from '@/components/settings/GameSettings.vue'
 
 const { t } = useI18n()
+
+// The same options open from the start screen, where no career may be changed
+const inCareer = useRoute().path.startsWith('/game')
 </script>

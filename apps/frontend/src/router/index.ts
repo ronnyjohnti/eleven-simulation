@@ -18,6 +18,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/NewSaveView.vue'),
   },
   {
+    path: '/settings',
+    name: 'app-settings',
+    component: () => import('@/views/SettingsView.vue'),
+  },
+  {
     path: '/game',
     component: () => import('@/views/GameLayout.vue'),
     children: [

@@ -1,194 +1,160 @@
 <template>
-  <div class="saves-page">
-    <h1 class="title">{{ t('saves.title') }}</h1>
+  <PageShell>
+    <h1 class="sr-only">{{ t('start.title') }}</h1>
+    <ContinueCard v-if="latest" :save="latest" :busy="openingId !== null" @continue="open(latest)" />
+    <PitchBanner v-else>
+      <h2 class="font-headline-lg text-2xl lg:text-4xl tracking-tight">{{ t('start.welcome') }}</h2>
+      <p class="mt-2 text-sm opacity-90 max-w-[60ch]">{{ t('start.welcomeText') }}</p>
+      <RouterLink
+        :to="{ name: 'new-save' }"
+        class="mt-5 inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-on-primary text-primary font-semibold transition-opacity hover:opacity-90"
+      >
+        <span class="material-symbols-outlined text-[22px]">play_arrow</span>
+        {{ t('start.firstCareer') }}
+      </RouterLink>
+    </PitchBanner>
 
-    <div class="layout">
-      <section class="list">
-        <p v-if="message" class="notice" :class="message.type" role="status">{{ message.text }}</p>
-        <p v-if="saveStore.saves.length === 0" class="muted">{{ t('saves.empty') }}</p>
-        <article v-for="save in saveStore.saves" :key="save.id" class="save-row">
-          <div class="stack">
-            <strong class="name">{{ save.name }}</strong>
-            <span class="muted">{{ t('saves.currentDate', { date: d(new Date(save.currentDate), 'short') }) }}</span>
-          </div>
-          <div class="actions">
-            <BaseButton variant="primary" radius="control" @click="handleLoadSave(save.id)">
-              {{ t('saves.load') }}
-            </BaseButton>
-            <BaseButton
-              variant="ghost"
-              radius="control"
-              :disabled="isBusy"
-              @click="exportSave(save.id)"
-            >
-              {{ t('saves.export') }}
-            </BaseButton>
-            <BaseButton variant="ghost" radius="control" @click="handleDeleteSave(save.id)">
-              {{ t('saves.delete') }}
-            </BaseButton>
-          </div>
-        </article>
-      </section>
+    <p
+      v-if="notice"
+      class="text-sm"
+      :class="notice.type === 'success' ? 'text-primary' : 'text-error'"
+      role="status"
+    >
+      {{ notice.text }}
+    </p>
 
-      <aside class="new-card">
-        <h2>{{ t('saves.new') }}</h2>
-        <p class="muted">11 vs 11 • {{ t('newSave.selectClub') }}</p>
-        <RouterLink to="/new-save" class="link">
-          <BaseButton variant="accent" radius="pill">+ {{ t('saves.new') }}</BaseButton>
-        </RouterLink>
+    <nav class="grid gap-3 sm:grid-cols-2" :class="latest ? 'lg:grid-cols-4' : 'lg:grid-cols-3'" :aria-label="t('start.title')">
+      <MenuCard
+        v-if="latest"
+        icon="add_circle"
+        :title="t('saves.new')"
+        :description="t('start.newCareerDesc')"
+        :to="{ name: 'new-save' }"
+      />
+      <MenuCard
+        icon="upload_file"
+        :title="isBusy ? t('saves.file.working') : t('saves.file.import')"
+        :description="t('start.importDesc')"
+        :disabled="isBusy"
+        @click="fileInput?.click()"
+      />
+      <MenuCard
+        icon="settings"
+        :title="t('settings.title')"
+        :description="t('start.settingsDesc')"
+        :to="{ name: 'app-settings' }"
+      />
+      <MenuCard
+        icon="build"
+        :title="t('patchEditor.title')"
+        :description="t('start.patchEditorDesc')"
+        :to="{ name: 'patch-editor' }"
+      />
+    </nav>
+    <input
+      ref="fileInput"
+      type="file"
+      class="hidden"
+      :accept="SAVE_FILE_EXTENSION"
+      :aria-label="t('saves.file.import')"
+      @change="handleImport"
+    />
 
-        <BaseButton
-          class="w-full"
-          variant="ghost"
-          radius="pill"
-          :disabled="isBusy"
-          @click="fileInput?.click()"
-        >
-          {{ isBusy ? t('saves.file.working') : t('saves.file.import') }}
-        </BaseButton>
-        <input
-          ref="fileInput"
-          type="file"
-          class="hidden"
-          :accept="SAVE_FILE_EXTENSION"
-          :aria-label="t('saves.file.import')"
-          @change="handleImport"
-        />
+    <section v-if="careers.length > 0" class="flex flex-col gap-3">
+      <h2 class="font-headline-sm text-base text-on-surface">
+        {{ t('start.careers', { n: careers.length }) }}
+      </h2>
+      <CareerRow
+        v-for="save in careers"
+        :key="save.id"
+        :save="save"
+        :busy="isBusy || openingId !== null"
+        @open="open(save)"
+        @export="exportSave(save.id)"
+        @remove="removing = save"
+      />
+    </section>
 
-        <hr class="w-full my-2 border-[var(--color-border)]" />
-
-        <RouterLink to="/patch-editor" class="link">
-          <BaseButton variant="ghost" radius="pill">🛠️ {{ t('patchEditor.title') }}</BaseButton>
-        </RouterLink>
-      </aside>
-    </div>
-  </div>
+    <ConfirmDialog
+      v-if="removing"
+      :title="t('start.deleteTitle', { name: removing.name })"
+      :message="t('saves.deleteConfirm')"
+      :confirm-label="t('saves.delete')"
+      :busy="isRemoving"
+      @confirm="remove(removing)"
+      @cancel="removing = null"
+    />
+  </PageShell>
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { useSaveStore } from '@/stores/useSaveStore'
+import type { Save } from '@eleven/shared-types'
+import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import PageShell from '@/components/base/PageShell.vue'
+import CareerRow from '@/components/start/CareerRow.vue'
+import ContinueCard from '@/components/start/ContinueCard.vue'
+import MenuCard from '@/components/start/MenuCard.vue'
+import PitchBanner from '@/components/start/PitchBanner.vue'
 import { useSaveFile } from '@/composables/useSaveFile'
 import { SAVE_FILE_EXTENSION } from '@/services/save-file'
-import { onMounted, ref } from 'vue'
-import BaseButton from '@/components/base/BaseButton.vue'
+import { useSaveStore } from '@/stores/useSaveStore'
+import { byLastPlayed } from '@/utils/careers'
+import { errorText } from '@/utils/gameText'
 
-const { t, d } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
 const { isBusy, message, exportSave, importSave } = useSaveFile()
-const fileInput = ref<HTMLInputElement | null>(null)
 
-onMounted(async () => {
-  await saveStore.listSaves()
-})
+const fileInput = ref<HTMLInputElement | null>(null)
+const openingId = ref<string | null>(null)
+const removing = ref<Save | null>(null)
+const isRemoving = ref(false)
+const failure = ref('')
+
+const careers = computed(() => byLastPlayed(saveStore.saves))
+const latest = computed(() => careers.value[0])
+const notice = computed(() =>
+  failure.value ? { type: 'error' as const, text: failure.value } : message.value,
+)
+
+onMounted(() => saveStore.listSaves())
 
 async function handleImport(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = '' // allows picking the same file again
+  failure.value = ''
   if (file) await importSave(file)
 }
 
-async function handleLoadSave(id: string) {
-  await saveStore.loadSave(id)
-  await router.push({ name: 'home' })
+async function open(save: Save) {
+  if (openingId.value) return
+  openingId.value = save.id
+  failure.value = ''
+  try {
+    await saveStore.loadSave(save.id)
+    await router.push({ name: 'home' })
+  } catch (cause) {
+    failure.value = t('start.openError', { error: errorText(cause) })
+  } finally {
+    openingId.value = null
+  }
 }
 
-async function handleDeleteSave(id: string) {
-  if (confirm(t('saves.deleteConfirm'))) {
-    await saveStore.deleteSave(id)
+async function remove(save: Save) {
+  isRemoving.value = true
+  failure.value = ''
+  try {
+    await saveStore.deleteSave(save.id)
+  } catch (cause) {
+    failure.value = t('saves.file.failed', { message: errorText(cause) })
+  } finally {
+    isRemoving.value = false
+    removing.value = null
   }
 }
 </script>
-
-<style scoped>
-.saves-page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: var(--spacing-md);
-}
-.title {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--color-text);
-  margin: 0 0 var(--spacing-sm);
-}
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--spacing-sm);
-  align-items: start;
-}
-.list {
-  display: grid;
-  gap: var(--spacing-xs);
-}
-.save-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--spacing-sm);
-  padding: 14px 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-.stack {
-  display: grid;
-  gap: 2px;
-}
-.name {
-  font-size: 13px;
-  color: var(--color-text);
-}
-.actions {
-  display: flex;
-  gap: 8px;
-}
-.new-card {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: var(--spacing-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  text-align: center;
-}
-.new-card h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--color-text);
-}
-.link {
-  width: 100%;
-}
-.link :deep(button) {
-  width: 100%;
-}
-.notice {
-  margin: 0;
-  font-size: 13px;
-  color: var(--color-text);
-}
-.notice.error {
-  color: var(--color-error);
-}
-.muted {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

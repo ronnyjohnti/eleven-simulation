@@ -1,418 +1,162 @@
 <template>
-  <div class="new-save-view">
-    <h1>{{ t('newSave.title') }} ({{ currentStep }}/5)</h1>
+  <PageShell>
+    <PageHeader :title="t('newSave.title')" />
+    <CareerSteps :steps="stepNames" :current="step" @select="step = $event" />
 
-    <div class="wizard-content">
-      <!-- Step 1: Career Mode -->
-      <div
-        v-if="currentStep === 1"
-        class="step"
-      >
-        <h2>{{ t('newSave.stepCareer') }}</h2>
-        <div class="form-group">
-          <select
-            v-model="careerMode"
-            required
-          >
-            <option value="manager">
-              {{ t('newSave.careerManager') }}
-            </option>
-            <option value="coach">
-              {{ t('newSave.careerCoach') }}
-            </option>
-            <option value="director">
-              {{ t('newSave.careerDirector') }}
-            </option>
-          </select>
-          <div class="description">
-            <p v-if="careerMode === 'manager'">
-              {{ t('newSave.careerManagerDesc') }}
-            </p>
-            <p v-if="careerMode === 'coach'">
-              {{ t('newSave.careerCoachDesc') }}
-            </p>
-            <p v-if="careerMode === 'director'">
-              {{ t('newSave.careerDirectorDesc') }}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 2: Gender -->
-      <div
-        v-if="currentStep === 2"
-        class="step"
-      >
-        <h2>{{ t('newSave.stepGender') }}</h2>
-        <div class="form-group">
-          <select
-            v-model="gender"
-            required
-          >
-            <option value="male">
-              {{ t('newSave.genderMale') }}
-            </option>
-            <option value="female">
-              {{ t('newSave.genderFemale') }}
-            </option>
-            <option value="mixed">
-              {{ t('newSave.genderMixed') }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Step 3: Database -->
-      <div
-        v-if="currentStep === 3"
-        class="step"
-      >
-        <h2>{{ t('newSave.stepDatabase') }}</h2>
-        <div class="form-group">
-          <select
-            v-model="selectedDatabaseId"
-            required
-          >
-            <option
-              value=""
-              disabled
-            >
-              {{ t('newSave.selectDatabase') }}
-            </option>
-            <option
-              v-for="db in databases"
-              :key="db.id"
-              :value="db.id"
-            >
-              {{ db.name }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Step 4: League -->
-      <div
-        v-if="currentStep === 4"
-        class="step"
-      >
-        <h2>{{ t('newSave.stepLeague') }}</h2>
-        <div class="form-group">
-          <select
-            v-model="selectedLeagueId"
-            required
-          >
-            <option
-              value=""
-              disabled
-            >
-              {{ t('newSave.selectLeague') }}
-            </option>
-            <option
-              v-for="lg in leagues"
-              :key="lg.id"
-              :value="lg.id"
-            >
-              {{ lg.name }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Step 5: Club -->
-      <div
-        v-if="currentStep === 5"
-        class="step club-step"
-      >
-        <h2>{{ t('newSave.stepClub') }}</h2>
-        <div class="form-group club-picker">
-          <div class="club-select">
-            <select
-              v-model="selectedClubId"
-              required
-            >
-              <option
-                value=""
-                disabled
-              >
-                {{ t('newSave.selectClub') }}
-              </option>
-              <option
-                v-for="club in clubs"
-                :key="club.id"
-                :value="club.id"
-              >
-                {{ club.name }} ({{ club.shortName }})
-              </option>
-            </select>
-          </div>
-
-          <div
-            v-if="clubPreview"
-            class="club-preview"
-          >
-            <h3>{{ clubPreview.name }} ({{ clubPreview.shortName }})</h3>
-            <ul>
-              <li><strong>{{ t('newSave.preview.reputation') }}</strong> {{ clubPreview.reputation }}</li>
-              <li><strong>{{ t('newSave.preview.gender') }}</strong> {{ t(GENDER_KEYS[clubPreview.gender]) }}</li>
-              <li><strong>{{ t('newSave.preview.profile') }}</strong> {{ t(`newSave.preview.profiles.${clubPreview.aiProfile.type}`) }}</li>
-              <li><strong>{{ t('newSave.preview.aggression') }}</strong> {{ clubPreview.aiProfile.spendingAggression }}</li>
-              <li><strong>{{ t('newSave.preview.youthFocus') }}</strong> {{ clubPreview.aiProfile.youthFocus }}</li>
-              <li><strong>{{ t('newSave.preview.tactic') }}</strong> {{ tacticLabel(clubPreview.aiProfile.tacticalPreference) }}</li>
-            </ul>
-          </div>
-        </div>
-      </div>
+    <CareerModeStep v-if="step === 0" v-model="careerMode" />
+    <p v-else-if="isLoading" class="text-sm text-on-surface-variant" role="status">
+      {{ t('newSave.loadingDatabase') }}
+    </p>
+    <CareerDatabaseStep v-else-if="step === 1" v-model="databaseId" :databases="databases" />
+    <div v-else class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start">
+      <CareerClubStep
+        v-if="content"
+        v-model="clubId"
+        :leagues="content.leagues"
+        :clubs="content.clubs"
+      />
+      <ClubSummary
+        v-if="selected && summary"
+        v-model:name="careerName"
+        class="order-first lg:order-none lg:sticky lg:top-20"
+        :summary="summary"
+        :league-name="selected.league.name"
+      />
+      <p v-else class="text-sm text-on-surface-variant">{{ t('newSave.selectClub') }}</p>
     </div>
 
-    <div class="wizard-actions">
-      <div class="left">
-        <button
-          v-if="currentStep > 1"
-          type="button"
-          @click="currentStep--"
-        >
-          {{ t('common.back') }}
-        </button>
-        <RouterLink
-          v-else
-          to="/"
-        >
-          {{ t('common.back') }}
-        </RouterLink>
-      </div>
+    <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
 
-      <div class="right">
-        <button
-          v-if="currentStep < 5"
-          type="button"
-          :disabled="!isStepValid"
-          @click="currentStep++"
-        >
-          {{ t('common.next') }}
-        </button>
-        <button
-          v-else
-          type="button"
-          :disabled="!isStepValid"
-          @click="handleCreate"
-        >
-          {{ t('newSave.start') }}
-        </button>
-      </div>
-    </div>
-  </div>
+    <footer
+      class="sticky bottom-0 z-20 flex justify-between gap-3 py-3 bg-[var(--color-bg)] border-t border-outline-variant/20"
+    >
+      <BaseButton variant="ghost" :disabled="isCreating" @click="goBack">
+        {{ t('common.back') }}
+      </BaseButton>
+      <BaseButton v-if="step < 2" :disabled="isLoading || (step === 1 && !database)" @click="goNext">
+        {{ t('common.next') }}
+      </BaseButton>
+      <BaseButton v-else :disabled="!selected || isCreating" @click="create">
+        {{ isCreating ? t('newSave.creating') : t('newSave.start') }}
+      </BaseButton>
+    </footer>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter, RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
+import PageHeader from '@/components/app/PageHeader.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import PageShell from '@/components/base/PageShell.vue'
+import CareerClubStep from '@/components/new-career/CareerClubStep.vue'
+import CareerDatabaseStep from '@/components/new-career/CareerDatabaseStep.vue'
+import CareerModeStep from '@/components/new-career/CareerModeStep.vue'
+import CareerSteps from '@/components/new-career/CareerSteps.vue'
+import ClubSummary from '@/components/new-career/ClubSummary.vue'
+import {
+  listCareerDatabases,
+  loadCareerDatabase,
+  summarizeClub,
+  type CareerDatabase,
+  type CareerDatabaseContent,
+} from '@/services/career-databases'
 import { useSaveStore } from '@/stores/useSaveStore'
-import {
-  DATABASES,
-  BRAZIL_SERIE_A_CLUBS,
-  BRAZIL_SERIE_B_CLUBS,
-  FOREIGN_CLUBS,
-  type ClubSeed,
-  type DatabaseDefinition,
-} from '@eleven/database-schema'
-import {
-  BUNDLED_DATABASE_ID,
-  fetchBundledDatabase,
-  findDatabase,
-} from '@/services/bundled-database'
-import { listCustomDatabaseDefinitions } from '@/services/custom-databases'
+import type { CareerMode } from '@/utils/careers'
+import { errorText } from '@/utils/gameText'
 import { generateUuid } from '@/utils/uuid'
 
 const { t } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
 
-const currentStep = ref(1)
-const selectedDatabaseId = ref('')
-const selectedLeagueId = ref('')
-const selectedClubId = ref('')
-const careerMode = ref<'manager' | 'coach' | 'director'>('manager')
-const GENDER_KEYS = {
-  male: 'newSave.genderMale',
-  female: 'newSave.genderFemale',
-  mixed: 'newSave.genderMixed',
-} as const
+const step = ref(0)
+const careerMode = ref<CareerMode>('manager')
+const databases = shallowRef<CareerDatabase[]>([])
+const databaseId = ref('')
+const content = shallowRef<(CareerDatabaseContent & { databaseId: string }) | null>(null)
+const clubId = ref('')
+const careerName = ref('')
+const isLoading = ref(true)
+const isCreating = ref(false)
+const error = ref('')
 
-function tacticLabel(preference: string): string {
-  return preference === 'possession'
-    ? t('tactics.instructionsList.possession')
-    : t(`tactics.styles.${preference}`)
-}
-
-const gender = ref<'male' | 'female' | 'mixed'>('male')
-const databases = ref<DatabaseDefinition[]>([...DATABASES, ...listCustomDatabaseDefinitions()])
-const leagues = ref<DatabaseDefinition['leagues']>([])
-const clubs = ref<ClubSeed[]>([])
-
-const selectedDatabase = computed(() => databases.value.find(d => d.id === selectedDatabaseId.value))
-const selectedLeague = computed(() => leagues.value.find(l => l.id === selectedLeagueId.value))
-const clubPreview = computed(() => clubs.value.find(c => c.id === selectedClubId.value))
-
-const isStepValid = computed(() => {
-  if (currentStep.value === 1) return !!careerMode.value
-  if (currentStep.value === 2) return !!gender.value
-  if (currentStep.value === 3) return !!selectedDatabaseId.value
-  if (currentStep.value === 4) return !!selectedLeagueId.value
-  if (currentStep.value === 5) return !!selectedClubId.value
-  return false
-})
+const stepNames = computed(() => [
+  t('newSave.stepCareer'),
+  t('newSave.stepDatabase'),
+  t('newSave.stepClub'),
+])
+const database = computed(
+  () => databases.value.find(({ definition }) => definition.id === databaseId.value)?.definition,
+)
+const selected = computed(() => content.value?.clubs.find(({ club }) => club.id === clubId.value))
+const summary = computed(() =>
+  selected.value && content.value ? summarizeClub(selected.value, content.value.players) : null,
+)
 
 onMounted(async () => {
+  databases.value = await listCareerDatabases()
+  databaseId.value = databases.value[0]?.definition.id ?? ''
+  isLoading.value = false
+})
+
+function goBack() {
+  error.value = ''
+  if (step.value === 0) void router.push({ name: 'saves' })
+  else step.value--
+}
+
+async function goNext() {
+  error.value = ''
+  if (step.value === 1 && !(await loadContent())) return
+  step.value++
+}
+
+async function loadContent(): Promise<boolean> {
+  if (!database.value) return false
+  if (content.value?.databaseId === databaseId.value) return true
+  isLoading.value = true
   try {
-    if (!databases.value.some((db) => db.id === BUNDLED_DATABASE_ID)) {
-      const { database } = await fetchBundledDatabase()
-      if (database) databases.value = [database, ...databases.value]
-    }
-    // The real world is the default, unless something was chosen while it loaded
-    selectedDatabaseId.value ||= BUNDLED_DATABASE_ID
-  } catch {
-    // Offline: the generated bases remain available
-    selectedDatabaseId.value ||= DATABASES[0]?.id ?? ''
+    content.value = { databaseId: databaseId.value, ...(await loadCareerDatabase(database.value)) }
+    clubId.value = ''
+    return true
+  } catch (cause) {
+    error.value = t('newSave.loadError', { error: errorText(cause) })
+    return false
+  } finally {
+    isLoading.value = false
   }
-})
+}
 
-watch(selectedDatabaseId, (newId) => {
-  // Reset dependent selections
-  selectedLeagueId.value = ''
-  selectedClubId.value = ''
-  clubs.value = []
-  const db = databases.value.find(d => d.id === newId)
-  leagues.value = db ? db.leagues : []
-})
-
-watch(selectedLeagueId, async (leagueId) => {
-  selectedClubId.value = ''
-  const league = leagues.value.find((l) => l.id === selectedLeagueId.value)
-  if (!league) {
-    clubs.value = []
-    return
-  }
-  const set = new Set(league.clubIds)
-  if (selectedDatabaseId.value === 'eleven-vanilla') {
-    const allBuiltIn: ClubSeed[] = [
-      ...BRAZIL_SERIE_A_CLUBS,
-      ...BRAZIL_SERIE_B_CLUBS,
-      ...FOREIGN_CLUBS,
-    ]
-    clubs.value = allBuiltIn.filter((c) => set.has(c.id))
-  } else {
-    const custom = await findDatabase(selectedDatabaseId.value)
-    if (leagueId !== selectedLeagueId.value) return
-    clubs.value = custom
-      ? (custom.clubs.filter((c) => set.has(c.id)) as unknown as ClubSeed[])
-      : []
-  }
-})
-
-async function handleCreate() {
-  if (!selectedClubId.value) {
-    return;
-  }
-
+async function create() {
+  if (!database.value || !selected.value || isCreating.value) return
+  const { club, league } = selected.value
+  const { id, startDate } = database.value
   const now = new Date().toISOString()
-  const club = clubs.value.find((c) => c.id === selectedClubId.value)
-  const db = selectedDatabase.value
-  const league = selectedLeague.value
-  if (!db || !league) return
-
-  await saveStore.createSave({
-    id: generateUuid(),
-    name: club ? club.name : t('newSave.title'),
-    version: '1.0',
-    createdAt: now,
-    updatedAt: now,
-    currentDate: db.startDate,
-    playerClubId: selectedClubId.value,
-    careerMode: careerMode.value,
-    gender: gender.value,
-    seasons: [],
-  }, {
-    databaseId: db.id,
-    leagueId: league.id,
-    clubId: selectedClubId.value,
-    startDate: db.startDate,
-  })
-
-  await router.push({ name: 'home' })
+  isCreating.value = true
+  error.value = ''
+  try {
+    await saveStore.createSave(
+      {
+        id: generateUuid(),
+        name: careerName.value.trim() || club.name,
+        version: '1.0',
+        createdAt: now,
+        updatedAt: now,
+        currentDate: startDate,
+        playerClubId: club.id,
+        careerMode: careerMode.value,
+        gender: 'male', // The only one the game has clubs and players for
+        seasons: [],
+      },
+      { databaseId: id, leagueId: league.id, clubId: club.id, startDate },
+    )
+    await router.push({ name: 'home' })
+  } catch (cause) {
+    error.value = t('newSave.createError', { error: errorText(cause) })
+  } finally {
+    isCreating.value = false
+  }
 }
 </script>
-
-<style scoped>
-.new-save-view {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 2rem;
-}
-
-.wizard-content {
-  min-height: 200px;
-  margin-bottom: 2rem;
-  padding: 1.5rem;
-  background: var(--color-surface-muted);
-  border-radius: 8px;
-}
-
-.step h2 {
-  margin-top: 0;
-  margin-bottom: 1.5rem;
-  font-size: 1.25rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.form-group select {
-  padding: 0.5rem;
-  font-size: 1rem;
-}
-
-.description {
-  font-size: 0.9rem;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
-.wizard-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.right {
-  display: flex;
-  gap: 1rem;
-}
-
-button {
-  padding: 0.5rem 1.5rem;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.club-step .club-picker {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.club-preview {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 1rem;
-}
-</style>

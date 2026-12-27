@@ -1,5 +1,5 @@
 <template>
-  <SectionPanel :title="t('settings.data.save')" icon="save">
+  <SectionPanel v-if="inCareer" :title="t('settings.data.save')" icon="save">
     <p class="text-xs text-on-surface-variant">{{ t('settings.data.exportSaveDesc') }}</p>
     <FactList v-if="facts.length > 0" :facts="facts" />
     <div class="flex flex-wrap gap-2">
@@ -21,11 +21,11 @@
   </SectionPanel>
 
   <SectionPanel :title="t('settings.data.title')" icon="database">
-    <p class="text-xs text-on-surface-variant">{{ t('settings.data.importDatabaseDesc') }}</p>
+    <p class="text-xs text-on-surface-variant">{{ t(inCareer ? 'settings.data.importDatabaseDesc' : 'settings.data.importForNewCareers') }}</p>
     <FileDrop
       :label="t('settings.data.dropFile')"
       accept=".json,.elevenpatch,.zip"
-      @select="importing = () => importFile($event)"
+      @select="requestImport(() => importFile($event))"
     >
       <template v-if="progress" #default>
         <span>{{ t(`settings.data.progress.${progress.status}`) }}</span>
@@ -33,7 +33,12 @@
       </template>
     </FileDrop>
     <div class="flex flex-wrap gap-2">
-      <BaseButton variant="ghost" :disabled="progress !== null" @click="importing = importBundled">
+      <BaseButton
+        v-if="inCareer"
+        variant="ghost"
+        :disabled="progress !== null"
+        @click="requestImport(importBundled)"
+      >
         {{ t('settings.data.importBundled') }}
       </BaseButton>
       <RouterLink :to="{ name: 'patch-editor' }">
@@ -72,10 +77,12 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
 import { useSaveFile } from '@/composables/useSaveFile'
 import { fetchBundledDatabase } from '@/services/bundled-database'
-import { importDatabase, type ImportProgress } from '@/services/database-importer'
+import { importDatabase, requireDefinition, type ImportProgress } from '@/services/database-importer'
 import { installElevenPatch, readElevenPatch } from '@/services/eleven-patch'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { errorText, formatGameDate } from '@/utils/gameText'
+
+const props = defineProps<{ inCareer: boolean }>()
 
 const { t } = useI18n()
 const saveStore = useSaveStore()
@@ -97,8 +104,13 @@ const facts = computed(() =>
     : [],
 )
 
+function requestImport(task: () => Promise<string>) {
+  if (props.inCareer) importing.value = task
+  else void startImport(task)
+}
+
 async function importJson(content: string): Promise<string> {
-  await importDatabase(content, (current) => (progress.value = current))
+  await importDatabase(content, props.inCareer, (current) => (progress.value = current))
   return t('settings.data.importSuccess')
 }
 
@@ -111,6 +123,7 @@ async function importFile(file: File): Promise<string> {
   const patch = await readElevenPatch(file, (percent) => {
     progress.value = { status: 'parsing', processed: percent, total: 100 }
   })
+  if (!props.inCareer) requireDefinition(patch.database)
   const { clubsImported, facesImported } = await installElevenPatch(patch, (processed, total) => {
     progress.value = { status: 'importing', processed, total }
   })
