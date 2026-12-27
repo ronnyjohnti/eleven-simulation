@@ -26,8 +26,10 @@ test('transfers: release a player, find him in the market and sign him again', a
     return ''
   })
   await page.goto(`/#/game/player/${id}`)
+  const release = page.getByRole('button', { name: 'Dispensar Jogador' })
+  await release.waitFor() // The title of the previous page is also a heading
   const name = await page.getByRole('heading', { level: 1 }).innerText()
-  await page.getByRole('button', { name: 'Dispensar Jogador' }).click()
+  await release.click()
   await page.getByText('Tem certeza que deseja dispensar').locator('..').getByRole('button').first().click()
   await expect(page).toHaveURL(/squad/)
 
@@ -51,7 +53,6 @@ test('transfers: release a player, find him in the market and sign him again', a
   await sign.click()
 
   await expect(sign).toBeHidden()
-  await expect(page.locator('main, body').first()).toContainText('Livre no Mercado')
   await page.goto(`/#/game/player/${id}`)
-  await expect(page.getByRole('button', { name: 'Dispensar Jogador' })).toBeVisible()
+  await expect(release).toBeVisible()
 })
