@@ -16,8 +16,8 @@ test('saves: export a career, delete it and bring it back from the file', async 
   const path = info.outputPath(download.suggestedFilename())
   await download.saveAs(path)
 
-  page.once('dialog', (dialog) => dialog.accept())
-  await rows.getByRole('button', { name: 'Excluir Save' }).click()
+  await rows.getByRole('button', { name: 'Excluir' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir carreira' }).click()
   await expect(rows).toHaveCount(0)
 
   const fileInput = page.locator('input[type="file"]')
@@ -30,7 +30,7 @@ test('saves: export a career, delete it and bring it back from the file', async 
 
   await fileInput.setInputFiles(path)
   await expect(rows.locator('.name')).toHaveText(name)
-  await rows.getByRole('button', { name: 'Carregar' }).click()
+  await rows.getByRole('button', { name: 'Abrir' }).click()
   await expect(page).toHaveURL(/#\/game$/)
   await expect(page.getByText('Flamengo').first()).toBeVisible()
 })

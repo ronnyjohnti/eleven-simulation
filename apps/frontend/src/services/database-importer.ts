@@ -4,14 +4,23 @@ import { useActiveDb } from '@/composables/useActiveDb'
 import { validateWithSchema, importPayloadSchema } from '@eleven/database-schema'
 import { saveCustomDatabaseFromImport } from './custom-databases'
 
+/** Without its leagues a base cannot start a career, so there would be nothing to keep. */
+export function requireDefinition(payload: Pick<ImportPayload, 'database'>): void {
+  if (!payload.database) {
+    throw new LocalizedError(localized('errors.databaseWithoutLeagues'), 'Database without leagues')
+  }
+}
+
 export interface ImportProgress {
   status: 'parsing' | 'validating' | 'importing' | 'done'
   processed: number
   total: number
 }
 
+/** Keeps the base for new careers and, when asked to, also puts it into the open one. */
 export async function importDatabase(
   jsonContent: string,
+  intoCareer: boolean,
   onProgress?: (p: ImportProgress) => void,
 ): Promise<ImportPayload> {
   onProgress?.({ status: 'parsing', processed: 0, total: 100 })
@@ -25,13 +34,14 @@ export async function importDatabase(
   onProgress?.({ status: 'validating', processed: 20, total: 100 })
   const payload = validateWithSchema(importPayloadSchema, parsed) as unknown as ImportPayload
 
+  if (!intoCareer) requireDefinition(payload)
   if (payload.database) {
     await saveCustomDatabaseFromImport(payload)
   }
 
   const { activeDb } = useActiveDb()
   const db = activeDb.value
-  if (db) {
+  if (db && intoCareer) {
     onProgress?.({ status: 'importing', processed: 50, total: 100 })
     const total =
       (payload.clubs?.length ?? 0) +
