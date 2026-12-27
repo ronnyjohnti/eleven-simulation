@@ -28,6 +28,7 @@
           <button
             type="button"
             class="w-8 h-8 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+            :aria-label="t('common.close')"
             @click="emit('close')"
           >
             <span class="material-symbols-outlined text-[20px]">close</span>
