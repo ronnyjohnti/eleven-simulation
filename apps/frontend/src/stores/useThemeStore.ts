@@ -26,7 +26,34 @@ const THEME_VARIABLES = [
   '--color-position-midfield',
   '--color-position-defense',
   '--color-position-goalkeeper',
+  // Panels, tables and texts of the game screens
+  '--color-surface-dim',
+  '--color-surface-bright',
+  '--color-surface-container-lowest',
+  '--color-surface-container-low',
+  '--color-surface-container',
+  '--color-surface-container-high',
+  '--color-surface-container-highest',
+  '--color-surface-variant',
+  '--color-on-surface',
+  '--color-on-surface-variant',
+  '--color-outline',
+  '--color-outline-variant',
+  '--color-primary-container',
+  '--color-on-primary-container',
+  '--color-on-secondary',
+  '--color-secondary-container',
+  '--color-on-secondary-container',
+  '--color-tertiary',
+  '--color-on-tertiary',
+  '--color-tertiary-container',
+  '--color-on-tertiary-container',
+  '--color-error',
+  '--color-on-error',
+  '--color-error-container',
+  '--color-on-error-container',
   '--font-display',
+  '--font-headline',
   '--font-body',
   '--font-mono',
   '--spacing-xs',
@@ -42,6 +69,9 @@ const THEME_VARIABLES = [
   '--radius-pill',
   '--radius-sm',
   '--radius-md',
+  '--radius-lg',
+  '--radius-xl',
+  '--radius-2xl',
   '--shadow-card',
   '--shadow-lift',
 ] as const
@@ -68,6 +98,12 @@ function readSkin(): CustomSkin | null {
   } catch {
     return null
   }
+}
+
+/** The base theme a skin file asks for; without one, it goes on top of the theme in use. */
+function readBaseTheme(skin: unknown): Theme | null {
+  const base = skin && typeof skin === 'object' && 'theme' in skin ? skin.theme : null
+  return base === 'light' || base === 'dark' ? base : null
 }
 
 /** Only the known tokens, so that a file cannot set anything else on the page. */
@@ -132,7 +168,7 @@ export const useThemeStore = defineStore('theme', () => {
     if (Object.keys(tokens).length === 0) {
       throw new LocalizedError(localized('errors.skinWithoutColors'))
     }
-    skin.value = { theme: activeTheme.value, tokens }
+    skin.value = { theme: readBaseTheme(content) ?? activeTheme.value, tokens }
     localStorage.setItem(STORAGE_SKIN, JSON.stringify(skin.value))
     apply()
   }
@@ -145,7 +181,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   function getThemeConfig(): Record<string, string> {
     const styles = getComputedStyle(document.documentElement)
-    const config: Record<string, string> = {}
+    const config: Record<string, string> = { theme: activeTheme.value }
     const missing: string[] = []
 
     for (const variable of THEME_VARIABLES) {

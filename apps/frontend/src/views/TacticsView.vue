@@ -166,6 +166,6 @@ onMounted(load)
 .board {
   justify-self: center;
   --pitch-green: #0b1712;
-  border-color: rgba(117, 255, 158, 0.28) !important;
+  border-color: color-mix(in srgb, var(--color-primary) 28%, transparent) !important;
 }
 </style>

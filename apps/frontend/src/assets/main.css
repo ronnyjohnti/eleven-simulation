@@ -110,7 +110,7 @@ body {
 .font-headline-md,
 .font-headline-sm,
 .font-display-lg {
-  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-headline);
   font-weight: 700;
 }
 
@@ -131,15 +131,15 @@ body {
 }
 
 .glow-action-btn {
-  box-shadow: 0 0 24px rgba(117, 255, 158, 0.28);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--color-primary) 28%, transparent);
 }
 
 .glow-action-btn:hover:not(:disabled) {
-  box-shadow: 0 0 32px rgba(117, 255, 158, 0.45);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--color-primary) 45%, transparent);
 }
 
 .win-prob-bar {
-  background: linear-gradient(90deg, #75ff9e 0%, #75ff9e var(--home-pct, 45%), #303542 var(--home-pct, 45%), #303542 var(--draw-end, 70%), #00affe var(--draw-end, 70%), #00affe 100%);
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-primary) var(--home-pct, 45%), var(--color-surface-container-highest) var(--home-pct, 45%), var(--color-surface-container-highest) var(--draw-end, 70%), var(--color-secondary) var(--draw-end, 70%), var(--color-secondary) 100%);
 }
 
 ::-webkit-scrollbar {

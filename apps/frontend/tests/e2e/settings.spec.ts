@@ -47,3 +47,18 @@ test('settings: export the theme, edit it and import it back', async ({ page }) 
   expect(await primaryColor()).not.toBe('#123456')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
+
+for (const [file, base, chosen, color] of [
+  ['refletores', 'dark', 'Claro', 'rgb(15, 32, 38)'],
+  ['caderno-de-esportes', 'light', 'Escuro', 'rgb(253, 226, 215)'],
+] as const) {
+  test(`settings: the ${file} theme recolours the panels`, async ({ page }) => {
+    // The file says which theme it is based on, whatever the one in use
+    await page.getByRole('radio', { name: chosen }).click()
+    await page.locator('input[type="file"]').first().setInputFiles(`../../themes/${file}.json`)
+    await expect(page.getByText('Tema personalizado aplicado.')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', base)
+    const panel = page.locator('.bg-surface-container-low').first()
+    await expect(panel).toHaveCSS('background-color', color)
+  })
+}
