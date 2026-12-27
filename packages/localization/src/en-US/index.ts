@@ -1055,6 +1055,14 @@ const enUS: TranslationSchema = {
     windowOpen: 'Transfer Window: Open',
     windowClosed: 'Transfer Window: Closed',
     windowRemaining: '{days} days remaining until deadline',
+    budget: {
+      title: 'Impact on each year\'s budget',
+      fits: '{required} of {available} available',
+      exceeds: '{required}, above the {available} available',
+      advice: 'Lower the down payment or move instalments to another year: each one only counts in the year it is due.',
+      ofYear: 'of {total} for {year}',
+      later: '{year}: {available} available',
+    },
     windowBudget: 'Transfer Budget',
     windowCash: 'Net Cash Balance',
     windowWage: 'Available Wage Budget',
@@ -1222,7 +1230,7 @@ const enUS: TranslationSchema = {
       original: '{value} (Original)',
       base: '{value} (Base)',
       immediateReceipt: 'Received immediately in cash',
-      budgetImpact: 'Immediate impact on the budget',
+      budgetImpact: 'Counts towards this year\'s budget',
       receivableCount: '{count} instalment to receive | {count} instalments to receive',
       scheduledCount: '{count} scheduled instalment | {count} scheduled instalments',
       bonusContinental: '+ {value} if they qualify for a continental tournament',
@@ -1290,6 +1298,9 @@ const enUS: TranslationSchema = {
       topHalf: 'Top half of the table',
     },
     infrastructure: {
+      maxPotential: 'Highest potential of the youngsters',
+      nextLevel: 'Next level',
+      nextLevelGain: '+1 to attributes and potential',
       capacityLabel: 'Capacity',
       seats: '{seats} seats',
       ticketsPerMatch: 'Tickets per home match',
@@ -1333,7 +1344,8 @@ const enUS: TranslationSchema = {
       weeklyNetHint: 'Average until the end of the season',
       wages: 'Weekly wages',
       wagesHint: 'Sustainable limit: {value}',
-      debt: 'To pay: {value}',
+      transferBudget:
+        '{total} a year, renewed in January. To pay: {debt}',
     },
     tabs: {
       overview: 'Overview',
@@ -1487,6 +1499,7 @@ const enUS: TranslationSchema = {
     promote: 'Promote to Pro',
     academyLevel: 'Academy Level: {level}',
     empty: 'No promising youth in the academy at the moment.',
+    potential: 'Potential {value}',
     potentialRange: 'Estimated Potential: {min}-{max}',
   },
   player: {
@@ -1896,6 +1909,8 @@ const enUS: TranslationSchema = {
     transferBanFederation:
       'Registration blocked: the club is under a transfer ban from its national federation.',
     partiesUnavailable: 'The player or one of the clubs is no longer available.',
+    transferBudget:
+      '{club} has {available} left for signings in {year}, and the offer needs {required}.',
     feeRequired: 'The transfer fee must be greater than zero.',
     loanFeeNegative: 'The loan fee cannot be negative.',
     invalidOffer: 'The terms of the offer are invalid.',

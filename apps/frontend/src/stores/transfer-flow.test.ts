@@ -2,7 +2,15 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import type { Club, Competition, Player, Save, TransferObligation } from '@eleven/shared-types'
+import type {
+  Club,
+  Competition,
+  Player,
+  Save,
+  TransferObligation,
+  TransferOffer,
+} from '@eleven/shared-types'
+import { calculateMarketValue } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useCalendarStore } from './useCalendarStore'
 import { useSaveStore } from './useSaveStore'
@@ -125,7 +133,7 @@ describe('transfer career flows', () => {
     setActiveSaveId(saveId)
     const db = activeDb.value!
 
-    const buyer = makeClub('buyer', buyerBalance, 0, 20_000)
+    const buyer = makeClub('buyer', buyerBalance, 5_000_000, 20_000)
     const seller = makeClub('seller', 500_000, 100_000, 10_000)
     const targetPlayer = makePlayer('target_1', 'seller', 100_000)
     const secondPlayer = makePlayer('target_2', 'seller', 120_000)
@@ -208,6 +216,94 @@ describe('transfer career flows', () => {
     await transferStore.payInstallment(obl.id, 'inst_1', '2026-01-05')
     const updatedBuyer = await db.table('clubs').get('buyer')
     expect(updatedBuyer?.finances.balance).toBe(-2_450_000)
+  })
+
+  it('charges each instalment to the budget of the year it is due', async () => {
+    const { db, buyer } = await seedCareer('manager', 50_000)
+    buyer.finances.transferBudget = 10_000_000
+    await db.table('clubs').put(buyer)
+    const transferStore = useTransferStore()
+    await transferStore.loadTransferData('buyer')
+    const offer = (id: string, playerId: string, payments: [number, string][]): TransferOffer => ({
+      id,
+      playerId,
+      fromClubId: 'buyer',
+      toClubId: 'seller',
+      type: 'permanent',
+      fee: payments.reduce((sum, [amount]) => sum + amount, 0),
+      salary: 15_000,
+      contractYears: 3,
+      status: 'pending',
+      date: '2026-01-01',
+      paymentSchedule: payments.map(([amount, dueDate], index) => ({
+        id: `${id}_${index}`,
+        amount,
+        dueDate,
+      })),
+    })
+
+    await expect(
+      transferStore.sendOffer(offer('all_now', 'target_1', [[11_000_000, '2026-01-05']])),
+    ).rejects.toMatchObject({ text: { params: { year: '2026' } } })
+    expect((await db.table('players').get('target_1')).clubId).toBe('seller')
+
+    await transferStore.sendOffer(
+      offer('split', 'target_1', [
+        [8_000_000, '2026-01-05'],
+        [6_000_000, '2027-01-05'],
+      ]),
+    )
+    expect((await db.table('players').get('target_1')).clubId).toBe('buyer')
+
+    // 2026 still has 2 million and 2027 has 4 million
+    await expect(
+      transferStore.sendOffer(
+        offer('next_year', 'target_2', [
+          [2_000_000, '2026-02-05'],
+          [5_000_000, '2027-02-05'],
+        ]),
+      ),
+    ).rejects.toMatchObject({ text: { params: { year: '2027' } } })
+    await transferStore.sendOffer(
+      offer('fits', 'target_2', [
+        [2_000_000, '2026-02-05'],
+        [4_000_000, '2027-02-05'],
+      ]),
+    )
+    expect((await db.table('players').get('target_2')).clubId).toBe('buyer')
+  })
+
+  it('closes a purchase in instalments after the seller asks for more', async () => {
+    const { db, targetPlayer } = await seedCareer('manager', 50_000)
+    const transferStore = useTransferStore()
+    await transferStore.loadTransferData('buyer')
+    const market = calculateMarketValue(targetPlayer, 75)
+    const first = Math.round(market * 0.35)
+    const second = Math.round(market * 0.35)
+    await transferStore.sendOffer({
+      id: 'low_offer',
+      playerId: 'target_1',
+      fromClubId: 'buyer',
+      toClubId: 'seller',
+      type: 'permanent',
+      fee: first + second,
+      salary: 15_000,
+      contractYears: 3,
+      status: 'pending',
+      date: '2026-01-01',
+      paymentSchedule: [
+        { id: 'a', amount: first, dueDate: '2026-01-05' },
+        { id: 'b', amount: second, dueDate: '2027-01-05' },
+      ],
+    })
+    expect(transferStore.offers[0]?.status).toBe('countered')
+
+    await transferStore.acceptOffer('low_offer')
+    expect((await db.table('players').get('target_1')).clubId).toBe('buyer')
+    expect(transferStore.obligations[0]?.installments.map((item) => item.dueDate)).toEqual([
+      '2026-01-05',
+      '2027-01-05',
+    ])
   })
 
   it('enforces weekly-wage reserve in coach mode when advancing the calendar', async () => {

@@ -16,7 +16,7 @@
         <PlayerPhoto :player-id="p.id" :name="p.name" :size="72" />
         <h3 class="name">{{ p.name }}</h3>
         <span class="pos">{{ p.positions[0]?.code ?? '—' }} • {{ p.age }}</span>
-        <span class="pot">{{ p.hidden.potential }} POT</span>
+        <span class="pot">{{ t('youth.potential', { value: p.hidden.potential }) }}</span>
         <BaseButton variant="accent" radius="control" @click="youthStore.promotePlayer(p.id)">
           {{ t('youth.promote') }}
         </BaseButton>

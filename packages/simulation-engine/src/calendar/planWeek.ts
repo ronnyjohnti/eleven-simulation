@@ -16,6 +16,7 @@ import {
   homeMatchesPerWeek,
   withOperatingRevenue,
 } from '../finance/calculator'
+import { canAffordOffer, getTransferBudgetYear, installmentYear } from '../transfer/budget'
 import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
 import { generateAIOffers } from '../transfer/ai-market'
@@ -288,8 +289,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       const player = currentPlayersById.get(offer.playerId)
       const buyer = currentClubsById.get(offer.fromClubId)
       if (player && buyer && offer.status === 'countered') {
-        const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
-        const accepted = offer.fee <= maxBudget && offer.fee <= player.value * 1.6
+        const accepted =
+          canAffordOffer(buyer, obligationResult.obligations, offer) &&
+          offer.fee <= player.value * 1.6
         const fee = { money: offer.fee }
         const responseText = accepted
           ? localized('transfers.reasons.counterAccepted', { club: buyer.name, fee })
@@ -332,8 +334,17 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   const existingOfferIds = new Set(snapshot.transferOffers.map((o) => o.id))
   for (const o of transferOffersToPut) existingOfferIds.add(o.id)
 
+  const budgetYear = installmentYear({ dueDate: nextDate })
+  const clubsWithBudgetLeft = Array.from(currentClubsById.values(), (club) => ({
+    ...club,
+    finances: {
+      ...club.finances,
+      transferBudget: getTransferBudgetYear(club, obligationResult.obligations, budgetYear)
+        .available,
+    },
+  }))
   const weeklyOffers = generateAIOffers(
-    Array.from(currentClubsById.values()),
+    clubsWithBudgetLeft,
     Array.from(currentPlayersById.values()),
     transferOfferSeed(snapshot.saveId, nextDate),
     nextDate,

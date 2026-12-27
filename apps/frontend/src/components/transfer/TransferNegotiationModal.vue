@@ -458,6 +458,8 @@
                 </div>
               </div>
 
+              <TransferBudgetCheck :years="budgetYears" />
+
               <!-- Performance Clauses & Sell-On -->
               <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-2">
                 <span class="text-label-xs uppercase text-outline">{{ t('transfers.performanceBonus') }} & {{ t('transfers.sellOnClause') }}</span>
@@ -504,8 +506,8 @@
             <div class="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                class="px-5 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer"
-                :disabled="actionBusy || (offerType === 'permanent' && !plan.isBalanced.value)"
+                class="px-5 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                :disabled="actionBusy || (offerType === 'permanent' && (!plan.isBalanced.value || !fitsBudget))"
                 @click="handleSendOfferToClub"
               >
                 <span>{{ t('transfers.sendOfferToClub') }}</span>
@@ -650,9 +652,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { usePaymentPlan } from '@/composables/usePaymentPlan'
+import { useTransferBudget } from '@/composables/useTransferBudget'
+import TransferBudgetCheck from '@/components/transfer/TransferBudgetCheck.vue'
 import { useI18n } from 'vue-i18n'
 import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { evaluatePlayerInterest } from '@eleven/simulation-engine'
+import { createDefaultPaymentSchedule, evaluatePlayerInterest } from '@eleven/simulation-engine'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
@@ -735,6 +739,15 @@ const offerType = ref<'permanent' | 'loan'>('permanent')
 const offerFee = ref<number>(initialFee)
 const plan = usePaymentPlan(offerFee, () => props.currentDate)
 const { downpayment, rows: scheduleRows, remainder: installmentRemainder } = plan
+const { checkSchedule } = useTransferBudget()
+const budgetYears = computed(() =>
+  checkSchedule(
+    scheduleRows.value.length > 0
+      ? plan.toSchedule()
+      : createDefaultPaymentSchedule(offerFee.value, props.currentDate),
+  ),
+)
+const fitsBudget = computed(() => budgetYears.value.every((item) => item.fits))
 const loanMonths = ref<6 | 12>(12)
 const salaryShare = ref<number>(1.0)
 const sellOnPercent = ref<number>(15)
@@ -818,7 +831,8 @@ function handleSendOfferToClub(): void {
 
   emit('submit', {
     type: offerType.value,
-    fee: offerFee.value,
+    // The loan terms have no fee, only the share of the wages
+    fee: offerType.value === 'loan' ? 0 : offerFee.value,
     salary: Math.round(playerMonthlySalary.value / 4),
     loanMonths: loanMonths.value,
     salaryShare: salaryShare.value,
@@ -868,7 +882,8 @@ function handleSubmitFinal(): void {
 
   emit('submit', {
     type: offerType.value,
-    fee: offerFee.value,
+    // The loan terms have no fee, only the share of the wages
+    fee: offerType.value === 'loan' ? 0 : offerFee.value,
     salary: weeklyOfferedSalary,
     loanMonths: loanMonths.value,
     salaryShare: salaryShare.value,

@@ -4,7 +4,6 @@
       <!-- 1. Executive Transfer Banner & Pulsing Window Status + 4 KPI Cards -->
       <TransferHeaderKpis
         :balance="currentClub?.finances?.balance ?? 0"
-        :transfer-budget="currentClub?.finances?.transferBudget ?? 0"
         :wage-budget="weeklyWageLimit"
         :current-wages="currentWagesTotal"
         :obligations-total="obligationsPayableTotal"

@@ -1055,6 +1055,14 @@ const esES: TranslationSchema = {
     windowOpen: 'Mercado de Fichajes: Abierto',
     windowClosed: 'Mercado de Fichajes: Cerrado',
     windowRemaining: 'Quedan {days} días para el cierre',
+    budget: {
+      title: 'Impacto en el presupuesto de cada año',
+      fits: '{required} de {available} disponibles',
+      exceeds: '{required}, por encima de los {available} disponibles',
+      advice: 'Reduce el pago inicial o pasa cuotas a otro año: cada una cuenta solo en el año en que vence.',
+      ofYear: 'de {total} para {year}',
+      later: '{year}: {available} disponibles',
+    },
     windowBudget: 'Presupuesto de Fichajes',
     windowCash: 'Saldo Neto en Caja',
     windowWage: 'Masa Salarial Disponible',
@@ -1223,7 +1231,7 @@ const esES: TranslationSchema = {
       original: '{value} (Original)',
       base: '{value} (Base)',
       immediateReceipt: 'Cobro inmediato al contado',
-      budgetImpact: 'Impacto inmediato en el presupuesto',
+      budgetImpact: 'Cuenta en el presupuesto de este año',
       receivableCount: '{count} plazo por cobrar | {count} plazos por cobrar',
       scheduledCount: '{count} plazo programado | {count} plazos programados',
       bonusContinental: '+ {value} si se clasifica para un torneo continental',
@@ -1291,6 +1299,9 @@ const esES: TranslationSchema = {
       topHalf: 'Mitad superior de la tabla',
     },
     infrastructure: {
+      maxPotential: 'Potencial máximo de los jóvenes',
+      nextLevel: 'Siguiente nivel',
+      nextLevelGain: '+1 en atributos y potencial',
       capacityLabel: 'Capacidad',
       seats: '{seats} asientos',
       ticketsPerMatch: 'Taquilla por partido en casa',
@@ -1334,7 +1345,8 @@ const esES: TranslationSchema = {
       weeklyNetHint: 'Media hasta el fin de la temporada',
       wages: 'Salarios semanales',
       wagesHint: 'Límite sostenible: {value}',
-      debt: 'Por pagar: {value}',
+      transferBudget:
+        '{total} al año, renovado en enero. Por pagar: {debt}',
     },
     tabs: {
       overview: 'Resumen',
@@ -1488,6 +1500,7 @@ const esES: TranslationSchema = {
     promote: 'Promover al Primer Equipo',
     academyLevel: 'Nivel de la Academia: {level}',
     empty: 'No hay jóvenes promesas en la cantera en este momento.',
+    potential: 'Potencial {value}',
     potentialRange: 'Potencial Estimado: {min}-{max}',
   },
   player: {
@@ -1898,6 +1911,8 @@ const esES: TranslationSchema = {
     transferBanFifa: 'Inscripción bloqueada: la FIFA prohibió fichar al club.',
     transferBanFederation: 'Inscripción bloqueada: la federación nacional prohibió fichar al club.',
     partiesUnavailable: 'El jugador o uno de los clubes ya no está disponible.',
+    transferBudget:
+      '{club} tiene {available} de presupuesto para fichajes en {year}, y la oferta pide {required}.',
     feeRequired: 'El importe del traspaso debe ser mayor que cero.',
     loanFeeNegative: 'La tarifa de la cesión no puede ser negativa.',
     invalidOffer: 'Los términos de la oferta no son válidos.',

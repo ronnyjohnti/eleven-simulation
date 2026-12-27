@@ -69,6 +69,16 @@ describe('calendar save flow', () => {
     })
 
     const { activeDb } = useActiveDb()
+    // A career from before each club had its own budget gets the real one when it is opened
+    const clubsTable = activeDb.value!.table('clubs')
+    const realBudgets = [saveStore.playerClub!.finances.transferBudget]
+    const oldClub = structuredClone(await clubsTable.get(save.playerClubId))
+    oldClub.finances.transferBudget = oldClub.reputation * 10_000
+    await clubsTable.put(oldClub)
+    await saveStore.loadSave(save.id)
+    realBudgets.push(saveStore.playerClub!.finances.transferBudget)
+    expect(realBudgets).toEqual([5_700_000, 5_700_000])
+
     const matchesTable = activeDb.value!.table('matches') as Dexie.Table<Match, string>
     const competitionTable = activeDb.value!.table('competitions') as Dexie.Table<
       Competition,

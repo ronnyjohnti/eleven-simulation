@@ -43,6 +43,7 @@ import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
+import { useTransferStore } from '@/stores/useTransferStore'
 import { useActiveDb } from '@/composables/useActiveDb'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
@@ -58,6 +59,7 @@ const route = useRoute()
 const saveStore = useSaveStore()
 const calendarStore = useCalendarStore()
 const liveMatch = useLiveMatchStore()
+const transferStore = useTransferStore()
 const { t } = useI18n()
 const { setActiveSaveId } = useActiveDb()
 
@@ -104,6 +106,7 @@ async function loadHeaderMeta() {
     clubsRepo.getAll(),
     competitionsRepo.getCurrentSeason(),
     matchesRepo.getByClubId(clubId),
+    transferStore.loadObligations(clubId),
   ])
 
   unreadCount.value = inbox.filter((m) => !m.read).length

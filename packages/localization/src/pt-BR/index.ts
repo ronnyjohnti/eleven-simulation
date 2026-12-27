@@ -1082,6 +1082,14 @@ const ptBR = {
     windowOpen: 'Janela de Transferências: Aberta',
     windowClosed: 'Janela de Transferências: Fechada',
     windowRemaining: 'Restam {days} dias para o fechamento',
+    budget: {
+      title: 'Impacto no orçamento de cada ano',
+      fits: '{required} de {available} disponíveis',
+      exceeds: '{required}, acima dos {available} disponíveis',
+      advice: 'Reduza a entrada ou passe parcelas para outro ano: cada uma conta só no ano em que vence.',
+      ofYear: 'de {total} para {year}',
+      later: '{year}: {available} disponíveis',
+    },
     windowBudget: 'Orçamento de Compras',
     windowCash: 'Saldo em Caixa Líquido',
     windowWage: 'Folha Salarial Disponível',
@@ -1251,7 +1259,7 @@ const ptBR = {
       original: '{value} (Original)',
       base: '{value} (Base)',
       immediateReceipt: 'Recebimento à vista imediato',
-      budgetImpact: 'Impacto orçamentário imediato',
+      budgetImpact: 'Conta no orçamento deste ano',
       receivableCount: '{count} parcela a receber | {count} parcelas a receber',
       scheduledCount: '{count} parcela programada | {count} parcelas programadas',
       bonusContinental: '+ {value} se classificar p/ torneio continental',
@@ -1321,6 +1329,9 @@ const ptBR = {
       topHalf: 'Metade superior da tabela',
     },
     infrastructure: {
+      maxPotential: 'Potencial máximo dos jovens',
+      nextLevel: 'Próximo nível',
+      nextLevelGain: '+1 nos atributos e no potencial',
       capacityLabel: 'Capacidade',
       seats: '{seats} lugares',
       ticketsPerMatch: 'Bilheteria por jogo em casa',
@@ -1364,7 +1375,8 @@ const ptBR = {
       weeklyNetHint: 'Média até o fim da temporada',
       wages: 'Folha semanal',
       wagesHint: 'Limite sustentável: {value}',
-      debt: 'Parcelas a pagar: {value}',
+      transferBudget:
+        '{total} por ano, renovado em janeiro. Parcelas a pagar: {debt}',
     },
     tabs: {
       overview: 'Visão geral',
@@ -1528,6 +1540,7 @@ const ptBR = {
     promote: 'Promover ao Profissional',
     academyLevel: 'Nível da Academia: {level}',
     empty: 'Nenhum jovem promissor na academia no momento.',
+    potential: 'Potencial {value}',
     potentialRange: 'Potencial Estimado: {min}-{max}',
   },
 
@@ -1944,6 +1957,8 @@ const ptBR = {
     transferBanFederation:
       'Registro bloqueado: o clube está proibido pela federação nacional de contratar.',
     partiesUnavailable: 'O jogador ou um dos clubes não está mais disponível.',
+    transferBudget:
+      '{club} tem {available} de orçamento para contratações em {year}, e a proposta pede {required}.',
     feeRequired: 'O valor da transferência deve ser maior que zero.',
     loanFeeNegative: 'A taxa do empréstimo não pode ser negativa.',
     invalidOffer: 'Os termos da proposta são inválidos.',

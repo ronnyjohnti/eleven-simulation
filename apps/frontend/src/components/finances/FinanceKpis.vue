@@ -25,8 +25,14 @@
     <KpiTile
       :label="t('finances.transferBudget')"
       icon="swap_horiz"
-      :value="formatCurrencyBRL(finances.transferBudget)"
-      :hint="t('finances.kpis.debt', { value: formatCurrencyBRL(debt) })"
+      :value="formatCurrencyBRL(transferBudget?.available ?? 0)"
+      :hint="
+        t('finances.kpis.transferBudget', {
+          year: transferBudget?.year,
+          total: formatCurrencyBRL(finances.transferBudget),
+          debt: formatCurrencyBRL(debt),
+        })
+      "
     />
   </div>
 </template>
@@ -35,10 +41,12 @@
 import { useI18n } from 'vue-i18n'
 import type { ClubFinances } from '@eleven/shared-types'
 import KpiTile from '@/components/app/KpiTile.vue'
+import { useTransferBudget } from '@/composables/useTransferBudget'
 import type { FinanceProjection } from '@/utils/finances'
 import { formatCurrencyBRL, formatSignedBRL } from '@/utils/formatters'
 
 defineProps<{ finances: ClubFinances; projection: FinanceProjection; debt: number }>()
 
 const { t } = useI18n()
+const { currentYear: transferBudget } = useTransferBudget()
 </script>

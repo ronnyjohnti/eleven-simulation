@@ -22,6 +22,7 @@
         </RouterLink>
       </div>
       <MeterBar :value="academyLevel" :max="20" />
+      <FactList :facts="academyFacts" />
       <template v-if="academyCost !== null">
         <BaseButton :disabled="busy || balance < academyCost" @click="$emit('upgradeAcademy')">
           {{
@@ -47,7 +48,11 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
-import { getStadiumUpgradeQuote, getYouthAcademyUpgradeCost } from '@eleven/simulation-engine'
+import {
+  getStadiumUpgradeQuote,
+  getYouthAcademyQuality,
+  getYouthAcademyUpgradeCost,
+} from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import MeterBar from '@/components/app/MeterBar.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
@@ -67,6 +72,22 @@ const number = (value: number) => value.toLocaleString(locale.value)
 const balance = computed(() => props.club.finances.balance)
 const academyLevel = computed(() => props.club.youthAcademy.level)
 const academyCost = computed(() => getYouthAcademyUpgradeCost(props.club))
+const academyFacts = computed(() => {
+  const level = props.club.youthAcademy.level
+  const potential = (at: number) => String(getYouthAcademyQuality(at).maxPotential)
+  const now = {
+    label: t('finances.infrastructure.maxPotential'),
+    value: potential(level),
+  }
+  if (academyCost.value === null) return [now]
+  return [
+    now,
+    {
+      label: t('finances.infrastructure.nextLevel'),
+      value: t('finances.infrastructure.nextLevelGain'),
+    },
+  ]
+})
 const quote = computed(() => getStadiumUpgradeQuote(props.club, SEATS))
 
 const ticketsNow = computed(() => ticketsPerHomeMatch(props.club))

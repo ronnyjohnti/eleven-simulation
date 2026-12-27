@@ -16,6 +16,8 @@ import type {
 } from '@eleven/shared-types'
 import {
   buildObligationFromTransfer,
+  canAffordOffer,
+  checkScheduleBudget,
   createDefaultPaymentSchedule,
   evaluateContractRenewal,
   evaluateLoanOffer,
@@ -27,6 +29,7 @@ import {
   payObligationInstallment,
   processExpiredLoans,
   renegotiateTransferObligation,
+  rescaleSchedule,
   validatePaymentSchedule,
   type ContractRenewalResult,
 } from '@eleven/simulation-engine'
@@ -58,6 +61,23 @@ function getDb(): TransferDatabase {
   const { activeDb } = useActiveDb()
   if (!activeDb.value) throw new Error('No active career database')
   return activeDb.value as TransferDatabase
+}
+
+function assertWithinBudget(
+  buyer: Club,
+  obligations: TransferObligation[],
+  schedule: TransferInstallment[],
+): void {
+  const exceeded = checkScheduleBudget(buyer, obligations, schedule).find((year) => !year.fits)
+  if (!exceeded) return
+  throw new LocalizedError(
+    localized('errors.transferBudget', {
+      club: buyer.name,
+      year: String(exceeded.year),
+      available: { money: exceeded.available },
+      required: { money: exceeded.required },
+    }),
+  )
 }
 
 function banError(ban: TransferBanStatus): LocalizedError {
@@ -116,6 +136,7 @@ async function completeTransfer(
         if (!validation.valid) {
           throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
         }
+        assertWithinBudget(buyer, buyerObligations, schedule)
       }
 
       const date = offer.date
@@ -178,6 +199,13 @@ export const useTransferStore = defineStore('transfer', () => {
   )
 
   const watchlistedPlayerIds = computed(() => new Set(watchlist.value.map((entry) => entry.playerId)))
+
+  async function loadObligations(clubId: string): Promise<void> {
+    const all = await getDb().transfer_obligations.toArray()
+    obligations.value = all.filter(
+      (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
+    )
+  }
 
   async function loadTransferData(clubId: string): Promise<void> {
     isLoading.value = true
@@ -284,6 +312,7 @@ export const useTransferStore = defineStore('transfer', () => {
       if (!validation.valid) {
         throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
       }
+      assertWithinBudget(buyer, buyerObligations, schedule)
     }
 
     const normalizedOffer: TransferOffer = {
@@ -324,10 +353,12 @@ export const useTransferStore = defineStore('transfer', () => {
         createdObligation = completed.obligation ?? null
       }
     } else {
+      const fee = response.counterOffer?.fee ?? normalizedOffer.fee
       updatedOffer = {
         ...withResponse(normalizedOffer, response.reason),
         status: response.decision,
-        fee: response.counterOffer?.fee ?? normalizedOffer.fee,
+        fee,
+        ...(schedule && fee > 0 ? { paymentSchedule: rescaleSchedule(schedule, fee) } : {}),
       }
       await db.transfer_offers.put(updatedOffer)
     }
@@ -390,9 +421,10 @@ export const useTransferStore = defineStore('transfer', () => {
     if (!offer || (offer.status !== 'pending' && offer.status !== 'countered')) {
       throw new LocalizedError(localized('errors.offerUnavailable'))
     }
-    const [player, buyer] = await Promise.all([
+    const [player, buyer, buyerObligations] = await Promise.all([
       db.players.get(offer.playerId),
       db.clubs.get(offer.fromClubId),
+      db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
     ])
     if (!player || !buyer) throw new LocalizedError(localized('errors.partiesUnavailable'))
 
@@ -427,8 +459,8 @@ export const useTransferStore = defineStore('transfer', () => {
       return
     }
 
-    const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
-    if (counterFee > maxBudget || counterFee > player.value * 1.5) {
+    const isAffordable = canAffordOffer(buyer, buyerObligations, { ...baseOffer, fee: counterFee })
+    if (!isAffordable || counterFee > player.value * 1.5) {
       const rejected = {
         ...withResponse(offer, localized('transfers.reasons.counterTooHigh')),
         status: 'rejected' as const,
@@ -611,6 +643,7 @@ export const useTransferStore = defineStore('transfer', () => {
     transferBan,
     isLoading,
     loadTransferData,
+    loadObligations,
     isWatchlisted,
     addToWatchlist,
     removeFromWatchlist,

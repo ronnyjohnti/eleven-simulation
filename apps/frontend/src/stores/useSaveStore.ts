@@ -9,6 +9,8 @@ import {
   BRAZIL_SERIE_B_CLUBS,
   DATABASES,
   FOREIGN_CLUBS,
+  getRealTransferBudget,
+  resolveTransferBudget,
   type ClubSeed,
 } from '@eleven/database-schema'
 import {
@@ -58,7 +60,7 @@ function buildClubEntity(
     finances: {
       balance: club.reputation * 100_000,
       weeklyWage: 0,
-      transferBudget: club.reputation * 10_000,
+      transferBudget: getRealTransferBudget(club.id) ?? club.reputation * 10_000,
       revenues: [],
       expenses: [],
       sponsors: [],
@@ -82,6 +84,22 @@ function buildClubEntity(
     staffIds: [],
     playerIds: players.filter((player) => player.clubId === club.id).map((player) => player.id),
     youthAcademy: { level: Math.max(1, Math.round(club.reputation / 10)) },
+  }
+}
+
+/** Databases and saves from before each club had its own transfer budget. */
+function withRealTransferBudget<T extends Club>(club: T): T {
+  const { transferBudget } = club.finances
+  return {
+    ...club,
+    finances: {
+      ...club.finances,
+      transferBudget: resolveTransferBudget({
+        id: club.id,
+        reputation: club.reputation,
+        transferBudget,
+      }),
+    },
   }
 }
 
@@ -130,6 +148,8 @@ function seedFromMatchId(id: string): number {
 }
 
 async function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
+  await db.clubs.bulkPut((await db.clubs.toArray()).map(withRealTransferBudget))
+
   const competitions = await db.competitions.toArray()
   const competition = currentSeasonCompetitions(competitions).find(
     (item) => item.type === 'league' && item.clubIds.includes(playerClubId),
@@ -236,7 +256,7 @@ export const useSaveStore = defineStore('save', () => {
           c.countryCode,
           worldPlayers,
         )
-        return { ...full, ...c, competitionId: compId }
+        return withRealTransferBudget({ ...full, ...c, competitionId: compId })
       })
     }
 

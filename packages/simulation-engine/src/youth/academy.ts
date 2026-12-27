@@ -1,8 +1,6 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 
-// STUB: deterministic youth intake for build-health.
-
 const POSITIONS: PositionCode[] = ['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST']
 
 const FIRST = [
@@ -30,11 +28,32 @@ const LAST = [
   'Carvalho',
 ]
 
-function youthPlayer(clubId: string, seed: number, index: number): Player {
+/** Level whose players are as good as every academy produced before levels counted. */
+const REFERENCE_LEVEL = 10
+
+export interface YouthAcademyQuality {
+  /** Points added to the attributes of each player, negative below the reference level. */
+  attributeBonus: number
+  maxPotential: number
+}
+
+/** Each level is worth one point in the attributes and in the best potential. */
+export function getYouthAcademyQuality(academyLevel: number): YouthAcademyQuality {
+  const attributeBonus = Math.round(academyLevel) - REFERENCE_LEVEL
+  return { attributeBonus, maxPotential: 90 + attributeBonus }
+}
+
+function youthPlayer(
+  clubId: string,
+  seed: number,
+  index: number,
+  { attributeBonus, maxPotential }: YouthAcademyQuality,
+): Player {
   const rng = new SeededRandom(seed + index * 1000)
   const age = rng.nextInt(15, 17)
   const pos = POSITIONS[rng.nextInt(0, POSITIONS.length - 1)] ?? 'CM'
-  const base = 45 + Math.floor(rng.next() * 20) + Math.floor(rng.next() * 10) // 45-75
+  const talent = 45 + Math.floor(rng.next() * 20) + Math.floor(rng.next() * 10) // 45-73
+  const base = talent + attributeBonus
   const gen = (focus: boolean): number => {
     const min = focus ? Math.max(40, base - 5) : Math.max(30, base - 15)
     const max = focus ? Math.min(85, base + 10) : Math.min(80, base + 5)
@@ -64,7 +83,7 @@ function youthPlayer(clubId: string, seed: number, index: number): Player {
     hidden: {
       consistency: rng.nextInt(30, 80),
       bigGamePerformance: rng.nextInt(20, 80),
-      potential: rng.nextInt(base, 90),
+      potential: rng.nextInt(base, maxPotential),
     },
     morale: 80,
     fitness: 95,
@@ -76,17 +95,14 @@ function youthPlayer(clubId: string, seed: number, index: number): Player {
   }
 }
 
-/**
- * Generate 3-5 youth players for a club. Deterministic via seed + academy level.
- */
+/** Reveals 3 to 5 young players; the higher the academy level, the better they are. */
 export function generateYouthIntake(clubId: string, academyLevel: number, seed: number): Player[] {
   const rng = new SeededRandom(seed)
   const count = rng.nextInt(3, 5)
-  // academyLevel slightly influences count/quality; stub keeps count deterministic
-  void academyLevel
+  const quality = getYouthAcademyQuality(academyLevel)
   const out: Player[] = []
   for (let i = 0; i < count; i++) {
-    out.push(youthPlayer(clubId, seed, i))
+    out.push(youthPlayer(clubId, seed, i, quality))
   }
   return out
 }

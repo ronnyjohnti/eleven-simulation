@@ -59,7 +59,7 @@
         <div class="flex flex-col">
           <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">{{ t('topHeader.transferBudget') }}</span>
           <span class="font-data-mono text-xs text-primary font-bold">
-            {{ formatCompactCurrency(club?.finances?.transferBudget ?? 0) }}
+            {{ formatCompactCurrency(transferBudget?.available ?? 0) }}
           </span>
         </div>
         <div class="h-5 w-px bg-outline-variant/20" />
@@ -164,6 +164,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
+import { useTransferBudget } from '@/composables/useTransferBudget'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 
 interface Props {
@@ -194,6 +195,7 @@ defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { currentYear: transferBudget } = useTransferBudget()
 const route = useRoute()
 const liveMatch = useLiveMatchStore()
 const isMatchRoute = computed(() => route.name === 'match')

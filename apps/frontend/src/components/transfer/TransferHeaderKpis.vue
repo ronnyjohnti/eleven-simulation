@@ -59,15 +59,30 @@
           <span class="material-symbols-outlined text-secondary text-[20px]">shopping_bag</span>
         </div>
         <div class="text-headline-md font-data-mono font-bold text-secondary tracking-tight">
-          {{ formatCurrency(transferBudget) }}
+          {{ formatCurrency(budget?.available ?? 0) }}
         </div>
         <div class="w-full mt-2">
-          <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
-            <div
-              class="h-full bg-secondary rounded-full"
-              :style="{ width: `${Math.min(100, Math.max(10, committedPercent))}%` }"
-            ></div>
-          </div>
+          <MeterBar :value="budget?.available ?? 0" :max="Math.max(1, budget?.budget ?? 0)" />
+          <p class="mt-1.5 text-label-xs text-on-surface-variant">
+            {{
+              t('transfers.budget.ofYear', {
+                total: formatCurrency(budget?.budget ?? 0),
+                year: budget?.year,
+              })
+            }}
+          </p>
+          <p
+            v-for="later in laterYears"
+            :key="later.year"
+            class="text-label-xs text-on-surface-variant"
+          >
+            {{
+              t('transfers.budget.later', {
+                year: later.year,
+                available: formatCurrency(later.available),
+              })
+            }}
+          </p>
         </div>
       </div>
 
@@ -108,11 +123,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TransferBanStatus } from '@eleven/shared-types'
+import MeterBar from '@/components/app/MeterBar.vue'
+import { useTransferBudget } from '@/composables/useTransferBudget'
 import { formatCompactNumber } from '@/utils/formatters'
 
 const props = defineProps<{
   balance: number
-  transferBudget: number
   wageBudget: number
   currentWages: number
   obligationsTotal: number
@@ -121,6 +137,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { currentYear: budget, laterYears } = useTransferBudget()
 
 const daysRemaining = computed(() => {
   if (!props.currentDate) return 21
@@ -136,11 +153,6 @@ const daysRemaining = computed(() => {
 const availableMonthlyWage = computed(() => {
   const weeklyRoom = Math.max(0, props.wageBudget - props.currentWages)
   return weeklyRoom * 4
-})
-
-const committedPercent = computed(() => {
-  if (props.balance <= 0) return 100
-  return Math.round((props.transferBudget / props.balance) * 100)
 })
 
 function formatCurrency(value: number): string {

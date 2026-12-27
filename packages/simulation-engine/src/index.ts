@@ -47,7 +47,20 @@ export {
   type TrainingSession,
 } from './training'
 export { generateScoutReport, type ScoutReport } from './scout/report'
-export { generateYouthIntake } from './youth/academy'
+export {
+  generateYouthIntake,
+  getYouthAcademyQuality,
+  type YouthAcademyQuality,
+} from './youth/academy'
+export {
+  canAffordOffer,
+  checkScheduleBudget,
+  getTransferBudgetYear,
+  getTransferBudgetYears,
+  rescaleSchedule,
+  type ScheduleBudgetYear,
+  type TransferBudgetYear,
+} from './transfer/budget'
 export {
   buildSeasonSnapshot,
   createNextSeasonCompetition,
