@@ -52,6 +52,7 @@ apps/frontend/playwright.config.js
 # Club logos, scratch and reference files
 /images/
 /apps/frontend/public/clubs/
+/patches/
 /apps/frontend/public/rename_plan*.html
 /stitch*
 /.stitch/

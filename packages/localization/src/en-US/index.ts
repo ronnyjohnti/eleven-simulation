@@ -602,6 +602,7 @@ const enUS: TranslationSchema = {
       participants: 'Clubs taking part ({count})',
       format: 'Format',
       roundRobin: 'Double round-robin league',
+      singleRoundRobin: 'Single round-robin league',
       knockout: 'Single-leg knockout',
       clubs: 'Clubs',
       win: 'Win',

@@ -65,6 +65,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club, Competition } from '@eleven/shared-types'
 import { baseCompetitionId, getDisciplineRules } from '@eleven/simulation-engine'
 import type { StandingZones } from '@/composables/useCompetitionCenter'
+import { competitionFormat } from '@/utils/competitionStats'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 
@@ -108,7 +109,7 @@ const rules = computed(() => {
     lines,
   })
   return [
-    rule('format', t(isCup.value ? 'competitions.info.knockout' : 'competitions.info.roundRobin')),
+    rule('format', t(`competitions.info.${competitionFormat(props.competition)}`)),
     rule('clubs', String(clubIds.length)),
     ...(isCup.value
       ? [rule('tiebreak', t('competitions.info.penalties'))]

@@ -67,7 +67,7 @@
           <input
             :value="modelValue.minOverall"
             type="range"
-            min="40"
+            min="0"
             max="95"
             step="1"
             class="w-full accent-secondary cursor-pointer h-1.5 bg-surface-container-highest rounded-lg"
@@ -167,7 +167,7 @@ function resetFilters(): void {
   emit('update:modelValue', {
     minAge: 15,
     maxAge: 45,
-    minOverall: 40,
+    minOverall: 0,
     foot: 'all',
     condition: 'all',
     contract: 'all',

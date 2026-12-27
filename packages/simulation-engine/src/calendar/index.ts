@@ -10,8 +10,12 @@ export interface CalendarRound extends Round {
   matches: CalendarMatch[]
 }
 
+/** One round a week: a season with more rounds than this would not end within the year. */
+const MAX_ROUNDS = 50
+
 /**
- * Generates a double round-robin league calendar.
+ * Generates a league calendar in which everyone meets twice, home and away. Leagues too large
+ * for that, such as the 30 clubs of Argentina, meet only once.
  *
  * @param clubIds List of club IDs participating in the league
  * @param startDate The starting date of the first round
@@ -30,6 +34,7 @@ export function generateLeagueCalendar(clubIds: string[], startDate: Date): Cale
 
   const N = teams.length
   const numRounds = N - 1
+  const meetTwice = numRounds * 2 <= MAX_ROUNDS
   const firstHalf: { home: string; away: string }[][] = []
 
   // Generate first half using polygon method
@@ -42,7 +47,8 @@ export function generateLeagueCalendar(clubIds: string[], startDate: Date): Cale
 
       if (t1 && t2 && t1 !== 'BYE' && t2 !== 'BYE') {
         // Alternate home/away for the fixed team (index 0) to avoid streaks
-        if (i === 0 && r % 2 !== 0) {
+        // With a single meeting, the others alternate too, so that home matches are shared out
+        if (i === 0 ? r % 2 !== 0 : !meetTwice && i % 2 !== 0) {
           roundMatches.push({ home: t2, away: t1 })
         } else {
           roundMatches.push({ home: t1, away: t2 })
@@ -62,7 +68,7 @@ export function generateLeagueCalendar(clubIds: string[], startDate: Date): Cale
     round.map((match) => ({ home: match.away, away: match.home }))
   )
 
-  const allRounds = [...firstHalf, ...secondHalf]
+  const allRounds = meetTwice ? [...firstHalf, ...secondHalf] : firstHalf
   const calendarRounds: CalendarRound[] = []
   const currentDate = new Date(startDate)
 

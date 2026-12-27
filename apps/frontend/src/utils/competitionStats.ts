@@ -184,3 +184,12 @@ export function clubCompetitionStats(matches: Match[], clubIds: string[]): ClubC
     }
   })
 }
+
+/** Key of the text that names the format; large leagues meet only once in the season. */
+export function competitionFormat(
+  competition: Pick<Competition, 'type' | 'clubIds' | 'rounds'>,
+): 'knockout' | 'roundRobin' | 'singleRoundRobin' {
+  if (competition.type === 'cup') return 'knockout'
+  const { clubIds, rounds } = competition
+  return rounds.length > 0 && rounds.length <= clubIds.length ? 'singleRoundRobin' : 'roundRobin'
+}

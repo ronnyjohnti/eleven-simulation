@@ -619,6 +619,7 @@ const ptBR = {
       participants: 'Participantes ({count})',
       format: 'Formato',
       roundRobin: 'Pontos corridos em turno e returno',
+      singleRoundRobin: 'Pontos corridos em turno único',
       knockout: 'Mata-mata em jogo único',
       clubs: 'Clubes',
       win: 'Vitória',

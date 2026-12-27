@@ -81,4 +81,22 @@ describe('generateLeagueCalendar', () => {
     expect(generateLeagueCalendar([], new Date())).toEqual([])
     expect(generateLeagueCalendar(['TeamA'], new Date())).toEqual([])
   })
+
+  it('should make a league too large for two meetings a year meet once, sharing home matches', () => {
+    const teams = Array.from({ length: 30 }, (_, index) => `Team${index}`)
+
+    const rounds = generateLeagueCalendar(teams, new Date('2026-01-04T00:00:00Z'))
+    const matches = rounds.flatMap((round) => round.matches)
+
+    expect(rounds).toHaveLength(29)
+    expect(
+      new Set(matches.map((match) => [match.homeClubId, match.awayClubId].sort().join('-'))).size,
+    ).toBe(435)
+    expect(matches).toHaveLength(435)
+    for (const team of teams) {
+      const home = matches.filter((match) => match.homeClubId === team).length
+      expect(home).toBeGreaterThanOrEqual(14)
+      expect(home).toBeLessThanOrEqual(15)
+    }
+  })
 })

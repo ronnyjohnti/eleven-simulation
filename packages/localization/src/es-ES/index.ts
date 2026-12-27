@@ -602,6 +602,7 @@ const esES: TranslationSchema = {
       participants: 'Participantes ({count})',
       format: 'Formato',
       roundRobin: 'Liga a ida y vuelta',
+      singleRoundRobin: 'Liga a una sola vuelta',
       knockout: 'Eliminatoria a partido único',
       clubs: 'Clubes',
       win: 'Victoria',

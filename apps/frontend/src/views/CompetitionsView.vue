@@ -18,7 +18,7 @@
         <div class="flex flex-col gap-1.5">
           <span class="flex items-center gap-2 text-xs text-on-surface-variant">
             <CountryFlag v-if="competition.country" :country="competition.country" size="small" />
-            {{ t(isCup ? 'competitions.info.knockout' : 'competitions.info.roundRobin') }}
+            {{ t(`competitions.info.${competitionFormat(competition)}`) }}
           </span>
           <h1
             class="font-headline-lg text-2xl lg:text-3xl text-on-surface tracking-tight font-semibold"
@@ -117,7 +117,7 @@ import { useI18n } from 'vue-i18n'
 import type { Match } from '@eleven/shared-types'
 import { baseCompetitionId } from '@eleven/simulation-engine'
 import { useCompetitionCenter } from '@/composables/useCompetitionCenter'
-import { standingsBySide } from '@/utils/competitionStats'
+import { competitionFormat, standingsBySide } from '@/utils/competitionStats'
 import { formatGameDate } from '@/utils/gameText'
 import PageShell from '@/components/base/PageShell.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'

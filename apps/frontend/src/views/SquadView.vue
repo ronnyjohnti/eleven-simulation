@@ -83,7 +83,7 @@ const showNumberModal = ref(false)
 const advancedFilters = ref<SquadFiltersState>({
   minAge: 15,
   maxAge: 45,
-  minOverall: 40,
+  minOverall: 0,
   foot: 'all',
   condition: 'all',
   contract: 'all',
