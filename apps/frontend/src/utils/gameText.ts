@@ -1,0 +1,111 @@
+import type {
+  FinanceCategory,
+  FinanceEntry,
+  InboxMessage,
+  InboxOption,
+  LocalizedParam,
+  LocalizedText,
+  TransferOffer,
+} from '@eleven/shared-types'
+import { LocalizedError } from '@eleven/simulation-engine'
+import { i18n } from '@/i18n'
+import { formatCurrencyBRL } from './formatters'
+
+type Translate = (key: string, params: Record<string, string | number>, plural?: number) => string
+
+const { t, te } = i18n.global as unknown as { t: Translate; te: (key: string) => boolean }
+
+export function currentLocale(): string {
+  return (i18n.global.locale as unknown as { value: string }).value
+}
+
+/** Dates are stored in UTC; reading them locally could show the previous day. */
+export function formatGameDate(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString(currentLocale(), { timeZone: 'UTC' })
+}
+
+function formatParam(param: LocalizedParam): string | number {
+  if (typeof param !== 'object') return param
+  return 'money' in param ? formatCurrencyBRL(param.money) : formatGameDate(param.date)
+}
+
+/** Text of a saved key in the current language. */
+export function translate(text: LocalizedText): string {
+  const params = Object.fromEntries(
+    Object.entries(text.params ?? {}).map(([name, param]) => [name, formatParam(param)]),
+  )
+  return typeof params.count === 'number' ? t(text.key, params, params.count) : t(text.key, params)
+}
+
+/** Older saves only have the text itself, in Portuguese. */
+function translateOr(text: LocalizedText | undefined, savedText: string | undefined): string {
+  return text ? translate(text) : (savedText ?? '')
+}
+
+export function messageTitle(message: InboxMessage): string {
+  return translateOr(message.text?.title, message.title)
+}
+
+export function messageSubtitle(message: InboxMessage): string {
+  return translateOr(message.text?.subtitle, message.subtitle)
+}
+
+export function messageBody(message: InboxMessage): string {
+  return translateOr(message.text?.body, message.body)
+}
+
+export function optionLabel(option: InboxOption): string {
+  return translateOr(option.text?.label, option.label)
+}
+
+export function optionResponse(option: InboxOption): string {
+  return translateOr(option.text?.response, option.responseMessage)
+}
+
+export function offerResponse(offer: TransferOffer): string {
+  return translateOr(offer.responseText, offer.responseReason)
+}
+
+const OFFER_MESSAGE_PREFIX = /^inbox_offer_(expired_|eval_)?/
+
+export function isOfferMessage(message: InboxMessage): boolean {
+  return OFFER_MESSAGE_PREFIX.test(message.id)
+}
+
+export function offerIdFromMessage(message: InboxMessage): string {
+  return message.id.replace(OFFER_MESSAGE_PREFIX, '')
+}
+
+const LEGACY_FINANCE_CATEGORIES: Record<string, FinanceCategory> = {
+  Patrocínio: 'sponsorship',
+  'Receitas fixas': 'operating',
+  Ingressos: 'tickets',
+  Salários: 'wages',
+  Juros: 'interest',
+  Infraestrutura: 'infrastructure',
+  Transferência: 'transfer',
+  'Juros de Transferência': 'transfer_interest',
+}
+
+export function financeCategoryCode(category: string): string {
+  return LEGACY_FINANCE_CATEGORIES[category] ?? category
+}
+
+export function financeCategoryLabel(category: string): string {
+  const key = `finances.categories.${financeCategoryCode(category)}`
+  return te(key) ? t(key, {}) : category
+}
+
+export function financeDescription(entry: FinanceEntry): string {
+  return translateOr(entry.text, entry.description) || financeCategoryLabel(entry.category)
+}
+
+/** Message for the player; the detail of an unexpected failure goes to the console. */
+export function errorText(cause: unknown, fallbackKey = 'errors.unexpected'): string {
+  if (cause instanceof LocalizedError) return translate(cause.text)
+  if (cause instanceof SyntaxError) return t('errors.invalidJson', {})
+  console.error(cause)
+  return t(fallbackKey, {})
+}

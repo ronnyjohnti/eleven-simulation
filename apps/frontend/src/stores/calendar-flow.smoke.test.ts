@@ -299,6 +299,16 @@ describe('calendar save flow', () => {
     expect(managedTactics.lineup.some((entry) => entry.playerId === affectedPlayer.id)).toBe(false)
     expect(managedTactics.substitutes).not.toContain(affectedPlayer.id)
 
+    // Saved texts are keys, so the career can be read in any language
+    const inbox = await activeDb.value!.inbox_messages.toArray()
+    expect(inbox.map((message) => message.id.replace(/_[^_]*$/, ''))).toContain('inbox_welcome')
+    expect(inbox.some((message) => message.id === `inbox_match_${liveMatch.id}`)).toBe(true)
+    expect(inbox.filter((message) => !message.text || message.title)).toEqual([])
+    const managedClub = await activeDb.value!.clubs.get(save.playerClubId)
+    const entries = [...managedClub!.finances.revenues, ...managedClub!.finances.expenses]
+    expect(entries.length).toBeGreaterThan(0)
+    expect(entries.filter((entry) => !entry.text || entry.description)).toEqual([])
+
     const transferStore = useTransferStore()
     await transferStore.loadTransferData(save.playerClubId)
     const incomingOffer = transferStore.offers.find(

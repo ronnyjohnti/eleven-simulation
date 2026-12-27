@@ -1,6 +1,12 @@
-import type { Player, Club } from '@eleven/shared-types'
-import type { TransferOffer, TransferResponse } from '@eleven/shared-types'
+import type {
+  Club,
+  LocalizedText,
+  Player,
+  TransferOffer,
+  TransferResponse,
+} from '@eleven/shared-types'
 import { calculateMarketValue } from './valuation'
+import { localized } from '../utils/localized'
 
 // STUB: deterministic negotiation for build-health.
 
@@ -19,21 +25,21 @@ export function evaluateTransferOffer(offer: TransferOffer, player: Player, sell
     return {
       decision: 'countered',
       counterOffer: { ...offer, fee: Math.round(market * threshold), status: 'pending' },
-      reason: 'Value below expectation',
+      reason: localized('transfers.reasons.belowExpectation'),
     }
   }
-  return { decision: 'rejected', reason: 'Offer too low' }
+  return { decision: 'rejected', reason: localized('transfers.reasons.tooLow') }
 }
 
 export function evaluatePlayerInterest(
   player: Player,
   buyingClub: Club,
   offeredSalary: number,
-): { interested: boolean; reason?: string } {
+): { interested: boolean; reason?: LocalizedText } {
   const salaryRatio = offeredSalary / Math.max(1, player.salary)
   if (salaryRatio >= 1.2) return { interested: true }
   if (salaryRatio >= 1.0 && buyingClub.reputation >= 80) return { interested: true }
-  if (player.morale < 40) return { interested: true, reason: 'Low morale' }
-  if (salaryRatio < 0.9) return { interested: false, reason: 'Salary too low' }
+  if (player.morale < 40) return { interested: true, reason: localized('transfers.reasons.lowMorale') }
+  if (salaryRatio < 0.9) return { interested: false, reason: localized('transfers.reasons.salaryTooLow') }
   return { interested: salaryRatio >= 1.0 }
 }

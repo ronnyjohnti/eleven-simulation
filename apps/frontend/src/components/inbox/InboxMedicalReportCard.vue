@@ -102,6 +102,7 @@ import { computed } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { primaryPosition } from '@/utils/playerPositions'
+import { messageBody, messageSubtitle, messageTitle } from '@/utils/gameText'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import type { InboxMessage, Player } from '@eleven/shared-types'
 
@@ -113,29 +114,23 @@ const props = defineProps<{
 const { t } = useI18n()
 const router = useRouter()
 
-const playerNameFallback = computed(() => {
-  // Title pattern: "DM: John Stones lesionado"
-  const m = props.message.title.replace(/^DM:\s*/i, '').replace(/\s+lesionado.*$/i, '').trim()
-  return m || 'Jogador'
-})
+const playerNameFallback = computed(() => messageTitle(props.message))
 
-const player = computed<Player | null>(() => {
-  const name = playerNameFallback.value.toLowerCase()
-  return props.squad.find((p) => p.name.toLowerCase().includes(name)) ?? null
-})
+const player = computed<Player | null>(
+  () => props.squad.find((p) => props.message.id.endsWith(`_${p.id}`)) ?? null,
+)
 
 const matchesRemaining = computed(() => {
   if (player.value?.injuryMatchesRemaining) {
     return player.value.injuryMatchesRemaining
   }
-  const match = props.message.subtitle.match(/\d+/)
+  const match = messageSubtitle(props.message).match(/\d+/)
   return match ? parseInt(match[0], 10) : 2
 })
 
-const diagnosisText = computed(() => {
-  if (props.message.body) return props.message.body
-  return 'Fadiga muscular de adutor grau 1'
-})
+const diagnosisText = computed(
+  () => messageBody(props.message) || t('inbox.dispatchedDefaults.diagnosis'),
+)
 
 function goToSquad(): void {
   router.push({ name: 'squad' })

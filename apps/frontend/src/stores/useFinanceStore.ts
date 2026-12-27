@@ -19,6 +19,7 @@ import {
   upgradeYouthAcademy,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
+import { errorText, financeCategoryCode } from '@/utils/gameText'
 import { useSaveStore } from './useSaveStore'
 
 type SaveDatabase = Dexie & {
@@ -54,8 +55,14 @@ export const useFinanceStore = defineStore('finance', () => {
   const monthlyBreakdown = computed<Record<string, number>>(() => {
     if (!finances.value) return {}
     const map: Record<string, number> = {}
-    for (const r of finances.value.revenues) map[r.category] = (map[r.category] ?? 0) + r.amount
-    for (const e of finances.value.expenses) map[e.category] = (map[e.category] ?? 0) - e.amount
+    for (const { category, amount } of finances.value.revenues) {
+      const code = financeCategoryCode(category)
+      map[code] = (map[code] ?? 0) + amount
+    }
+    for (const { category, amount } of finances.value.expenses) {
+      const code = financeCategoryCode(category)
+      map[code] = (map[code] ?? 0) - amount
+    }
     return map
   })
 
@@ -109,7 +116,7 @@ export const useFinanceStore = defineStore('finance', () => {
         (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
       )
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : String(cause)
+      error.value = errorText(cause)
     } finally {
       isLoading.value = false
     }

@@ -24,7 +24,7 @@
                 :style="{ height: barHeight(val) + '%' }"
               />
             </div>
-            <span class="cat">{{ cat }}</span>
+            <span class="cat">{{ financeCategoryLabel(cat) }}</span>
           </div>
           <p v-if="Object.keys(financeStore.monthlyBreakdown).length === 0" class="muted full">
             {{ t('common.empty') }}
@@ -37,8 +37,8 @@
         <div v-if="recent.length === 0" class="muted">{{ t('common.empty') }}</div>
         <div v-for="(e, i) in recent" :key="i" class="tx-row">
           <div class="stack">
-            <span class="tx-desc">{{ e.description ?? '—' }}</span>
-            <span class="muted">{{ new Date(e.date).toLocaleDateString() }}</span>
+            <span class="tx-desc">{{ financeDescription(e) }}</span>
+            <span class="muted">{{ formatGameDate(e.date) }}</span>
           </div>
           <span class="amount" :class="{ pos: e.amount >= 0 }">
             {{ e.amount >= 0 ? '+' : '' }}{{ formatCurrency(e.amount) }}
@@ -49,11 +49,17 @@
 
     <section v-if="!financeStore.isLoading && !financeStore.error && financeStore.club" class="row">
       <section class="card infra-card">
-        <h2>Infraestrutura &amp; Diretoria</h2>
+        <h2>{{ t('finances.infrastructure.title') }}</h2>
         <div class="infra-item">
           <div>
             <strong>{{ financeStore.club.stadium.name }}</strong>
-            <p class="muted">Capacidade: {{ financeStore.club.stadium.capacity.toLocaleString() }} lugares</p>
+            <p class="muted">
+              {{
+                t('finances.infrastructure.capacity', {
+                  seats: financeStore.club.stadium.capacity.toLocaleString(locale),
+                })
+              }}
+            </p>
           </div>
           <button
             type="button"
@@ -61,14 +67,21 @@
             :disabled="actionBusy || financeStore.balance < stadiumQuote.cost"
             @click="handleUpgradeStadium"
           >
-            Ampliar +5.000 ({{ formatCurrency(stadiumQuote.cost) }})
+            {{
+              t('finances.infrastructure.expand', {
+                seats: stadiumQuote.seatsToAdd.toLocaleString(locale),
+                cost: formatCurrency(stadiumQuote.cost),
+              })
+            }}
           </button>
         </div>
 
         <div class="infra-item">
           <div>
-            <strong>Academia de Base</strong>
-            <p class="muted">Nível {{ financeStore.club.youthAcademy.level }} / 20</p>
+            <strong>{{ t('finances.infrastructure.academy') }}</strong>
+            <p class="muted">
+              {{ t('finances.infrastructure.level', { level: financeStore.club.youthAcademy.level }) }}
+            </p>
           </div>
           <button
             v-if="academyUpgradeCost !== null"
@@ -77,25 +90,30 @@
             :disabled="actionBusy || financeStore.balance < academyUpgradeCost"
             @click="handleUpgradeAcademy"
           >
-            Evoluir Nível ({{ formatCurrency(academyUpgradeCost) }})
+            {{ t('finances.infrastructure.upgrade', { cost: formatCurrency(academyUpgradeCost) }) }}
           </button>
-          <span v-else class="muted">Nível máximo</span>
+          <span v-else class="muted">{{ t('finances.infrastructure.maxLevel') }}</span>
         </div>
 
         <div v-if="boardReport" class="board-box">
           <div class="board-head">
-            <strong>Diretoria: {{ boardReport.targetLabel }}</strong>
+            <strong>{{ t('finances.board.label', { target: translate(boardReport.target) }) }}</strong>
             <span class="badge" :class="boardReport.status">{{ boardReport.confidence }}%</span>
           </div>
           <p class="muted">
-            Posição atual: {{ leagueStandingInfo.position }}º de {{ leagueStandingInfo.totalTeams }}
+            {{
+              t('finances.board.position', {
+                position: leagueStandingInfo.position,
+                total: leagueStandingInfo.totalTeams,
+              })
+            }}
           </p>
         </div>
         <p v-if="clubActionError" class="error" role="alert">{{ clubActionError }}</p>
       </section>
 
       <section class="card sponsors-card">
-        <h2>Patrocinadores</h2>
+        <h2>{{ t('finances.sponsorDeals.title') }}</h2>
         <div v-if="financeStore.club.finances.sponsors.length > 0" class="sponsor-list">
           <div
             v-for="sp in financeStore.club.finances.sponsors"
@@ -103,23 +121,23 @@
             class="infra-item"
           >
             <div>
-              <strong>{{ sp.sponsorName }} ({{ sp.type }})</strong>
+              <strong>{{ sp.sponsorName }} ({{ t(`finances.sponsorDeals.types.${sp.type}`) }})</strong>
               <p class="muted">
-                {{ formatCurrency(sp.value) }}/ano • até {{ sp.contractUntil }}
+                {{ sponsorTerms(sp) }}
               </p>
             </div>
-            <span class="badge secure">Ativo</span>
+            <span class="badge secure">{{ t('finances.sponsorDeals.active') }}</span>
           </div>
         </div>
-        <p v-else class="muted">Nenhum patrocinador ativo no momento.</p>
+        <p v-else class="muted">{{ t('finances.sponsorDeals.none') }}</p>
 
-        <h3>Propostas Disponíveis</h3>
+        <h3>{{ t('finances.sponsorDeals.offers') }}</h3>
         <div class="sponsor-list">
           <div v-for="offer in sponsorOffers" :key="offer.type" class="infra-item">
             <div>
-              <strong>{{ offer.sponsorName }} ({{ offer.type }})</strong>
+              <strong>{{ offer.sponsorName }} ({{ t(`finances.sponsorDeals.types.${offer.type}`) }})</strong>
               <p class="muted">
-                {{ formatCurrency(offer.value) }}/ano • até {{ offer.contractUntil }}
+                {{ sponsorTerms(offer) }}
               </p>
             </div>
             <button
@@ -128,7 +146,7 @@
               :disabled="actionBusy"
               @click="handleSignSponsor(offer)"
             >
-              Assinar
+              {{ t('finances.sponsorDeals.sign') }}
             </button>
           </div>
         </div>
@@ -170,6 +188,13 @@ import { useActiveDb } from '@/composables/useActiveDb'
 import { useFinanceStore } from '@/stores/useFinanceStore'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTransferStore } from '@/stores/useTransferStore'
+import {
+  errorText,
+  financeCategoryLabel,
+  financeDescription,
+  formatGameDate,
+  translate,
+} from '@/utils/gameText'
 import PageShell from '@/components/base/PageShell.vue'
 import TransferObligationsPanel from '@/components/transfer/TransferObligationsPanel.vue'
 
@@ -179,7 +204,7 @@ type LookupDb = Dexie & {
   competitions: Table<Competition, string>
 }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { activeDb } = useActiveDb()
 const financeStore = useFinanceStore()
 const saveStore = useSaveStore()
@@ -223,6 +248,13 @@ function formatCurrency(value: number) {
     currency: 'BRL',
     maximumFractionDigits: 0,
   }).format(value)
+}
+
+function sponsorTerms(sponsor: Sponsorship): string {
+  return t('finances.sponsorDeals.terms', {
+    value: formatCurrency(sponsor.value),
+    date: formatGameDate(sponsor.contractUntil),
+  })
 }
 
 const stadiumQuote = computed(() =>
@@ -281,7 +313,7 @@ async function handleUpgradeStadium(): Promise<void> {
       await financeStore.loadFinances(currentClubId.value)
     }
   } catch (e) {
-    clubActionError.value = e instanceof Error ? e.message : 'Erro ao ampliar estádio'
+    clubActionError.value = errorText(e)
   } finally {
     actionBusy.value = false
   }
@@ -296,7 +328,7 @@ async function handleUpgradeAcademy(): Promise<void> {
       await financeStore.loadFinances(currentClubId.value)
     }
   } catch (e) {
-    clubActionError.value = e instanceof Error ? e.message : 'Erro ao evoluir academia'
+    clubActionError.value = errorText(e)
   } finally {
     actionBusy.value = false
   }
@@ -317,7 +349,7 @@ async function handleSignSponsor(offer: Sponsorship): Promise<void> {
       await financeStore.loadFinances(currentClubId.value)
     }
   } catch (e) {
-    clubActionError.value = e instanceof Error ? e.message : 'Erro ao assinar patrocínio'
+    clubActionError.value = errorText(e)
   } finally {
     actionBusy.value = false
   }

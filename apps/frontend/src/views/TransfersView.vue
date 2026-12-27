@@ -180,6 +180,7 @@ import TransferOffersList from '@/components/transfer/TransferOffersList.vue'
 import TransferHistoryTable from '@/components/transfer/TransferHistoryTable.vue'
 import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
 import TransferCounterModal from '@/components/transfer/TransferCounterModal.vue'
+import { errorText } from '@/utils/gameText'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -415,7 +416,7 @@ async function handleSubmitNegotiation(offerData: {
     negotiatingPlayer.value = null
     currentTab.value = 'outgoing'
   } catch (err) {
-    modalError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+    modalError.value = errorText(err, 'transfers.actionFailed')
   } finally {
     actionBusy.value = false
   }
@@ -435,7 +436,7 @@ async function submitCounterOffer(counterData: number | CounterOfferPayload): Pr
     counteringOffer.value = null
     allPlayers.value = await playersRepo.getAll()
   } catch (err) {
-    modalError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+    modalError.value = errorText(err, 'transfers.actionFailed')
   } finally {
     actionBusy.value = false
   }
@@ -451,7 +452,7 @@ async function handleOffer(id: string, action: 'accept' | 'reject'): Promise<voi
     }
     allPlayers.value = await playersRepo.getAll()
   } catch (err) {
-    actionError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+    actionError.value = errorText(err, 'transfers.actionFailed')
   }
 }
 

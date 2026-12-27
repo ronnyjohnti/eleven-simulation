@@ -1,3 +1,5 @@
+import type { LocalizedText } from './text'
+
 export type InboxCategory =
   | 'match'
   | 'transfer'
@@ -12,11 +14,18 @@ export type InboxCategory =
 
 export interface InboxOption {
   id: string
-  label: string
-  responseMessage: string
+  text?: { label: LocalizedText; response: LocalizedText } | undefined
+  /** Only in saves created before texts were stored as translation keys. */
+  label?: string | undefined
+  responseMessage?: string | undefined
   moraleDelta?: number | undefined
   boardConfidenceDelta?: number | undefined
   playerId?: string | undefined
+}
+
+export interface InboxCupTie {
+  homeClubId: string
+  awayClubId: string
 }
 
 export interface InboxMessage {
@@ -24,9 +33,13 @@ export interface InboxMessage {
   clubId: string
   date: string // ISO date
   category: InboxCategory
-  title: string
-  subtitle: string
+  text?: { title: LocalizedText; subtitle: LocalizedText; body?: LocalizedText } | undefined
+  /** Only in saves created before texts were stored as translation keys. */
+  title?: string | undefined
+  subtitle?: string | undefined
   body?: string | undefined
+  /** Ties of the round announced by a cup draw. */
+  cupTies?: InboxCupTie[] | undefined
   read: boolean
   actionRoute?: string | undefined
   options?: InboxOption[] | undefined

@@ -211,6 +211,7 @@ import {
 } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePill from '@/components/base/BasePill.vue'
+import { errorText } from '@/utils/gameText'
 
 const props = defineProps<{
   obligations: TransferObligation[]
@@ -308,7 +309,7 @@ async function handlePay(obligationId: string, installmentId: string): Promise<v
     await props.onPayInstallment(obligationId, installmentId)
     actionSuccess.value = t('transfers.obligations.paidSuccess')
   } catch (cause) {
-    actionError.value = cause instanceof Error ? cause.message : t('transfers.actionFailed')
+    actionError.value = errorText(cause, 'transfers.actionFailed')
   }
 }
 
@@ -350,7 +351,7 @@ async function submitRenegotiation(): Promise<void> {
     renegotiatingObligation.value = null
     actionSuccess.value = t('transfers.obligations.renegotiateSuccess')
   } catch (cause) {
-    actionError.value = cause instanceof Error ? cause.message : t('transfers.actionFailed')
+    actionError.value = errorText(cause, 'transfers.actionFailed')
   }
 }
 </script>

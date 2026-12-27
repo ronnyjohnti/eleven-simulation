@@ -12,36 +12,36 @@
         <div class="club-info">
           <h1 class="club-name">{{ club.name }}</h1>
           <p class="club-meta">
-            {{ club.stadium.name }} ({{ club.stadium.capacity.toLocaleString() }} lugares) •
-            Reputação: {{ club.reputation }}
+            {{ club.stadium.name }} ({{ t('clubView.seats', { seats: club.stadium.capacity.toLocaleString(locale) }) }}) •
+            {{ t('clubView.reputation', { value: club.reputation }) }}
           </p>
           <div class="finances-summary">
-            <span>Orçamento: {{ formatCurrency(club.finances.transferBudget) }}</span>
-            <span>Folha Semanal: {{ formatCurrency(club.finances.weeklyWage) }}</span>
-            <span>Base: Nível {{ club.youthAcademy.level }}</span>
+            <span>{{ t('clubView.budget', { value: formatCurrency(club.finances.transferBudget) }) }}</span>
+            <span>{{ t('clubView.weeklyWage', { value: formatCurrency(club.finances.weeklyWage) }) }}</span>
+            <span>{{ t('clubView.academy', { level: club.youthAcademy.level }) }}</span>
           </div>
         </div>
       </header>
 
-      <!-- Sala de Troféus -->
+      <!-- Trophy room -->
       <section class="trophies-section">
-        <h2>🏆 Sala de Troféus ({{ club.trophies?.length ?? 0 }})</h2>
+        <h2>🏆 {{ t('clubView.trophies', { count: club.trophies?.length ?? 0 }) }}</h2>
         <div v-if="!club.trophies || club.trophies.length === 0" class="muted empty-trophies">
-          Nenhum troféu registrado no histórico recente do clube.
+          {{ t('clubView.noTrophies') }}
         </div>
         <div v-else class="trophies-grid">
-          <div v-for="t in club.trophies" :key="t.id" class="trophy-card">
+          <div v-for="trophy in club.trophies" :key="trophy.id" class="trophy-card">
             <span class="trophy-icon">🏆</span>
             <div class="trophy-details">
-              <strong class="trophy-title">{{ t.name }}</strong>
-              <span class="trophy-year">{{ t.year }}</span>
+              <strong class="trophy-title">{{ trophy.name }}</strong>
+              <span class="trophy-year">{{ trophy.year }}</span>
             </div>
           </div>
         </div>
       </section>
 
       <section class="squad-section">
-        <h2>Elenco ({{ clubPlayers.length }} jogadores)</h2>
+        <h2>{{ t('clubView.squad', { count: clubPlayers.length }, clubPlayers.length) }}</h2>
         <div class="card-grid">
           <article
             v-for="p in clubPlayers"
@@ -51,7 +51,7 @@
           >
             <PlayerPhoto :player-id="p.id" :name="p.name" :size="54" />
             <h3 class="name">{{ p.name }}</h3>
-            <span class="pos">{{ playerPosition(p) }} • OVR {{ playerOverall(p) }} • {{ p.age }}y</span>
+            <span class="pos">{{ playerSummary(p) }}</span>
             <span class="value">{{ formatCurrency(p.value) }}</span>
           </article>
         </div>
@@ -72,7 +72,7 @@ import PageShell from '@/components/base/PageShell.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -94,6 +94,14 @@ function playerPosition(player: Player): string {
 
 function playerOverall(player: Player): number {
   return calculatePlayerOverall(player)
+}
+
+function playerSummary(player: Player): string {
+  return t('clubView.playerSummary', {
+    position: playerPosition(player),
+    overall: playerOverall(player),
+    age: player.age,
+  })
 }
 
 function goToPlayer(playerId: string): void {

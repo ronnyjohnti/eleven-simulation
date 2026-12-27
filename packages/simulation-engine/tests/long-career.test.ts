@@ -131,7 +131,7 @@ interface SeasonReport {
   matches: Match[]
   minStarterFitness: number
   clubsInDebt: number
-  headline: string
+  champion: string
   nextMatchIds: string[]
 }
 
@@ -277,7 +277,7 @@ function playCareer(): SeasonReport[] {
       matches: world.list(world.matches).filter((m) => currentIds.has(m.competitionId)),
       minStarterFitness,
       clubsInDebt: world.list(world.clubs).filter((c) => c.finances.balance < 0).length,
-      headline: patch.seasonInbox[0]?.title ?? '',
+      champion: String(patch.seasonInbox[0]?.text?.title.params?.club ?? ''),
       nextMatchIds: patch.nextMatches.map((m) => m.id),
     })
     world.put(world.players, patch.rolledPlayers)
@@ -339,7 +339,7 @@ describe('long career', () => {
       const second = table(seasons[i]!, find(seasons[i]!, 'br-serie-b'))
       const nextFirst = find(seasons[i + 1]!, 'br-serie-a').clubIds
       expect([...nextFirst].sort()).toEqual([...first.slice(0, 6), ...second.slice(0, 2)].sort())
-      expect(seasons[i]!.headline).toContain(`Club ${first[0]}`)
+      expect(seasons[i]!.champion).toContain(`Club ${first[0]}`)
     }
   })
 

@@ -21,19 +21,19 @@
           <table class="w-full text-left text-sm border-collapse">
             <thead class="sticky top-0 bg-[var(--color-surface-muted)] z-10 border-b border-[var(--color-border)]">
               <tr class="text-[var(--color-text-secondary)]">
-                <th class="p-2 w-10 text-center">Foto</th>
+                <th class="p-2 w-10 text-center">{{ t('patchEditor.fields.photo') }}</th>
                 <th class="p-2">ID</th>
                 <th class="p-2">{{ t('patchEditor.players.name') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.birthDate') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.positions') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.club') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.loanedTo') }}</th>
-                <th class="p-2">Fin</th>
-                <th class="p-2">Pas</th>
-                <th class="p-2">Def</th>
-                <th class="p-2">Vel</th>
-                <th class="p-2">Salário (€)</th>
-                <th class="p-2 text-right">Ação</th>
+                <th class="p-2">{{ t('patchEditor.table.finishing') }}</th>
+                <th class="p-2">{{ t('patchEditor.table.passing') }}</th>
+                <th class="p-2">{{ t('patchEditor.table.defending') }}</th>
+                <th class="p-2">{{ t('patchEditor.table.speed') }}</th>
+                <th class="p-2">{{ t('patchEditor.players.salary') }}</th>
+                <th class="p-2 text-right">{{ t('patchEditor.fields.action') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -66,7 +66,7 @@
                       @change="updateBirthDate(p, $event)"
                     />
                     <span class="text-xs text-[var(--color-text-secondary)] font-mono whitespace-nowrap">
-                      ({{ calculateAge(getBirthDate(p)) }}a)
+                      {{ t('patchEditor.table.ageShort', { age: calculateAge(getBirthDate(p)) }) }}
                     </span>
                   </div>
                 </td>
@@ -77,13 +77,13 @@
                       v-for="(pos, pidx) in p.positions"
                       :key="pos.code"
                       class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--color-surface-muted)] cursor-pointer"
-                      :title="`Familiaridade: ${pos.familiarity}%`"
+                      :title="t('patchEditor.fields.familiarity', { value: pos.familiarity })"
                       @click="removePosition(p, pidx)"
                     >
                       {{ pos.code }} ✕
                     </span>
                     <select class="select-inline w-16 text-xs" @change="addPosition(p, $event)">
-                      <option value="">+ Pos</option>
+                      <option value="">{{ t('patchEditor.fields.addPosition') }}</option>
                       <option v-for="pos in POSITIONS" :key="pos" :value="pos">
                         {{ pos }}
                       </option>
@@ -93,7 +93,7 @@
                 <td class="p-2 min-w-[130px]">
                   <!-- Clube Contratual ou Sem Clube (Livre) -->
                   <select v-model="p.clubId" class="select-inline w-full">
-                    <option :value="null">🆓 Sem Clube (Livre)</option>
+                    <option :value="null">{{ t('patchEditor.table.freeAgent') }}</option>
                     <option v-for="c in clubs" :key="c.id" :value="c.id">
                       {{ c.name }}
                     </option>
@@ -107,9 +107,9 @@
                     :disabled="!p.clubId"
                     @change="updateLoan(p, $event)"
                   >
-                    <option value="">Não Emprestado</option>
+                    <option value="">{{ t('patchEditor.fields.notLoaned') }}</option>
                     <option v-for="c in clubs.filter((c) => c.id !== p.clubId)" :key="c.id" :value="c.id">
-                      Cedido por {{ c.name }}
+                      {{ t('patchEditor.fields.loanedFrom', { club: c.name }) }}
                     </option>
                   </select>
                 </td>
@@ -249,7 +249,7 @@ function addPlayer() {
   const newId = `player_${Date.now()}`
   const player: Player = {
     id: newId,
-    name: 'Novo Jogador',
+    name: t('patchEditor.fields.newPlayer'),
     birthDate: '2004-06-15',
     age: 21,
     gender: 'male',

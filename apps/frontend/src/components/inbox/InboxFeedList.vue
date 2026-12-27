@@ -83,10 +83,10 @@
           class="font-headline-sm text-sm leading-snug line-clamp-1 transition-colors"
           :class="activeId === msg.id ? 'text-primary' : 'text-on-surface group-hover:text-primary'"
         >
-          {{ msg.title }}
+          {{ messageTitle(msg) }}
         </h4>
         <p class="font-body-sm text-xs text-on-surface-variant mt-1 line-clamp-2">
-          {{ msg.subtitle }}
+          {{ messageSubtitle(msg) }}
         </p>
 
         <!-- Bottom Context Pill if Interactive Dilemma -->
@@ -114,6 +114,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { messageSubtitle, messageTitle } from '@/utils/gameText'
 import type { InboxCategory, InboxMessage } from '@eleven/shared-types'
 
 defineProps<{
@@ -126,7 +127,7 @@ defineEmits<{
   (e: 'select', msg: InboxMessage): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 function categoryLabel(category: InboxCategory): string {
   const key = `inbox.categoryBadges.${category}`
@@ -158,7 +159,7 @@ function formatCleanDateShort(iso?: string): string {
   try {
     const dt = new Date(iso)
     if (isNaN(dt.getTime())) return iso.slice(0, 10)
-    return dt.toLocaleDateString([], { day: '2-digit', month: 'short' })
+    return dt.toLocaleDateString(locale.value, { day: '2-digit', month: 'short' })
   } catch {
     return iso ? iso.slice(0, 10) : ''
   }

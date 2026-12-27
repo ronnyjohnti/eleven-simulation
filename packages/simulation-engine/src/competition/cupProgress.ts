@@ -2,6 +2,7 @@ import type { Club, Competition, InboxMessage, Match } from '@eleven/shared-type
 import { involvesClub, matchClubIds } from '../calendar/userMatch'
 import { hashSeed } from '../transfer/dates'
 import { advanceCupRound } from './cup'
+import { localized } from '../utils/localized'
 
 const DAYS_UNTIL_NEXT_ROUND = 14
 
@@ -52,8 +53,13 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
       message: {
         ...message,
         id: `inbox_cup_champ_${cup.id}_${cup.seasonId}`,
-        title: `${cup.name}: ${nameOf(advance.championId)} é campeão!`,
-        subtitle: `Temporada ${cup.seasonId} encerrada`,
+        text: {
+          title: localized('news.cupChampion.title', {
+            cup: cup.name,
+            club: nameOf(advance.championId),
+          }),
+          subtitle: localized('news.seasonOver', { season: cup.seasonId }),
+        },
         actionRoute: '/game/competitions',
       },
     }
@@ -69,53 +75,53 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
       ...message,
       id: `inbox_cup_draw_${cup.id}_r${advance.round.number}`,
       actionRoute: '/game/competitions',
-      ...describeDraw(cup.name, advance.round.number, newMatches, playerClubId, nameOf),
+      ...describeCupDraw(cup.name, advance.round.number, newMatches, playerClubId, nameOf),
     },
   }
 }
 
-function describeDraw(
+/** Text and ties of the message that announces a drawn cup round. */
+export function describeCupDraw(
   cupName: string,
   roundNumber: number,
   matches: Match[],
   playerClubId: string,
   nameOf: (clubId: string) => string,
-): Pick<InboxMessage, 'title' | 'subtitle' | 'body'> {
+): Pick<InboxMessage, 'text' | 'cupTies'> {
   const userTie = matches.find((match) => involvesClub(match, playerClubId))
-  let subtitle = `${matches.length} confrontos definidos no mata-mata`
-  let userTieText =
-    'Seu clube não disputa partidas nesta fase ou já está classificado para a etapa seguinte.'
+  const round = { cup: cupName, round: roundNumber }
+  const cupTies = matches.map(matchClubIds)
+  const title = localized('news.cupDraw.title', round)
 
-  if (userTie) {
-    const { homeClubId, awayClubId } = matchClubIds(userTie)
-    const isHome = homeClubId === playerClubId
-    const opponentName = nameOf(isHome ? awayClubId : homeClubId)
-    const formattedDate = new Date(userTie.date).toLocaleDateString([], {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-    subtitle = `Seu confronto: vs ${opponentName} (${matches.length} jogos)`
-    userTieText = `CONFRONTO DO SEU CLUBE:\n${nameOf(playerClubId)} vs ${opponentName}\nMando: ${isHome ? 'Em casa (Mandante)' : 'Fora de casa (Visitante)'} • Data: ${formattedDate}`
+  if (!userTie) {
+    return {
+      cupTies,
+      text: {
+        title,
+        subtitle: localized('news.cupDraw.subtitle', { count: matches.length }),
+        body: localized('news.cupDraw.bodyWithoutTie', round),
+      },
+    }
   }
 
-  const matchups = matches.map((match) => {
-    const { homeClubId, awayClubId } = matchClubIds(match)
-    return `${involvesClub(match, playerClubId) ? '⭐ ' : '• '}${nameOf(homeClubId)} vs ${nameOf(awayClubId)}`
-  })
-
+  const { homeClubId, awayClubId } = matchClubIds(userTie)
+  const isHome = homeClubId === playerClubId
+  const tie = {
+    ...round,
+    opponent: nameOf(isHome ? awayClubId : homeClubId),
+    date: { date: userTie.date },
+  }
   return {
-    title: `${cupName}: Fase ${roundNumber} sorteada`,
-    subtitle,
-    body: [
-      `A diretoria de competições oficializou o sorteio dos confrontos da Fase ${roundNumber} da ${cupName}.`,
-      '',
-      userTieText,
-      '',
-      `TODOS OS CONFRONTOS SORTEADOS (${matches.length} jogos):`,
-      ...matchups,
-      '',
-      'Acesse a tela de Competições para conferir o chaveamento completo do torneio.',
-    ].join('\n'),
+    cupTies,
+    text: {
+      title,
+      subtitle: localized('news.cupDraw.subtitleWithTie', {
+        opponent: tie.opponent,
+        count: matches.length,
+      }),
+      body: isHome
+        ? localized('news.cupDraw.bodyHome', tie)
+        : localized('news.cupDraw.bodyAway', tie),
+    },
   }
 }

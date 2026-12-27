@@ -9,6 +9,7 @@ import type {
   PositionCode,
   TacticalSetup,
 } from '@eleven/shared-types'
+import { LocalizedError, localized } from '@eleven/simulation-engine'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 
 export interface TacticalSlot {
@@ -184,7 +185,7 @@ function assignPlayersToFormationSlots(
   outfieldPlayers: Player[],
   targetSlots: TacticalSlot[],
   occupiedZones: Set<number>,
-  errorMessage: string,
+  allRequired: boolean,
 ): LineupEntry[] {
   const pool = [...outfieldPlayers]
   const entries: LineupEntry[] = []
@@ -209,7 +210,7 @@ function assignPlayersToFormationSlots(
     const position = bestPositionFor(player, target.positions)
     const targetZone = findNearestZone(position, target, occupiedZones)
     if (!targetZone) {
-      if (errorMessage) throw new Error(errorMessage)
+      if (allRequired) throw new LocalizedError(localized('errors.lineupZones'))
       continue
     }
     occupiedZones.add(targetZone.slot)
@@ -261,7 +262,7 @@ export function buildAutoPickSetup(
       outfieldPlayers,
       formationSlots(formation).slice(1),
       occupiedZones,
-      '',
+      false,
     ),
   ]
 
@@ -289,11 +290,10 @@ export function buildDefaultLineupSetup(
   setup: TacticalSetup,
   players: Player[],
   formation: Formation,
-  gkRequiredMessage: string,
 ): TacticalSetup {
   const available = [...players].sort((a, b) => overallRating(b) - overallRating(a))
   const goalkeeper = available.find(isGoalkeeper)
-  if (!goalkeeper) throw new Error(gkRequiredMessage)
+  if (!goalkeeper) throw new LocalizedError(localized('tacticsView.gkRequired'))
   const starters = [
     goalkeeper,
     ...available.filter((player) => player.id !== goalkeeper.id),
@@ -308,7 +308,7 @@ export function buildDefaultLineupSetup(
       templateSlot ?? { x: 50, y: 50, positions: [] },
       occupiedZones,
     )
-    if (!targetZone) throw new Error('Não há zonas disponíveis para montar a escalação')
+    if (!targetZone) throw new LocalizedError(localized('errors.lineupZones'))
     occupiedZones.add(targetZone.slot)
     return {
       playerId: player.id,
@@ -348,7 +348,7 @@ export function buildFormationSetup(
       outfieldPlayers,
       formationSlots(formation).slice(1).slice(0, outfieldPlayers.length),
       occupiedZones,
-      'Não há quadrantes disponíveis para a formação escolhida',
+      true,
     ),
   ]
 
@@ -372,7 +372,7 @@ export function migrateLegacySetupData(setup: TacticalSetup): TacticalSetup {
     const position = entry.position as PositionCode
     const point = legacyFormation[legacySlot] ?? { x: 50, y: 50, positions: [] }
     const targetZone = findNearestZone(position, point, occupiedZones)
-    if (!targetZone) throw new Error('Não há zonas disponíveis para migrar a escalação salva')
+    if (!targetZone) throw new LocalizedError(localized('errors.lineupZones'))
     occupiedZones.add(targetZone.slot)
     legacyToFieldZone.set(legacySlot, targetZone.slot)
     return {
@@ -421,7 +421,7 @@ export function migrateFieldZoneSetupData(setup: TacticalSetup, players: Player[
       const replacement = FIELD_ZONES.find(
         (z) => !z.isGoalkeeper && !occupiedZones.has(z.slot),
       )
-      if (!replacement) throw new Error('Não há zonas disponíveis para migrar a escalação salva')
+      if (!replacement) throw new LocalizedError(localized('errors.lineupZones'))
       slot = replacement.slot
     }
     occupiedZones.add(slot)
@@ -460,7 +460,7 @@ export function normalizeCurrentSetupData(setup: TacticalSetup): TacticalSetup {
     let slot = entry.slot ?? index
     if (!FIELD_ZONES[slot] || occupiedZones.has(slot)) {
       const replacement = FIELD_ZONES.find((z) => !occupiedZones.has(z.slot))
-      if (!replacement) throw new Error('Não há zonas disponíveis para normalizar a escalação')
+      if (!replacement) throw new LocalizedError(localized('errors.lineupZones'))
       slot = replacement.slot
     }
     occupiedZones.add(slot)
@@ -494,7 +494,7 @@ export function ensureGoalkeeperInLineupData(
 ): LineupEntry[] | null {
   if (setup.lineupCleared) return null
   const goalkeeper = players.find(isGoalkeeper)
-  if (!goalkeeper) throw new Error('O elenco precisa ter ao menos um goleiro para montar a tática')
+  if (!goalkeeper) throw new LocalizedError(localized('errors.goalkeeperRequired'))
 
   const lineup = setup.lineup.map((entry) => ({ ...entry }))
   const goalkeeperIndex = lineup.findIndex((entry) => entry.playerId === goalkeeper.id)

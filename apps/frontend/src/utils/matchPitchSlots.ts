@@ -8,11 +8,11 @@ import { positionRank } from '@/utils/playerPositions'
 import { formationSlots } from '@/utils/tacticsZones'
 import type { MatchDuration } from '@/stores/useMatchSettingsStore'
 
-export const MATCH_SPEED_OPTIONS: Array<{ label: string; desc: string; duration: MatchDuration }> = [
-  { label: '0.5x', desc: 'Lenta', duration: 'slow' },
-  { label: '1x', desc: 'Normal', duration: 'normal' },
-  { label: '2x', desc: 'Rápida', duration: 'fast' },
-  { label: '4x', desc: 'Muito Rápida', duration: 'very-fast' },
+export const MATCH_SPEED_OPTIONS: Array<{ label: string; labelKey: string; duration: MatchDuration }> = [
+  { label: '0.5x', labelKey: 'settings.matchDuration.slow', duration: 'slow' },
+  { label: '1x', labelKey: 'settings.matchDuration.normal', duration: 'normal' },
+  { label: '2x', labelKey: 'settings.matchDuration.fast', duration: 'fast' },
+  { label: '4x', labelKey: 'settings.matchDuration.veryFast', duration: 'very-fast' },
 ]
 
 export const MATCH_FORMATIONS: Formation[] = ['4-3-3', '4-4-2', '3-5-2', '5-4-1']

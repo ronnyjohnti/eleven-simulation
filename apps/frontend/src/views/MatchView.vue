@@ -84,6 +84,7 @@
           :advice-text="tacticalAdviceText"
           :can-substitute="isLiveMatch && isManagedTeamInMatch"
           :get-event-headline="getEventHeadline"
+          :describe-event="describeEvent"
           @open-subs="openSubDrawer"
         />
       </div>
@@ -223,6 +224,7 @@ const {
   getPlayerPosition,
   getPlayerCondition,
   getEventHeadline,
+  describeEvent,
   openSubDrawer,
   closeSubDrawer,
   onPitchPlayerClick,

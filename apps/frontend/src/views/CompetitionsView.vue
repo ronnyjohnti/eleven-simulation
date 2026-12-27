@@ -22,7 +22,7 @@
           <p class="muted">
             {{ t('competitions.season', { season: competition.seasonId }) }}
             <span v-if="competition.championId">
-              • Campeão: {{ clubName(competition.championId) }}
+              • {{ t('competitions.champion', { club: clubName(competition.championId) }) }}
             </span>
           </p>
         </div>
@@ -49,7 +49,7 @@
             <strong v-if="match.result" class="score">
               {{ match.result.homeGoals }} — {{ match.result.awayGoals }}
               <small v-if="match.result.penalties" class="pens">
-                ({{ match.result.penalties.home }}–{{ match.result.penalties.away }} p)
+                {{ t('match.penaltyScore', match.result.penalties) }}
               </small>
             </strong>
             <span v-else class="vs">{{ t('calendar.vs') }}</span>

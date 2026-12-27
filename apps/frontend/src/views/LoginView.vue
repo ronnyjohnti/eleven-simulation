@@ -3,7 +3,7 @@
     <h1 class="text-xl font-bold mb-4">{{ t('auth.login') }}</h1>
     <form class="space-y-3" @submit.prevent="onSubmit">
       <div>
-        <label class="block text-sm mb-1">Email</label>
+        <label class="block text-sm mb-1">{{ t('auth.email') }}</label>
         <input v-model="email" type="email" required class="w-full p-2 border rounded  " />
       </div>
       <div>

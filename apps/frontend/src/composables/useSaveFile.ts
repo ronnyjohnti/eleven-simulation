@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SaveFileError, downloadSaveFile } from '@/services/save-file'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { errorText } from '@/utils/gameText'
 
 /** Export and import of save files, with a translated message about how it went. */
 export function useSaveFile() {
@@ -29,7 +30,7 @@ export function useSaveFile() {
       if (error.code === 'notFound') return t('saves.file.notFound')
       return t('saves.file.invalid')
     }
-    return t('saves.file.failed', { message: error instanceof Error ? error.message : String(error) })
+    return t('saves.file.failed', { message: errorText(error) })
   }
 
   const exportSave = (saveId: string) =>

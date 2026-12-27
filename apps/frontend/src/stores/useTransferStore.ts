@@ -5,6 +5,7 @@ import type { Table } from 'dexie'
 import type {
   Club,
   InboxMessage,
+  LocalizedText,
   Player,
   TransferBanStatus,
   TransferInstallment,
@@ -21,6 +22,8 @@ import {
   evaluatePlayerInterest,
   evaluateTransferOffer,
   getClubTransferBan,
+  localized,
+  LocalizedError,
   payObligationInstallment,
   processExpiredLoans,
   renegotiateTransferObligation,
@@ -57,9 +60,19 @@ function getDb(): TransferDatabase {
   return activeDb.value as TransferDatabase
 }
 
-function formatBanError(ban: TransferBanStatus): string {
-  const body = ban.jurisdiction === 'fifa' ? 'FIFA' : (ban.countryCode ?? 'Federation')
-  return `Transfer registration blocked: club has an active transfer ban (${body})`
+function banError(ban: TransferBanStatus): LocalizedError {
+  return new LocalizedError(
+    localized(ban.jurisdiction === 'fifa' ? 'errors.transferBanFifa' : 'errors.transferBanFederation'),
+    `Transfer registration blocked: club has an active transfer ban (${ban.jurisdiction})`,
+  )
+}
+
+/** Replaces the club's answer, including one saved in the format of older saves. */
+function withResponse(offer: TransferOffer, responseText?: LocalizedText): TransferOffer {
+  const updated = { ...offer }
+  delete updated.responseReason
+  delete updated.responseText
+  return responseText ? { ...updated, responseText } : updated
 }
 
 async function completeTransfer(
@@ -77,19 +90,19 @@ async function completeTransfer(
         db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
       ])
       if (!player || !seller || !buyer || player.clubId !== seller.id) {
-        throw new Error('The player or one of the clubs is no longer available')
+        throw new LocalizedError(localized('errors.partiesUnavailable'))
       }
 
       const ban = getClubTransferBan(buyerObligations, buyer.id)
       if (ban.active) {
-        throw new Error(formatBanError(ban))
+        throw banError(ban)
       }
 
       if (offer.type === 'permanent' && (!Number.isFinite(offer.fee) || offer.fee <= 0)) {
-        throw new Error('The transfer fee must be greater than zero')
+        throw new LocalizedError(localized('errors.feeRequired'))
       }
       if (offer.type === 'loan' && (!Number.isFinite(offer.fee) || offer.fee < 0)) {
-        throw new Error('The loan fee cannot be negative')
+        throw new LocalizedError(localized('errors.loanFeeNegative'))
       }
 
       let schedule = offer.paymentSchedule
@@ -101,17 +114,16 @@ async function completeTransfer(
             : createDefaultPaymentSchedule(offer.fee, offer.date, `inst_${offer.id}`)
         const validation = validatePaymentSchedule(schedule, offer.fee)
         if (!validation.valid) {
-          throw new Error(validation.reason ?? 'Invalid payment schedule')
+          throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
         }
       }
 
       const date = offer.date
       const updatedOffer: TransferOffer = {
-        ...offer,
+        ...withResponse(offer),
         ...(schedule ? { paymentSchedule: schedule } : {}),
         status: 'accepted',
       }
-      delete updatedOffer.responseReason
       const record: TransferRecord = {
         id: `transfer_${offer.id}`,
         playerId: player.id,
@@ -254,12 +266,12 @@ export const useTransferStore = defineStore('transfer', () => {
       !Number.isFinite(offer.salary) ||
       offer.salary < 0
     ) {
-      throw new Error('The transfer offer is invalid')
+      throw new LocalizedError(localized('errors.invalidOffer'))
     }
 
     const ban = getClubTransferBan(buyerObligations, buyer.id)
     if (ban.active) {
-      throw new Error(formatBanError(ban))
+      throw banError(ban)
     }
 
     let schedule = offer.paymentSchedule
@@ -270,7 +282,7 @@ export const useTransferStore = defineStore('transfer', () => {
           : createDefaultPaymentSchedule(offer.fee, offer.date, `inst_${offer.id}`)
       const validation = validatePaymentSchedule(schedule, offer.fee, offer.date)
       if (!validation.valid) {
-        throw new Error(validation.reason ?? 'Invalid payment schedule')
+        throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
       }
     }
 
@@ -299,9 +311,11 @@ export const useTransferStore = defineStore('transfer', () => {
           : evaluatePlayerInterest(player, buyer, normalizedOffer.salary)
       if (!interest.interested) {
         updatedOffer = {
-          ...normalizedOffer,
+          ...withResponse(
+            normalizedOffer,
+            interest.reason ?? localized('transfers.reasons.notInterested'),
+          ),
           status: 'rejected',
-          responseReason: interest.reason ?? 'The player is not interested in joining',
         }
         await db.transfer_offers.put(updatedOffer)
       } else {
@@ -311,10 +325,9 @@ export const useTransferStore = defineStore('transfer', () => {
       }
     } else {
       updatedOffer = {
-        ...normalizedOffer,
+        ...withResponse(normalizedOffer, response.reason),
         status: response.decision,
         fee: response.counterOffer?.fee ?? normalizedOffer.fee,
-        ...(response.reason ? { responseReason: response.reason } : {}),
       }
       await db.transfer_offers.put(updatedOffer)
     }
@@ -333,7 +346,7 @@ export const useTransferStore = defineStore('transfer', () => {
     const db = getDb()
     const offer = await db.transfer_offers.get(id)
     if (!offer || (offer.status !== 'pending' && offer.status !== 'countered')) {
-      throw new Error('Esta proposta não está mais disponível para aceite')
+      throw new LocalizedError(localized('errors.offerUnavailable'))
     }
     const [player, buyer, buyerObligations] = await Promise.all([
       db.players.get(offer.playerId),
@@ -341,21 +354,20 @@ export const useTransferStore = defineStore('transfer', () => {
       db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
     ])
     if (!player || !buyer || player.clubId !== offer.toClubId) {
-      throw new Error('O jogador ou o clube comprador não estão mais disponíveis')
+      throw new LocalizedError(localized('errors.partiesUnavailable'))
     }
 
     const ban = getClubTransferBan(buyerObligations, buyer.id)
     if (ban.active) {
-      throw new Error(formatBanError(ban))
+      throw banError(ban)
     }
 
     if (offer.type !== 'loan') {
       const interest = evaluatePlayerInterest(player, buyer, offer.salary)
       if (!interest.interested) {
         const rejected = {
-          ...offer,
+          ...withResponse(offer, interest.reason ?? localized('transfers.reasons.notInterested')),
           status: 'rejected' as const,
-          responseReason: interest.reason ?? 'The player is not interested in the move',
         }
         await db.transfer_offers.put(rejected)
         offers.value = offers.value.map((item) => (item.id === id ? rejected : item))
@@ -376,13 +388,13 @@ export const useTransferStore = defineStore('transfer', () => {
     const db = getDb()
     const offer = await db.transfer_offers.get(id)
     if (!offer || (offer.status !== 'pending' && offer.status !== 'countered')) {
-      throw new Error('Esta proposta não pode receber contraproposta')
+      throw new LocalizedError(localized('errors.offerUnavailable'))
     }
     const [player, buyer] = await Promise.all([
       db.players.get(offer.playerId),
       db.clubs.get(offer.fromClubId),
     ])
-    if (!player || !buyer) throw new Error('Dados de negociação inválidos')
+    if (!player || !buyer) throw new LocalizedError(localized('errors.partiesUnavailable'))
 
     const counterFee = typeof counterData === 'number' ? counterData : counterData.fee
     const downpayment = typeof counterData === 'object' ? counterData.downpayment : undefined
@@ -395,7 +407,7 @@ export const useTransferStore = defineStore('transfer', () => {
         : undefined
 
     // The previous schedule adds up to the previous fee
-    const baseOffer = { ...offer }
+    const baseOffer = withResponse(offer)
     delete baseOffer.paymentSchedule
 
     if (responseScheduledDate) {
@@ -408,7 +420,7 @@ export const useTransferStore = defineStore('transfer', () => {
         ...(sellOnClause !== undefined ? { sellOnClause } : {}),
         status: 'countered',
         responseScheduledDate,
-        responseReason: 'Contraproposta enviada ao clube interessado',
+        responseText: localized('transfers.reasons.counterSent'),
       }
       await db.transfer_offers.put(updated)
       offers.value = offers.value.map((item) => (item.id === id ? updated : item))
@@ -418,9 +430,8 @@ export const useTransferStore = defineStore('transfer', () => {
     const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
     if (counterFee > maxBudget || counterFee > player.value * 1.5) {
       const rejected = {
-        ...offer,
+        ...withResponse(offer, localized('transfers.reasons.counterTooHigh')),
         status: 'rejected' as const,
-        responseReason: 'O clube comprador considerou o valor da contraproposta excessivo',
       }
       await db.transfer_offers.put(rejected)
       offers.value = offers.value.map((item) => (item.id === id ? rejected : item))
@@ -431,7 +442,7 @@ export const useTransferStore = defineStore('transfer', () => {
       ...baseOffer,
       fee: counterFee,
       status: 'pending' as const,
-      responseReason: 'Contraproposta aceita em princípio pelo comprador',
+      responseText: localized('transfers.reasons.counterInPrinciple'),
     }
     await db.transfer_offers.put(updated)
     offers.value = offers.value.map((item) => (item.id === id ? updated : item))
@@ -441,7 +452,7 @@ export const useTransferStore = defineStore('transfer', () => {
     const db = getDb()
     const offer = await db.transfer_offers.get(id)
     if (!offer || (offer.status !== 'pending' && offer.status !== 'countered')) {
-      throw new Error('Esta proposta não está mais pendente')
+      throw new LocalizedError(localized('errors.offerUnavailable'))
     }
     const rejected = { ...offer, status: 'rejected' as const }
     await db.transfer_offers.put(rejected)
@@ -466,7 +477,7 @@ export const useTransferStore = defineStore('transfer', () => {
           db.players.get(obligation.playerId),
         ])
         if (!debtor || !creditor) {
-          throw new Error('One of the clubs on this obligation is no longer available')
+          throw new LocalizedError(localized('errors.partiesUnavailable'))
         }
         const paid = payObligationInstallment(
           obligation,

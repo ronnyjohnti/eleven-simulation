@@ -38,7 +38,7 @@ const BRAZIL_SERIE_B_CLUB_IDS = BRAZIL_SERIE_B_CLUBS.map((c) => c.id)
 export const DATABASES: DatabaseDefinition[] = [
   {
     id: 'eleven-vanilla',
-    name: 'Eleven Vanilla (Mundo Vivo)',
+    name: 'Eleven Vanilla',
     description: 'Brasileirão Série A & B + Copa do Brasil + Ligas Estrangeiras',
     startDate: '2025-01-01T00:00:00.000Z',
     leagues: [

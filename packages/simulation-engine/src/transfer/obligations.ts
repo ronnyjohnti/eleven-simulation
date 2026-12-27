@@ -1,6 +1,7 @@
 import type {
   Club,
   FinanceEntry,
+  LocalizedText,
   Save,
   TransferBanStatus,
   TransferInstallment,
@@ -21,6 +22,7 @@ import {
   isValidCareerDate,
   toCareerDateKey,
 } from './dates'
+import { LocalizedError, localized } from '../utils/localized'
 
 function cloneValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -40,7 +42,7 @@ export type ScheduleValidationErrorCode =
 export interface ScheduleValidationResult {
   valid: boolean
   code?: ScheduleValidationErrorCode
-  reason?: string
+  reason?: LocalizedText
 }
 
 export function validatePaymentSchedule(
@@ -52,7 +54,7 @@ export function validatePaymentSchedule(
     return {
       valid: false,
       code: 'empty',
-      reason: 'Payment schedule must contain at least one installment',
+      reason: localized('errors.schedule.empty'),
     }
   }
 
@@ -65,14 +67,14 @@ export function validatePaymentSchedule(
       return {
         valid: false,
         code: 'invalid_amount',
-        reason: 'Every installment amount must be greater than zero',
+        reason: localized('errors.schedule.invalidAmount'),
       }
     }
     if (!installment.dueDate || !isValidCareerDate(installment.dueDate)) {
       return {
         valid: false,
         code: 'invalid_date',
-        reason: 'Every installment must have a valid due date',
+        reason: localized('errors.schedule.invalidDate'),
       }
     }
     const dateKey = toCareerDateKey(installment.dueDate)
@@ -80,14 +82,14 @@ export function validatePaymentSchedule(
       return {
         valid: false,
         code: 'date_in_past',
-        reason: 'Installment due dates cannot be in the past',
+        reason: localized('errors.schedule.dateInPast'),
       }
     }
     if (previousDateKey && compareCareerDates(dateKey, previousDateKey) < 0) {
       return {
         valid: false,
         code: 'unordered_dates',
-        reason: 'Installment due dates must be in chronological order',
+        reason: localized('errors.schedule.unorderedDates'),
       }
     }
     previousDateKey = dateKey
@@ -98,7 +100,7 @@ export function validatePaymentSchedule(
     return {
       valid: false,
       code: 'total_mismatch',
-      reason: 'Installment amounts must sum exactly to the total transfer fee',
+      reason: localized('errors.schedule.totalMismatch'),
     }
   }
 
@@ -277,12 +279,14 @@ export function payObligationInstallment(
     throw new Error('Transfer installment was not found')
   }
   if (target.status === 'paid') {
-    throw new Error('Transfer installment has already been paid')
+    throw new LocalizedError(localized('errors.installmentPaid'))
   }
 
   const dateKey = toCareerDateKey(paymentDate)
   const amountPaid = getInstallmentTotalDue(target)
-  const description = playerName ? `${playerName} (parcela)` : `Transferência (${obligation.id})`
+  const text = playerName
+    ? localized('finances.entries.installment', { player: playerName })
+    : localized('finances.entries.transfer')
 
   const updatedDebtor: Club = {
     ...debtorClub,
@@ -291,8 +295,8 @@ export function payObligationInstallment(
       balance: debtorClub.finances.balance - amountPaid,
       expenses: appendFinanceEntry(debtorClub.finances.expenses, {
         amount: amountPaid,
-        category: 'Transferência',
-        description,
+        category: 'transfer',
+        text,
         date: dateKey,
       }),
     },
@@ -305,8 +309,8 @@ export function payObligationInstallment(
       balance: creditorClub.finances.balance + amountPaid,
       revenues: appendFinanceEntry(creditorClub.finances.revenues, {
         amount: amountPaid,
-        category: 'Transferência',
-        description,
+        category: 'transfer',
+        text,
         date: dateKey,
       }),
     },
@@ -337,17 +341,20 @@ export function renegotiateTransferObligation(
   initiatedBy: 'user' | 'director' = 'user',
 ): TransferObligation {
   if (obligation.status === 'settled') {
-    throw new Error('Settled transfer obligations cannot be renegotiated')
+    throw new LocalizedError(localized('errors.obligationSettled'))
   }
   if (obligation.renegotiationCount >= MAX_TRANSFER_RENEGOTIATIONS) {
-    throw new Error('Maximum number of renegotiations (2) reached for this obligation')
+    throw new LocalizedError(
+      localized('errors.renegotiationLimit', { max: MAX_TRANSFER_RENEGOTIATIONS }),
+      'Maximum number of renegotiations reached for this obligation',
+    )
   }
 
   const dateKey = toCareerDateKey(date)
   const remainingTotal = getObligationRemainingTotal(obligation)
   const validation = validatePaymentSchedule(newSchedule, remainingTotal, dateKey)
   if (!validation.valid) {
-    throw new Error(validation.reason ?? 'Invalid renegotiation payment schedule')
+    throw new LocalizedError(validation.reason ?? localized('errors.schedule.empty'))
   }
 
   const paidInstallments = obligation.installments.filter((inst) => inst.status === 'paid')
@@ -481,8 +488,10 @@ export function processTransferObligationsForDate(
           ...debtor.finances,
           expenses: appendFinanceEntry(debtor.finances.expenses, {
             amount: monthlyInterestTotal,
-            category: 'Juros de Transferência',
-            description: `Juros mensais (1%) — ${obligation.id}`,
+            category: 'transfer_interest',
+            text: localized('finances.entries.transferInterest', {
+              rate: Math.round(obligation.interestRateMonthly * 100),
+            }),
             date: nextAnniversary,
           }),
         }

@@ -107,6 +107,7 @@ import EditorClubsSection from '@/components/patch-editor/EditorClubsSection.vue
 import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
 import EditorGraphicsSection from '@/components/patch-editor/EditorGraphicsSection.vue'
 import { createElevenPatch } from '@/services/eleven-patch'
+import { errorText } from '@/utils/gameText'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -124,13 +125,13 @@ const payload = reactive<ImportPayload>({
   version: '1.0.0',
   database: {
     id: 'patch-custom-' + Date.now(),
-    name: 'Novo Patch Customizado',
-    description: 'Criado no Patch Editor do Eleven Simulation',
+    name: t('patchEditor.fields.newPatch'),
+    description: t('patchEditor.fields.newPatchDescription'),
     startDate: '2026-01-04T00:00:00.000Z',
     leagues: [
       {
         id: 'liga-nacional',
-        name: 'Primeira Divisão',
+        name: t('patchEditor.fields.newLeague'),
         country: 'BRA',
         tier: 1,
         clubIds: [],
@@ -165,12 +166,15 @@ async function loadRealWorldPatch() {
 
     statusMessage.value = {
       type: 'success',
-      text: `Patch Mundo Real carregado com sucesso! (${payload.clubs.length} clubes, ${payload.players.length} jogadores)`,
+      text: t('patchEditor.fields.realWorldLoaded', {
+        clubs: payload.clubs.length,
+        players: payload.players.length,
+      }),
     }
   } catch (err: unknown) {
     statusMessage.value = {
       type: 'error',
-      text: err instanceof Error ? err.message : String(err),
+      text: errorText(err),
     }
   }
 }
@@ -204,7 +208,7 @@ function exportJson() {
   } catch (err: unknown) {
     statusMessage.value = {
       type: 'error',
-      text: err instanceof Error ? err.message : String(err),
+      text: errorText(err),
     }
   }
 }
@@ -226,7 +230,7 @@ async function exportPatch() {
     const zipBlob = await createElevenPatch({
       meta: {
         version: payload.version,
-        name: payload.database?.name || 'Patch Eleven',
+        name: payload.database?.name || t('patchEditor.fields.newPatch'),
         ...(payload.database?.description ? { description: payload.database.description } : {}),
         createdAt: new Date().toISOString(),
       },
@@ -246,12 +250,12 @@ async function exportPatch() {
 
     statusMessage.value = {
       type: 'success',
-      text: `${t('patchEditor.actions.success')} (.elevenpatch gerado com ${clubLogos.size} escudos e ${playerFaces.size} faces)`,
+      text: `${t('patchEditor.actions.success')} (${t('patchEditor.fields.exported', { clubs: clubLogos.size, faces: playerFaces.size })})`,
     }
   } catch (err: unknown) {
     statusMessage.value = {
       type: 'error',
-      text: err instanceof Error ? err.message : String(err),
+      text: errorText(err),
     }
   } finally {
     isExporting.value = false

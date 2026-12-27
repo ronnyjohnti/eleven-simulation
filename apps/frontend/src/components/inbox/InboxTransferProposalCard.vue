@@ -43,7 +43,7 @@
               {{ t('inbox.financialBreakdown.title') }}
             </span>
             <span class="font-headline-lg text-xl lg:text-2xl text-primary font-extrabold tracking-tight">
-              € {{ formatMillion(totalOfferAmount) }}M
+              {{ formatCurrencyBRL(totalOfferAmount) }}
             </span>
           </div>
 
@@ -66,8 +66,8 @@
             player: player?.name ?? t('inbox.playerCard.title'),
             age: player?.age ?? 24,
             position: playerPositionLabel,
-            fixed: formatMillion(fixedFeeAmount),
-            bonus: formatMillion(bonusAmount),
+            fixed: formatCurrencyBRL(fixedFeeAmount),
+            bonus: formatCurrencyBRL(bonusAmount),
           }) }}
         </p>
       </div>
@@ -124,7 +124,7 @@
                 {{ t('inbox.playerCard.marketValue') }}
               </span>
               <span class="font-data-mono text-xs text-tertiary font-bold">
-                € {{ formatMillion(player.value ?? 15000000) }}M
+                {{ formatCurrencyBRL(player.value ?? 15000000) }}
               </span>
             </div>
             <div>
@@ -132,7 +132,7 @@
                 {{ t('inbox.playerCard.currentSalary') }}
               </span>
               <span class="font-data-mono text-xs text-on-surface">
-                R$ {{ formatThousand((player.salary ?? 25000) * 4) }}/mês
+                R$ {{ formatThousand((player.salary ?? 25000) * 4) }}{{ t('player.monthly') }}
               </span>
             </div>
             <div>
@@ -190,7 +190,7 @@
               {{ t('inbox.financialBreakdown.title') }}
             </span>
             <span class="font-data-mono text-base text-primary font-bold">
-              € {{ formatMillion(totalOfferAmount) }}M
+              {{ formatCurrencyBRL(totalOfferAmount) }}
             </span>
           </div>
 
@@ -204,7 +204,7 @@
                 </span>
               </div>
               <span class="font-data-mono text-xs text-primary font-bold">
-                € {{ formatMillion(fixedFeeAmount) }}M
+                {{ formatCurrencyBRL(fixedFeeAmount) }}
               </span>
             </div>
 
@@ -216,7 +216,7 @@
                 </span>
               </div>
               <span class="font-data-mono text-xs text-secondary font-bold">
-                € {{ formatMillion(bonusAmount) }}M
+                {{ formatCurrencyBRL(bonusAmount) }}
               </span>
             </div>
 
@@ -245,7 +245,7 @@
               </div>
             </div>
             <span class="font-data-mono text-xs text-primary font-bold">
-              {{ t('inbox.financialBreakdown.netAmount', { amount: `€ ${formatMillion(fixedFeeAmount * 0.9)}M` }) }}
+              {{ t('inbox.financialBreakdown.netAmount', { amount: formatCurrencyBRL(fixedFeeAmount * 0.9) }) }}
             </span>
           </div>
         </div>
@@ -370,7 +370,7 @@
           @click="$emit('accept')"
         >
           <span class="material-symbols-outlined text-[20px]">check_circle</span>
-          {{ t('inbox.actions.acceptOffer', { amount: `€ ${formatMillion(totalOfferAmount)}M` }) }}
+          {{ t('inbox.actions.acceptOffer', { amount: formatCurrencyBRL(totalOfferAmount) }) }}
         </button>
       </div>
     </div>
@@ -386,6 +386,8 @@ import ClubCrest from '@/components/app/ClubCrest.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
 import inboxRepo from '@/db/repositories/inboxRepo'
+import { messageSubtitle } from '@/utils/gameText'
+import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
 import type { Club, InboxMessage, Player, TransferOffer } from '@eleven/shared-types'
 
@@ -405,7 +407,7 @@ const emit = defineEmits<{
   (e: 'defer'): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const statusFeedback = ref<string | null>(null)
 
 const isAccepted = computed(() => props.message.selectedOptionId === 'accepted')
@@ -420,17 +422,9 @@ const remainingPatienceDays = computed(() => {
   return props.transferOffer?.patienceDays ?? null
 })
 
-const isExpired = computed(() => {
-  return (
-    props.transferOffer?.status === 'rejected' &&
-    (props.transferOffer?.responseReason?.toLowerCase().includes('paciência') ||
-      props.transferOffer?.responseReason?.toLowerCase().includes('expirada'))
-  )
-})
-
 const clubNameFallback = computed(() => {
   if (props.proposingClub?.name) return props.proposingClub.name
-  const sub = props.message.subtitle || ''
+  const sub = messageSubtitle(props.message)
   if (sub.includes('→')) return sub.split('→')[0]?.trim() ?? ''
   return t('inbox.playerCard.title')
 })
@@ -442,7 +436,7 @@ const seasonAppearances = computed(() =>
 )
 
 const playerPositionLabel = computed(() => {
-  return props.player ? primaryPosition(props.player) : 'ATA'
+  return props.player ? primaryPosition(props.player) : '—'
 })
 
 const fixedFeeAmount = computed(() => {
@@ -461,22 +455,12 @@ const totalOfferAmount = computed(() => {
   return fixedFeeAmount.value + bonusAmount.value
 })
 
-function formatMillion(val: number): string {
-  return (val / 1_000_000).toFixed(1)
-}
-
 function formatThousand(val: number): string {
   return (val / 1_000).toFixed(0)
 }
 
 function formatCleanContract(iso?: string): string {
-  if (!iso) return t('squad.until', { date: 'Jun 2028' })
-  try {
-    const dt = new Date(iso)
-    return t('squad.until', { date: dt.toLocaleDateString([], { month: 'short', year: 'numeric' }) })
-  } catch {
-    return iso
-  }
+  return t('squad.until', { date: iso ? formatMonthYear(iso, locale.value) : '—' })
 }
 
 function requestBoardOpinion(): void {

@@ -40,6 +40,7 @@ import {
   placeOnFormation,
   type TacticalPreset,
 } from '@/utils/matchPitchSlots'
+import { errorText } from '@/utils/gameText'
 
 function createEmptyStats(): MatchStats {
   return {
@@ -126,9 +127,9 @@ export function useMatchLive() {
   )
 
   const currentPeriodLabel = computed(() => {
-    if (matchFinished.value) return 'FIM DE JOGO'
-    if (currentMinute.value <= 45) return '1º TEMPO'
-    return '2º TEMPO'
+    if (matchFinished.value) return t('match.periods.finished')
+    if (currentMinute.value <= 45) return t('match.periods.first')
+    return t('match.periods.second')
   })
 
   const homeGoalEvents = computed(() =>
@@ -140,15 +141,15 @@ export function useMatchLive() {
   )
 
   const latestEventText = computed(() => {
-    if (displayedEvents.value.length === 0) return ''
-    return displayedEvents.value[displayedEvents.value.length - 1]?.description || ''
+    const latest = displayedEvents.value[displayedEvents.value.length - 1]
+    return latest ? describeEvent(latest) : ''
   })
 
   const activeTacticalStyleLabel = computed(() => {
     const style = managedTactics.value?.style
-    if (style === 'offensive') return 'Ofensivo'
-    if (style === 'defensive') return 'Defensivo'
-    return 'Equilibrado'
+    if (style === 'offensive') return t('tactics.styles.offensive')
+    if (style === 'defensive') return t('tactics.styles.defensive')
+    return t('tactics.styles.balanced')
   })
 
   const remainingSubs = computed(() => {
@@ -244,19 +245,22 @@ export function useMatchLive() {
   const tacticalAdviceText = computed(() => {
     const tiredPlayerId = managedLineupIds.value.find((id) => getPlayerCondition(id) < 70)
     if (tiredPlayerId) {
-      return `${playerName(tiredPlayerId)} fadigado no setor (${getPlayerCondition(tiredPlayerId)}%). Recomendamos substituição.`
+      return t('match.advice.tired', {
+        player: playerName(tiredPlayerId),
+        condition: getPlayerCondition(tiredPlayerId),
+      })
     }
     const bookedPlayerId = managedLineupIds.value.find((id) => getPlayerYellowCards(id) > 0)
     if (bookedPlayerId) {
-      return `${playerName(bookedPlayerId)} tem cartão amarelo e risco de expulsão.`
+      return t('match.advice.booked', { player: playerName(bookedPlayerId) })
     }
     if (
       currentAwayGoals.value > currentHomeGoals.value &&
       match.value?.homeClubId === saveStore.currentSave?.playerClubId
     ) {
-      return 'Estamos atrás no placar. Que tal adiantar as linhas para Pressão Total?'
+      return t('match.advice.losing')
     }
-    return 'Equilíbrio tático mantido. Linhas compactas e boa circulação de bola.'
+    return t('match.advice.balanced')
   })
 
   const verticalStatsList = computed<VerticalStatItem[]>(() => {
@@ -289,14 +293,14 @@ export function useMatchLive() {
     const pxG = calcBar(s.homexG, s.awayxG)
 
     return [
-      { key: 'shots', label: 'Finalizações', homeDisplay: String(s.homeShots), awayDisplay: String(s.awayShots), barHomePct: pShots.home, barAwayPct: pShots.away },
-      { key: 'shotsOnTarget', label: '(ao Gol)', homeDisplay: String(s.homeShotsOnTarget), awayDisplay: String(s.awayShotsOnTarget), barHomePct: pTarget.home, barAwayPct: pTarget.away },
-      { key: 'corners', label: 'Escanteios', homeDisplay: String(homeCorners), awayDisplay: String(awayCorners), barHomePct: pCorners.home, barAwayPct: pCorners.away },
-      { key: 'fouls', label: 'Faltas', homeDisplay: String(s.homeFouls), awayDisplay: String(s.awayFouls), barHomePct: pFouls.home, barAwayPct: pFouls.away },
-      { key: 'possession', label: 'Posse de Bola', homeDisplay: `${s.homePossession}%`, awayDisplay: `${s.awayPossession}%`, barHomePct: s.homePossession, barAwayPct: s.awayPossession },
-      { key: 'tackles', label: 'Desarmes', homeDisplay: String(homeTackles), awayDisplay: String(awayTackles), barHomePct: pTackles.home, barAwayPct: pTackles.away },
-      { key: 'cards', label: 'Cartões', homeDisplay: `${s.homeYellowCards}🟨${s.homeRedCards ? ' ' + s.homeRedCards + '🟥' : ''}`, awayDisplay: `${s.awayYellowCards}🟨${s.awayRedCards ? ' ' + s.awayRedCards + '🟥' : ''}`, barHomePct: pCards.home, barAwayPct: pCards.away },
-      { key: 'xg', label: 'xG', homeDisplay: s.homexG.toFixed(2), awayDisplay: s.awayxG.toFixed(2), barHomePct: pxG.home, barAwayPct: pxG.away },
+      { key: 'shots', label: t('match.statLabels.shots'), homeDisplay: String(s.homeShots), awayDisplay: String(s.awayShots), barHomePct: pShots.home, barAwayPct: pShots.away },
+      { key: 'shotsOnTarget', label: t('match.statLabels.shotsOnTarget'), homeDisplay: String(s.homeShotsOnTarget), awayDisplay: String(s.awayShotsOnTarget), barHomePct: pTarget.home, barAwayPct: pTarget.away },
+      { key: 'corners', label: t('match.statLabels.corners'), homeDisplay: String(homeCorners), awayDisplay: String(awayCorners), barHomePct: pCorners.home, barAwayPct: pCorners.away },
+      { key: 'fouls', label: t('match.statLabels.fouls'), homeDisplay: String(s.homeFouls), awayDisplay: String(s.awayFouls), barHomePct: pFouls.home, barAwayPct: pFouls.away },
+      { key: 'possession', label: t('match.statLabels.possession'), homeDisplay: `${s.homePossession}%`, awayDisplay: `${s.awayPossession}%`, barHomePct: s.homePossession, barAwayPct: s.awayPossession },
+      { key: 'tackles', label: t('match.statLabels.tackles'), homeDisplay: String(homeTackles), awayDisplay: String(awayTackles), barHomePct: pTackles.home, barAwayPct: pTackles.away },
+      { key: 'cards', label: t('match.statLabels.cards'), homeDisplay: `${s.homeYellowCards}🟨${s.homeRedCards ? ' ' + s.homeRedCards + '🟥' : ''}`, awayDisplay: `${s.awayYellowCards}🟨${s.awayRedCards ? ' ' + s.awayRedCards + '🟥' : ''}`, barHomePct: pCards.home, barAwayPct: pCards.away },
+      { key: 'xg', label: t('match.statLabels.xg'), homeDisplay: s.homexG.toFixed(2), awayDisplay: s.awayxG.toFixed(2), barHomePct: pxG.home, barAwayPct: pxG.away },
     ]
   })
 
@@ -518,7 +522,30 @@ export function useMatchLive() {
           ? `${t('match.postMatch.actionInjury')} — ${pName}`
           : t('match.postMatch.actionInjury')
       default:
-        return e.type
+        return t('tactics.instructionsList.counter_attack')
+    }
+  }
+
+  /** The saved description is in English: the text is built from the event itself. */
+  function describeEvent(event: MatchEvent): string {
+    const player = event.playerId ? playerName(event.playerId) : '—'
+    const related = event.relatedPlayerId ? playerName(event.relatedPlayerId) : '—'
+    const club = event.clubId === match.value?.homeClubId ? homeClubName.value : awayClubName.value
+    switch (event.type) {
+      case 'goal':
+        return event.relatedPlayerId
+          ? t('match.commentary.goalAssisted', { player, club, assister: related })
+          : t('match.events.goal', { player, club })
+      case 'yellow_card':
+        return t('match.events.yellowCard', { player })
+      case 'red_card':
+        return t('match.events.redCard', { player })
+      case 'substitution':
+        return t('match.events.substitution', { out: related, in: player, minute: event.minute })
+      case 'injury':
+        return t('match.events.injury', { player })
+      default:
+        return t('match.commentary.counterAttack', { club })
     }
   }
 
@@ -568,7 +595,7 @@ export function useMatchLive() {
       await liveMatch.substitute(selectedOutgoingId.value, selectedIncomingId.value)
       closeSubDrawer()
     } catch (cause) {
-      teamActionError.value = cause instanceof Error ? cause.message : String(cause)
+      teamActionError.value = errorText(cause)
     }
   }
 
@@ -706,7 +733,7 @@ export function useMatchLive() {
         startNarration()
       }
     } catch (cause) {
-      matchError.value = cause instanceof Error ? cause.message : String(cause)
+      matchError.value = errorText(cause)
     } finally {
       loading.value = false
       liveMatch.isPreparing = false
@@ -811,6 +838,7 @@ export function useMatchLive() {
     getPlayerPosition,
     getPlayerCondition,
     getEventHeadline,
+    describeEvent,
     openSubDrawer,
     closeSubDrawer,
     onPitchPlayerClick,

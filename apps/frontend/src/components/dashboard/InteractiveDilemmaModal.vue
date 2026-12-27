@@ -28,18 +28,18 @@
 
       <div>
         <h2 class="font-headline-md text-xl text-on-surface leading-snug">
-          {{ message.title }}
+          {{ messageTitle(message) }}
         </h2>
         <p class="font-body-sm text-sm text-on-surface-variant mt-1">
-          {{ message.subtitle }}
+          {{ messageSubtitle(message) }}
         </p>
       </div>
 
       <div
-        v-if="message.body"
+        v-if="messageBody(message)"
         class="p-4 rounded-xl bg-surface-container-low text-sm text-on-surface leading-relaxed"
       >
-        {{ message.body }}
+        {{ messageBody(message) }}
       </div>
 
       <!-- Dilemas / Coletivas Interativas -->
@@ -59,7 +59,7 @@
             class="w-full text-left p-3 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/20 hover:border-primary/40 text-sm text-on-surface transition-all cursor-pointer"
             @click="$emit('select-option', message, opt)"
           >
-            {{ opt.label }}
+            {{ optionLabel(opt) }}
           </button>
         </div>
         <div
@@ -67,10 +67,10 @@
           class="p-3.5 rounded-xl bg-primary/10 border border-primary/25 space-y-1"
         >
           <p class="font-headline-sm text-sm text-primary">
-            {{ selectedOption?.label }}
+            {{ selectedOption ? optionLabel(selectedOption) : '' }}
           </p>
           <p class="font-body-sm text-xs text-on-surface-variant">
-            {{ selectedOption?.responseMessage }}
+            {{ selectedOption ? optionResponse(selectedOption) : '' }}
           </p>
         </div>
       </div>
@@ -99,6 +99,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import {
+  messageBody,
+  messageSubtitle,
+  messageTitle,
+  optionLabel,
+  optionResponse,
+} from '@/utils/gameText'
 import type { InboxCategory, InboxMessage, InboxOption } from '@eleven/shared-types'
 
 const props = defineProps<{

@@ -15,29 +15,29 @@
 
     <div v-if="careerStats.seasonsCount > 0 || jobOffers.length > 0" class="career-summary">
       <div class="stat">
-        <span class="label">Temporadas</span>
+        <span class="label">{{ t('history.seasons') }}</span>
         <strong>{{ careerStats.seasonsCount }}</strong>
       </div>
       <div class="stat">
-        <span class="label">Títulos</span>
+        <span class="label">{{ t('history.titles') }}</span>
         <strong>{{ careerStats.titles }}</strong>
       </div>
       <div class="stat">
-        <span class="label">Reputação do Técnico</span>
+        <span class="label">{{ t('history.coachReputation') }}</span>
         <strong>{{ careerStats.reputation }}</strong>
       </div>
     </div>
 
     <section v-if="managerTrophies.length > 0" class="season-card">
       <header class="season-head">
-        <h2>🏆 Galeria de Títulos Conquistados ({{ managerTrophies.length }})</h2>
+        <h2>🏆 {{ t('history.trophyGallery', { count: managerTrophies.length }) }}</h2>
       </header>
       <div class="trophies-grid">
-        <div v-for="t in managerTrophies" :key="t.id" class="trophy-item">
+        <div v-for="trophy in managerTrophies" :key="trophy.id" class="trophy-item">
           <span class="trophy-badge">🏆</span>
           <div>
-            <strong>{{ t.name }}</strong>
-            <p class="muted">{{ t.year }} • Campeão</p>
+            <strong>{{ trophy.name }}</strong>
+            <p class="muted">{{ t('history.championIn', { year: trophy.year }) }}</p>
           </div>
         </div>
       </div>
@@ -45,13 +45,13 @@
 
     <section v-if="jobOffers.length > 0" class="season-card">
       <header class="season-head">
-        <h2>Propostas de Carreira</h2>
+        <h2>{{ t('history.jobOffers') }}</h2>
       </header>
       <div class="offers-grid">
         <div v-for="offer in jobOffers" :key="offer.clubId" class="offer-row">
           <div>
             <strong>{{ offer.clubName }}</strong>
-            <p class="muted">Rep. {{ offer.reputation }} • {{ offer.reason }}</p>
+            <p class="muted">{{ t('history.reputation', { value: offer.reputation }) }} • {{ translate(offer.reason) }}</p>
           </div>
           <BaseButton
             variant="primary"
@@ -59,7 +59,7 @@
             :disabled="switchingClub"
             @click="acceptJobOffer(offer.clubId)"
           >
-            Assumir Clube
+            {{ t('history.takeOver') }}
           </BaseButton>
         </div>
       </div>
@@ -78,7 +78,7 @@
         </header>
         <div class="season-grid">
           <div class="stat">
-            <span class="label">1º</span>
+            <span class="label">{{ t('history.firstPlace') }}</span>
             <strong>{{ clubName(season.summary.championId) }}</strong>
           </div>
           <div v-if="season.summary.topScorerId" class="stat">
@@ -86,17 +86,18 @@
             <strong>{{ playerName(season.summary.topScorerId) }}</strong>
           </div>
           <div v-if="season.summary.topAssistsId" class="stat">
-            <span class="label">AST</span>
+            <span class="label">{{ t('history.topAssists') }}</span>
             <strong>{{ playerName(season.summary.topAssistsId) }}</strong>
           </div>
           <div v-if="season.summary.mvpId" class="stat">
-            <span class="label">MVP</span>
+            <span class="label">{{ t('history.mvp') }}</span>
             <strong>{{ playerName(season.summary.mvpId) }}</strong>
           </div>
         </div>
         <p v-if="season.summary.relegatedIds.length > 0" class="muted">
-          Z-{{ season.summary.relegatedIds.length }}:
-          {{ season.summary.relegatedIds.map(clubName).join(', ') }}
+          {{
+            t('history.relegated', { clubs: season.summary.relegatedIds.map(clubName).join(', ') })
+          }}
         </p>
       </article>
     </div>
@@ -117,6 +118,7 @@ import { useCalendarStore } from '@/stores/useCalendarStore'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import savesRepo from '@/db/applicationRepos/savesRepo'
+import { translate } from '@/utils/gameText'
 import PageShell from '@/components/base/PageShell.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePill from '@/components/base/BasePill.vue'
@@ -183,7 +185,7 @@ async function acceptJobOffer(clubId: string) {
     })
     await saveStore.loadSave(save.id)
     await calendarStore.loadMatches()
-    careerFeedback.value = `Você assumiu o comando de ${clubName(clubId)}!`
+    careerFeedback.value = t('history.tookOver', { club: clubName(clubId) })
   } finally {
     switchingClub.value = false
   }

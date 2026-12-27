@@ -124,10 +124,6 @@
               </span>
             </template>
 
-            <!-- Fallback text -->
-            <template v-else>
-              <span class="text-on-surface-variant text-xs">{{ ev.description }}</span>
-            </template>
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { LocalizedError, localized } from '@eleven/simulation-engine'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
@@ -157,7 +158,7 @@ export const useThemeStore = defineStore('theme', () => {
         return typeof value === 'string' && (THEME_VARIABLES as readonly string[]).includes(name)
       },
     )
-    if (tokens.length === 0) throw new Error('No theme tokens found')
+    if (tokens.length === 0) throw new LocalizedError(localized('errors.skinWithoutColors'))
     applyExternalSkin(Object.fromEntries(tokens))
   }
 
@@ -176,7 +177,10 @@ export const useThemeStore = defineStore('theme', () => {
     }
 
     if (missing.length > 0) {
-      throw new Error(`Theme variables are missing: ${missing.join(', ')}`)
+      throw new LocalizedError(
+        localized('errors.skinMissingColors', { names: missing.join(', ') }),
+        `Theme variables are missing: ${missing.join(', ')}`,
+      )
     }
 
     return config

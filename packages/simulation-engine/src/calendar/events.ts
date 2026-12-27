@@ -1,5 +1,6 @@
 import type { Player, InboxMessage } from '@eleven/shared-types'
 import { hashSeed } from '../transfer/dates'
+import { localized } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
 
 /**
@@ -34,70 +35,86 @@ export function generateWeeklyDilemma(
       clubId: playerClubId,
       date: dateIso,
       category: 'press',
-      title: 'Coletiva de Imprensa: Expectativas para a rodada',
-      subtitle: 'Jornalistas questionam sobre a ambição da equipe',
-      body: 'Os repórteres querem saber qual é o plano de jogo e o objetivo da equipe na sequência da competição.',
+      text: {
+        title: localized('news.press.title'),
+        subtitle: localized('news.press.subtitle'),
+        body: localized('news.press.body'),
+      },
       read: false,
       options: [
         {
           id: 'opt_1',
-          label: '🔥 "Jogaremos sempre para vencer com postura ofensiva!"',
-          responseMessage: 'Declaração entusiasmou o elenco (+4 de moral) e a torcida aplaudiu.',
+          text: {
+            label: localized('news.press.attack.label'),
+            response: localized('news.press.attack.response', { morale: 4 }),
+          },
           moraleDelta: 4,
         },
         {
           id: 'opt_2',
-          label: '🛡️ "O foco é na consistência defensiva e humildade."',
-          responseMessage: 'O elenco compreendeu a estratégia e manteve a serenidade (+2 de moral).',
+          text: {
+            label: localized('news.press.defend.label'),
+            response: localized('news.press.defend.response', { morale: 2 }),
+          },
           moraleDelta: 2,
         },
         {
           id: 'opt_3',
-          label: '🤐 "Prefiro não comentar sobre táticas publicamente."',
-          responseMessage: 'Entrevista curta e sem repercussões no vestiário.',
+          text: {
+            label: localized('news.press.silent.label'),
+            response: localized('news.press.silent.response'),
+          },
           moraleDelta: 0,
         },
       ],
     }
-  } else {
-    const playerSeed = hashSeed(`${saveId}:${playerClubId}:event-player:${dateKey}`)
-    const unhappyPlayer =
-      squadPlayers.find((p) => (p.morale ?? 70) < 65) ||
-      squadPlayers[playerSeed % squadPlayers.length]
-    const pName = unhappyPlayer?.displayName || unhappyPlayer?.name || 'Jogador'
+  }
 
-    return {
-      id: `locker_${unhappyPlayer?.id ?? 'p'}_${dateKey}`,
-      clubId: playerClubId,
-      date: dateIso,
-      category: 'locker_room',
-      title: `Conversa com ${pName}`,
-      subtitle: 'Atleta solicitou uma reunião com o treinador',
-      body: `${pName} procurou a comissão técnica para conversar sobre o seu momento na equipe e seus objetivos na temporada.`,
-      read: false,
-      options: [
-        {
-          id: 'opt_1',
-          label: '🤝 "Conto com você, terá mais oportunidades em breve!"',
-          responseMessage: `${pName} ficou motivado com a promessa (+10 de moral).`,
-          moraleDelta: 10,
-          ...(unhappyPlayer ? { playerId: unhappyPlayer.id } : {}),
+  const playerSeed = hashSeed(`${saveId}:${playerClubId}:event-player:${dateKey}`)
+  const unhappyPlayer =
+    squadPlayers.find((p) => (p.morale ?? 70) < 65) ??
+    squadPlayers[playerSeed % squadPlayers.length]!
+  const player = unhappyPlayer.displayName || unhappyPlayer.name
+
+  return {
+    id: `locker_${unhappyPlayer.id}_${dateKey}`,
+    clubId: playerClubId,
+    date: dateIso,
+    category: 'locker_room',
+    text: {
+      title: localized('news.lockerRoom.title', { player }),
+      subtitle: localized('news.lockerRoom.subtitle'),
+      body: localized('news.lockerRoom.body', { player }),
+    },
+    read: false,
+    options: [
+      {
+        id: 'opt_1',
+        text: {
+          label: localized('news.lockerRoom.promise.label'),
+          response: localized('news.lockerRoom.promise.response', { player, morale: 10 }),
         },
-        {
-          id: 'opt_2',
-          label: '🏋️ "Precisa demonstrar mais dedicação nos treinos."',
-          responseMessage: `${pName} aceitou a cobrança mas sentiu a pressão (-4 de moral).`,
-          moraleDelta: -4,
-          ...(unhappyPlayer ? { playerId: unhappyPlayer.id } : {}),
+        moraleDelta: 10,
+        playerId: unhappyPlayer.id,
+      },
+      {
+        id: 'opt_2',
+        text: {
+          label: localized('news.lockerRoom.demand.label'),
+          response: localized('news.lockerRoom.demand.response', { player, morale: 4 }),
         },
-        {
-          id: 'opt_3',
-          label: '📦 "Se não estiver satisfeito, avaliaremos propostas."',
-          responseMessage: `${pName} foi avisado de que poderá ser negociado caso cheguem ofertas.`,
-          moraleDelta: 0,
-          ...(unhappyPlayer ? { playerId: unhappyPlayer.id } : {}),
+        moraleDelta: -4,
+        playerId: unhappyPlayer.id,
+      },
+      {
+        id: 'opt_3',
+        text: {
+          label: localized('news.lockerRoom.sell.label'),
+          response: localized('news.lockerRoom.sell.response', { player }),
         },
-      ],
-    }
+        moraleDelta: 0,
+        playerId: unhappyPlayer.id,
+      },
+    ],
   }
 }

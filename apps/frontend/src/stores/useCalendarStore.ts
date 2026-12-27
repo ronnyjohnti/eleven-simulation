@@ -9,6 +9,8 @@ import {
   getDisciplineRules,
   getMatchSuspensions,
   isSeasonComplete,
+  localized,
+  LocalizedError,
   planSeasonRollover,
   planWeek,
   progressCup,
@@ -217,8 +219,18 @@ export const useCalendarStore = defineStore('calendar', () => {
         clubId: playerClubId,
         date: match.date,
         category: 'match',
-        title: `Resultado: ${homeName} ${result.result.homeGoals} x ${result.result.awayGoals} ${awayName}`,
-        subtitle: `${competition?.name ?? 'Partida'} • Rodada ${match.round}`,
+        text: {
+          title: localized('news.match.title', {
+            home: homeName,
+            away: awayName,
+            homeGoals: result.result.homeGoals,
+            awayGoals: result.result.awayGoals,
+          }),
+          subtitle: localized('news.match.subtitle', {
+            competition: competition?.name ?? '—',
+            round: match.round,
+          }),
+        },
         read: false,
         actionRoute: GAME_ROUTES.COMPETITIONS,
       })
@@ -231,8 +243,10 @@ export const useCalendarStore = defineStore('calendar', () => {
           clubId: playerClubId,
           date: match.date,
           category: 'medical',
-          title: `DM: ${p.displayName ?? p.name} lesionado`,
-          subtitle: `Previsão de retorno em ${p.injuryMatchesRemaining} jogo(s)`,
+          text: {
+            title: localized('news.injury.title', { player: p.displayName ?? p.name }),
+            subtitle: localized('news.injury.subtitle', { count: p.injuryMatchesRemaining ?? 0 }),
+          },
           read: false,
           actionRoute: GAME_ROUTES.SQUAD,
         })
@@ -313,7 +327,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     try {
       const currentMatches = await db.matches.toArray()
       if (currentMatches.some((match) => match.status === 'live')) {
-        throw new Error('Finish the current match before advancing the week')
+        throw new LocalizedError(localized('errors.matchInProgress'))
       }
 
       // Another club match from the week already simulated: play it before moving to the next week

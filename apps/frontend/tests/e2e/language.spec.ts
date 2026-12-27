@@ -1,0 +1,153 @@
+import { test, expect, type Page } from '@playwright/test'
+import { createSave } from './helpers'
+
+const LANGUAGES = [
+  {
+    locale: 'en-US',
+    delegatePress: 'Delegate to Assistant Coach',
+    substitutions: 'Open Substitutions',
+    welcome: 'Welcome to',
+    wages: 'Weekly wage bill',
+  },
+  {
+    locale: 'es-ES',
+    delegatePress: 'Delegar en el Asistente Técnico',
+    substitutions: 'Abrir Sustituciones',
+    welcome: 'Bienvenido a',
+    wages: 'Masa salarial semanal',
+  },
+]
+
+const SCREENS = [
+  '',
+  '/squad',
+  '/tactics',
+  '/transfers',
+  '/finances',
+  '/competitions',
+  '/staff',
+  '/history',
+  '/settings',
+  '/calendar',
+  '/standings',
+  '/training',
+  '/scout',
+  '/youth',
+  '/club/palmeiras',
+]
+
+/** Words that exist only in Portuguese, plus the endings that no proper name in the game has. */
+const PORTUGUESE =
+  /(?<!\p{L})(?:não|você|seu|sua|seus|suas|uma|jogos?|jogador(?:es)?|rodada|elenco|proposta|salários?|receitas?|gols|artilharia|assistências|anos de idade|lugares|nível|orçamento|diretoria|patrocinador|troféus|reputação|temporadas? encerrada|mês|parcelas?|empréstimo|treinos?|finalizações|escanteios|cartões|desarmes|médias?|\p{L}+(?:ção|ções))(?!\p{L})/iu
+const CLUB_NAMES = /Associação/gi
+const RAW_KEY = /\b(?:news|errors|finances|transfers|match|standings|history|clubView)\.\w+\.\w+/
+
+async function expectTranslated(page: Page) {
+  const texts = await page.evaluate(() => {
+    const attributes = ['title', 'placeholder', 'aria-label']
+    return [
+      ...document.body.innerText.split('\n'),
+      ...[...document.querySelectorAll('[title], [placeholder], [aria-label]')].flatMap((element) =>
+        attributes.map((name) => element.getAttribute(name) ?? ''),
+      ),
+    ]
+  })
+  const lines = texts
+    .map((line) => line.replace(CLUB_NAMES, ''))
+    .filter((line) => PORTUGUESE.test(line) || RAW_KEY.test(line))
+  expect.soft(lines, page.url()).toEqual([])
+}
+
+/** Adds to the open save a message in the format used before texts became translation keys. */
+async function addMessageOfOlderSave(page: Page) {
+  await page.evaluate(async () => {
+    const open = (name: string) =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(name)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    const databases = await Promise.all(
+      (await indexedDB.databases()).map(({ name }) => open(name!)),
+    )
+    const db = databases.find((item) => item.objectStoreNames.contains('inbox_messages'))!
+    const transaction = db.transaction('inbox_messages', 'readwrite')
+    transaction.objectStore('inbox_messages').put({
+      id: 'inbox_cup_draw_br-copa_old',
+      clubId: 'flamengo',
+      date: '2030-01-01T00:00:00.000Z',
+      category: 'competition',
+      title: 'Copa do Brasil: Fase 1 sorteada',
+      subtitle: '16 confrontos definidos no mata-mata',
+      body: 'TODOS OS CONFRONTOS SORTEADOS (1 jogos):\n• Flamengo vs Bahia',
+      read: false,
+    })
+    await new Promise<void>((resolve) => (transaction.oncomplete = () => resolve()))
+    databases.forEach((item) => item.close())
+  })
+}
+
+for (const language of LANGUAGES) {
+  test(`plays in ${language.locale} without Portuguese on screen`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await createSave(page)
+    await page.evaluate((locale) => localStorage.setItem('eleven_locale', locale), language.locale)
+    await page.reload()
+
+    const advance = page.locator('.glow-action-btn')
+    for (let match = 0; match < 4; match++) {
+      await expect(advance).toBeEnabled({ timeout: 30_000 })
+      await advance.click()
+      await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+      await expectTranslated(page)
+      if (match === 0) {
+        await page.getByRole('button', { name: language.substitutions }).click()
+        await expectTranslated(page)
+        await page.mouse.click(5, 300) // Outside the drawer
+      }
+      await advance.click()
+      const delegate = page.getByRole('button', { name: language.delegatePress })
+      await expect(delegate).toBeVisible()
+      await expectTranslated(page)
+      await delegate.click()
+      await advance.click()
+      await expect(page).toHaveURL(/#\/game\/inbox$/)
+    }
+
+    // Every message, opened
+    const messages = page.locator('.group.cursor-pointer')
+    await expect(messages.filter({ hasText: language.welcome })).toHaveCount(1)
+    for (const message of await messages.all()) {
+      await message.click()
+      await expectTranslated(page)
+    }
+
+    for (const screen of SCREENS) {
+      await page.goto(`/#/game${screen}`)
+      await page.waitForLoadState('networkidle')
+      await page.waitForTimeout(300)
+      await expectTranslated(page)
+      if (screen === '/finances') await expect(page.getByText(language.wages).first()).toBeVisible()
+      if (screen === '/standings') {
+        for (const tab of await page.locator('.tab-btn').all()) {
+          await tab.click()
+          await expectTranslated(page)
+        }
+      }
+    }
+
+    await page.goto('/#/new-save')
+    await expectTranslated(page)
+    await page.goto('/#/patch-editor')
+    for (const tab of await page.locator('.border-b button').all()) {
+      await tab.click()
+      await expectTranslated(page)
+    }
+
+    // A message of an older save stays readable, in the language it was written
+    await addMessageOfOlderSave(page)
+    await page.goto('/#/game/inbox')
+    await page.getByText('Copa do Brasil: Fase 1 sorteada').first().click()
+    await expect(page.getByText('• Flamengo vs Bahia')).toBeVisible()
+  })
+}

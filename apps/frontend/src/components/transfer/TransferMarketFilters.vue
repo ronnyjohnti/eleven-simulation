@@ -33,7 +33,7 @@
           :class="filters.position === 'GK' ? 'bg-[var(--color-position-goalkeeper)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-goalkeeper)_var(--position-text-strength),black)] bg-[var(--color-position-goalkeeper)]/10 hover:bg-[var(--color-position-goalkeeper)]/20'"
           @click="updateField('position', filters.position === 'GK' ? '' : 'GK')"
         >
-          GOL
+          {{ t('transfers.quadrants.gk') }}
         </button>
 
         <button
@@ -42,7 +42,7 @@
           :class="isDefActive ? 'bg-[var(--color-position-defense)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-defense)_var(--position-text-strength),black)] bg-[var(--color-position-defense)]/10 hover:bg-[var(--color-position-defense)]/20'"
           @click="toggleQuadrant('def')"
         >
-          DEF
+          {{ t('transfers.quadrants.def') }}
         </button>
 
         <button
@@ -51,7 +51,7 @@
           :class="isMidActive ? 'bg-[var(--color-position-midfield)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-midfield)_var(--position-text-strength),black)] bg-[var(--color-position-midfield)]/10 hover:bg-[var(--color-position-midfield)]/20'"
           @click="toggleQuadrant('mid')"
         >
-          MEI
+          {{ t('transfers.quadrants.mid') }}
         </button>
 
         <button
@@ -60,7 +60,7 @@
           :class="isAttActive ? 'bg-[var(--color-position-attack)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-attack)_var(--position-text-strength),black)] bg-[var(--color-position-attack)]/10 hover:bg-[var(--color-position-attack)]/20'"
           @click="toggleQuadrant('att')"
         >
-          ATA
+          {{ t('transfers.quadrants.att') }}
         </button>
       </div>
     </div>
@@ -95,7 +95,7 @@
           type="number"
           min="15"
           max="45"
-          placeholder="Mín"
+          :placeholder="t('transfers.minimum')"
           class="w-12 bg-transparent text-body-sm text-on-surface text-center focus:outline-none"
           @input="updateNumericField('minAge', ($event.target as HTMLInputElement).value)"
         />
@@ -105,7 +105,7 @@
           type="number"
           min="15"
           max="45"
-          placeholder="Máx"
+          :placeholder="t('transfers.maximum')"
           class="w-12 bg-transparent text-body-sm text-on-surface text-center focus:outline-none"
           @input="updateNumericField('maxAge', ($event.target as HTMLInputElement).value)"
         />
@@ -119,7 +119,7 @@
           type="number"
           min="40"
           max="99"
-          placeholder="Mín"
+          :placeholder="t('transfers.minimum')"
           class="w-12 bg-transparent text-body-sm text-on-surface text-center focus:outline-none"
           @input="updateNumericField('minOvr', ($event.target as HTMLInputElement).value)"
         />
@@ -129,7 +129,7 @@
           type="number"
           min="40"
           max="99"
-          placeholder="Máx"
+          :placeholder="t('transfers.maximum')"
           class="w-12 bg-transparent text-body-sm text-on-surface text-center focus:outline-none"
           @input="updateNumericField('maxOvr', ($event.target as HTMLInputElement).value)"
         />

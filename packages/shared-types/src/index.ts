@@ -1,3 +1,4 @@
+export * from './text'
 export * from './player'
 export * from './club'
 export * from './match'

@@ -63,7 +63,7 @@
               </span>
             </div>
             <span class="font-body text-xs text-on-surface-variant leading-relaxed mt-0.5">
-              {{ e.description }}
+              {{ describeEvent(e) }}
             </span>
           </div>
         </div>
@@ -115,6 +115,7 @@ defineProps<{
   adviceText: string
   canSubstitute: boolean
   getEventHeadline: (event: MatchEvent) => string
+  describeEvent: (event: MatchEvent) => string
 }>()
 
 const emit = defineEmits<{

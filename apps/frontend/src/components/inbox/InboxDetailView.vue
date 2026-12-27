@@ -33,7 +33,7 @@
       </div>
 
       <h2 class="font-headline-lg text-2xl lg:text-3xl text-on-surface tracking-tight leading-tight">
-        {{ message.title }}
+        {{ messageTitle(message) }}
       </h2>
 
       <!-- Sender / Receiver Bar -->
@@ -58,7 +58,7 @@
           </div>
           <div class="flex flex-col">
             <span class="font-label-md text-sm text-on-surface font-bold">
-              {{ message.subtitle }}
+              {{ messageSubtitle(message) }}
             </span>
             <span class="font-label-xs text-xs text-on-surface-variant">
               {{ categoryLabel(message.category) }}
@@ -84,8 +84,8 @@
       v-if="!isProposal && !isMatch && !isMedical && !isLocker && !isCupDraw"
       class="py-5 flex flex-col gap-3 relative z-10 font-body-md text-sm text-on-surface leading-relaxed"
     >
-      <p v-if="message.body" class="whitespace-pre-line text-on-surface-variant">
-        {{ message.body }}
+      <p v-if="messageBody(message)" class="whitespace-pre-line text-on-surface-variant">
+        {{ messageBody(message) }}
       </p>
 
       <!-- Generic Dilemma / Press Conference Options -->
@@ -105,7 +105,7 @@
             class="w-full text-left p-3.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/20 hover:border-primary/40 text-xs text-on-surface transition-all cursor-pointer flex items-center justify-between"
             @click="$emit('select-option', opt)"
           >
-            <span>{{ opt.label }}</span>
+            <span>{{ optionLabel(opt) }}</span>
             <span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
           </button>
         </div>
@@ -114,10 +114,10 @@
           class="p-4 rounded-xl bg-primary/10 border border-primary/25 space-y-1.5"
         >
           <p class="font-headline-sm text-xs text-primary font-bold">
-            {{ selectedOption?.label }}
+            {{ selectedOption ? optionLabel(selectedOption) : '' }}
           </p>
           <p class="font-body-sm text-xs text-on-surface-variant">
-            {{ selectedOption?.responseMessage }}
+            {{ selectedOption ? optionResponse(selectedOption) : '' }}
           </p>
         </div>
       </div>
@@ -204,6 +204,15 @@ import ClubCrest from '@/components/app/ClubCrest.vue'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import { useActiveDb } from '@/composables/useActiveDb'
+import {
+  isOfferMessage,
+  messageBody,
+  messageSubtitle,
+  messageTitle,
+  offerIdFromMessage,
+  optionLabel,
+  optionResponse,
+} from '@/utils/gameText'
 import InboxTransferProposalCard from './InboxTransferProposalCard.vue'
 import InboxMatchReportCard from './InboxMatchReportCard.vue'
 import InboxMedicalReportCard from './InboxMedicalReportCard.vue'
@@ -219,8 +228,6 @@ const props = defineProps<{
   currentDate?: string | undefined
 }>()
 
-console.log(props.clubsMap)
-
 const emit = defineEmits<{
   (e: 'select-option', opt: InboxOption): void
   (e: 'accept-proposal', msg: InboxMessage): void
@@ -230,127 +237,56 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const proposalResolved = ref(false)
 
 // Classify message type accurately
-const isProposal = computed(() => {
-  if (props.message.category !== 'transfer') return false
-  const title = props.message.title.toLowerCase()
-  return (
-    title.includes('proposta') ||
-    title.includes('oferta') ||
-    title.includes('bid') ||
-    title.includes('offer') ||
-    props.message.id.startsWith('inbox_offer_')
-  )
-})
+const isProposal = computed(
+  () => props.message.category === 'transfer' && isOfferMessage(props.message),
+)
 
-const isMatch = computed(() => {
-  return (
-    props.message.category === 'match' ||
-    props.message.id.startsWith('inbox_match_') ||
-    props.message.title.toLowerCase().startsWith('resultado:')
-  )
-})
+const isMatch = computed(
+  () => props.message.category === 'match' || props.message.id.startsWith('inbox_match_'),
+)
 
-const isMedical = computed(() => {
-  return (
-    props.message.category === 'medical' ||
-    props.message.id.startsWith('inbox_dm_') ||
-    props.message.title.toLowerCase().startsWith('dm:') ||
-    props.message.title.toLowerCase().includes('lesionado')
-  )
-})
+const isMedical = computed(
+  () => props.message.category === 'medical' || props.message.id.startsWith('inbox_dm_'),
+)
 
-const isLocker = computed(() => {
-  return (
-    props.message.category === 'locker_room' ||
-    props.message.id.startsWith('locker_') ||
-    props.message.title.toLowerCase().startsWith('conversa com')
-  )
-})
+const isLocker = computed(
+  () => props.message.category === 'locker_room' || props.message.id.startsWith('locker_'),
+)
 
-const isCupDraw = computed(() => {
-  return (
-    props.message.id.includes('cup_draw') ||
-    (props.message.category === 'competition' && props.message.title.toLowerCase().includes('sorte')) ||
-    props.message.title.toLowerCase().includes('sorteada')
-  )
-})
+const isCupDraw = computed(() => props.message.id.includes('cup_draw'))
 
 // State for proposal player and proposing club
 const resolvedPlayer = ref<Player | null>(null)
 const proposingClub = ref<Club | null>(null)
 const transferOffer = ref<TransferOffer | null>(null)
 
-async function resolveProposalDetails() {
-  if (!isProposal.value) {
-    resolvedPlayer.value = null
-    proposingClub.value = null
-    transferOffer.value = null
-    return
-  }
+async function resolveProposalDetails(): Promise<void> {
+  resolvedPlayer.value = null
+  proposingClub.value = null
+  transferOffer.value = null
+  if (!isProposal.value) return
 
-  // 1. Direct offer from DB if offer message
-  if (props.message.id.startsWith('inbox_offer_')) {
-    const offerId = props.message.id.replace('inbox_offer_', '')
-    try {
-      const { activeDb } = useActiveDb()
-      if (activeDb.value) {
-        const offer = await activeDb.value.table<TransferOffer, string>('transfer_offers').get(offerId)
-        if (offer) {
-          transferOffer.value = offer
-          if (offer.playerId) {
-            const p = await playersRepo.getById(offer.playerId)
-            if (p) resolvedPlayer.value = p
-          }
-          if (offer.fromClubId) {
-            const c = props.clubsMap[offer.fromClubId] || (await clubsRepo.getById(offer.fromClubId))
-            if (c) proposingClub.value = c
-          }
-          if (resolvedPlayer.value && proposingClub.value) return
-        }
-      }
-    } catch (e) {
-      console.warn('Error reading transfer_offer from db:', e)
-    }
-  }
-
-  // 2. Search for player across all players in DB (so transferred players are still found!)
+  const message = props.message
   try {
-    const titleLower = props.message.title.toLowerCase()
-    const allPlayers = await playersRepo.getAll()
-    const match = allPlayers.find(
-      (p) =>
-        titleLower.includes(p.name.toLowerCase()) ||
-        (p.displayName && titleLower.includes(p.displayName.toLowerCase())),
-    )
-    if (match) {
-      resolvedPlayer.value = match
-    } else {
-      const inSquad = props.squad.find((p) => titleLower.includes(p.name.toLowerCase()))
-      resolvedPlayer.value = inSquad ?? null
-    }
-  } catch {
-    resolvedPlayer.value = null
-  }
-
-  // 3. Search for proposing club from message subtitle or all clubs
-  try {
-    const subLower = props.message.subtitle.toLowerCase()
-    const allClubs = Object.values(props.clubsMap).length > 0 ? Object.values(props.clubsMap) : await clubsRepo.getAll()
-    const matchClub = allClubs.find(
-      (c) =>
-        subLower.includes(c.name.toLowerCase()) ||
-        (c.shortName && subLower.includes(c.shortName.toLowerCase())),
-    )
-    if (matchClub) {
-      proposingClub.value = matchClub
-    }
-  } catch {
-    proposingClub.value = null
+    const { activeDb } = useActiveDb()
+    const offer = await activeDb.value?.transfer_offers.get(offerIdFromMessage(message))
+    if (!offer) return
+    const [player, club] = await Promise.all([
+      playersRepo.getById(offer.playerId),
+      props.clubsMap[offer.fromClubId] ?? clubsRepo.getById(offer.fromClubId),
+    ])
+    // Another message may have been opened meanwhile
+    if (message.id !== props.message.id) return
+    transferOffer.value = offer
+    resolvedPlayer.value = player ?? null
+    proposingClub.value = club ?? null
+  } catch (cause) {
+    console.warn('Error reading the transfer offer of a message:', cause)
   }
 }
 
@@ -450,7 +386,7 @@ function formatCleanDate(iso?: string): string {
   try {
     const dt = new Date(iso)
     if (isNaN(dt.getTime())) return iso.slice(0, 10)
-    return dt.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' })
+    return dt.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
   } catch {
     return iso ? iso.slice(0, 10) : ''
   }

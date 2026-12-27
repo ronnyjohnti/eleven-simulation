@@ -69,7 +69,7 @@
           <div class="flex justify-between font-data text-[11px]">
             <span class="text-on-surface">{{ t('match.boardTrust') }}</span>
             <span class="font-bold text-primary">
-              {{ userClubWon ? '92% (Excelente)' : userClubLost ? '65% (Alerta)' : '78% (Estável)' }}
+              {{ userClubWon ? t('match.mood.excellent', { pct: 92 }) : userClubLost ? t('match.mood.alert', { pct: 65 }) : t('match.mood.stable', { pct: 78 }) }}
             </span>
           </div>
           <div class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden">
@@ -84,7 +84,7 @@
           <div class="flex justify-between font-data text-[11px]">
             <span class="text-on-surface">{{ t('match.mediaApproval') }}</span>
             <span class="font-bold text-secondary">
-              {{ userClubWon ? '85% (Alta)' : userClubLost ? '46% (Crítica)' : '68% (Neutra)' }}
+              {{ userClubWon ? t('match.mood.high', { pct: 85 }) : userClubLost ? t('match.mood.critical', { pct: 46 }) : t('match.mood.neutral', { pct: 68 }) }}
             </span>
           </div>
           <div class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden">

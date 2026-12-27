@@ -87,10 +87,19 @@ import InboxHeader from '@/components/inbox/InboxHeader.vue'
 import InboxFeedList from '@/components/inbox/InboxFeedList.vue'
 import InboxDetailView from '@/components/inbox/InboxDetailView.vue'
 import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
+import {
+  errorText,
+  isOfferMessage,
+  messageBody,
+  messageSubtitle,
+  messageTitle,
+  offerIdFromMessage,
+  offerResponse,
+} from '@/utils/gameText'
 import { useActiveDb } from '@/composables/useActiveDb'
 import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const saveStore = useSaveStore()
@@ -116,7 +125,7 @@ const currentSeasonLabel = useCurrentSeasonLabel()
 
 const currentTimeFormatted = computed(() => {
   const dObj = saveStore.currentSave?.currentDate ? new Date(saveStore.currentSave.currentDate) : new Date()
-  return dObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return dObj.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
 })
 
 const unreadCount = computed(() => messages.value.filter((m) => !m.read).length)
@@ -140,9 +149,14 @@ const filteredMessages = computed(() => {
     const q = searchQuery.value.trim().toLowerCase()
     list = list.filter(
       (m) =>
-        m.title.toLowerCase().includes(q) ||
-        m.subtitle.toLowerCase().includes(q) ||
-        (m.body && m.body.toLowerCase().includes(q)),
+        messageTitle(m).toLowerCase().includes(q) ||
+        messageSubtitle(m).toLowerCase().includes(q) ||
+        messageBody(m).toLowerCase().includes(q) ||
+        (m.cupTies ?? []).some((tie) =>
+          [tie.homeClubId, tie.awayClubId].some((id) =>
+            clubMap.value[id]?.name.toLowerCase().includes(q),
+          ),
+        ),
     )
   }
   return list
@@ -189,17 +203,20 @@ async function handleSelectOption(opt: InboxOption): Promise<void> {
 const { activeDb } = useActiveDb()
 
 async function handleAcceptProposal(msg: InboxMessage): Promise<void> {
+  let refusal: string | null = null
   try {
-    if (msg.id.startsWith('inbox_offer_')) {
-      const offerId = msg.id.replace('inbox_offer_', '')
+    if (isOfferMessage(msg)) {
+      const offerId = offerIdFromMessage(msg)
       await transferStore.acceptOffer(offerId)
       // The player may refuse the move: the offer is then rejected instead of completed
       const offer = await activeDb.value?.transfer_offers.get(offerId)
-      if (offer?.status === 'rejected') throw new Error(offer.responseReason)
+      if (offer?.status === 'rejected') refusal = offerResponse(offer)
     }
   } catch (err) {
-    const reason = err instanceof Error ? err.message : ''
-    window.alert(`${t('transfers.actionFailed')}\n${reason}`)
+    refusal = errorText(err)
+  }
+  if (refusal !== null) {
+    window.alert(`${t('transfers.actionFailed')}\n${refusal}`)
     await loadInboxData()
     return
   }
@@ -216,8 +233,8 @@ async function handleAcceptProposal(msg: InboxMessage): Promise<void> {
 
 async function handleRejectProposal(msg: InboxMessage): Promise<void> {
   try {
-    if (msg.id.startsWith('inbox_offer_')) {
-      const offerId = msg.id.replace('inbox_offer_', '')
+    if (isOfferMessage(msg)) {
+      const offerId = offerIdFromMessage(msg)
       await transferStore.rejectOffer(offerId)
     }
   } catch (err) {
@@ -237,12 +254,15 @@ async function handleRejectProposal(msg: InboxMessage): Promise<void> {
 async function handleNegotiateProposal(msg: InboxMessage): Promise<void> {
   modalError.value = ''
   actionBusy.value = false
+  negotiationOffer.value = null
+  negotiationPlayer.value = null
+  negotiationBuyerClub.value = null
   const db = activeDb.value
 
   let offer: TransferOffer | undefined
   if (db) {
-    if (msg.id.startsWith('inbox_offer_')) {
-      const offerId = msg.id.replace('inbox_offer_', '')
+    if (isOfferMessage(msg)) {
+      const offerId = offerIdFromMessage(msg)
       offer = await db.table<TransferOffer>('transfer_offers').get(offerId)
     }
     if (!offer) {
@@ -259,14 +279,6 @@ async function handleNegotiateProposal(msg: InboxMessage): Promise<void> {
     negotiationOffer.value = offer
     negotiationPlayer.value = (await playersRepo.getById(offer.playerId)) ?? null
     negotiationBuyerClub.value = clubMap.value[offer.fromClubId] ?? null
-  } else {
-    const foundPlayer = squad.value.find((p) => msg.title.includes(p.name) || msg.subtitle.includes(p.name))
-    negotiationPlayer.value = foundPlayer ?? squad.value[0] ?? null
-    const otherClub = Object.values(clubMap.value).find(
-      (c) => c.id !== playerClubId.value && (msg.subtitle.includes(c.name) || msg.subtitle.includes(c.shortName)),
-    )
-    negotiationBuyerClub.value = otherClub ?? Object.values(clubMap.value)[0] ?? null
-    negotiationOffer.value = null
   }
 
   if (negotiationPlayer.value && negotiationBuyerClub.value) {
@@ -299,7 +311,7 @@ async function handleCounterSubmit(counterData: {
     }
     await loadInboxData()
   } catch (err) {
-    modalError.value = err instanceof Error ? err.message : t('transfers.actionFailed')
+    modalError.value = errorText(err, 'transfers.actionFailed')
   } finally {
     actionBusy.value = false
   }

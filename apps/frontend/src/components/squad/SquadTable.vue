@@ -383,7 +383,7 @@
               <td class="py-3 px-4">
                 <div class="flex flex-col">
                   <span class="font-data-mono text-xs text-tertiary-container font-semibold">
-                    R$ {{ formatCompactNumber((player.salary ?? 25000) * 4) }}/mês
+                    R$ {{ formatCompactNumber((player.salary ?? 25000) * 4) }}{{ t('player.monthly') }}
                   </span>
                   <span class="font-label-xs text-[10px] text-on-surface-variant">
                     {{ formatContractDate(player.contractUntil) }}
@@ -518,7 +518,7 @@
                 {{ player.age }}
               </td>
               <td class="py-3 px-4 font-data-mono text-xs text-tertiary-container font-semibold">
-                R$ {{ formatCompactNumber((player.salary ?? 25000) * 4) }}/mês
+                R$ {{ formatCompactNumber((player.salary ?? 25000) * 4) }}{{ t('player.monthly') }}
               </td>
               <td class="py-3 px-4 font-label-xs text-xs text-on-surface-variant">
                 {{ formatContractDate(player.contractUntil) }}
@@ -629,6 +629,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Player } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
+import { formatMonthYear } from '@/utils/formatters'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
 import {
@@ -651,7 +652,7 @@ const emit = defineEmits<{
 }>()
 
 const calendarStore = useCalendarStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const { suspensionOf, isAtRisk } = useNextMatchDiscipline()
 
@@ -810,13 +811,7 @@ function formatCompactNumber(val: number): string {
 }
 
 function formatContractDate(iso?: string): string {
-  if (!iso) return t('squad.until', { date: 'Jun 2028' })
-  try {
-    const dObj = new Date(iso)
-    return t('squad.until', { date: dObj.toLocaleDateString([], { month: 'short', year: 'numeric' }) })
-  } catch {
-    return iso
-  }
+  return t('squad.until', { date: iso ? formatMonthYear(iso, locale.value) : '—' })
 }
 
 function fitnessTextClass(val: number): string {

@@ -46,8 +46,8 @@
             </span>
           </div>
 
-          <div v-if="o.responseReason" class="text-xs text-outline italic mt-0.5">
-            "{{ o.responseReason }}"
+          <div v-if="offerResponse(o)" class="text-xs text-outline italic mt-0.5">
+            "{{ offerResponse(o) }}"
           </div>
 
           <!-- Patience or Waiting Indicator -->
@@ -114,6 +114,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { TransferOffer } from '@eleven/shared-types'
+import { offerResponse } from '@/utils/gameText'
 import { formatCompactNumber } from '@/utils/formatters'
 
 const props = defineProps<{

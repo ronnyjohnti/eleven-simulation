@@ -14,6 +14,7 @@ import { getTacticalModifiers } from './tactics'
 import { calculateEffectiveStrength } from './strength'
 import { processSubstitutions, type TeamSubState } from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
+import { LocalizedError, localized } from '../utils/localized'
 
 export interface TeamMatchInput {
   clubId: string
@@ -278,12 +279,12 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
           : undefined
 
     if (!team) throw new Error(`Unknown club: ${clubId}`)
-    if (team.state.subsMade >= team.state.maxSubs) throw new Error('Maximum substitutions reached')
+    if (team.state.subsMade >= team.state.maxSubs) throw new LocalizedError(localized('errors.maxSubstitutions'), 'Maximum substitutions reached')
 
     const lineupIndex = team.state.lineup.findIndex((entry) => entry.playerId === outgoingPlayerId)
     if (lineupIndex < 0) throw new Error(`Player ${outgoingPlayerId} is not in the lineup`)
     if (team.sentOff.has(outgoingPlayerId))
-      throw new Error('A sent-off player cannot be replaced')
+      throw new LocalizedError(localized('errors.sentOffPlayer'), 'A sent-off player cannot be replaced')
     const benchIndex = team.state.bench.indexOf(incomingPlayerId)
     if (benchIndex < 0)
       throw new Error(`Player ${incomingPlayerId} is not on the substitutes bench`)
@@ -293,7 +294,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     if (!incomingPlayer || !outgoingPlayer)
       throw new Error('Both players must be included in the match input')
     if (team.injured.has(incomingPlayerId))
-      throw new Error('An injured player cannot be substituted on')
+      throw new LocalizedError(localized('errors.injuredSubstitute'), 'An injured player cannot be substituted on')
 
     const lineupEntry = team.state.lineup[lineupIndex]
     if (!lineupEntry) throw new Error('Outgoing player is not in the lineup')

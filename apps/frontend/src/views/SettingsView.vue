@@ -261,6 +261,7 @@ import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSett
 import { setAppLocale } from '@/i18n'
 import type { SupportedLocale } from '@eleven/localization'
 import BaseButton from '@/components/base/BaseButton.vue'
+import { errorText } from '@/utils/gameText'
 
 const { t, locale } = useI18n()
 const themeStore = useThemeStore()
@@ -327,17 +328,17 @@ async function startImport(file: File) {
 
   try {
     if (file.name.endsWith('.elevenpatch') || file.name.endsWith('.zip')) {
-      const patchPkg = await readElevenPatch(file, (_status, percent) => {
+      const patchPkg = await readElevenPatch(file, (percent) => {
         importProgress.value = { processed: percent, total: 100, status: 'parsing' }
       })
 
-      const res = await installElevenPatch(patchPkg, (_status, current, total) => {
+      const res = await installElevenPatch(patchPkg, (current, total) => {
         importProgress.value = { processed: current, total, status: 'importing' }
       })
 
       message.value = {
         type: 'success',
-        text: `${t('settings.data.importSuccess')} (${res.clubsImported} escudos, ${res.facesImported} faces instaladas)`,
+        text: `${t('settings.data.importSuccess')} (${t('settings.patchInstalled', { clubs: res.clubsImported, faces: res.facesImported })})`,
       }
     } else {
       await importJsonDatabase(await file.text())
@@ -346,7 +347,7 @@ async function startImport(file: File) {
     message.value = {
       type: 'error',
       text: t('settings.data.importError', {
-        error: err instanceof Error ? err.message : String(err),
+        error: errorText(err),
       }),
     }
   } finally {
@@ -364,7 +365,7 @@ async function loadBundledRealDb() {
     message.value = {
       type: 'error',
       text: t('settings.data.importError', {
-        error: err instanceof Error ? err.message : String(err),
+        error: errorText(err),
       }),
     }
   } finally {
@@ -382,7 +383,7 @@ async function startSkinImport(file: File) {
     skinMessage.value = {
       type: 'error',
       text: t('settings.customSkin.error', {
-        error: err instanceof Error ? err.message : String(err),
+        error: errorText(err),
       }),
     }
   } finally {

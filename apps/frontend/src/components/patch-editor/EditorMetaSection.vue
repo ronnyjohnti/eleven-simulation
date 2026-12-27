@@ -12,7 +12,7 @@
             v-model="database.id"
             type="text"
             class="input-field"
-            placeholder="ex: meu-patch-2026"
+            :placeholder="t('patchEditor.fields.idExample')"
           />
         </div>
         <div>
@@ -21,7 +21,7 @@
             v-model="database.name"
             type="text"
             class="input-field"
-            placeholder="ex: Brasil 2026 Atualizado"
+            :placeholder="t('patchEditor.fields.nameExample')"
           />
         </div>
         <div class="md:col-span-2">
@@ -30,7 +30,7 @@
             v-model="database.description"
             rows="2"
             class="input-field"
-            placeholder="Descrição das alterações e novidades..."
+            :placeholder="t('patchEditor.fields.descriptionExample')"
           ></textarea>
         </div>
         <div>
@@ -70,7 +70,7 @@
                 <th class="p-2">{{ t('patchEditor.leagues.maxRegisteredPlayers') }}</th>
                 <th class="p-2">{{ t('patchEditor.leagues.squadNumberingRule') }}</th>
                 <th class="p-2">{{ t('patchEditor.leagues.championPrize') }}</th>
-                <th class="p-2 text-right">Ações</th>
+                <th class="p-2 text-right">{{ t('patchEditor.table.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -80,14 +80,14 @@
                 class="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]"
               >
                 <td class="p-2 min-w-[160px]">
-                  <input v-model="lg.name" type="text" class="input-inline font-medium" placeholder="Nome" />
+                  <input v-model="lg.name" type="text" class="input-inline font-medium" :placeholder="t('patchEditor.leagues.name')" />
                   <span class="text-[10px] text-[var(--color-text-secondary)] font-mono block mt-1">ID: {{ lg.id }}</span>
                 </td>
                 <td class="p-2">
                   <select v-model="lg.type" class="select-inline w-28">
-                    <option value="league">Liga Nacional</option>
-                    <option value="cup">Copa Nacional</option>
-                    <option value="continental">Continental</option>
+                    <option value="league">{{ t('patchEditor.fields.typeLeague') }}</option>
+                    <option value="cup">{{ t('patchEditor.fields.typeCup') }}</option>
+                    <option value="continental">{{ t('patchEditor.fields.typeContinental') }}</option>
                   </select>
                 </td>
                 <td class="p-2">
@@ -106,10 +106,10 @@
                 </td>
                 <td class="p-2">
                   <select v-model="lg.format" class="select-inline w-36">
-                    <option value="round_robin">Pontos Corridos</option>
-                    <option value="knockout">Mata-Mata</option>
-                    <option value="two_legged_knockout">Ida e Volta</option>
-                    <option value="groups_knockout">Grupos + Mata-Mata</option>
+                    <option value="round_robin">{{ t('patchEditor.fields.formatRoundRobin') }}</option>
+                    <option value="knockout">{{ t('patchEditor.fields.formatKnockout') }}</option>
+                    <option value="two_legged_knockout">{{ t('patchEditor.fields.formatTwoLegs') }}</option>
+                    <option value="groups_knockout">{{ t('patchEditor.fields.formatGroups') }}</option>
                   </select>
                 </td>
                 <td class="p-2">
@@ -146,7 +146,7 @@
                     class="input-inline w-14"
                     min="0"
                     max="30"
-                    placeholder="Sem"
+                    :placeholder="t('patchEditor.fields.noLimit')"
                   />
                 </td>
                 <td class="p-2">
@@ -161,9 +161,9 @@
                 </td>
                 <td class="p-2">
                   <select v-model="lg.squadNumberingRule" class="select-inline w-28">
-                    <option value="free">Livre (1-99)</option>
-                    <option value="1_to_25">1 a 25</option>
-                    <option value="strict_starting_11">1 a 11 Fixos</option>
+                    <option value="free">{{ t('patchEditor.fields.numbersFree') }}</option>
+                    <option value="1_to_25">{{ t('patchEditor.fields.numbersTo25') }}</option>
+                    <option value="strict_starting_11">{{ t('patchEditor.fields.numbersFixed') }}</option>
                   </select>
                 </td>
                 <td class="p-2">
@@ -204,7 +204,7 @@ function addLeague() {
 
   database.value.leagues.push({
     id: `comp-${Date.now()}`,
-    name: 'Nova Competição',
+    name: t('patchEditor.fields.newCompetition'),
     country: 'BRA',
     tier: nextTier, // Obriga a ter tier
     type: 'league',

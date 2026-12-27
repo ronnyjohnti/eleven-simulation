@@ -200,6 +200,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club, InboxMessage, Match, Player } from '@eleven/shared-types'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
+import { messageSubtitle } from '@/utils/gameText'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 
 const props = defineProps<{
@@ -243,67 +244,14 @@ watch(() => props.message.id, () => {
   void loadMatchDetails()
 })
 
-// Parse Match Details from message title & subtitle as fallback
-const parsedTitle = computed(() => {
-  const regex = /Resultado:\s*(.*?)\s+(\d+)\s+x\s+(\d+)\s+(.*)/i
-  const m = props.message.title.match(regex)
-  if (m) {
-    return {
-      homeName: m[1]?.trim() ?? '',
-      homeGoals: m[2],
-      awayGoals: m[3],
-      awayName: m[4]?.trim() ?? '',
-    }
-  }
-  return null
-})
+const homeClub = computed<Club | null>(() => props.clubsMap[matchData.value?.homeClubId ?? ''] ?? null)
+const awayClub = computed<Club | null>(() => props.clubsMap[matchData.value?.awayClubId ?? ''] ?? null)
+const homeClubName = computed(() => homeClub.value?.name ?? t('dashboard.nextMatch.home'))
+const awayClubName = computed(() => awayClub.value?.name ?? t('dashboard.nextMatch.away'))
+const homeGoals = computed(() => matchData.value?.result?.homeGoals ?? '—')
+const awayGoals = computed(() => matchData.value?.result?.awayGoals ?? '—')
 
-const matchHomeClub = computed(() => props.clubsMap[matchData.value?.homeClubId ?? ''])
-const matchAwayClub = computed(() => props.clubsMap[matchData.value?.awayClubId ?? ''])
-
-const homeClubName = computed(() => {
-  if (matchHomeClub.value) return matchHomeClub.value.name
-  return parsedTitle.value?.homeName ?? 'Mandante'
-})
-
-const awayClubName = computed(() => {
-  if (matchAwayClub.value) return matchAwayClub.value.name
-  return parsedTitle.value?.awayName ?? 'Visitante'
-})
-
-const homeGoals = computed(() => {
-  if (matchData.value?.result) {
-    return String(matchData.value.result.homeGoals)
-  }
-  return parsedTitle.value?.homeGoals ?? '0'
-})
-
-const awayGoals = computed(() => {
-  if (matchData.value?.result) {
-    return String(matchData.value.result.awayGoals)
-  }
-  return parsedTitle.value?.awayGoals ?? '0'
-})
-
-const homeClub = computed<Club | null>(() => {
-  if (matchHomeClub.value) return matchHomeClub.value
-  const name = homeClubName.value.toLowerCase()
-  return Object.values(props.clubsMap).find((c) =>
-    c.name.toLowerCase().includes(name) || (c.shortName && c.shortName.toLowerCase().includes(name)),
-  ) ?? null
-})
-
-const awayClub = computed<Club | null>(() => {
-  if (matchAwayClub.value) return matchAwayClub.value
-  const name = awayClubName.value.toLowerCase()
-  return Object.values(props.clubsMap).find((c) =>
-    c.name.toLowerCase().includes(name) || (c.shortName && c.shortName.toLowerCase().includes(name)),
-  ) ?? null
-})
-
-const competitionName = computed(() => {
-  return props.message.subtitle.split('•')[0]?.trim() || ''
-})
+const competitionName = computed(() => messageSubtitle(props.message).split('•')[0]?.trim() ?? '')
 
 const realKeyActions = computed(() => {
   if (!matchData.value?.events) return []

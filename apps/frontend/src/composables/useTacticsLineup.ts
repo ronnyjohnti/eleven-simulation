@@ -1,4 +1,4 @@
-import { DEFAULT_FORMATION } from '@eleven/simulation-engine'
+import { DEFAULT_FORMATION, LocalizedError, localized } from '@eleven/simulation-engine'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -29,6 +29,7 @@ import {
   overallRating,
   primaryPositionCode,
 } from '@/utils/tacticsZones'
+import { errorText } from '@/utils/gameText'
 
 export type RosterSortKey =
   | 'name'
@@ -236,7 +237,7 @@ export function useTacticsLineup() {
       players.value = await playersRepo.getByClubId(clubId)
       await tacticsStore.loadTactics(clubId)
       const setup = tacticsStore.currentSetup
-      if (!setup) throw new Error(t('tacticsView.loadTacticsError', { error: '' }))
+      if (!setup) throw new Error('The tactical setup could not be loaded')
 
       if (setup.zoneLayoutVersion === TACTICAL_ZONE_LAYOUT_VERSION) {
         tacticsStore.updateLineup(normalizeCurrentSetupData(setup))
@@ -251,7 +252,6 @@ export function useTacticsLineup() {
           tacticsStore.currentSetup,
           players.value,
           currentFormation.value,
-          t('tacticsView.gkRequired'),
         )
         tacticsStore.updateLineup(defaultSetup)
       }
@@ -264,7 +264,7 @@ export function useTacticsLineup() {
       selectedPlayerId.value = tacticsStore.currentSetup?.lineup[0]?.playerId ?? ''
     } catch (error) {
       loadError.value = t('tacticsView.loadTacticsError', {
-        error: error instanceof Error ? error.message : String(error),
+        error: errorText(error),
       })
     } finally {
       loading.value = false
@@ -573,12 +573,12 @@ export function useTacticsLineup() {
   function handleSave(): void {
     const clubId = saveStore.currentSave?.playerClubId
     try {
-      if (!clubId) throw new Error(t('tacticsView.selectClubError'))
+      if (!clubId) throw new LocalizedError(localized('tacticsView.selectClubError'))
       tacticsStore.saveSetup(clubId)
       statusMessage.value = t('tacticsView.savedSuccess')
     } catch (error) {
       statusMessage.value = t('tacticsView.savedError', {
-        error: error instanceof Error ? error.message : String(error),
+        error: errorText(error),
       })
     }
   }

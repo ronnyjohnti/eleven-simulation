@@ -67,7 +67,7 @@
                   class="w-4 h-4 rounded-sm font-label-xs text-[9px] flex items-center justify-center font-bold"
                   :class="formBadgeClass(res)"
                 >
-                  {{ res }}
+                  {{ t(formLabelKey[res]) }}
                 </span>
               </div>
             </div>
@@ -116,7 +116,7 @@
                   class="w-4 h-4 rounded-sm font-label-xs text-[9px] flex items-center justify-center font-bold"
                   :class="formBadgeClass(res)"
                 >
-                  {{ res }}
+                  {{ t(formLabelKey[res]) }}
                 </span>
               </div>
             </div>
@@ -127,11 +127,11 @@
         <div class="pt-3 space-y-2">
           <div class="flex items-center justify-between font-label-xs text-[11px]">
             <span class="text-primary font-semibold">
-              {{ t('dashboard.nextMatch.homeWinProb', { club: homeClub?.shortName || homeClub?.name || 'Casa', pct: probabilities.home }) }}
+              {{ t('dashboard.nextMatch.homeWinProb', { club: homeClub?.shortName || homeClub?.name || t('dashboard.nextMatch.home'), pct: probabilities.home }) }}
             </span>
             <span class="text-on-surface-variant">{{ t('dashboard.nextMatch.drawProb', { pct: probabilities.draw }) }}</span>
             <span class="text-secondary font-semibold">
-              {{ t('dashboard.nextMatch.awayWinProb', { club: awayClub?.shortName || awayClub?.name || 'Fora', pct: probabilities.away }) }}
+              {{ t('dashboard.nextMatch.awayWinProb', { club: awayClub?.shortName || awayClub?.name || t('dashboard.nextMatch.away'), pct: probabilities.away }) }}
             </span>
           </div>
           <div
@@ -208,6 +208,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, InboxMessage, Match } from '@eleven/shared-types'
+import { messageBody, messageSubtitle, messageTitle } from '@/utils/gameText'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 
 interface Props {
@@ -285,7 +286,7 @@ const probabilities = computed(() => {
 })
 
 const briefingTitle = computed(() => {
-  if (props.pressMessage) return props.pressMessage.title
+  if (props.pressMessage) return messageTitle(props.pressMessage)
   if (props.match && props.homeClub && props.awayClub) {
     const opp = props.homeClub.id === props.playerClubId ? props.awayClub : props.homeClub
     return t('dashboard.nextMatch.prepTitle', { club: opp.shortName || opp.name })
@@ -295,13 +296,19 @@ const briefingTitle = computed(() => {
 
 const briefingText = computed(() => {
   if (props.pressMessage) {
-    return props.pressMessage.subtitle || props.pressMessage.body || ''
+    return messageSubtitle(props.pressMessage) || messageBody(props.pressMessage)
   }
   if (props.match) {
     return t('dashboard.nextMatch.prepText')
   }
   return t('dashboard.nextMatch.noMatchPrepText')
 })
+
+const formLabelKey = {
+  V: 'standings.columns.won',
+  E: 'standings.columns.drawn',
+  D: 'standings.columns.lost',
+} as const
 
 function formBadgeClass(res: 'V' | 'E' | 'D'): string {
   if (res === 'V') return 'bg-primary text-on-primary'

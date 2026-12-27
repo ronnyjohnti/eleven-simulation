@@ -92,6 +92,7 @@ import PlayerHistoryTable from '@/components/player/PlayerHistoryTable.vue'
 import PlayerContractCard from '@/components/player/PlayerContractCard.vue'
 import PlayerPositionsPitch from '@/components/player/PlayerPositionsPitch.vue'
 import { formatCompactNumber } from '@/utils/formatters'
+import { errorText } from '@/utils/gameText'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -153,7 +154,7 @@ async function handleRenew(): Promise<void> {
     }
   } catch (e) {
     feedbackType.value = 'error'
-    feedbackMsg.value = e instanceof Error ? e.message : t('player.renewRejected')
+    feedbackMsg.value = errorText(e, 'player.renewRejected')
   } finally {
     actionBusy.value = false
   }
@@ -169,7 +170,7 @@ async function handleRelease(): Promise<void> {
     await router.push({ name: 'squad' })
   } catch (e) {
     feedbackType.value = 'error'
-    feedbackMsg.value = e instanceof Error ? e.message : t('player.releaseError')
+    feedbackMsg.value = errorText(e, 'player.releaseError')
   } finally {
     actionBusy.value = false
   }

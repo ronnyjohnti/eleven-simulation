@@ -7,8 +7,8 @@
 
     <div v-else class="training-content">
       <div class="sessions-header">
-        <h2>Grade de Treinos da Semana</h2>
-        <p class="subtitle">Selecione vários treinos durante a semana e ajuste a intensidade de cada um individualmente.</p>
+        <h2>{{ t('training.weekGrid') }}</h2>
+        <p class="subtitle">{{ t('training.weekGridHint') }}</p>
       </div>
 
       <div class="weekly-sessions-list">
@@ -54,6 +54,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTrainingStore } from '@/stores/useTrainingStore'
 import type { TrainingFocus, TrainingSession } from '@eleven/simulation-engine'
+import { errorText } from '@/utils/gameText'
 import PageShell from '@/components/base/PageShell.vue'
 
 const { t } = useI18n()
@@ -91,7 +92,7 @@ async function toggleFocus(f: TrainingFocus): Promise<void> {
   let updated = [...activeSessions.value]
   if (isFocusActive(f)) {
     if (updated.length <= 1) {
-      trainingStore.error = 'Mantenha ao menos 1 treino ativo na semana'
+      trainingStore.error = t('errors.noTraining')
       return
     }
     updated = updated.filter((s) => s.focus !== f)
@@ -101,7 +102,7 @@ async function toggleFocus(f: TrainingFocus): Promise<void> {
   try {
     await trainingStore.setSessions(updated)
   } catch (cause) {
-    trainingStore.error = cause instanceof Error ? cause.message : String(cause)
+    trainingStore.error = errorText(cause)
   }
 }
 
@@ -112,7 +113,7 @@ async function updateFocusIntensity(f: TrainingFocus, intensity: number): Promis
   try {
     await trainingStore.setSessions(updated)
   } catch (cause) {
-    trainingStore.error = cause instanceof Error ? cause.message : String(cause)
+    trainingStore.error = errorText(cause)
   }
 }
 
@@ -120,7 +121,7 @@ onMounted(async () => {
   try {
     await trainingStore.loadCurrentPlan()
   } catch (cause) {
-    trainingStore.error = cause instanceof Error ? cause.message : String(cause)
+    trainingStore.error = errorText(cause)
   }
 })
 </script>

@@ -21,17 +21,17 @@
           <table class="w-full text-left text-sm border-collapse">
             <thead class="sticky top-0 bg-[var(--color-surface-muted)] z-10 border-b border-[var(--color-border)]">
               <tr class="text-[var(--color-text-secondary)]">
-                <th class="p-2 w-10 text-center">Escudo</th>
+                <th class="p-2 w-10 text-center">{{ t('patchEditor.fields.crest') }}</th>
                 <th class="p-2">ID</th>
                 <th class="p-2">{{ t('patchEditor.clubs.name') }}</th>
-                <th class="p-2">Liga</th>
+                <th class="p-2">{{ t('patchEditor.fields.league') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.headCoach') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.stadium') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.capacity') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.pitchQuality') }}</th>
-                <th class="p-2">Patrocínio Master / Fornecedor</th>
+                <th class="p-2">{{ t('patchEditor.fields.sponsors') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.trophies') }}</th>
-                <th class="p-2 text-right">Ação</th>
+                <th class="p-2 text-right">{{ t('patchEditor.fields.action') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -53,11 +53,11 @@
                 </td>
                 <td class="p-2">
                   <input v-model="club.name" type="text" class="input-inline font-medium min-w-[120px]" />
-                  <input v-model="club.shortName" type="text" class="input-inline w-14 mt-1" maxlength="5" placeholder="Sigla" />
+                  <input v-model="club.shortName" type="text" class="input-inline w-14 mt-1" maxlength="5" :placeholder="t('patchEditor.clubs.shortName')" />
                 </td>
                 <td class="p-2">
                   <select v-model="club.competitionId" class="select-inline w-28">
-                    <option value="">Sem Liga</option>
+                    <option value="">{{ t('patchEditor.fields.noLeague') }}</option>
                     <option v-for="lg in leagues" :key="lg.id" :value="lg.id">
                       {{ lg.name }}
                     </option>
@@ -68,7 +68,7 @@
                     v-model="club.headCoachName"
                     type="text"
                     class="input-inline min-w-[110px]"
-                    placeholder="Nome do Técnico"
+                    :placeholder="t('patchEditor.fields.coachName')"
                   />
                 </td>
                 <td class="p-2">
@@ -78,7 +78,7 @@
                     type="text"
                     list="stadiums-list"
                     class="input-inline min-w-[130px]"
-                    placeholder="Nome do Estádio"
+                    :placeholder="t('patchEditor.fields.stadiumName')"
                   />
                 </td>
                 <td class="p-2">
@@ -91,10 +91,10 @@
                 </td>
                 <td class="p-2">
                   <select v-model="club.stadium.pitchQuality" class="select-inline w-24">
-                    <option value="poor">Ruim</option>
-                    <option value="regular">Regular</option>
-                    <option value="good">Bom</option>
-                    <option value="excellent">Excelente</option>
+                    <option value="poor">{{ t('patchEditor.fields.pitchPoor') }}</option>
+                    <option value="regular">{{ t('patchEditor.fields.pitchRegular') }}</option>
+                    <option value="good">{{ t('patchEditor.fields.pitchGood') }}</option>
+                    <option value="excellent">{{ t('patchEditor.fields.pitchExcellent') }}</option>
                   </select>
                 </td>
                 <td class="p-2 min-w-[180px]">
@@ -103,7 +103,7 @@
                       :value="club.kitSponsors?.master || ''"
                       type="text"
                       class="input-inline text-xs"
-                      placeholder="Master (ex: Petrobras)"
+                      :placeholder="t('patchEditor.fields.masterExample')"
                       @input="updateSponsor(club, 'master', $event)"
                     />
                     <div class="flex gap-1">
@@ -111,14 +111,14 @@
                         :value="club.kitSponsors?.kitSupplier || ''"
                         type="text"
                         class="input-inline text-xs"
-                        placeholder="Fornecedor (Nike)"
+                        :placeholder="t('patchEditor.fields.supplierExample')"
                         @input="updateSponsor(club, 'kitSupplier', $event)"
                       />
                       <input
                         :value="club.kitSponsors?.sleeve || ''"
                         type="text"
                         class="input-inline text-xs"
-                        placeholder="Manga"
+                        :placeholder="t('finances.sponsorDeals.types.sleeve')"
                         @input="updateSponsor(club, 'sleeve', $event)"
                       />
                     </div>
@@ -156,31 +156,31 @@
     >
       <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl max-w-md w-full p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-          <h3 class="font-bold text-base">Histórico de Títulos: {{ selectedClubForTrophies.name }}</h3>
+          <h3 class="font-bold text-base">{{ t('patchEditor.fields.trophyHistory', { club: selectedClubForTrophies.name }) }}</h3>
           <BaseButton variant="ghost" radius="control" @click="selectedClubForTrophies = null">✕</BaseButton>
         </div>
 
         <div class="max-h-60 overflow-y-auto space-y-2">
           <div
-            v-for="(t, idx) in selectedClubForTrophies.trophies || []"
+            v-for="(trophy, idx) in selectedClubForTrophies.trophies || []"
             :key="idx"
             class="flex items-center gap-2"
           >
-            <input v-model="t.name" type="text" class="input-inline flex-1" placeholder="Nome do Título (ex: Libertadores)" />
-            <input v-model.number="t.year" type="number" class="input-inline w-20" placeholder="Ano" />
+            <input v-model="trophy.name" type="text" class="input-inline flex-1" :placeholder="t('patchEditor.fields.trophyName')" />
+            <input v-model.number="trophy.year" type="number" class="input-inline w-20" :placeholder="t('patchEditor.fields.year')" />
             <BaseButton variant="ghost" radius="control" @click="removeTrophy(selectedClubForTrophies!, idx)">✕</BaseButton>
           </div>
           <p v-if="!selectedClubForTrophies.trophies?.length" class="text-xs text-[var(--color-text-secondary)]">
-            Nenhum título cadastrado.
+            {{ t('patchEditor.fields.noTrophies') }}
           </p>
         </div>
 
         <div class="flex justify-between pt-2">
           <BaseButton variant="ghost" radius="control" @click="addTrophy(selectedClubForTrophies)">
-            + Adicionar Título
+            + {{ t('patchEditor.fields.addTrophy') }}
           </BaseButton>
           <BaseButton variant="primary" radius="control" @click="selectedClubForTrophies = null">
-            Concluir
+            {{ t('patchEditor.fields.done') }}
           </BaseButton>
         </div>
       </div>
@@ -243,7 +243,7 @@ function addTrophy(club: Club) {
   if (!club.trophies) club.trophies = []
   club.trophies.push({
     id: `trophy-${Date.now()}`,
-    name: 'Campeonato Nacional',
+    name: t('patchEditor.fields.newTrophy'),
     year: 2025,
   })
 }
@@ -256,16 +256,16 @@ function addClub() {
   const newId = `clube-${Date.now()}`
   const club: Club = {
     id: newId,
-    name: 'Novo Clube',
+    name: t('patchEditor.fields.newClub'),
     shortName: 'NCB',
     countryCode: 'BRA',
     competitionId: props.leagues[0]?.id || '',
     gender: 'male',
     reputation: 65,
-    headCoachName: 'Treinador Padrão',
+    headCoachName: t('patchEditor.fields.newCoach'),
     kitSponsors: {
       kitSupplier: 'Nike',
-      master: 'Patrocinador Master',
+      master: t('patchEditor.fields.newSponsor'),
       sleeve: 'Manga Express',
       back: 'Seguros SA',
     },
@@ -279,7 +279,7 @@ function addClub() {
       debts: [],
     },
     stadium: {
-      name: 'Estádio Municipal',
+      name: t('patchEditor.fields.newStadium'),
       capacity: 25000,
       pitchQuality: 'good',
     },

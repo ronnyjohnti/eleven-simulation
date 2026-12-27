@@ -9,6 +9,7 @@ import type {
   PositionCode,
   TacticalSetup,
 } from '@eleven/shared-types'
+import { LocalizedError, localized } from '../utils/localized'
 
 export interface TacticalModifiers {
   possessionBonus: number
@@ -176,7 +177,10 @@ export function buildTactics(
   formation: string = DEFAULT_FORMATION,
 ): TacticalSetup {
   if (players.length < 11) {
-    throw new Error('Each club needs at least 11 players to simulate a match')
+    throw new LocalizedError(
+      localized('errors.fewPlayers'),
+      'Each club needs at least 11 players to simulate a match',
+    )
   }
   const positions = FORMATION_POSITIONS[formation] ?? FORMATION_POSITIONS[DEFAULT_FORMATION]!
   const goalkeeper = [...players].sort(
@@ -307,7 +311,10 @@ export function createTeamMatchInput(
       getSuspension(player, competitionId) === 0,
   )
   if (availablePlayers.length < 11) {
-    throw new Error(`Club "${clubId}" has fewer than 11 available players`)
+    throw new LocalizedError(
+      localized('errors.fewPlayers'),
+      `Club "${clubId}" has fewer than 11 available players`,
+    )
   }
   const tactics = resolveTactics(availablePlayers, tacticsOverride)
   return { clubId, tactics, players: availablePlayers }

@@ -21,6 +21,7 @@ const ptBR = {
     scout: 'Olheiros',
     youth: 'Base & Jovens',
     calendar: 'Calendário',
+    mainMenu: 'Menu principal',
   },
 
   // ── Sidebar & Shell ─────────────────────────────────────────────
@@ -136,6 +137,21 @@ const ptBR = {
     selectLeague: 'Selecione uma liga',
     selectClub: 'Selecione um clube',
     start: 'Iniciar',
+    preview: {
+      reputation: 'Reputação:',
+      gender: 'Gênero:',
+      profile: 'Perfil no mercado:',
+      aggression: 'Agressividade nas compras:',
+      youthFocus: 'Foco na base:',
+      tactic: 'Tática:',
+      profiles: {
+        seller: 'Vendedor',
+        buyer: 'Comprador',
+        developer: 'Formador',
+        opportunist: 'Oportunista',
+        neutral: 'Neutro',
+      },
+    },
   },
 
   // ── Inbox ───────────────────────────────────────────────────────
@@ -217,7 +233,7 @@ const ptBR = {
     proposalOverview: {
       title: 'Despacho Oficial da Proposta',
       badge: 'Proposta Formal de Transferência',
-      narrative: 'O clube {club} oficializou uma proposta formal de transferência para a aquisição definitiva do atleta {player} ({age} anos, {position}). A transação prevê uma remuneração garantida de € {fixed}M à vista, complementada por € {bonus}M vinculados a metas de rendimento e cláusula de 15% de mais-valia futura.',
+      narrative: 'O clube {club} oficializou uma proposta formal de transferência para a aquisição definitiva do atleta {player} ({age} anos, {position}). A transação prevê uma remuneração garantida de {fixed} à vista, complementada por {bonus} vinculados a metas de rendimento e cláusula de 15% de mais-valia futura.',
       typeBadge: 'Transferência Definitiva',
       channelBadge: 'Canal Oficial TMS',
       viewClub: 'Ver Clube',
@@ -294,6 +310,9 @@ const ptBR = {
       finance: 'FINANÇAS',
       press: 'IMPRENSA',
       locker_room: 'VESTIÁRIO',
+    },
+    dispatchedDefaults: {
+      diagnosis: 'Fadiga muscular de adutor grau 1',
     },
   },
 
@@ -492,6 +511,7 @@ const ptBR = {
     currentRound: 'Próxima rodada',
     seasonComplete: 'Temporada concluída',
     selectRound: 'Selecionar rodada',
+    champion: 'Campeão: {club}',
   },
 
   // ── Squad ───────────────────────────────────────────────────────
@@ -698,6 +718,23 @@ const ptBR = {
       goalDiff: 'SG',
       points: 'Pts',
     },
+    tabs: {
+      table: 'Tabela',
+      scorers: 'Artilharia',
+      assists: 'Assistências',
+      ratings: 'Melhores Médias',
+    },
+    stats: {
+      player: 'Jogador',
+      matches: 'Jogos',
+      goals: 'Gols',
+      assists: 'Assistências',
+      average: 'Média',
+      averageRating: 'Nota Média',
+      noGoals: 'Nenhum gol registrado nesta competição ainda.',
+      noAssists: 'Nenhuma assistência registrada nesta competição ainda.',
+      noRatings: 'Dados insuficientes para calcular notas médias.',
+    },
   },
 
   // ── Match ───────────────────────────────────────────────────────
@@ -858,6 +895,40 @@ const ptBR = {
       defensiveLineExposed: 'Sua linha defensiva está exposta.',
       counterAttackThreat: 'O adversário é perigoso no contra-ataque.',
     },
+    statLabels: {
+      shots: 'Finalizações',
+      shotsOnTarget: '(ao Gol)',
+      corners: 'Escanteios',
+      fouls: 'Faltas',
+      possession: 'Posse de Bola',
+      tackles: 'Desarmes',
+      cards: 'Cartões',
+      xg: 'xG',
+    },
+    advice: {
+      tired: '{player} fadigado no setor ({condition}%). Recomendamos substituição.',
+      booked: '{player} tem cartão amarelo e risco de expulsão.',
+      losing: 'Estamos atrás no placar. Que tal adiantar as linhas para Pressão Total?',
+      balanced: 'Equilíbrio tático mantido. Linhas compactas e boa circulação de bola.',
+    },
+    mood: {
+      excellent: '{pct}% (Excelente)',
+      stable: '{pct}% (Estável)',
+      alert: '{pct}% (Alerta)',
+      high: '{pct}% (Alta)',
+      neutral: '{pct}% (Neutra)',
+      critical: '{pct}% (Crítica)',
+    },
+    commentary: {
+      goalAssisted: '{player} marca para {club}! Assistência de {assister}.',
+      counterAttack: '{club} arma um contra-ataque perigoso!',
+    },
+    periods: {
+      first: '1º TEMPO',
+      second: '2º TEMPO',
+      finished: 'FIM DE JOGO',
+    },
+    penaltyScore: '({home}–{away} p)',
   },
 
   // ── Tactics ─────────────────────────────────────────────────────
@@ -1045,6 +1116,63 @@ const ptBR = {
     },
     banActive:
       'Transfer Ban ativo: seu clube está impedido de registrar novos jogadores até regularizar a dívida em atraso.',
+    reasons: {
+      expired:
+        'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
+      counterAccepted: 'O {club} aceitou sua contraproposta de {fee}!',
+      counterRejected:
+        'O {club} considerou os termos da contraproposta incompatíveis com seu orçamento.',
+      counterSent: 'Contraproposta enviada ao clube interessado',
+      counterTooHigh: 'O clube comprador considerou o valor da contraproposta excessivo',
+      counterInPrinciple: 'Contraproposta aceita em princípio pelo comprador',
+      belowExpectation: 'Valor abaixo do esperado pelo clube',
+      tooLow: 'Valor da proposta muito baixo',
+      lowMorale: 'O jogador está insatisfeito no clube atual',
+      salaryTooLow: 'O salário oferecido está abaixo do que o jogador espera',
+      notInterested: 'O jogador não tem interesse na transferência',
+      salaryNotPositive: 'O salário oferecido deve ser maior que zero',
+      contractLength: 'A duração do contrato deve ser de {min} a {max} anos',
+      missingLoanTerms: 'Faltam os termos do empréstimo',
+      loanWageShare: 'O clube espera que uma parte maior do salário seja paga no empréstimo',
+      loanNotAttractive: 'Os termos do empréstimo não são atrativos',
+    },
+    minimum: 'Mín',
+    maximum: 'Máx',
+    quadrants: {
+      gk: 'GOL',
+      def: 'DEF',
+      mid: 'MEI',
+      att: 'ATA',
+    },
+    negotiation: {
+      timeNotice:
+        'O tempo transcorrerá conforme o calendário avançar. O clube oficializará o parecer através da Caixa de Entrada.',
+      original: '{value} (Original)',
+      base: '{value} (Base)',
+      immediateReceipt: 'Recebimento à vista imediato',
+      budgetImpact: 'Impacto orçamentário imediato',
+      receivableCount: '{count} parcela a receber | {count} parcelas a receber',
+      scheduledCount: '{count} parcela programada | {count} parcelas programadas',
+      bonusContinental: '+ {value} se classificar p/ torneio continental',
+      bonusGoals: '+ {value} se marcar {goals}+ gols na temporada',
+      freeAgentNotice:
+        'Este atleta não possui vínculo com nenhum clube. Avance diretamente para a negociação salarial.',
+      stageLocked: '{stage} (bloqueada)',
+      currentSalary: 'Base atual: {value}/mês',
+      years: '{count} ano | {count} anos',
+      termsAccepted: 'O atleta e seu empresário consideram os termos satisfatórios!',
+      termsRejected: 'Exigência salarial não atingida: aumente o salário oferecido.',
+      backToStage1: '← Voltar p/ Etapa 1',
+      downpayment: 'Entrada:',
+      salary: 'Salário:',
+      sellOn: 'Mais-valia:',
+      probability: {
+        veryHigh: 'Muito Alta ({pct}%+)',
+        high: 'Alta ({pct}%)',
+        medium: 'Média ({pct}%)',
+        low: 'Baixa (<{pct}%)',
+      },
+    },
   },
 
   // ── Finances ─────────────────────────────────────────────────────
@@ -1075,6 +1203,60 @@ const ptBR = {
       signing: 'Luvas',
       maintenance: 'Manutenção',
       debt: 'Dívidas',
+    },
+    entries: {
+      sponsorship: 'Receita semanal de patrocínio',
+      operating: 'Direitos de TV, sócios e produtos',
+      tickets: 'Receita de jogo em casa',
+      wages: 'Folha salarial semanal',
+      interest: 'Juros semanais de dívidas',
+      stadium: 'Ampliação do estádio (+{seats} lugares)',
+      academy: 'Evolução da Academia de Base (Nível {level})',
+      signingBonus: 'Bônus de assinatura: {sponsor}',
+      installment: '{player} (parcela)',
+      transfer: 'Parcela de transferência',
+      transferInterest: 'Juros mensais de transferência ({rate}%)',
+    },
+    categories: {
+      sponsorship: 'Patrocínio',
+      operating: 'Receitas fixas',
+      tickets: 'Ingressos',
+      wages: 'Salários',
+      interest: 'Juros',
+      infrastructure: 'Infraestrutura',
+      transfer: 'Transferência',
+      transfer_interest: 'Juros de Transferência',
+    },
+    board: {
+      label: 'Diretoria: {target}',
+      position: 'Posição atual: {position}º de {total}',
+      avoidRelegation: 'Evitar o rebaixamento',
+      titleRace: 'Brigar pelo título / G4',
+      topHalf: 'Metade superior da tabela',
+    },
+    infrastructure: {
+      title: 'Infraestrutura & Diretoria',
+      capacity: 'Capacidade: {seats} lugares',
+      expand: 'Ampliar +{seats} ({cost})',
+      academy: 'Academia de Base',
+      level: 'Nível {level} / 20',
+      upgrade: 'Evoluir Nível ({cost})',
+      maxLevel: 'Nível máximo',
+    },
+    sponsorDeals: {
+      title: 'Patrocinadores',
+      terms: '{value}/ano • até {date}',
+      active: 'Ativo',
+      none: 'Nenhum patrocinador ativo no momento.',
+      offers: 'Propostas Disponíveis',
+      sign: 'Assinar',
+      types: {
+        master: 'Master',
+        sleeve: 'Manga',
+        kit: 'Material esportivo',
+        regional: 'Regional',
+        naming_rights: 'Nome do estádio',
+      },
     },
   },
 
@@ -1147,6 +1329,9 @@ const ptBR = {
       tactical: 'Melhora posicionamento e leitura de jogo.',
       rest: 'Recuperação máxima da condição física.',
     },
+    weekGrid: 'Grade de Treinos da Semana',
+    weekGridHint:
+      'Selecione vários treinos durante a semana e ajuste a intensidade de cada um individualmente.',
   },
 
   // ── Scout ───────────────────────────────────────────────────────
@@ -1277,6 +1462,7 @@ const ptBR = {
       importSuccess: 'Importação concluída com sucesso!',
       importError: 'Erro na importação: {error}',
     },
+    patchInstalled: '{clubs} escudos e {faces} faces instalados',
   },
 
   // ── Patch Editor ────────────────────────────────────────────────
@@ -1373,6 +1559,266 @@ const ptBR = {
       generating: 'Gerando arquivo compactado...',
       success: 'Arquivo exportado com sucesso!',
     },
+    fields: {
+      crest: 'Escudo',
+      photo: 'Foto',
+      league: 'Liga',
+      noLeague: 'Sem Liga',
+      sponsors: 'Patrocínio Master / Fornecedor',
+      action: 'Ação',
+      coachName: 'Nome do Técnico',
+      stadiumName: 'Nome do Estádio',
+      pitchPoor: 'Ruim',
+      pitchRegular: 'Regular',
+      pitchGood: 'Bom',
+      pitchExcellent: 'Excelente',
+      masterExample: 'Master (ex: Petrobras)',
+      supplierExample: 'Fornecedor (Nike)',
+      trophyHistory: 'Histórico de Títulos: {club}',
+      trophyName: 'Nome do Título (ex: Libertadores)',
+      year: 'Ano',
+      noTrophies: 'Nenhum título cadastrado.',
+      addTrophy: 'Adicionar Título',
+      done: 'Concluir',
+      crestsLoaded: 'Escudos Carregados',
+      facesLoaded: 'Faces Carregadas',
+      crestFiles: 'Ex: {files}',
+      faceFiles: 'Ex: {first} ou {second}',
+      idExample: 'ex: meu-patch-2026',
+      nameExample: 'ex: Brasil 2026 Atualizado',
+      descriptionExample: 'Descrição das alterações e novidades...',
+      typeLeague: 'Liga Nacional',
+      typeCup: 'Copa Nacional',
+      typeContinental: 'Continental',
+      formatRoundRobin: 'Pontos Corridos',
+      formatKnockout: 'Mata-Mata',
+      formatTwoLegs: 'Ida e Volta',
+      formatGroups: 'Grupos + Mata-Mata',
+      noLimit: 'Sem',
+      numbersFree: 'Livre (1-99)',
+      numbersTo25: '1 a 25',
+      numbersFixed: '1 a 11 Fixos',
+      familiarity: 'Familiaridade: {value}%',
+      addPosition: '+ Pos',
+      notLoaned: 'Não Emprestado',
+      loanedFrom: 'Cedido por {club}',
+      newTrophy: 'Campeonato Nacional',
+      newClub: 'Novo Clube',
+      newCoach: 'Treinador Padrão',
+      newSponsor: 'Patrocinador Master',
+      newStadium: 'Estádio Municipal',
+      newCompetition: 'Nova Competição',
+      newPlayer: 'Novo Jogador',
+      newPatch: 'Novo Patch Customizado',
+      newPatchDescription: 'Criado no Patch Editor do Eleven Simulation',
+      newLeague: 'Primeira Divisão',
+      realWorldLoaded:
+        'Patch Mundo Real carregado com sucesso! ({clubs} clubes, {players} jogadores)',
+      exported: '{clubs} escudos e {faces} faces no arquivo',
+    },
+    table: {
+      finishing: 'Fin',
+      passing: 'Pas',
+      defending: 'Def',
+      speed: 'Vel',
+      actions: 'Ações',
+      freeAgent: '🆓 Sem Clube (Livre)',
+      ageShort: '({age}a)',
+    },
+  },
+
+  news: {
+    press: {
+      title: 'Coletiva de Imprensa: Expectativas para a rodada',
+      subtitle: 'Jornalistas questionam sobre a ambição da equipe',
+      body:
+        'Os repórteres querem saber qual é o plano de jogo e o objetivo da equipe na sequência da competição.',
+      attack: {
+        label: '🔥 "Jogaremos sempre para vencer com postura ofensiva!"',
+        response: 'Declaração entusiasmou o elenco (+{morale} de moral) e a torcida aplaudiu.',
+      },
+      defend: {
+        label: '🛡️ "O foco é na consistência defensiva e humildade."',
+        response: 'O elenco compreendeu a estratégia e manteve a serenidade (+{morale} de moral).',
+      },
+      silent: {
+        label: '🤐 "Prefiro não comentar sobre táticas publicamente."',
+        response: 'Entrevista curta e sem repercussões no vestiário.',
+      },
+    },
+    lockerRoom: {
+      title: 'Conversa com {player}',
+      subtitle: 'Atleta solicitou uma reunião com o treinador',
+      body:
+        '{player} procurou a comissão técnica para conversar sobre o seu momento na equipe e seus objetivos na temporada.',
+      promise: {
+        label: '🤝 "Conto com você, terá mais oportunidades em breve!"',
+        response: '{player} ficou motivado com a promessa (+{morale} de moral).',
+      },
+      demand: {
+        label: '🏋️ "Precisa demonstrar mais dedicação nos treinos."',
+        response: '{player} aceitou a cobrança mas sentiu a pressão (-{morale} de moral).',
+      },
+      sell: {
+        label: '📦 "Se não estiver satisfeito, avaliaremos propostas."',
+        response: '{player} foi avisado de que poderá ser negociado caso cheguem ofertas.',
+      },
+    },
+    loanReturn: {
+      title: 'Retorno de empréstimo',
+      subtitle: '{count} retorno concluído | {count} retornos concluídos',
+      body:
+        '{count} jogador concluiu o período de empréstimo e retornou ao clube de origem. | {count} jogadores concluíram o período de empréstimo e retornaram ao clube de origem.',
+    },
+    offerExpired: {
+      title: 'Proposta Expirada',
+      subtitle:
+        'O clube comprador retirou a proposta por falta de resposta dentro do prazo de paciência.',
+    },
+    counterAccepted: {
+      title: 'Contraproposta aceita: {player}',
+    },
+    counterRejected: {
+      title: 'Negociação encerrada: {player}',
+    },
+    counterSubtitle: '{club} • {fee}',
+    offer: {
+      title: 'Proposta por {player}',
+      subtitle: '{from} → {to} • {fee}',
+    },
+    cupDraw: {
+      title: '{cup}: Fase {round} sorteada',
+      subtitle:
+        '{count} confronto definido no mata-mata | {count} confrontos definidos no mata-mata',
+      subtitleWithTie:
+        'Seu confronto: vs {opponent} ({count} jogo) | Seu confronto: vs {opponent} ({count} jogos)',
+      bodyWithoutTie:
+        'Os confrontos da Fase {round} da {cup} foram sorteados.\nSeu clube não disputa partidas nesta fase.',
+      bodyHome:
+        'Os confrontos da Fase {round} da {cup} foram sorteados.\nSeu clube recebe o {opponent} em casa no dia {date}.',
+      bodyAway:
+        'Os confrontos da Fase {round} da {cup} foram sorteados.\nSeu clube visita o {opponent} no dia {date}.',
+    },
+    cupChampion: {
+      title: '{cup}: {club} é campeão!',
+    },
+    seasonOver: 'Temporada {season} encerrada',
+    seasonEnd: {
+      title: 'Fim da Temporada {season}: {club} campeão de {league}!',
+      subtitle: 'Acesso: {promoted} • Rebaixados: {relegated}',
+    },
+    awards: {
+      title: '🏆 Gala de Premiações da Temporada {season}!',
+      subtitle: 'Craque do Ano: {mvp} • Chuteira de Ouro: {scorer}',
+      body:
+        'A temporada {season} foi concluída com chave de ouro! Confira os grandes destaques individuais do ano:\n\n🥇 Craque do Campeonato (Bola de Ouro): {mvp}\n⚽ Chuteira de Ouro (Artilheiro): {scorer}\n🎯 Garçom do Ano (Mais Assistências): {assister}\n\nParabéns aos atletas pelo excelente desempenho!',
+    },
+    match: {
+      title: 'Resultado: {home} {homeGoals} x {awayGoals} {away}',
+      subtitle: '{competition} • Rodada {round}',
+    },
+    injury: {
+      title: 'DM: {player} lesionado',
+      subtitle: 'Previsão de retorno em {count} jogo | Previsão de retorno em {count} jogos',
+    },
+    welcome: {
+      title: 'Bem-vindo ao {club}',
+      subtitle: 'Temporada {season} • {league}',
+      subtitleWithCup: 'Temporada {season} • {league} e {cup}',
+      body:
+        'A diretoria e a torcida esperam uma grande campanha nesta temporada. Confira o elenco, defina suas táticas e acompanhe o mercado internacional.',
+    },
+    window: {
+      title: 'FIFA: Janela Internacional de Transferências Aberta',
+      subtitle: 'Mercado global ativo • Limite de {limit} estrangeiros no Brasileirão',
+      body:
+        'Clubes da Europa e América do Sul estão monitorando atletas brasileiros. Negociações internacionais seguem o regulamento FIFA (TMS e mecanismo de solidariedade).',
+    },
+    scoutReport: {
+      title: 'Relatório de scout: {player}',
+      subtitle: 'Overall estimado {min}–{max} • {age} anos',
+    },
+    youth: {
+      title: 'Base: {player} promovido ao profissional',
+      subtitle: '{position} • {age} anos',
+    },
+  },
+
+  errors: {
+    invalidJson: 'O arquivo não é um JSON válido.',
+    skinWithoutColors: 'O tema não tem nenhuma cor.',
+    skinMissingColors: 'Faltam cores no tema: {names}',
+    unexpected: 'Algo deu errado. Tente novamente.',
+    stadiumBalance: 'Saldo insuficiente para ampliar o estádio.',
+    academyMaxLevel: 'A academia de base já está no nível máximo ({level}).',
+    academyBalance: 'Saldo insuficiente para evoluir a academia de base.',
+    installmentPaid: 'Esta parcela já foi paga.',
+    obligationSettled: 'Esta dívida já foi quitada e não pode ser renegociada.',
+    renegotiationLimit: 'Limite de {max} renegociações desta dívida atingido.',
+    maxSubstitutions: 'Todas as substituições já foram usadas.',
+    sentOffPlayer: 'Um jogador expulso não pode ser substituído.',
+    injuredSubstitute: 'Um jogador lesionado não pode entrar em campo.',
+    fewPlayers: 'Um dos clubes tem menos de 11 jogadores disponíveis.',
+    schedule: {
+      empty: 'O pagamento precisa de pelo menos uma parcela.',
+      invalidAmount: 'O valor de cada parcela deve ser maior que zero.',
+      invalidDate: 'Todas as parcelas precisam de um vencimento válido.',
+      dateInPast: 'O vencimento das parcelas não pode estar no passado.',
+      unorderedDates: 'Os vencimentos das parcelas devem estar em ordem.',
+      totalMismatch: 'A soma das parcelas deve ser igual ao valor total.',
+    },
+    transferBanFifa: 'Registro bloqueado: o clube está proibido pela FIFA de contratar.',
+    transferBanFederation:
+      'Registro bloqueado: o clube está proibido pela federação nacional de contratar.',
+    partiesUnavailable: 'O jogador ou um dos clubes não está mais disponível.',
+    feeRequired: 'O valor da transferência deve ser maior que zero.',
+    loanFeeNegative: 'A taxa do empréstimo não pode ser negativa.',
+    invalidOffer: 'Os termos da proposta são inválidos.',
+    offerUnavailable: 'Esta proposta não está mais disponível.',
+    noTraining: 'Pelo menos um treino deve ser selecionado na semana.',
+    matchInProgress: 'Finalize a partida atual antes de avançar a semana.',
+    lineupZones: 'Não há zonas disponíveis para montar a escalação.',
+    goalkeeperRequired: 'O elenco precisa ter ao menos um goleiro para montar a tática.',
+    patchWithoutDatabase: 'O arquivo .elevenpatch não contém database.json.',
+  },
+
+  history: {
+    seasons: 'Temporadas',
+    titles: 'Títulos',
+    coachReputation: 'Reputação do Técnico',
+    trophyGallery: 'Galeria de Títulos Conquistados ({count})',
+    championIn: '{year} • Campeão',
+    jobOffers: 'Propostas de Carreira',
+    reputation: 'Rep. {value}',
+    takeOver: 'Assumir Clube',
+    tookOver: 'Você assumiu o comando de {club}!',
+    jobReasons: {
+      ambitious: 'Projeto ambicioso buscando salto de qualidade',
+      experienced: 'Clube busca treinador experiente para liderar o elenco',
+    },
+    firstPlace: '1º',
+    topAssists: 'Assistências',
+    mvp: 'MVP',
+    relegated: 'Rebaixados: {clubs}',
+  },
+
+  clubView: {
+    seats: '{seats} lugares',
+    reputation: 'Reputação: {value}',
+    budget: 'Orçamento: {value}',
+    weeklyWage: 'Folha Semanal: {value}',
+    academy: 'Base: Nível {level}',
+    trophies: 'Sala de Troféus ({count})',
+    noTrophies: 'Nenhum troféu registrado no histórico recente do clube.',
+    squad: 'Elenco ({count} jogador) | Elenco ({count} jogadores)',
+    playerSummary: '{position} • OVR {overall} • {age} anos',
+  },
+
+  pitch: {
+    label: 'Campo de futebol',
+    zoneFree: 'Zona {zone}, {position}, disponível',
+    zoneTaken: 'Zona {zone}, {position}, {player}',
+    positionFree: 'Posição {position} disponível',
   },
 }
 

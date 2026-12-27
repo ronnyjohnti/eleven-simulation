@@ -12,6 +12,7 @@ import { useSaveStore } from '@/stores/useSaveStore'
 import { useActiveDb } from '@/composables/useActiveDb'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
+import { errorText } from '@/utils/gameText'
 
 type SaveDatabase = Dexie & {
   matches: Table<Match, string>
@@ -96,7 +97,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     }
 
     persistenceQueue = persistenceQueue.then(task).catch((cause) => {
-      error.value = cause instanceof Error ? cause.message : String(cause)
+      error.value = errorText(cause)
       isRunning.value = false
       stopTimer()
     })
@@ -124,7 +125,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
         await persistSnapshot()
       }
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : String(cause)
+      error.value = errorText(cause)
       isRunning.value = false
       stopTimer()
     } finally {
@@ -254,7 +255,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
       void persistenceQueue
         .then(() => useCalendarStore().completeLiveMatch(activeMatchId.value, finalResult))
         .catch((cause) => {
-          error.value = cause instanceof Error ? cause.message : String(cause)
+          error.value = errorText(cause)
         })
     }
   }

@@ -49,7 +49,7 @@
 
       <!-- Dialogue Body Text -->
       <div class="p-3.5 bg-surface-container-low rounded-lg text-xs text-on-surface leading-relaxed border border-outline-variant/10">
-        <p v-if="message.body">{{ message.body }}</p>
+        <p>{{ messageBody(message) }}</p>
       </div>
 
       <!-- Interactive Dialogue Options -->
@@ -69,7 +69,7 @@
             class="w-full text-left p-3.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/20 hover:border-primary/40 text-xs text-on-surface transition-all cursor-pointer flex items-center justify-between"
             @click="$emit('select-option', opt)"
           >
-            <span>{{ opt.label }}</span>
+            <span>{{ optionLabel(opt) }}</span>
             <span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
           </button>
         </div>
@@ -78,10 +78,10 @@
           class="p-4 rounded-xl bg-primary/10 border border-primary/25 space-y-1.5"
         >
           <p class="font-headline-sm text-xs text-primary font-bold">
-            {{ selectedOption?.label }}
+            {{ selectedOption ? optionLabel(selectedOption) : '' }}
           </p>
           <p class="font-body-sm text-xs text-on-surface-variant">
-            {{ selectedOption?.responseMessage }}
+            {{ selectedOption ? optionResponse(selectedOption) : '' }}
           </p>
         </div>
       </div>
@@ -106,6 +106,7 @@ import { computed } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { primaryPosition } from '@/utils/playerPositions'
+import { messageBody, messageTitle, optionLabel, optionResponse } from '@/utils/gameText'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import type { InboxMessage, InboxOption, Player } from '@eleven/shared-types'
 
@@ -121,19 +122,11 @@ defineEmits<{
 const { t } = useI18n()
 const router = useRouter()
 
-const playerNameFallback = computed(() => {
-  // Title pattern: "Conversa com Phil Foden"
-  const m = props.message.title.replace(/^Conversa com\s*/i, '').trim()
-  return m || 'Jogador'
-})
+const playerNameFallback = computed(() => messageTitle(props.message))
 
 const player = computed<Player | null>(() => {
-  const optWithPlayer = props.message.options?.find((o) => o.playerId)
-  if (optWithPlayer?.playerId) {
-    return props.squad.find((p) => p.id === optWithPlayer.playerId) ?? null
-  }
-  const name = playerNameFallback.value.toLowerCase()
-  return props.squad.find((p) => p.name.toLowerCase().includes(name)) ?? null
+  const playerId = props.message.options?.find((option) => option.playerId)?.playerId
+  return props.squad.find((p) => p.id === playerId) ?? null
 })
 
 const selectedOption = computed(() => {

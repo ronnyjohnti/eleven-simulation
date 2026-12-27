@@ -1,3 +1,4 @@
+import { LocalizedError, localized } from '@eleven/simulation-engine'
 import type { ImportPayload } from '@eleven/database-schema'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { validateWithSchema, importPayloadSchema } from '@eleven/database-schema'
@@ -18,7 +19,7 @@ export async function importDatabase(
   try {
     parsed = JSON.parse(jsonContent)
   } catch {
-    throw new Error('Invalid JSON')
+    throw new LocalizedError(localized('errors.invalidJson'), 'Invalid JSON')
   }
 
   onProgress?.({ status: 'validating', processed: 20, total: 100 })

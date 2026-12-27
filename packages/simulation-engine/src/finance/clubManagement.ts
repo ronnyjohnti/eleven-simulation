@@ -1,6 +1,7 @@
-import type { Club, Sponsorship } from '@eleven/shared-types'
+import type { Club, LocalizedText, Sponsorship } from '@eleven/shared-types'
 import { addCareerMonths, toCareerDateKey } from '../transfer/dates'
 import { SeededRandom } from '../utils/rng'
+import { LocalizedError, localized } from '../utils/localized'
 
 export interface StadiumUpgradeQuote {
   cost: number
@@ -9,11 +10,13 @@ export interface StadiumUpgradeQuote {
 }
 
 export interface BoardConfidenceReport {
-  targetLabel: string
+  target: LocalizedText
   targetMaxPosition: number
   confidence: number
   status: 'secure' | 'warning' | 'critical'
 }
+
+const MAX_ACADEMY_LEVEL = 20
 
 const SPONSOR_BRANDS = [
   'Banco Horizonte',
@@ -38,7 +41,7 @@ export function getStadiumUpgradeQuote(club: Club, seatsToAdd = 5000): StadiumUp
 export function upgradeStadium(club: Club, seatsToAdd: number, currentDate: string): Club {
   const quote = getStadiumUpgradeQuote(club, seatsToAdd)
   if (club.finances.balance < quote.cost) {
-    throw new Error('Saldo insuficiente para ampliar o estádio')
+    throw new LocalizedError(localized('errors.stadiumBalance'))
   }
   const dateKey = toCareerDateKey(currentDate)
   return {
@@ -54,8 +57,8 @@ export function upgradeStadium(club: Club, seatsToAdd: number, currentDate: stri
         ...club.finances.expenses,
         {
           amount: quote.cost,
-          category: 'Infraestrutura',
-          description: `Ampliação do estádio (+${quote.seatsToAdd} lugares)`,
+          category: 'infrastructure',
+          text: localized('finances.entries.stadium', { seats: quote.seatsToAdd }),
           date: dateKey,
         },
       ],
@@ -64,17 +67,17 @@ export function upgradeStadium(club: Club, seatsToAdd: number, currentDate: stri
 }
 
 export function getYouthAcademyUpgradeCost(club: Club): number | null {
-  if (club.youthAcademy.level >= 20) return null
+  if (club.youthAcademy.level >= MAX_ACADEMY_LEVEL) return null
   return (club.youthAcademy.level + 1) * 250_000
 }
 
 export function upgradeYouthAcademy(club: Club, currentDate: string): Club {
   const cost = getYouthAcademyUpgradeCost(club)
   if (cost === null) {
-    throw new Error('Academia de base já está no nível máximo (20)')
+    throw new LocalizedError(localized('errors.academyMaxLevel', { level: MAX_ACADEMY_LEVEL }))
   }
   if (club.finances.balance < cost) {
-    throw new Error('Saldo insuficiente para evoluir a academia de base')
+    throw new LocalizedError(localized('errors.academyBalance'))
   }
   const dateKey = toCareerDateKey(currentDate)
   const nextLevel = club.youthAcademy.level + 1
@@ -91,8 +94,8 @@ export function upgradeYouthAcademy(club: Club, currentDate: string): Club {
         ...club.finances.expenses,
         {
           amount: cost,
-          category: 'Infraestrutura',
-          description: `Upgrade da Academia de Base (Nível ${nextLevel})`,
+          category: 'infrastructure',
+          text: localized('finances.entries.academy', { level: nextLevel }),
           date: dateKey,
         },
       ],
@@ -140,8 +143,8 @@ export function signSponsorDeal(club: Club, offer: Sponsorship, currentDate: str
         ...club.finances.revenues,
         {
           amount: signingBonus,
-          category: 'Patrocínio',
-          description: `Bônus de assinatura: ${offer.sponsorName} (${offer.type})`,
+          category: 'sponsorship',
+          text: localized('finances.entries.signingBonus', { sponsor: offer.sponsorName }),
           date: dateKey,
         },
       ],
@@ -157,14 +160,14 @@ export function evaluateBoardConfidence(
   const safeTeams = Math.max(2, totalTeams)
   const safePos = Math.max(1, Math.min(safeTeams, position))
   let targetMaxPosition = Math.ceil(safeTeams * 0.75)
-  let targetLabel = 'Evitar o rebaixamento'
+  let target = localized('finances.board.avoidRelegation')
 
   if (club.reputation >= 82) {
     targetMaxPosition = Math.min(safeTeams, 4)
-    targetLabel = 'Brigar pelo título / G4'
+    target = localized('finances.board.titleRace')
   } else if (club.reputation >= 68) {
     targetMaxPosition = Math.ceil(safeTeams * 0.5)
-    targetLabel = 'Metade superior da tabela'
+    target = localized('finances.board.topHalf')
   }
 
   const diff = targetMaxPosition - safePos
@@ -173,7 +176,7 @@ export function evaluateBoardConfidence(
     confidence >= 60 ? 'secure' : confidence >= 40 ? 'warning' : 'critical'
 
   return {
-    targetLabel,
+    target,
     targetMaxPosition,
     confidence,
     status,

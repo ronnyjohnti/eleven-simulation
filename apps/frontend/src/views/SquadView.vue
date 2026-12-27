@@ -68,6 +68,7 @@ import SquadTable from '@/components/squad/SquadTable.vue'
 import SquadAdvancedFilters, { type SquadFiltersState } from '@/components/squad/SquadAdvancedFilters.vue'
 import SquadNumberModal from '@/components/squad/SquadNumberModal.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
+import { errorText } from '@/utils/gameText'
 
 const router = useRouter()
 const saveStore = useSaveStore()
@@ -211,7 +212,7 @@ async function loadSquadData(): Promise<void> {
       nextOpponentClub.value = (await clubsRepo.getById(oppId)) ?? null
     }
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : String(error)
+    loadError.value = errorText(error)
   } finally {
     loading.value = false
   }

@@ -152,12 +152,12 @@
           >
             <h3>{{ clubPreview.name }} ({{ clubPreview.shortName }})</h3>
             <ul>
-              <li><strong>Reputação:</strong> {{ clubPreview.reputation }}</li>
-              <li><strong>Gênero:</strong> {{ clubPreview.gender }}</li>
-              <li><strong>Perfil de IA:</strong> {{ clubPreview.aiProfile.type }}</li>
-              <li><strong>Aggressividade:</strong> {{ clubPreview.aiProfile.spendingAggression }}</li>
-              <li><strong>Foco de Base:</strong> {{ clubPreview.aiProfile.youthFocus }}</li>
-              <li><strong>Tática:</strong> {{ clubPreview.aiProfile.tacticalPreference }}</li>
+              <li><strong>{{ t('newSave.preview.reputation') }}</strong> {{ clubPreview.reputation }}</li>
+              <li><strong>{{ t('newSave.preview.gender') }}</strong> {{ t(GENDER_KEYS[clubPreview.gender]) }}</li>
+              <li><strong>{{ t('newSave.preview.profile') }}</strong> {{ t(`newSave.preview.profiles.${clubPreview.aiProfile.type}`) }}</li>
+              <li><strong>{{ t('newSave.preview.aggression') }}</strong> {{ clubPreview.aiProfile.spendingAggression }}</li>
+              <li><strong>{{ t('newSave.preview.youthFocus') }}</strong> {{ clubPreview.aiProfile.youthFocus }}</li>
+              <li><strong>{{ t('newSave.preview.tactic') }}</strong> {{ tacticLabel(clubPreview.aiProfile.tacticalPreference) }}</li>
             </ul>
           </div>
         </div>
@@ -228,6 +228,18 @@ const selectedDatabaseId = ref('')
 const selectedLeagueId = ref('')
 const selectedClubId = ref('')
 const careerMode = ref<'manager' | 'coach' | 'director'>('manager')
+const GENDER_KEYS = {
+  male: 'newSave.genderMale',
+  female: 'newSave.genderFemale',
+  mixed: 'newSave.genderMixed',
+} as const
+
+function tacticLabel(preference: string): string {
+  return preference === 'possession'
+    ? t('tactics.instructionsList.possession')
+    : t(`tactics.styles.${preference}`)
+}
+
 const gender = ref<'male' | 'female' | 'mixed'>('male')
 const databases = ref<DatabaseDefinition[]>([...DATABASES, ...listCustomDatabaseDefinitions()])
 const leagues = ref<DatabaseDefinition['leagues']>([])

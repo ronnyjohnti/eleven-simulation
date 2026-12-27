@@ -1,12 +1,13 @@
-import type { Club } from '@eleven/shared-types'
+import type { Club, LocalizedText } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
+import { localized } from '../utils/localized'
 
 export interface ManagerJobOffer {
   clubId: string
   clubName: string
   reputation: number
   budget: number
-  reason: string
+  reason: LocalizedText
 }
 
 /**
@@ -41,8 +42,8 @@ export function generateManagerJobOffers(
       budget: picked.finances.transferBudget,
       reason:
         picked.reputation > managerReputation
-          ? 'Projeto ambicioso buscando salto de qualidade'
-          : 'Clube busca treinador experiente para liderar o elenco',
+          ? localized('history.jobReasons.ambitious')
+          : localized('history.jobReasons.experienced'),
     })
   }
   return offers

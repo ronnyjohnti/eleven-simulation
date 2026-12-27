@@ -227,7 +227,7 @@
             <span
               v-if="p.yellowCards > 0"
               class="absolute -top-1 -right-1 w-2.5 h-3.5 bg-tertiary-container rounded-xs shadow-sm"
-              title="Cartão Amarelo"
+              :title="t('match.postMatch.actionYellowCard')"
             />
           </div>
 
@@ -319,7 +319,7 @@
                 ? 'bg-primary text-on-primary shadow-sm'
                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
             "
-            :title="spd.desc"
+            :title="t(spd.labelKey)"
             @click="emit('set-speed', spd.duration)"
           >
             {{ spd.label }}
@@ -385,7 +385,7 @@ defineProps<{
   opponents: Array<{ id: string; number: number; x: number; y: number }>
   latestEventText: string
   isPaused: boolean
-  speedOptions: Array<{ label: string; desc: string; duration: MatchDuration }>
+  speedOptions: Array<{ label: string; labelKey: string; duration: MatchDuration }>
   activeDuration: MatchDuration
   canSubstitute: boolean
   hasFatiguedOrCardedPlayer: boolean

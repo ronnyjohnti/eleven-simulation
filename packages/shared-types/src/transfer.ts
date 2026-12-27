@@ -1,3 +1,5 @@
+import type { LocalizedText } from './text'
+
 export type TransferStatus = 'pending' | 'accepted' | 'rejected' | 'countered'
 export type TransferType = 'permanent' | 'loan'
 
@@ -103,6 +105,8 @@ export interface TransferOffer {
   date: string // ISO date
   loan?: LoanDeal
   paymentSchedule?: TransferInstallment[]
+  responseText?: LocalizedText
+  /** Only in saves created before texts were stored as translation keys. */
   responseReason?: string
   patienceDays?: number
   responseDeadline?: string // ISO date when offer expires due to club patience
@@ -129,6 +133,6 @@ export interface TransferRecord {
 
 export interface TransferResponse {
   decision: TransferStatus
-  reason?: string
+  reason?: LocalizedText
   counterOffer?: TransferOffer
 }

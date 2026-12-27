@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { LocalizedError, localized } from '@eleven/simulation-engine'
 import type { TrainingPlan, TrainingFocus, TrainingSession } from '@eleven/simulation-engine'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
@@ -95,7 +96,7 @@ export const useTrainingStore = defineStore('training', () => {
 
   async function setSessions(sessions: TrainingSession[]): Promise<void> {
     if (!sessions || sessions.length === 0) {
-      throw new Error('Pelo menos um treino deve ser selecionado na semana')
+      throw new LocalizedError(localized('errors.noTraining'))
     }
     const primary = sessions[0]!
     await savePlan({

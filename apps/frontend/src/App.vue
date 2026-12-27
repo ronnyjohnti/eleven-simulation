@@ -3,7 +3,7 @@
     <header v-if="!route.path.startsWith('/game')" class="app-header">
       <div class="brand">Eleven Simulation</div>
       <div class="actions">
-        <button class="theme-toggle" :aria-label="t('common.toggleTheme') || 'Toggle theme'" @click="theme.toggleTheme()">
+        <button class="theme-toggle" :aria-label="t('common.toggleTheme')" @click="theme.toggleTheme()">
           <span v-if="theme.activeTheme === 'dark'">☀️</span>
           <span v-else>🌙</span>
         </button>

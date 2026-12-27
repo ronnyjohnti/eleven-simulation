@@ -1,16 +1,18 @@
 import type {
   Club,
   LoanDeal,
+  LocalizedText,
   Player,
   TransferOffer,
   TransferRecord,
   TransferResponse,
 } from '@eleven/shared-types'
 import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
+import { localized } from '../utils/localized'
 
 export interface ContractRenewalResult {
   accepted: boolean
-  reason?: string
+  reason?: LocalizedText
   requestedSalary?: number
   newContractUntil?: string
 }
@@ -26,10 +28,10 @@ export function evaluateContractRenewal(
   currentDate: string,
 ): ContractRenewalResult {
   if (!Number.isFinite(offeredSalary) || offeredSalary <= 0) {
-    return { accepted: false, reason: 'Offered salary must be positive' }
+    return { accepted: false, reason: localized('transfers.reasons.salaryNotPositive') }
   }
   if (!Number.isInteger(contractYears) || contractYears < 1 || contractYears > 5) {
-    return { accepted: false, reason: 'Contract duration must be between 1 and 5 years' }
+    return { accepted: false, reason: localized('transfers.reasons.contractLength', { min: 1, max: 5 }) }
   }
 
   const baseExpected = Math.max(player.salary, Math.round(player.value * 0.008))
@@ -48,7 +50,7 @@ export function evaluateContractRenewal(
 
   return {
     accepted: false,
-    reason: 'Offered salary is below the player expectation',
+    reason: localized('transfers.reasons.salaryTooLow'),
     requestedSalary,
   }
 }
@@ -63,7 +65,7 @@ export function evaluateLoanOffer(
 ): TransferResponse {
   const loan = offer.loan
   if (!loan) {
-    return { decision: 'rejected', reason: 'Missing loan terms' }
+    return { decision: 'rejected', reason: localized('transfers.reasons.missingLoanTerms') }
   }
 
   const salaryShare = Math.max(0, Math.min(1, loan.salaryShare))
@@ -81,10 +83,10 @@ export function evaluateLoanOffer(
         loan: { ...loan, salaryShare: 0.6 },
         status: 'pending',
       },
-      reason: 'Club expects higher wage coverage for the loan',
+      reason: localized('transfers.reasons.loanWageShare'),
     }
   }
-  return { decision: 'rejected', reason: 'Loan terms are not attractive' }
+  return { decision: 'rejected', reason: localized('transfers.reasons.loanNotAttractive') }
 }
 
 export interface ExpiredLoansResult {

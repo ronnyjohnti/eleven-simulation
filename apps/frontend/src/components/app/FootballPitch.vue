@@ -10,7 +10,7 @@
       :viewBox="`0 0 ${width} ${height}`"
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Campo de futebol"
+      :aria-label="t('pitch.label')"
     >
       <rect x="0" y="0" :width="width" :height="height" class="grass" />
       <g class="lines">
@@ -83,7 +83,7 @@
         },
       ]"
       :style="{ left: `${zone.x}%`, top: `${zone.y}%` }"
-      :aria-label="`Zona ${zone.slot + 1}, ${zone.position}${zone.playerName ? `, ${zone.playerName}` : ', disponível'}`"
+      :aria-label="zoneLabel(zone)"
       @click.stop="handleZoneClick(zone)"
       @contextmenu.prevent.stop="openZonePositionMenu($event, zone.slot)"
     >
@@ -106,7 +106,7 @@
         },
       ]"
       :style="{ left: `${player.x}%`, top: `${player.y}%` }"
-      :aria-label="player.id ? player.label : `Posição ${player.position ?? ''} disponível`"
+      :aria-label="player.id ? player.label : t('pitch.positionFree', { position: player.position ?? '' })"
       :draggable="interactive && Boolean(player.id)"
       @dragstart="handlePlayerDragStart($event, player)"
       @click.stop="player.id && emit('select-player', player.id)"
@@ -129,6 +129,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { PositionCode } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 
@@ -154,6 +155,15 @@ export interface PitchZone {
   playerName?: string
   playerRating?: number
   selected?: boolean
+}
+
+const { t } = useI18n()
+
+function zoneLabel(zone: PitchZone): string {
+  const params = { zone: zone.slot + 1, position: zone.position }
+  return zone.playerName
+    ? t('pitch.zoneTaken', { ...params, player: zone.playerName })
+    : t('pitch.zoneFree', params)
 }
 
 const props = withDefaults(

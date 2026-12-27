@@ -12,11 +12,11 @@
         <!-- Status de imagens na memória -->
         <div class="flex items-center gap-4 flex-wrap bg-[var(--color-surface-muted)] p-4 rounded-lg">
           <div>
-            <span class="text-xs text-[var(--color-text-secondary)] block">Escudos Carregados</span>
+            <span class="text-xs text-[var(--color-text-secondary)] block">{{ t('patchEditor.fields.crestsLoaded') }}</span>
             <strong class="text-lg text-[var(--color-primary)]">{{ clubLogos.size }}</strong>
           </div>
           <div class="border-l border-[var(--color-border)] pl-4">
-            <span class="text-xs text-[var(--color-text-secondary)] block">Faces Carregadas</span>
+            <span class="text-xs text-[var(--color-text-secondary)] block">{{ t('patchEditor.fields.facesLoaded') }}</span>
             <strong class="text-lg text-[var(--color-primary)]">{{ playerFaces.size }}</strong>
           </div>
           <div class="ml-auto">
@@ -49,7 +49,7 @@
               @change="handleClubsFileChange"
             />
             <p class="text-sm font-medium">{{ t('patchEditor.graphics.dropHere') }}</p>
-            <p class="text-xs text-[var(--color-text-secondary)]">Ex: flamengo.png, palmeiras.png, milan.png</p>
+            <p class="text-xs text-[var(--color-text-secondary)]">{{ t('patchEditor.fields.crestFiles', { files: 'flamengo.png, palmeiras.png, milan.png' }) }}</p>
           </div>
         </div>
 
@@ -71,7 +71,7 @@
               @change="handleFacesFileChange"
             />
             <p class="text-sm font-medium">{{ t('patchEditor.graphics.dropHere') }}</p>
-            <p class="text-xs text-[var(--color-text-secondary)]">Ex: face_319221.png ou 319221.png</p>
+            <p class="text-xs text-[var(--color-text-secondary)]">{{ t('patchEditor.fields.faceFiles', { first: 'face_319221.png', second: '319221.png' }) }}</p>
           </div>
         </div>
       </div>

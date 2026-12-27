@@ -10,7 +10,7 @@
             :class="{ active: currentTab === 'table' }"
             @click="currentTab = 'table'"
           >
-            Tabela
+            {{ t('standings.tabs.table') }}
           </button>
           <button
             type="button"
@@ -18,7 +18,7 @@
             :class="{ active: currentTab === 'scorers' }"
             @click="currentTab = 'scorers'"
           >
-            ⚽ Artilharia
+            ⚽ {{ t('standings.tabs.scorers') }}
           </button>
           <button
             type="button"
@@ -26,7 +26,7 @@
             :class="{ active: currentTab === 'assists' }"
             @click="currentTab = 'assists'"
           >
-            🎯 Assistências
+            🎯 {{ t('standings.tabs.assists') }}
           </button>
           <button
             type="button"
@@ -34,7 +34,7 @@
             :class="{ active: currentTab === 'ratings' }"
             @click="currentTab = 'ratings'"
           >
-            ⭐ Melhores Médias
+            ⭐ {{ t('standings.tabs.ratings') }}
           </button>
         </div>
       </div>
@@ -111,16 +111,16 @@
         <thead>
           <tr>
             <th style="width: 40px">#</th>
-            <th class="player-column">Jogador</th>
-            <th class="club-column">Clube</th>
-            <th>Jogos</th>
-            <th>Gols</th>
-            <th>Média</th>
+            <th class="player-column">{{ t('standings.stats.player') }}</th>
+            <th class="club-column">{{ t('standings.columns.club') }}</th>
+            <th>{{ t('standings.stats.matches') }}</th>
+            <th>{{ t('standings.stats.goals') }}</th>
+            <th>{{ t('standings.stats.average') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="topScorers.length === 0">
-            <td colspan="6" class="muted center pad">Nenhum gol registrado nesta competição ainda.</td>
+            <td colspan="6" class="muted center pad">{{ t('standings.stats.noGoals') }}</td>
           </tr>
           <tr v-for="(p, i) in topScorers" :key="p.playerId" :class="{ leader: i === 0 }">
             <td><strong>{{ i + 1 }}</strong></td>
@@ -154,16 +154,16 @@
         <thead>
           <tr>
             <th style="width: 40px">#</th>
-            <th class="player-column">Jogador</th>
-            <th class="club-column">Clube</th>
-            <th>Jogos</th>
-            <th>Assistências</th>
-            <th>Média</th>
+            <th class="player-column">{{ t('standings.stats.player') }}</th>
+            <th class="club-column">{{ t('standings.columns.club') }}</th>
+            <th>{{ t('standings.stats.matches') }}</th>
+            <th>{{ t('standings.stats.assists') }}</th>
+            <th>{{ t('standings.stats.average') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="topAssisters.length === 0">
-            <td colspan="6" class="muted center pad">Nenhuma assistência registrada nesta competição ainda.</td>
+            <td colspan="6" class="muted center pad">{{ t('standings.stats.noAssists') }}</td>
           </tr>
           <tr v-for="(p, i) in topAssisters" :key="p.playerId" :class="{ leader: i === 0 }">
             <td><strong>{{ i + 1 }}</strong></td>
@@ -197,17 +197,17 @@
         <thead>
           <tr>
             <th style="width: 40px">#</th>
-            <th class="player-column">Jogador</th>
-            <th class="club-column">Clube</th>
-            <th>Jogos</th>
-            <th>Gols</th>
-            <th>Assistências</th>
-            <th>Nota Média</th>
+            <th class="player-column">{{ t('standings.stats.player') }}</th>
+            <th class="club-column">{{ t('standings.columns.club') }}</th>
+            <th>{{ t('standings.stats.matches') }}</th>
+            <th>{{ t('standings.stats.goals') }}</th>
+            <th>{{ t('standings.stats.assists') }}</th>
+            <th>{{ t('standings.stats.averageRating') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="topRatings.length === 0">
-            <td colspan="7" class="muted center pad">Dados insuficientes para calcular notas médias.</td>
+            <td colspan="7" class="muted center pad">{{ t('standings.stats.noRatings') }}</td>
           </tr>
           <tr v-for="(p, i) in topRatings" :key="p.playerId" :class="{ leader: i === 0 }">
             <td><strong>{{ i + 1 }}</strong></td>

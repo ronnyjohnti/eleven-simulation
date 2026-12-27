@@ -1,3 +1,4 @@
+import { LocalizedError, localized } from '@eleven/simulation-engine'
 import JSZip from 'jszip'
 import type { ImportPayload } from '@eleven/database-schema'
 import { saveCustomGraphic } from './custom-graphics'
@@ -74,14 +75,14 @@ export async function createElevenPatch(
  */
 export async function readElevenPatch(
   file: File | Blob,
-  onProgress?: (status: string, percent: number) => void,
+  onProgress?: (percent: number) => void,
 ): Promise<ElevenPatchPackage> {
-  onProgress?.('Lendo arquivo...', 10)
+  onProgress?.(10)
   const zip = await JSZip.loadAsync(file)
 
   let meta: ElevenPatchMeta = {
     version: '1.0.0',
-    name: 'Patch Sem Nome',
+    name: '',
   }
 
   if (zip.file('patch.json')) {
@@ -93,20 +94,20 @@ export async function readElevenPatch(
     }
   }
 
-  onProgress?.('Lendo base de dados...', 30)
+  onProgress?.(30)
   let database: ImportPayload
   const dbFile = zip.file('database.json') || zip.file('patch-data.json')
   if (dbFile) {
     const dbStr = await dbFile.async('string')
     database = JSON.parse(dbStr)
   } else {
-    throw new Error('O arquivo .elevenpatch não contém database.json')
+    throw new LocalizedError(localized('errors.patchWithoutDatabase'))
   }
 
   const clubLogos = new Map<string, Blob>()
   const playerFaces = new Map<string, Blob>()
 
-  onProgress?.('Extraindo imagens...', 50)
+  onProgress?.(50)
   const imageFiles: Array<{ path: string; file: JSZip.JSZipObject }> = []
 
   zip.forEach((relativePath, zipEntry) => {
@@ -129,10 +130,10 @@ export async function readElevenPatch(
       playerFaces.set(cleanKey, blob)
     }
     count++
-    onProgress?.(`Extraindo imagem ${count}/${imageFiles.length}`, 50 + Math.floor((count / (imageFiles.length || 1)) * 40))
+    onProgress?.(50 + Math.floor((count / (imageFiles.length || 1)) * 40))
   }
 
-  onProgress?.('Finalizado', 100)
+  onProgress?.(100)
   return {
     meta,
     database,
@@ -146,7 +147,7 @@ export async function readElevenPatch(
  */
 export async function installElevenPatch(
   patchPkg: ElevenPatchPackage,
-  onProgress?: (status: string, current: number, total: number) => void,
+  onProgress?: (current: number, total: number) => void,
 ): Promise<{ success: boolean; clubsImported: number; facesImported: number }> {
   // 1. Salvar database no armazenamento customizado de databases
   if (patchPkg.database.database) {
@@ -161,14 +162,14 @@ export async function installElevenPatch(
   for (const [clubId, blob] of patchPkg.clubLogos.entries()) {
     await saveCustomGraphic('club', clubId, blob)
     clubsCount++
-    onProgress?.('Salvando escudos...', clubsCount, total)
+    onProgress?.(clubsCount, total)
   }
 
   // 3. Salvar faces de jogadores no IndexedDB
   for (const [faceId, blob] of patchPkg.playerFaces.entries()) {
     await saveCustomGraphic('face', faceId, blob)
     facesCount++
-    onProgress?.('Salvando faces...', clubsCount + facesCount, total)
+    onProgress?.(clubsCount + facesCount, total)
   }
 
   return {

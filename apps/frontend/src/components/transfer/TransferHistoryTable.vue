@@ -41,7 +41,7 @@
         class="hover:bg-surface-container transition-colors"
       >
         <td class="text-outline text-xs">
-          {{ new Date(rec.date).toLocaleDateString() }}
+          {{ formatGameDate(rec.date) }}
         </td>
         <td class="font-body-md font-semibold text-on-surface hover:text-primary cursor-pointer" @click="emit('viewPlayer', rec.playerId)">
           {{ getPlayerName(rec.playerId) }}
@@ -65,6 +65,7 @@ import { useI18n } from 'vue-i18n'
 import type { TransferRecord } from '@eleven/shared-types'
 import BaseTable from '@/components/base/BaseTable.vue'
 import { formatCompactNumber } from '@/utils/formatters'
+import { formatGameDate } from '@/utils/gameText'
 
 const props = defineProps<{
   records: TransferRecord[]

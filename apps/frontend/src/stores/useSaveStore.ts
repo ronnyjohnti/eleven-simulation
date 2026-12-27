@@ -15,15 +15,19 @@ import {
   baseCompetitionId,
   calculateStandings,
   currentSeasonCompetitions,
+  describeCupDraw,
   generateCupDraw,
   getDisciplineRules,
   generateLeagueCalendar,
+  localized,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getSaveDbName } from '@/db'
 import { importSaveFile } from '@/services/save-file'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 import { getCustomDatabase } from '@/services/custom-databases'
+
+const BRAZIL_FOREIGN_PLAYER_LIMIT = 7
 
 type CreateSaveOptions = {
   databaseId: string
@@ -264,7 +268,7 @@ export const useSaveStore = defineStore('save', () => {
         })),
         rules: {
           teamCount: lg.clubIds.length,
-          foreignPlayerLimit: lg.country === 'BRA' ? 7 : 10,
+          foreignPlayerLimit: lg.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
           transferWindows: [],
           promotionSpots: isSerieB ? 4 : 0,
           relegationSpots: isSerieA ? 4 : isSerieB ? 4 : 2,
@@ -342,7 +346,7 @@ export const useSaveStore = defineStore('save', () => {
         rounds: [cupDraw.round],
         rules: {
           teamCount: brazilClubIds.length,
-          foreignPlayerLimit: 7,
+          foreignPlayerLimit: BRAZIL_FOREIGN_PLAYER_LIMIT,
           transferWindows: [],
           promotionSpots: 0,
           relegationSpots: 0,
@@ -355,15 +359,24 @@ export const useSaveStore = defineStore('save', () => {
     }
 
     const playerClubObj = worldClubs.find((club) => club.id === save.playerClubId) ?? null
+    const cupCompetition = competitions.find((competition) => competition.type === 'cup')
     const initialInbox: InboxMessage[] = [
       {
         id: `inbox_welcome_${save.id}`,
         clubId: save.playerClubId,
         date: startDateStr,
         category: 'competition',
-        title: `Bem-vindo ao ${playerClubObj?.name ?? save.playerClubId}`,
-        subtitle: `Temporada ${seasonId} • ${selectedLeague.name} e Copa do Brasil`,
-        body: 'A diretoria e a torcida esperam uma grande campanha nesta temporada. Confira o elenco, defina suas táticas e acompanhe o mercado internacional.',
+        text: {
+          title: localized('news.welcome.title', { club: playerClubObj?.name ?? save.playerClubId }),
+          subtitle: cupCompetition
+            ? localized('news.welcome.subtitleWithCup', {
+                season: seasonId,
+                league: selectedLeague.name,
+                cup: cupCompetition.name,
+              })
+            : localized('news.welcome.subtitle', { season: seasonId, league: selectedLeague.name }),
+          body: localized('news.welcome.body'),
+        },
         read: false,
         actionRoute: '/game/competitions',
       },
@@ -372,55 +385,30 @@ export const useSaveStore = defineStore('save', () => {
         clubId: save.playerClubId,
         date: startDateStr,
         category: 'fifa',
-        title: 'FIFA: Janela Internacional de Transferências Aberta',
-        subtitle: 'Mercado global ativo • Limite de 7 estrangeiros no Brasileirão',
-        body: 'Clubes da Europa e América do Sul estão monitorando atletas brasileiros. Negociações internacionais seguem o regulamento FIFA (TMS e mecanismo de solidariedade).',
+        text: {
+          title: localized('news.window.title'),
+          subtitle: localized('news.window.subtitle', { limit: BRAZIL_FOREIGN_PLAYER_LIMIT }),
+          body: localized('news.window.body'),
+        },
         read: false,
         actionRoute: '/game/transfers',
       },
     ]
 
-    if (brazilClubIds.length >= 2) {
-      const userCupMatch = matches.find(
-        (m) => m.competitionId === 'br-copa' && (m.homeClubId === save.playerClubId || m.awayClubId === save.playerClubId),
-      )
-      const oppId = userCupMatch
-        ? (userCupMatch.homeClubId === save.playerClubId ? userCupMatch.awayClubId : userCupMatch.homeClubId)
-        : null
-      const oppClub = oppId ? worldClubs.find((c) => c.id === oppId) : null
-      const isHome = userCupMatch?.homeClubId === save.playerClubId
-      const cupMatches = matches.filter((m) => m.competitionId === 'br-copa')
-      const matchupsList = cupMatches
-        .slice(0, 16)
-        .map((m) => {
-          const h = worldClubs.find((c) => c.id === m.homeClubId)?.name ?? m.homeClubId
-          const a = worldClubs.find((c) => c.id === m.awayClubId)?.name ?? m.awayClubId
-          const isUserMatch = m.homeClubId === save.playerClubId || m.awayClubId === save.playerClubId
-          return `${isUserMatch ? '⭐ ' : '• '}${h} vs ${a}`
-        })
-        .join('\n')
-
+    if (cupCompetition) {
+      const clubNames = new Map(worldClubs.map((club) => [club.id, club.name]))
       initialInbox.push({
-        id: `inbox_cup_draw_br-copa_r1`,
+        id: `inbox_cup_draw_${cupCompetition.id}_r1`,
         clubId: save.playerClubId,
         date: startDateStr,
         category: 'competition',
-        title: 'Copa do Brasil: Fase 1 sorteada',
-        subtitle: oppClub
-          ? `Seu confronto: vs ${oppClub.name} (${cupMatches.length} jogos)`
-          : `${cupMatches.length} confrontos definidos no mata-mata`,
-        body: [
-          'A Confederação Brasileira de Futebol (CBF) realizou o sorteio oficial dos confrontos para a Fase 1 da Copa do Brasil.',
-          '',
-          userCupMatch && oppClub
-            ? `CONFRONTO DO SEU CLUBE:\n${playerClubObj?.name ?? 'Seu Clube'} vs ${oppClub.name}\nMando: ${isHome ? 'Em casa (Mandante)' : 'Fora de casa (Visitante)'}`
-            : 'Seu clube aguarda a próxima etapa.',
-          '',
-          `TODOS OS CONFRONTOS SORTEADOS (${cupMatches.length} jogos):`,
-          matchupsList,
-          '',
-          'Acesse a tela de Competições para conferir o chaveamento completo do torneio.',
-        ].join('\n'),
+        ...describeCupDraw(
+          cupCompetition.name,
+          1,
+          matches.filter((match) => match.competitionId === cupCompetition.id),
+          save.playerClubId,
+          (clubId) => clubNames.get(clubId) ?? clubId,
+        ),
         read: false,
         actionRoute: '/game/competitions',
       })

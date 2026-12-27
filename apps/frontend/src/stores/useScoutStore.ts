@@ -3,7 +3,12 @@ import { ref } from 'vue'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type { Player, StaffMember } from '@eleven/shared-types'
-import { generateScoutReport, hashSeed, type ScoutReport } from '@eleven/simulation-engine'
+import {
+  generateScoutReport,
+  hashSeed,
+  localized,
+  type ScoutReport,
+} from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useSaveStore } from './useSaveStore'
 import inboxRepo from '@/db/repositories/inboxRepo'
@@ -88,8 +93,14 @@ export const useScoutStore = defineStore('scout', () => {
       clubId: targetClubId,
       date: currentDate,
       category: 'scout',
-      title: `Relatório de scout: ${player.displayName ?? player.name}`,
-      subtitle: `Overall estimado ${generated.overallEstimate[0]}–${generated.overallEstimate[1]} • ${player.age} anos`,
+      text: {
+        title: localized('news.scoutReport.title', { player: player.displayName ?? player.name }),
+        subtitle: localized('news.scoutReport.subtitle', {
+          min: generated.overallEstimate[0],
+          max: generated.overallEstimate[1],
+          age: player.age,
+        }),
+      },
       read: false,
       actionRoute: '/game/scout',
     })

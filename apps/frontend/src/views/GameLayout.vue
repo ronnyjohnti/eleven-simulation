@@ -51,6 +51,7 @@ import matchesRepo from '@/db/repositories/matchesRepo'
 import { calculateStandings } from '@eleven/simulation-engine'
 import Sidebar from '@/components/app/Sidebar.vue'
 import TopHeader from '@/components/app/TopHeader.vue'
+import { errorText } from '@/utils/gameText'
 
 const router = useRouter()
 const route = useRoute()
@@ -187,7 +188,7 @@ async function advanceWeek() {
       await router.push({ name: 'match', params: { id: liveMatchId } })
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorText(error)
     window.alert(t('topHeader.advanceError', { message }))
   }
 }

@@ -1,6 +1,21 @@
+import type { LocalizedText } from './text'
+
+export type FinanceCategory =
+  | 'sponsorship'
+  | 'operating'
+  | 'tickets'
+  | 'wages'
+  | 'interest'
+  | 'infrastructure'
+  | 'transfer'
+  | 'transfer_interest'
+
 export interface FinanceEntry {
   amount: number
+  /** A `FinanceCategory`, or its Portuguese name in saves created before the codes existed. */
   category: string
+  text?: LocalizedText
+  /** Only in saves created before texts were stored as translation keys. */
   description?: string
   date: string // ISO date
 }

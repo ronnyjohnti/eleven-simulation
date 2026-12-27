@@ -24,6 +24,7 @@ import { generateCupDraw } from '../competition/cup'
 import { generateYouthIntake } from '../youth/academy'
 import { hashSeed } from '../transfer/dates'
 import { MAX_YOUTH_PLAYERS } from '../constants'
+import { localized } from '../utils/localized'
 
 export interface SeasonRolloverSnapshot {
   saveId: string
@@ -179,10 +180,19 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       clubId: snapshot.playerClubId,
       date: nextStartDate,
       category: 'competition',
-      title: `Fim da Temporada ${seasonSnapshot.year}: ${champName} campeão de ${topLeague.name}!`,
-      subtitle: topMove
-        ? `Acesso: ${promotedNames} • Rebaixados: ${relegatedNames}`
-        : `Temporada ${seasonSnapshot.year} encerrada`,
+      text: {
+        title: localized('news.seasonEnd.title', {
+          season: seasonSnapshot.year,
+          club: champName,
+          league: topLeague.name,
+        }),
+        subtitle: topMove
+          ? localized('news.seasonEnd.subtitle', {
+              promoted: promotedNames,
+              relegated: relegatedNames,
+            })
+          : localized('news.seasonOver', { season: seasonSnapshot.year }),
+      },
       read: false,
       actionRoute: '/game/standings',
     })
@@ -230,27 +240,30 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       ? allPlayersMap.get(seasonSnapshot.summary.mvpId)
       : null
 
-    const scorerClub = topScorerPlayer?.clubId
-      ? (clubsById.get(topScorerPlayer.clubId)?.shortName ?? '')
-      : ''
-    const assisterClub = topAssisterPlayer?.clubId
-      ? (clubsById.get(topAssisterPlayer.clubId)?.shortName ?? '')
-      : ''
-    const mvpClub = mvpPlayer?.clubId ? (clubsById.get(mvpPlayer.clubId)?.shortName ?? '') : ''
+    const nameWithClub = (player: Player | null | undefined): string => {
+      if (!player) return '—'
+      const clubName = player.clubId ? clubsById.get(player.clubId)?.shortName : undefined
+      return clubName ? `${player.name} (${clubName})` : player.name
+    }
 
     seasonInbox.push({
       id: `inbox_awards_${nextYear}`,
       clubId: snapshot.playerClubId,
       date: nextStartDate,
       category: 'competition',
-      title: `🏆 Gala de Premiações da Temporada ${seasonSnapshot.year}!`,
-      subtitle: `Craque do Ano: ${mvpPlayer?.name ?? '—'} • Chuteira de Ouro: ${topScorerPlayer?.name ?? '—'}`,
-      body:
-        `A temporada ${seasonSnapshot.year} foi concluída com chave de ouro! Confira os grandes destaques individuais do ano:\n\n` +
-        `🥇 Craque do Campeonato (Bola de Ouro): ${mvpPlayer?.name ?? '—'}${mvpClub ? ` (${mvpClub})` : ''}\n` +
-        `⚽ Chuteira de Ouro (Artilheiro): ${topScorerPlayer?.name ?? '—'}${scorerClub ? ` (${scorerClub})` : ''}\n` +
-        `🎯 Garçom do Ano (Mais Assistências): ${topAssisterPlayer?.name ?? '—'}${assisterClub ? ` (${assisterClub})` : ''}\n\n` +
-        `Parabéns aos atletas pelo excelente desempenho!`,
+      text: {
+        title: localized('news.awards.title', { season: seasonSnapshot.year }),
+        subtitle: localized('news.awards.subtitle', {
+          mvp: mvpPlayer?.name ?? '—',
+          scorer: topScorerPlayer?.name ?? '—',
+        }),
+        body: localized('news.awards.body', {
+          season: seasonSnapshot.year,
+          mvp: nameWithClub(mvpPlayer),
+          scorer: nameWithClub(topScorerPlayer),
+          assister: nameWithClub(topAssisterPlayer),
+        }),
+      },
       read: false,
       actionRoute: '/game/history',
     })

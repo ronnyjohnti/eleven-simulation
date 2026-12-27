@@ -138,7 +138,7 @@
               {{ t('transfers.estimatedResponse', { hours: dispatchedFeedback.delayHours }) }}
             </p>
             <span class="text-xs text-outline mt-2">
-              O tempo transcorrerá conforme o calendário avançar. O clube oficializará o parecer através da Caixa de Entrada.
+              {{ t('transfers.negotiation.timeNotice') }}
             </span>
           </div>
           <button
@@ -186,7 +186,7 @@
             />
             <div class="flex justify-between text-[11px] font-data-mono text-outline">
               <span>{{ formatCurrency((incomingOffer?.fee ?? player.value) * 0.8) }}</span>
-              <span class="text-on-surface font-semibold">{{ formatCurrency(incomingOffer?.fee ?? player.value) }} (Original)</span>
+              <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.original', { value: formatCurrency(incomingOffer?.fee ?? player.value) }) }}</span>
               <span>{{ formatCurrency((incomingOffer?.fee ?? player.value) * 2.0) }}</span>
             </div>
           </div>
@@ -207,7 +207,7 @@
                   class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-secondary focus:outline-none"
                 />
               </div>
-              <span class="text-[11px] text-outline">Recebimento à vista imediato</span>
+              <span class="text-[11px] text-outline">{{ t('transfers.negotiation.immediateReceipt') }}</span>
             </div>
 
             <!-- Installments remainder -->
@@ -223,7 +223,7 @@
                   + {{ t('transfers.schedule.addInstallment') }}
                 </button>
               </div>
-              <span class="text-[11px] text-outline">{{ scheduleRows.length }} parcelas a receber</span>
+              <span class="text-[11px] text-outline">{{ t('transfers.negotiation.receivableCount', { count: scheduleRows.length }, scheduleRows.length) }}</span>
             </div>
           </div>
 
@@ -266,11 +266,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
               <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-secondary">
                 <input v-model="bonuses.championsLeague" type="checkbox" class="accent-secondary" />
-                <span class="text-xs">+ R$ 5M se classificar p/ torneio continental</span>
+                <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(5_000_000) }) }}</span>
               </label>
               <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-secondary">
                 <input v-model="bonuses.goals20" type="checkbox" class="accent-secondary" />
-                <span class="text-xs">+ R$ 3M se marcar 15+ gols na temporada</span>
+                <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(3_000_000), goals: 15 }) }}</span>
               </label>
             </div>
 
@@ -317,7 +317,7 @@
         <div v-else-if="currentStage === 1" class="flex flex-col gap-5">
           <div v-if="!sellerClub" class="p-4 rounded-lg bg-surface-container border border-outline-variant text-center">
             <span class="text-primary font-bold text-body-sm">{{ t('player.freeAgent') }}</span>
-            <p class="text-outline text-xs mt-1">Este atleta não possui vínculo com nenhum clube. Avance diretamente para a negociação salarial.</p>
+            <p class="text-outline text-xs mt-1">{{ t('transfers.negotiation.freeAgentNotice') }}</p>
             <button
               type="button"
               class="mt-3 px-4 py-2 bg-primary-container text-on-primary font-bold text-label-xs uppercase rounded cursor-pointer"
@@ -384,7 +384,7 @@
                 />
                 <div class="flex justify-between text-[11px] font-data-mono text-outline">
                   <span>{{ formatCurrency(player.value * 0.5) }}</span>
-                  <span class="text-on-surface font-semibold">{{ formatCurrency(player.value) }} (Base)</span>
+                  <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.base', { value: formatCurrency(player.value) }) }}</span>
                   <span>{{ formatCurrency(player.value * 1.5) }}</span>
                 </div>
               </div>
@@ -405,7 +405,7 @@
                       class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-primary focus:outline-none"
                     />
                   </div>
-                  <span class="text-[11px] text-outline">Impacto orçamentário imediato</span>
+                  <span class="text-[11px] text-outline">{{ t('transfers.negotiation.budgetImpact') }}</span>
                 </div>
 
                 <!-- Installments remainder -->
@@ -421,7 +421,7 @@
                       + {{ t('transfers.schedule.addInstallment') }}
                     </button>
                   </div>
-                  <span class="text-[11px] text-outline">{{ scheduleRows.length }} parcelas programadas</span>
+                  <span class="text-[11px] text-outline">{{ t('transfers.negotiation.scheduledCount', { count: scheduleRows.length }, scheduleRows.length) }}</span>
                 </div>
               </div>
 
@@ -464,11 +464,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
                   <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-primary">
                     <input v-model="bonuses.championsLeague" type="checkbox" class="accent-primary" />
-                    <span class="text-xs">+ R$ 5M se classificar p/ torneio continental</span>
+                    <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(5_000_000) }) }}</span>
                   </label>
                   <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-primary">
                     <input v-model="bonuses.goals20" type="checkbox" class="accent-primary" />
-                    <span class="text-xs">+ R$ 3M se marcar 15+ gols na temporada</span>
+                    <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(3_000_000), goals: 15 }) }}</span>
                   </label>
                 </div>
               </div>
@@ -523,7 +523,7 @@
           >
             <span class="material-symbols-outlined text-[24px]">lock</span>
             <div class="flex flex-col text-body-sm">
-              <strong class="font-bold">{{ t('transfers.stage2Title') }} bloqueada</strong>
+              <strong class="font-bold">{{ t('transfers.negotiation.stageLocked', { stage: t('transfers.stage2Title') }) }}</strong>
               <span>{{ t('transfers.stage2Locked') }}</span>
             </div>
           </div>
@@ -534,7 +534,7 @@
               <div class="flex items-center justify-between">
                 <span class="text-label-xs uppercase text-outline">{{ t('transfers.salary') }} ({{ t('player.monthly') }})</span>
                 <span class="text-label-xs text-outline font-data-mono">
-                  Base atual: {{ formatCurrency(player.salary * 4) }}/mês
+                  {{ t('transfers.negotiation.currentSalary', { value: formatCurrency(player.salary * 4) }) }}
                 </span>
               </div>
               <div class="flex items-center gap-2">
@@ -559,11 +559,9 @@
                   v-model.number="contractYears"
                   class="bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-data-mono text-on-surface"
                 >
-                  <option :value="1">1 ano</option>
-                  <option :value="2">2 anos</option>
-                  <option :value="3">3 anos</option>
-                  <option :value="4">4 anos</option>
-                  <option :value="5">5 anos</option>
+                  <option v-for="years in 5" :key="years" :value="years">
+                    {{ t('transfers.negotiation.years', { count: years }, years) }}
+                  </option>
                 </select>
               </div>
 
@@ -591,7 +589,7 @@
                 {{ playerInterestAssessment.interested ? 'check_circle' : 'cancel' }}
               </span>
               <span>
-                {{ playerInterestAssessment.interested ? 'O atleta e seu empresário consideram os termos satisfatórios!' : 'Exigência salarial não atingida: aumente o salário oferecido.' }}
+                {{ playerInterestAssessment.interested ? t('transfers.negotiation.termsAccepted') : t('transfers.negotiation.termsRejected') }}
               </span>
             </div>
 
@@ -602,7 +600,7 @@
                 class="px-4 py-2 rounded bg-surface-container hover:bg-surface-container-high text-on-surface text-label-xs uppercase font-bold cursor-pointer"
                 @click="currentStage = 1"
               >
-                ← Voltar p/ Etapa 1
+                {{ t('transfers.negotiation.backToStage1') }}
               </button>
 
               <button
@@ -623,15 +621,15 @@
         <div class="flex items-center gap-4 text-on-surface-variant flex-wrap">
           <span class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-primary-container"></span>
-            <span>Entrada: <strong class="text-primary font-data-mono">{{ formatCurrency(offerType === 'permanent' || mode === 'counter' ? downpayment : 0) }}</strong></span>
+            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ formatCurrency(offerType === 'permanent' || mode === 'counter' ? downpayment : 0) }}</strong></span>
           </span>
           <span v-if="mode !== 'counter'" class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
-            <span>Salário: <strong class="text-on-surface font-data-mono">{{ formatCurrency(playerMonthlySalary) }}/mês</strong></span>
+            <span>{{ t('transfers.negotiation.salary') }} <strong class="text-on-surface font-data-mono">{{ formatCurrency(playerMonthlySalary) }}{{ t('player.monthly') }}</strong></span>
           </span>
           <span v-else class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
-            <span>Mais-valia: <strong class="text-on-surface font-data-mono">{{ sellOnPercent }}%</strong></span>
+            <span>{{ t('transfers.negotiation.sellOn') }} <strong class="text-on-surface font-data-mono">{{ sellOnPercent }}%</strong></span>
           </span>
         </div>
 
@@ -772,19 +770,23 @@ const counterDiffPercent = computed(() => {
   return diff >= 0 ? `+${diff}%` : `${diff}%`
 })
 
+function probabilityLabel(level: 'veryHigh' | 'high' | 'medium' | 'low', pct: number): string {
+  return t(`transfers.negotiation.probability.${level}`, { pct })
+}
+
 const acceptanceProbabilityText = computed(() => {
-  if (!props.player.value) return 'Alta'
+  if (!props.player.value) return probabilityLabel('high', 80)
   const ratio = offerFee.value / props.player.value
   if (props.mode === 'counter') {
-    if (ratio <= 1.05) return 'Muito Alta (95%+)'
-    if (ratio <= 1.3) return 'Alta (75%)'
-    if (ratio <= 1.6) return 'Média (40%)'
-    return 'Baixa (<15%)'
+    if (ratio <= 1.05) return probabilityLabel('veryHigh', 95)
+    if (ratio <= 1.3) return probabilityLabel('high', 75)
+    if (ratio <= 1.6) return probabilityLabel('medium', 40)
+    return probabilityLabel('low', 15)
   }
-  if (ratio >= 1.2) return 'Muito Alta (95%+)'
-  if (ratio >= 0.95) return 'Alta (80%)'
-  if (ratio >= 0.75) return 'Média (50%)'
-  return 'Baixa (<25%)'
+  if (ratio >= 1.2) return probabilityLabel('veryHigh', 95)
+  if (ratio >= 0.95) return probabilityLabel('high', 80)
+  if (ratio >= 0.75) return probabilityLabel('medium', 50)
+  return probabilityLabel('low', 25)
 })
 
 const acceptanceProbabilityClass = computed(() => {

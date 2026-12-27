@@ -29,6 +29,7 @@ import { generateWeeklyDilemma } from './events'
 import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
 import { advanceDateByDaysUtc } from '../utils/date'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
+import { localized } from '../utils/localized'
 
 /** The buyer waits this long for the manager to close a sale whose terms were accepted. */
 const DAYS_TO_CLOSE_ACCEPTED_COUNTER = 14
@@ -138,8 +139,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ? [
             {
               amount: financeResult.breakdown.sponsorshipRevenue,
-              category: 'Patrocínio',
-              description: 'Receita semanal de patrocínio',
+              category: 'sponsorship',
+              text: localized('finances.entries.sponsorship'),
               date: nextDate,
             },
           ]
@@ -148,8 +149,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ? [
             {
               amount: financeResult.breakdown.operatingRevenue,
-              category: 'Receitas fixas',
-              description: 'Direitos de TV, sócios e produtos',
+              category: 'operating',
+              text: localized('finances.entries.operating'),
               date: nextDate,
             },
           ]
@@ -158,8 +159,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ? [
             {
               amount: financeResult.breakdown.ticketRevenue,
-              category: 'Ingressos',
-              description: 'Receita de jogo em casa',
+              category: 'tickets',
+              text: localized('finances.entries.tickets'),
               date: nextDate,
             },
           ]
@@ -172,8 +173,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ? [
             {
               amount: financeResult.breakdown.wages,
-              category: 'Salários',
-              description: 'Folha salarial semanal',
+              category: 'wages',
+              text: localized('finances.entries.wages'),
               date: nextDate,
             },
           ]
@@ -182,8 +183,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ? [
             {
               amount: financeResult.breakdown.debtInterest,
-              category: 'Juros',
-              description: 'Juros semanais de dívidas',
+              category: 'interest',
+              text: localized('finances.entries.interest'),
               date: nextDate,
             },
           ]
@@ -241,9 +242,11 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       clubId: snapshot.playerClubId,
       date: nextDate,
       category: 'transfer',
-      title: 'Retorno de empréstimo',
-      subtitle: `${loanResult.returnedLoanIds.length} retorno(s) concluído(s)`,
-      body: `${loanResult.returnedLoanIds.length} jogador(es) concluíram o período de empréstimo e retornaram ao clube de origem.`,
+      text: {
+        title: localized('news.loanReturn.title'),
+        subtitle: localized('news.loanReturn.subtitle', { count: loanResult.returnedLoanIds.length }),
+        body: localized('news.loanReturn.body', { count: loanResult.returnedLoanIds.length }),
+      },
       read: false,
     })
   }
@@ -256,8 +259,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         const expiredOffer: TransferOffer = {
           ...offer,
           status: 'rejected',
-          responseReason:
-            'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
+          responseText: localized('transfers.reasons.expired'),
         }
         transferOffersToPut.push(expiredOffer)
         if (offer.toClubId === snapshot.playerClubId) {
@@ -266,9 +268,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
             clubId: offer.toClubId,
             date: nextDate,
             category: 'transfer',
-            title: 'Proposta Expirada',
-            subtitle:
-              'O clube comprador retirou a proposta por falta de resposta dentro do prazo de paciência.',
+            text: {
+              title: localized('news.offerExpired.title'),
+              subtitle: localized('news.offerExpired.subtitle'),
+            },
             read: false,
             actionRoute: '/game/transfers',
           })
@@ -287,13 +290,15 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       if (player && buyer && offer.status === 'countered') {
         const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
         const accepted = offer.fee <= maxBudget && offer.fee <= player.value * 1.6
+        const fee = { money: offer.fee }
+        const responseText = accepted
+          ? localized('transfers.reasons.counterAccepted', { club: buyer.name, fee })
+          : localized('transfers.reasons.counterRejected', { club: buyer.name })
         // An accepted counter-offer goes back to the manager, who closes the sale
         const updated: TransferOffer = {
           ...offer,
           status: accepted ? 'pending' : 'rejected',
-          responseReason: accepted
-            ? `O ${buyer.name} aceitou sua contraproposta de R$ ${(offer.fee / 1_000_000).toFixed(1)}M!`
-            : `O ${buyer.name} considerou os termos da contraproposta incompatíveis com seu orçamento.`,
+          responseText,
           ...(accepted
             ? {
                 patienceDays: DAYS_TO_CLOSE_ACCEPTED_COUNTER,
@@ -302,17 +307,19 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
             : {}),
         }
         delete updated.responseScheduledDate
-        const playerName = player.displayName ?? player.name
+        const params = { player: player.displayName ?? player.name }
         inboxMessages.push({
           id: accepted ? `inbox_offer_${offer.id}` : `inbox_counter_res_${offer.id}`,
           clubId: snapshot.playerClubId,
           date: nextDate,
           category: 'transfer',
-          title: accepted
-            ? `Contraproposta aceita: ${playerName}`
-            : `Negociação encerrada: ${playerName}`,
-          subtitle: `${buyer.name} • R$ ${(offer.fee / 1_000_000).toFixed(1)}M`,
-          body: updated.responseReason,
+          text: {
+            title: accepted
+              ? localized('news.counterAccepted.title', params)
+              : localized('news.counterRejected.title', params),
+            subtitle: localized('news.counterSubtitle', { club: buyer.name, fee }),
+            body: responseText,
+          },
           read: false,
           actionRoute: '/game/transfers',
         })
@@ -344,8 +351,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         clubId: snapshot.playerClubId,
         date: nextDate,
         category: 'transfer',
-        title: `Proposta por ${targetPlayer?.displayName ?? targetPlayer?.name ?? offer.playerId}`,
-        subtitle: `${fromName} → ${toName} • € ${(offer.fee / 1_000_000).toFixed(2)}M`,
+        text: {
+          title: localized('news.offer.title', {
+            player: targetPlayer?.displayName ?? targetPlayer?.name ?? offer.playerId,
+          }),
+          subtitle: localized('news.offer.subtitle', {
+            from: fromName,
+            to: toName,
+            fee: { money: offer.fee },
+          }),
+        },
         read: false,
         actionRoute: '/game/transfers',
       })

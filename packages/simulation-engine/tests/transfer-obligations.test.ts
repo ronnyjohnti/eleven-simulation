@@ -133,7 +133,7 @@ describe('transfer payment schedules and obligations', () => {
     })
     expect(getObligationRemainingTotal(month1.obligations[0]!)).toBe(101_000)
     const buyerMonth1 = month1.clubs.find((c) => c.id === 'buyer')!
-    expect(buyerMonth1.finances.expenses.filter((e) => e.category === 'Juros de Transferência')).toHaveLength(1)
+    expect(buyerMonth1.finances.expenses.filter((e) => e.category === 'transfer_interest')).toHaveLength(1)
 
     // Re-running on same date must not double-accrue
     const repeat = processTransferObligationsForDate({

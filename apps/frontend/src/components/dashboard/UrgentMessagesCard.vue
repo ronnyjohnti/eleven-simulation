@@ -80,11 +80,11 @@
                 class="w-2 h-2 rounded-full bg-primary shrink-0"
               />
               <span class="font-headline-sm text-sm text-on-surface truncate">
-                {{ msg.title }}
+                {{ messageTitle(msg) }}
               </span>
             </div>
             <p class="font-body-sm text-xs text-on-surface-variant line-clamp-1 mt-0.5">
-              {{ msg.subtitle }}
+              {{ messageSubtitle(msg) }}
             </p>
             <div class="flex items-center gap-2 mt-1">
               <span class="font-label-xs text-[10px] text-outline uppercase">
@@ -119,6 +119,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { messageSubtitle, messageTitle } from '@/utils/gameText'
 import type { InboxCategory, InboxMessage } from '@eleven/shared-types'
 
 interface Props {
