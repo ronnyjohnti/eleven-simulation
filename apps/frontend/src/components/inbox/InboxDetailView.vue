@@ -285,6 +285,9 @@ const selectedOption = computed(() => {
 
 // Direct, non-generic button label based on category / route
 const directActionButtonLabel = computed(() => {
+  if (props.message.actionRoute?.includes('tab=obligations')) {
+    return t('inbox.actions.viewObligations')
+  }
   if (props.message.actionRoute === '/game/transfers' || props.message.category === 'transfer') {
     return t('inbox.actions.goToMarket')
   }

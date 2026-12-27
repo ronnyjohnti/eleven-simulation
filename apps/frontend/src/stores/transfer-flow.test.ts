@@ -340,6 +340,57 @@ describe('transfer career flows', () => {
     expect((await db.table('players').get('mine')).clubId).toBe('buyer')
   })
 
+  it('owes a share of the profit when selling a player bought with a sell-on', async () => {
+    const { db, buyer, seller } = await seedCareer('manager', 500_000)
+    const transferStore = useTransferStore()
+    await db.table('players').put({
+      ...makePlayer('mine', 'buyer'),
+      history: [
+        { seasonId: '2026', clubId: 'buyer', appearances: 9, goals: 7, assists: 0, averageRating: 7 },
+      ],
+    })
+    await db.table('clubs').put(makeClub('seller', 5_000_000, 5_000_000))
+    const deal = {
+      playerId: 'mine',
+      type: 'permanent',
+      salary: 20_000,
+      contractYears: 2,
+    }
+    await db.table('transfer_offers').bulkPut([
+      {
+        ...deal,
+        id: 'bought',
+        fromClubId: buyer.id,
+        toClubId: 'origin',
+        fee: 500_000,
+        sellOnClause: 20,
+        status: 'accepted',
+        date: '2025-01-01',
+      },
+      {
+        ...deal,
+        id: 'sold',
+        fromClubId: seller.id,
+        toClubId: buyer.id,
+        fee: 1_000_000,
+        status: 'pending',
+        date: '2026-01-01',
+      },
+    ])
+    await transferStore.loadTransferData('buyer')
+    await transferStore.acceptOffer('sold')
+
+    expect(transferStore.obligations.find((item) => item.origin === 'sellOn')).toMatchObject({
+      debtorClubId: 'buyer',
+      creditorClubId: 'origin',
+      originalFee: 100_000,
+    })
+    expect((await db.table('transfer_offers').get('sold')).goalsBeforeTransfer).toEqual({
+      seasonId: '2026',
+      goals: 7,
+    })
+  })
+
   it('puts a player on the market and takes him off', async () => {
     const { db } = await seedCareer('manager', 500_000)
     await db.table('players').put(makePlayer('mine', 'buyer'))

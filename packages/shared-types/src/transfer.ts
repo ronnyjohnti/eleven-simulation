@@ -72,8 +72,14 @@ export interface TransferBanStatus {
   startedAt?: string
 }
 
+/** Bonuses the buyer pays when the player or the club reaches the goal. */
+export type TransferBonusId = 'championsLeague' | 'goals15'
+export type TransferBonuses = Partial<Record<TransferBonusId, boolean>>
+
 export interface TransferObligation {
   id: string
+  /** The clause that created the debt. Without it, the debt is the fee of the transfer. */
+  origin?: TransferBonusId | 'sellOn'
   transferId: string
   playerId: string
   debtorClubId: string
@@ -114,11 +120,11 @@ export interface TransferOffer {
   responseDeadline?: string // ISO date when offer expires due to club patience
   responseScheduledDate?: string // ISO date when AI will respond (between 1h and 3 days)
   downpayment?: number
-  bonuses?: {
-    championsLeague?: boolean
-    goals15?: boolean
-  }
+  bonuses?: TransferBonuses
+  /** Percentage of the profit of the next sale that goes to the selling club. */
   sellOnClause?: number
+  /** Goals the player already had in the season when he was sold, which earn no bonus. */
+  goalsBeforeTransfer?: { seasonId: string; goals: number }
   squadRole?: string
 }
 

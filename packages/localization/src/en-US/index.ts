@@ -201,6 +201,7 @@ const enUS: TranslationSchema = {
       acceptOffer: 'Accept Offer ({amount})',
       accessRelatedPage: 'Go to Related Page',
       goToMarket: 'Go to Transfer Market',
+      viewObligations: 'View instalments and clauses',
       viewMedical: 'View Medical Department',
       viewMatch: 'View Match',
       viewScout: 'View Scouting',
@@ -1114,7 +1115,6 @@ const enUS: TranslationSchema = {
     squadRoleCrucial: 'Crucial Starter',
     squadRoleImportant: 'Important',
     squadRoleRotation: 'Squad Rotation',
-    performanceBonus: 'Performance Bonuses',
     sellOnClause: 'Sell-On Clause',
     sendOfferToClub: 'Send Offer to Club',
     submitContractTerms: 'Finalize & Sign Contract',
@@ -1198,6 +1198,20 @@ const enUS: TranslationSchema = {
       dueDate: 'Due date',
       mismatch: 'The instalments must add up to {value}, the balance after the down payment.',
       totalScheduled: 'Scheduled total: {total}',
+    },
+    clauses: {
+      title: 'Bonuses and sell-on',
+      hint: 'The sell-on is a share of the profit on the next sale. The other club counts these clauses as part of the price.',
+      activeTitle: 'Active clauses',
+      empty: 'No active clauses. Negotiate bonuses or a sell-on in a transfer.',
+      until: 'until {date}',
+      receiveFrom: 'To receive from: {club}',
+      payTo: 'To pay to: {club}',
+      types: {
+        championsLeague: 'Bonus for continental qualification',
+        goals15: 'Bonus for 15 or more goals in the season',
+        sellOn: 'Sell-on share of the resale profit',
+      },
     },
     obligations: {
       title: 'Transfer Obligations',
@@ -1313,6 +1327,8 @@ const enUS: TranslationSchema = {
       installment: '{player} (instalment)',
       transfer: 'Transfer instalment',
       transferInterest: 'Monthly transfer interest ({rate}%)',
+      transferBonus: 'Transfer bonus',
+      sellOn: 'Sell-on share',
     },
     categories: {
       sponsorship: 'Sponsorship',
@@ -2181,6 +2197,20 @@ const enUS: TranslationSchema = {
       subtitle: '{count} return completed | {count} returns completed',
       body:
         '{count} player finished their loan spell and returned to their parent club. | {count} players finished their loan spells and returned to their parent clubs.',
+    },
+    transferBonus: {
+      receive: 'Bonus to receive: {player}',
+      pay: 'Bonus to pay: {player}',
+      goals15: 'Goal reached: 15 or more goals in the season',
+      championsLeague: 'Goal reached: continental qualification',
+      receiveBody: 'Amount: {value}. Debtor: {club}. Due: {date}.',
+      payBody: 'Amount: {value}. Creditor: {club}. Due: {date}. Pay it under Obligations to avoid interest.',
+    },
+    resale: {
+      title: 'Resale: {player}',
+      subtitle: '{from} → {to} • {fee}',
+      profit: 'The sale made a profit, and your sell-on clause earned {value}. It is paid on the same dates as the sale.',
+      noProfit: 'The sale made no profit over what you received, so there is no sell-on to collect.',
     },
     offerExpired: {
       title: 'Offer Expired',

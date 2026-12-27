@@ -151,7 +151,12 @@ describe('negotiation by the market value', () => {
     expect(answers('buyer')).toEqual(['rejected', 'rejected', 'accepted'])
     expect(answers('developer')).toEqual(['rejected', 'rejected', 'countered'])
 
-    const response = evaluateTransferOffer(offerOf(2_600_000), player, makeClub('seller', 'developer'))
+    const response = evaluateTransferOffer(
+      offerOf(2_600_000),
+      player,
+      makeClub('seller', 'developer'),
+      makeClub('buyer', 'buyer'),
+    )
     expect(response.counterOffer?.fee).toBe(2_800_000)
   })
 

@@ -40,6 +40,7 @@ import { applyMatchConsequences } from '../match/consequences'
 import { createTeamMatchInput } from '../match/tactics'
 import { progressCup } from '../competition/cupProgress'
 import { calculateStandings } from '../competition/standings'
+import { planWeekClauses } from './clauses'
 import { generateWeeklyDilemma } from './events'
 import { getPressContext } from './press'
 import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
@@ -612,7 +613,32 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     })
   }
 
-  // 12. Weekly Dilemma (press conference or locker room)
+  // 12. Clauses of past sales: bonuses reached and shares of resales
+  const playedIds = new Set(completedMatches.map((m) => m.id))
+  const clauses = planWeekClauses({
+    saveId: snapshot.saveId,
+    managedClubId: snapshot.playerClubId,
+    date: nextDate,
+    clubs: Array.from(currentClubsById.values()),
+    players: Array.from(currentPlayersById.values()),
+    offers: Array.from(
+      new Map(
+        [...snapshot.transferOffers, ...transferOffersToPut].map((o) => [o.id, o]),
+      ).values(),
+    ),
+    obligations: obligationResult.obligations,
+    competitions: Array.from(competitionById.values()),
+    matches: [...snapshot.matches.filter((m) => !playedIds.has(m.id)), ...completedMatches],
+  })
+  for (const { player, seller, buyer, offer } of clauses.resales) {
+    currentPlayersById.set(player.id, player)
+    currentClubsById.set(seller.id, seller)
+    currentClubsById.set(buyer.id, buyer)
+    transferOffersToPut.push(offer)
+  }
+  inboxMessages.push(...clauses.messages)
+
+  // 13. Weekly Dilemma (press conference or locker room)
   const squadPlayers = Array.from(currentPlayersById.values()).filter(
     (p) => p.clubId === snapshot.playerClubId,
   )
@@ -648,8 +674,12 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     updatedClubs: Array.from(currentClubsById.values()),
     updatedCompetitions: Array.from(competitionById.values()),
     transferOffersToPut,
-    transferObligationsToPut: obligationResult.obligations,
-    transfersToPut: [...loanResult.records, ...signings.records],
+    transferObligationsToPut: [...obligationResult.obligations, ...clauses.obligations],
+    transfersToPut: [
+      ...loanResult.records,
+      ...signings.records,
+      ...clauses.resales.map(({ record }) => record),
+    ],
     inboxMessages,
     leavingStaffIds: staffContracts.leavingIds,
   }

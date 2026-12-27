@@ -85,7 +85,8 @@ export function generateAIOffers(
   return offers
 }
 
-function yearlySchedule(fee: number, date: string, id: string): TransferInstallment[] {
+/** Splits a fee the buyer cannot pay at once into yearly parts. */
+export function yearlySchedule(fee: number, date: string, id: string): TransferInstallment[] {
   const part = Math.floor(fee / LISTED_INSTALLMENTS)
   return Array.from({ length: LISTED_INSTALLMENTS }, (_, index) => ({
     id: `inst_${id}_${index + 1}`,

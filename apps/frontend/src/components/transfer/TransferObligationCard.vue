@@ -7,6 +7,9 @@
       <div class="flex flex-col min-w-0">
         <strong class="text-on-surface">{{ playerName }}</strong>
         <span class="text-xs text-on-surface-variant">{{ debtorName }} → {{ creditorName }}</span>
+        <span v-if="obligation.origin" class="text-xs text-secondary">
+          {{ t(`transfers.clauses.types.${obligation.origin}`) }}
+        </span>
       </div>
       <BasePill class="shrink-0 whitespace-nowrap">
         {{ t(`transfers.obligations.status.${obligation.status}`) }}

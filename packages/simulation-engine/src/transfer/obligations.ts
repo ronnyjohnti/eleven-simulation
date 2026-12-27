@@ -284,9 +284,13 @@ export function payObligationInstallment(
 
   const dateKey = toCareerDateKey(paymentDate)
   const amountPaid = getInstallmentTotalDue(target)
-  const text = playerName
-    ? localized('finances.entries.installment', { player: playerName })
-    : localized('finances.entries.transfer')
+  const text = obligation.origin
+    ? localized(
+        obligation.origin === 'sellOn' ? 'finances.entries.sellOn' : 'finances.entries.transferBonus',
+      )
+    : playerName
+      ? localized('finances.entries.installment', { player: playerName })
+      : localized('finances.entries.transfer')
 
   const updatedDebtor: Club = {
     ...debtorClub,

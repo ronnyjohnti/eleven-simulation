@@ -306,6 +306,7 @@ export const useSaveStore = defineStore('save', () => {
           transferWindows: [],
           promotionSpots: isSerieB ? 4 : 0,
           relegationSpots: isSerieA ? 4 : isSerieB ? 4 : 2,
+          ...(lg.continentalSpots !== undefined ? { continentalSpots: lg.continentalSpots } : {}),
           pointsForWin: 3,
           discipline: getDisciplineRules(lg.id),
         },

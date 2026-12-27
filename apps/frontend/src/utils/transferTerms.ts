@@ -1,11 +1,5 @@
-import type { TransferOffer } from '@eleven/shared-types'
-
-export const TRANSFER_BONUSES = {
-  championsLeague: 5_000_000,
-  goals15: 3_000_000,
-} as const
-
-export type TransferBonusId = keyof typeof TRANSFER_BONUSES
+import type { TransferBonusId, TransferOffer } from '@eleven/shared-types'
+import { TRANSFER_BONUSES } from '@eleven/simulation-engine'
 
 export interface TransferBonus {
   id: TransferBonusId

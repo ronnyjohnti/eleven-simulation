@@ -55,6 +55,7 @@
       <TransferObligationsPanel
         v-else
         :obligations="financeStore.obligations"
+        :clauses="clauses"
         :transfer-ban="financeStore.transferBan"
         :current-club-id="clubId"
         :career-mode="saveStore.currentSave?.careerMode ?? 'manager'"
@@ -115,6 +116,7 @@ const {
   playerNames,
   entries,
   projection,
+  clauses,
   board,
   signSponsor,
   expandStadium,

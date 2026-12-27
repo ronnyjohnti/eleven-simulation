@@ -263,37 +263,7 @@
             </div>
           </div>
 
-          <!-- Performance Clauses & Sell-On Clause -->
-          <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-3">
-            <span class="text-label-xs uppercase text-outline">{{ t('transfers.performanceBonus') }} & {{ t('transfers.sellOnClause') }}</span>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
-              <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-secondary">
-                <input v-model="bonuses.championsLeague" type="checkbox" class="accent-secondary" />
-                <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(TRANSFER_BONUSES.championsLeague) }) }}</span>
-              </label>
-              <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-secondary">
-                <input v-model="bonuses.goals15" type="checkbox" class="accent-secondary" />
-                <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(TRANSFER_BONUSES.goals15), goals: 15 }) }}</span>
-              </label>
-            </div>
-
-            <!-- Sell-On selection -->
-            <div class="flex items-center justify-between pt-2 border-t border-outline-variant/40">
-              <span class="text-xs text-on-surface">{{ t('transfers.sellOnClause') }}:</span>
-              <div class="flex items-center gap-1.5">
-                <button
-                  v-for="pct in [0, 10, 15, 20, 25]"
-                  :key="pct"
-                  type="button"
-                  class="px-2.5 py-1 rounded text-xs font-data-mono font-bold transition-all cursor-pointer"
-                  :class="sellOnPercent === pct ? 'bg-secondary text-on-secondary shadow-sm' : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'"
-                  @click="sellOnPercent = pct"
-                >
-                  {{ pct }}%
-                </button>
-              </div>
-            </div>
-          </div>
+          <TransferClauseFields v-model:bonuses="bonuses" v-model:sell-on="sellOnPercent" />
 
           <!-- Counter Actions -->
           <div class="flex items-center justify-between pt-3 border-t border-outline-variant/60">
@@ -451,20 +421,7 @@
 
               <TransferBudgetCheck :years="budgetYears" />
 
-              <!-- Performance Clauses & Sell-On -->
-              <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-2">
-                <span class="text-label-xs uppercase text-outline">{{ t('transfers.performanceBonus') }} & {{ t('transfers.sellOnClause') }}</span>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
-                  <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-primary">
-                    <input v-model="bonuses.championsLeague" type="checkbox" class="accent-primary" />
-                    <span class="text-xs">{{ t('transfers.negotiation.bonusContinental', { value: formatCurrency(TRANSFER_BONUSES.championsLeague) }) }}</span>
-                  </label>
-                  <label class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer hover:border-primary">
-                    <input v-model="bonuses.goals15" type="checkbox" class="accent-primary" />
-                    <span class="text-xs">{{ t('transfers.negotiation.bonusGoals', { value: formatCurrency(TRANSFER_BONUSES.goals15), goals: 15 }) }}</span>
-                  </label>
-                </div>
-              </div>
+              <TransferClauseFields v-model:bonuses="bonuses" v-model:sell-on="sellOnPercent" />
             </div>
 
             <!-- LOAN STRUCTURE -->
@@ -648,9 +605,10 @@
 import { ref, computed } from 'vue'
 import { usePaymentPlan } from '@/composables/usePaymentPlan'
 import { useTransferBudget } from '@/composables/useTransferBudget'
+import TransferClauseFields from '@/components/transfer/TransferClauseFields.vue'
 import TransferBudgetCheck from '@/components/transfer/TransferBudgetCheck.vue'
 import { useI18n } from 'vue-i18n'
-import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import type { Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 import {
   buyerAcceptsCounter,
   createDefaultPaymentSchedule,
@@ -658,6 +616,7 @@ import {
   evaluatePlayerInterest,
   forecastFeeResponse,
   getFreeAgentDemand,
+  getOfferWorth,
   isFreeAgent,
   type FeeForecast,
 } from '@eleven/simulation-engine'
@@ -669,7 +628,6 @@ import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 import { formatCompactNumber } from '@/utils/formatters'
 import { toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
-import { TRANSFER_BONUSES } from '@/utils/transferTerms'
 import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
 
 const props = withDefaults(
@@ -704,7 +662,8 @@ const emit = defineEmits<{
       schedule: TransferInstallment[]
       contractYears: number
       squadRole: string
-      bonuses?: { championsLeague?: boolean; goals15?: boolean }
+      bonuses?: TransferBonuses
+      sellOnClause?: number
       responseScheduledDate?: string
       delayHours?: number
     },
@@ -716,7 +675,7 @@ const emit = defineEmits<{
       fee: number
       downpayment?: number
       schedule: TransferInstallment[]
-      bonuses?: { championsLeague?: boolean; goals15?: boolean }
+      bonuses?: TransferBonuses
       sellOnClause?: number
       responseScheduledDate: string
       delayHours: number
@@ -764,7 +723,7 @@ const fitsBudget = computed(() => budgetYears.value.every((item) => item.fits))
 const loanMonths = ref<6 | 12>(12)
 const salaryShare = ref<number>(1.0)
 const sellOnPercent = ref<number>(props.incomingOffer?.sellOnClause ?? 0)
-const bonuses = ref({
+const bonuses = ref<TransferBonuses>({
   championsLeague: props.incomingOffer?.bonuses?.championsLeague ?? false,
   goals15: props.incomingOffer?.bonuses?.goals15 ?? false,
 })
@@ -795,24 +754,38 @@ const remainingPatienceDays = computed(() => {
 
 const counterDiffPercent = computed(() => {
   const base = props.incomingOffer?.fee ?? props.player.value
-  if (!base) return '+0%'
+  if (!base) return '+0'
   const diff = Math.round(((offerFee.value - base) / base) * 100)
-  return diff >= 0 ? `+${diff}%` : `${diff}%`
+  return diff >= 0 ? `+${diff}` : `${diff}`
 })
+
+const clauses = computed(() => ({
+  bonuses: { ...bonuses.value },
+  sellOnClause: sellOnPercent.value,
+}))
 
 const feeForecast = computed<FeeForecast>(() => {
   if (props.mode === 'counter' && props.incomingOffer) {
     const schedule = plan.toSchedule()
-    const offer: TransferOffer = { ...props.incomingOffer, fee: offerFee.value }
+    const offer: TransferOffer = {
+      ...props.incomingOffer,
+      ...clauses.value,
+      fee: offerFee.value,
+    }
     delete offer.paymentSchedule
     if (schedule.length > 0) offer.paymentSchedule = schedule
     return buyerAcceptsCounter(props.buyerClub, transferStore.obligations, offer, props.player)
       ? 'accepted'
       : 'rejected'
   }
-  return props.sellerClub
-    ? forecastFeeResponse(offerFee.value, props.player, props.sellerClub)
-    : 'accepted'
+  if (!props.sellerClub) return 'accepted'
+  const worth = getOfferWorth(
+    { fee: offerFee.value, ...clauses.value },
+    props.player,
+    props.sellerClub,
+    props.buyerClub,
+  )
+  return forecastFeeResponse(worth, props.player, props.sellerClub)
 })
 
 const FORECAST_CLASSES = {
@@ -856,6 +829,7 @@ function handleSendOfferToClub(): void {
     schedule: finalSchedule,
     contractYears: contractYears.value,
     squadRole: squadRole.value,
+    ...(offerType.value === 'permanent' && !isFree.value ? clauses.value : {}),
     responseScheduledDate,
     delayHours,
   })
@@ -878,8 +852,7 @@ function handleSendCounterOffer(): void {
     fee: offerFee.value,
     downpayment: downpayment.value,
     schedule: plan.toSchedule(),
-    bonuses: { ...bonuses.value },
-    sellOnClause: sellOnPercent.value,
+    ...clauses.value,
     responseScheduledDate,
     delayHours,
   })
@@ -915,6 +888,7 @@ function handleSubmitFinal(): void {
     ...(hasFee ? { bonuses: { ...bonuses.value } } : {}),
     contractYears: contractYears.value,
     squadRole: squadRole.value,
+    ...(offerType.value === 'permanent' && !isFree.value ? clauses.value : {}),
   })
 }
 

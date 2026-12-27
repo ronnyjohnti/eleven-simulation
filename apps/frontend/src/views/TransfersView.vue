@@ -83,6 +83,7 @@
       <div v-else-if="currentTab === 'obligations'">
         <TransferObligationsPanel
           :obligations="transferStore.obligations"
+          :clauses="activeClauses"
           :transfer-ban="transferStore.transferBan"
           :current-club-id="saveStore.currentSave?.playerClubId ?? ''"
           :career-mode="saveStore.currentSave?.careerMode ?? 'manager'"
@@ -155,8 +156,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Match, Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { addCareerMonths, toCareerDateKey, homeMatchesPerWeek, sustainableWeeklyWages } from '@eleven/simulation-engine'
+import type { Match, Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, sustainableWeeklyWages } from '@eleven/simulation-engine'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -235,6 +236,9 @@ onMounted(async () => {
   allClubs.value = await clubsRepo.getAll()
   matches.value = await matchesRepo.getAll()
   await staffStore.loadStaff()
+  // The messages about clauses open the tab of the debts
+  const wantedTab = tabs.find(({ id }) => id === route.query.tab)
+  if (wantedTab) currentTab.value = wantedTab.id
   // The scouts' screen links straight to the negotiation of a player
   const wanted = allPlayers.value.find((player) => player.id === route.query.player)
   if (wanted) openNegotiationModal(wanted)
@@ -300,6 +304,15 @@ const currentWagesTotal = computed(() => {
     .filter((p) => p.clubId === clubId)
     .reduce((sum, p) => sum + p.salary, 0)
 })
+
+const activeClauses = computed(() =>
+  getActiveClauses(
+    transferStore.offers,
+    allPlayers.value,
+    transferStore.obligations,
+    saveStore.currentSave?.currentDate ?? new Date().toISOString(),
+  ),
+)
 
 const obligationsPayableTotal = computed(() => {
   const clubId = saveStore.currentSave?.playerClubId
@@ -377,7 +390,8 @@ async function handleSubmitNegotiation(offerData: {
   schedule: TransferInstallment[]
   contractYears: number
   squadRole: string
-  bonuses?: { championsLeague?: boolean; goals15?: boolean }
+  bonuses?: TransferBonuses
+  sellOnClause?: number
 }): Promise<void> {
   const save = saveStore.currentSave
   if (!negotiatingPlayer.value || !save) return
@@ -401,6 +415,7 @@ async function handleSubmitNegotiation(offerData: {
     status: 'pending',
     date: save.currentDate,
     ...(offerData.bonuses ? { bonuses: offerData.bonuses } : {}),
+    ...(offerData.sellOnClause ? { sellOnClause: offerData.sellOnClause } : {}),
     ...(isLoan
       ? {
           loan: {

@@ -201,6 +201,7 @@ const esES: TranslationSchema = {
       acceptOffer: 'Aceptar Oferta ({amount})',
       accessRelatedPage: 'Ir a la Página Relacionada',
       goToMarket: 'Ir al Mercado',
+      viewObligations: 'Ver plazos y cláusulas',
       viewMedical: 'Ver Departamento Médico',
       viewMatch: 'Ver Partido',
       viewScout: 'Ver Ojeadores',
@@ -1114,7 +1115,6 @@ const esES: TranslationSchema = {
     squadRoleCrucial: 'Titular Clave',
     squadRoleImportant: 'Importante',
     squadRoleRotation: 'Rotación',
-    performanceBonus: 'Primas por Objetivos',
     sellOnClause: 'Porcentaje de Futura Venta',
     sendOfferToClub: 'Enviar Oferta al Club',
     submitContractTerms: 'Finalizar y Firmar Contrato',
@@ -1198,6 +1198,20 @@ const esES: TranslationSchema = {
       dueDate: 'Vencimiento',
       mismatch: 'Las cuotas deben sumar {value}, el saldo tras el pago inicial.',
       totalScheduled: 'Total programado: {total}',
+    },
+    clauses: {
+      title: 'Bonos y plusvalía',
+      hint: 'La plusvalía es una parte del beneficio de la próxima venta. El otro club cuenta estas cláusulas como parte del precio.',
+      activeTitle: 'Cláusulas activas',
+      empty: 'No hay cláusulas activas. Negocia bonos o plusvalía en un traspaso.',
+      until: 'hasta {date}',
+      receiveFrom: 'A cobrar de: {club}',
+      payTo: 'A pagar a: {club}',
+      types: {
+        championsLeague: 'Bono por plaza continental',
+        goals15: 'Bono por 15 o más goles en la temporada',
+        sellOn: 'Plusvalía sobre el beneficio de la reventa',
+      },
     },
     obligations: {
       title: 'Obligaciones de Transferencia',
@@ -1314,6 +1328,8 @@ const esES: TranslationSchema = {
       installment: '{player} (plazo)',
       transfer: 'Plazo de traspaso',
       transferInterest: 'Intereses mensuales de traspaso ({rate}%)',
+      transferBonus: 'Bono de traspaso',
+      sellOn: 'Plusvalía de reventa',
     },
     categories: {
       sponsorship: 'Patrocinio',
@@ -2183,6 +2199,20 @@ const esES: TranslationSchema = {
       subtitle: '{count} regreso completado | {count} regresos completados',
       body:
         '{count} jugador terminó su cesión y regresó a su club de origen. | {count} jugadores terminaron su cesión y regresaron a su club de origen.',
+    },
+    transferBonus: {
+      receive: 'Bono a cobrar: {player}',
+      pay: 'Bono a pagar: {player}',
+      goals15: 'Objetivo cumplido: 15 o más goles en la temporada',
+      championsLeague: 'Objetivo cumplido: plaza en torneo continental',
+      receiveBody: 'Importe: {value}. Deudor: {club}. Vencimiento: {date}.',
+      payBody: 'Importe: {value}. Acreedor: {club}. Vencimiento: {date}. Págalo en Obligaciones para evitar intereses.',
+    },
+    resale: {
+      title: 'Reventa: {player}',
+      subtitle: '{from} → {to} • {fee}',
+      profit: 'La venta dio beneficio y tu plusvalía rindió {value}. Se paga en las mismas fechas de la venta.',
+      noProfit: 'La venta no dio beneficio sobre lo que recibiste, así que no hay plusvalía que cobrar.',
     },
     offerExpired: {
       title: 'Oferta caducada',

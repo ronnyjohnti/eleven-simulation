@@ -9,6 +9,7 @@ import type {
   Player,
   PlayerListing,
   TransferBanStatus,
+  TransferBonuses,
   TransferInstallment,
   TransferObligation,
   TransferOffer,
@@ -18,6 +19,7 @@ import type {
 import {
   addCareerMonths,
   buildObligationFromTransfer,
+  buildSellOnObligation,
   buyerAcceptsCounter,
   checkScheduleBudget,
   compareCareerDates,
@@ -28,6 +30,7 @@ import {
   evaluatePlayerInterest,
   evaluateTransferOffer,
   getClubTransferBan,
+  goalsBeforeTransfer,
   isFreeAgent,
   joinClub,
   localized,
@@ -56,10 +59,7 @@ export interface CounterOfferPayload {
   fee: number
   downpayment?: number
   schedule?: TransferInstallment[]
-  bonuses?: {
-    championsLeague?: boolean
-    goals15?: boolean
-  }
+  bonuses?: TransferBonuses
   sellOnClause?: number
   responseScheduledDate?: string
 }
@@ -127,16 +127,17 @@ async function isBorrowed(db: TransferDatabase, player: Player): Promise<boolean
 async function completeTransfer(
   db: TransferDatabase,
   offer: TransferOffer,
-): Promise<{ offer: TransferOffer; obligation?: TransferObligation }> {
+): Promise<{ offer: TransferOffer; obligations: TransferObligation[] }> {
   return db.transaction(
     'rw',
     [db.clubs, db.players, db.transfer_offers, db.transfers, db.transfer_obligations],
     async () => {
-      const [player, seller, buyer, buyerObligations] = await Promise.all([
+      const [player, seller, buyer, buyerObligations, playerOffers] = await Promise.all([
         db.players.get(offer.playerId),
         db.clubs.get(offer.toClubId),
         db.clubs.get(offer.fromClubId),
         db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
+        db.transfer_offers.filter(({ playerId }) => playerId === offer.playerId).toArray(),
       ])
       if (!player || !seller || !buyer || player.clubId !== seller.id) {
         throw new LocalizedError(localized('errors.partiesUnavailable'))
@@ -155,7 +156,7 @@ async function completeTransfer(
       }
 
       let schedule = offer.paymentSchedule
-      let obligation: TransferObligation | undefined
+      const obligations: TransferObligation[] = []
       if (offer.fee > 0) {
         schedule =
           offer.paymentSchedule && offer.paymentSchedule.length > 0
@@ -172,6 +173,7 @@ async function completeTransfer(
       const updatedOffer: TransferOffer = {
         ...withResponse(offer),
         ...(schedule ? { paymentSchedule: schedule } : {}),
+        ...(offer.type === 'permanent' ? { goalsBeforeTransfer: goalsBeforeTransfer(player) } : {}),
         status: 'accepted',
       }
       const record: TransferRecord = {
@@ -210,12 +212,18 @@ async function completeTransfer(
       ]
 
       if (offer.fee > 0) {
-        obligation = buildObligationFromTransfer(updatedOffer, record.id, date)
-        writes.push(db.transfer_obligations.put(obligation))
+        obligations.push(buildObligationFromTransfer(updatedOffer, record.id, date))
+        // The club that sold him to the seller may be due part of the profit
+        const sellOn =
+          offer.type === 'permanent' && schedule
+            ? buildSellOnObligation(playerOffers, player, { fee: offer.fee, schedule, date })
+            : undefined
+        if (sellOn) obligations.push(sellOn)
+        writes.push(db.transfer_obligations.bulkPut(obligations))
       }
 
       await Promise.all(writes)
-      return obligation ? { offer: updatedOffer, obligation } : { offer: updatedOffer }
+      return { offer: updatedOffer, obligations }
     },
   )
 }
@@ -239,6 +247,18 @@ export const useTransferStore = defineStore('transfer', () => {
     obligations.value = all.filter(
       (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
     )
+  }
+
+  /** Lists new debts, except the ones between other clubs. */
+  function showObligations(created: TransferObligation[]): void {
+    const ids = new Set(created.map(({ id }) => id))
+    const clubId = loadedClubId.value
+    obligations.value = [
+      ...created.filter(
+        (item) => !clubId || item.debtorClubId === clubId || item.creditorClubId === clubId,
+      ),
+      ...obligations.value.filter(({ id }) => !ids.has(id)),
+    ]
   }
 
   async function loadTransferData(clubId: string): Promise<void> {
@@ -412,9 +432,8 @@ export const useTransferStore = defineStore('transfer', () => {
     const response =
       normalizedOffer.type === 'loan'
         ? evaluateLoanOffer(normalizedOffer, player, seller)
-        : evaluateTransferOffer(normalizedOffer, player, seller)
+        : evaluateTransferOffer(normalizedOffer, player, seller, buyer)
     let updatedOffer: TransferOffer
-    let createdObligation: TransferObligation | null = null
 
     if (response.decision === 'accepted') {
       const interest =
@@ -433,7 +452,7 @@ export const useTransferStore = defineStore('transfer', () => {
       } else {
         const completed = await completeTransfer(db, normalizedOffer)
         updatedOffer = completed.offer
-        createdObligation = completed.obligation ?? null
+        showObligations(completed.obligations)
       }
     } else {
       const fee = response.counterOffer?.fee ?? normalizedOffer.fee
@@ -447,12 +466,6 @@ export const useTransferStore = defineStore('transfer', () => {
     }
 
     offers.value = [updatedOffer, ...offers.value.filter((item) => item.id !== normalizedOffer.id)]
-    if (createdObligation) {
-      obligations.value = [
-        createdObligation,
-        ...obligations.value.filter((item) => item.id !== createdObligation.id),
-      ]
-    }
     if (updatedOffer.status === 'accepted') await refreshHistory()
   }
 
@@ -495,10 +508,7 @@ export const useTransferStore = defineStore('transfer', () => {
 
     const completed = await completeTransfer(db, offer)
     offers.value = offers.value.map((item) => (item.id === id ? completed.offer : item))
-    if (completed.obligation) {
-      const created = completed.obligation
-      obligations.value = [created, ...obligations.value.filter((item) => item.id !== created.id)]
-    }
+    showObligations(completed.obligations)
     await refreshHistory()
   }
 

@@ -212,6 +212,7 @@ const ptBR = {
       acceptOffer: 'Aceitar Proposta ({amount})',
       accessRelatedPage: 'Acessar Página Relacionada',
       goToMarket: 'Ir ao Mercado',
+      viewObligations: 'Ver parcelas e cláusulas',
       viewMedical: 'Ver Departamento Médico',
       viewMatch: 'Ver Partida',
       viewScout: 'Ver Olheiros',
@@ -1141,7 +1142,6 @@ const ptBR = {
     squadRoleCrucial: 'Titular Crucial',
     squadRoleImportant: 'Importante',
     squadRoleRotation: 'Rotação de Elenco',
-    performanceBonus: 'Bônus por Metas',
     sellOnClause: 'Mais-Valia Futura',
     sendOfferToClub: 'Enviar Proposta ao Clube',
     submitContractTerms: 'Finalizar e Assinar Contrato',
@@ -1225,6 +1225,20 @@ const ptBR = {
       dueDate: 'Vencimento',
       mismatch: 'As parcelas precisam somar {value}, o saldo após a entrada.',
       totalScheduled: 'Total parcelado: {total}',
+    },
+    clauses: {
+      title: 'Bônus e mais-valia',
+      hint: 'A mais-valia é uma parte do lucro na próxima venda. O outro clube conta essas cláusulas como parte do preço.',
+      activeTitle: 'Cláusulas ativas',
+      empty: 'Nenhuma cláusula ativa. Negocie bônus ou mais-valia em uma transferência.',
+      until: 'até {date}',
+      receiveFrom: 'A receber de: {club}',
+      payTo: 'A pagar a: {club}',
+      types: {
+        championsLeague: 'Bônus por vaga continental',
+        goals15: 'Bônus por 15 ou mais gols na temporada',
+        sellOn: 'Mais-valia sobre o lucro da revenda',
+      },
     },
     obligations: {
       title: 'Obrigações de Transferência',
@@ -1344,6 +1358,8 @@ const ptBR = {
       installment: '{player} (parcela)',
       transfer: 'Parcela de transferência',
       transferInterest: 'Juros mensais de transferência ({rate}%)',
+      transferBonus: 'Bônus de transferência',
+      sellOn: 'Mais-valia de revenda',
     },
     categories: {
       sponsorship: 'Patrocínio',
@@ -2227,6 +2243,20 @@ const ptBR = {
       subtitle: '{count} retorno concluído | {count} retornos concluídos',
       body:
         '{count} jogador concluiu o período de empréstimo e retornou ao clube de origem. | {count} jogadores concluíram o período de empréstimo e retornaram ao clube de origem.',
+    },
+    transferBonus: {
+      receive: 'Bônus a receber: {player}',
+      pay: 'Bônus a pagar: {player}',
+      goals15: 'Meta cumprida: 15 ou mais gols na temporada',
+      championsLeague: 'Meta cumprida: vaga em torneio continental',
+      receiveBody: 'Valor: {value}. Devedor: {club}. Vencimento: {date}.',
+      payBody: 'Valor: {value}. Credor: {club}. Vencimento: {date}. Pague em Parcelas e Dívidas para evitar juros.',
+    },
+    resale: {
+      title: 'Revenda: {player}',
+      subtitle: '{from} → {to} • {fee}',
+      profit: 'A venda deu lucro, e a sua mais-valia rendeu {value}. O pagamento segue as datas da venda.',
+      noProfit: 'A venda não deu lucro sobre o valor que você recebeu, então não há mais-valia a receber.',
     },
     offerExpired: {
       title: 'Proposta Expirada',

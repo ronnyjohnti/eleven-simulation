@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Match, Player } from '@eleven/shared-types'
-import { baseCompetitionId, pairLeagueTiers } from '@eleven/simulation-engine'
+import { baseCompetitionId, getContinentalSpots, pairLeagueTiers } from '@eleven/simulation-engine'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -80,7 +80,7 @@ export function useCompetitionCenter() {
     return {
       promotion: pairs.find((pair) => pair.lower.id === current?.id)?.spots ?? 0,
       relegation: pairs.find((pair) => pair.upper.id === current?.id)?.spots ?? 0,
-      continental: current?.rules.continentalSpots ?? 0,
+      continental: current ? getContinentalSpots(current) : 0,
     }
   })
 

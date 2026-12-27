@@ -32,6 +32,13 @@
       />
     </div>
 
+    <TransferClausesPanel
+      :clauses="clauses"
+      :current-club-id="currentClubId"
+      :player-names="playerNames"
+      :club-names="clubNames"
+    />
+
     <p v-if="actionError" class="text-sm text-error" role="alert">{{ actionError }}</p>
     <p v-if="actionSuccess" class="text-sm text-primary" role="status">{{ actionSuccess }}</p>
     <p
@@ -74,8 +81,9 @@ import type {
   TransferInstallment,
   TransferObligation,
 } from '@eleven/shared-types'
-import { getObligationRemainingTotal } from '@eleven/simulation-engine'
+import { getObligationRemainingTotal, type ActiveClause } from '@eleven/simulation-engine'
 import KpiTile from '@/components/app/KpiTile.vue'
+import TransferClausesPanel from './TransferClausesPanel.vue'
 import TransferObligationCard from './TransferObligationCard.vue'
 import TransferRenegotiationModal from './TransferRenegotiationModal.vue'
 import { formatCurrencyBRL, formatSignedBRL } from '@/utils/formatters'
@@ -83,6 +91,7 @@ import { errorText } from '@/utils/gameText'
 
 const props = defineProps<{
   obligations: TransferObligation[]
+  clauses: ActiveClause[]
   transferBan: TransferBanStatus
   currentClubId: string
   careerMode: 'manager' | 'coach' | 'director'

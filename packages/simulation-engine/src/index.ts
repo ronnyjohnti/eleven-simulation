@@ -113,6 +113,15 @@ export {
   joinClub,
 } from './transfer/freeAgents'
 export { generateAIOffers, generateListedPlayerOffers } from './transfer/ai-market'
+export {
+  BONUS_GOALS,
+  TRANSFER_BONUSES,
+  buildSellOnObligation,
+  getActiveClauses,
+  goalsBeforeTransfer,
+  type ActiveClause,
+} from './transfer/clauses'
+export { getContinentalSpots } from './competition/continental'
 export { calculateMarketValue, withMarketValue } from './transfer/valuation'
 export {
   buyerAcceptsCounter,
@@ -120,6 +129,7 @@ export {
   evaluateTransferOffer,
   forecastFeeResponse,
   getAskingPrice,
+  getOfferWorth,
   type FeeForecast,
 } from './transfer/negotiation'
 export {

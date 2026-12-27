@@ -97,7 +97,7 @@ import {
   offerResponse,
 } from '@/utils/gameText'
 import { useActiveDb } from '@/composables/useActiveDb'
-import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -282,7 +282,7 @@ async function handleCounterSubmit(counterData: {
   fee: number
   downpayment?: number
   schedule: TransferInstallment[]
-  bonuses?: { championsLeague?: boolean; goals15?: boolean }
+  bonuses?: TransferBonuses
   sellOnClause?: number
   responseScheduledDate: string
   delayHours: number

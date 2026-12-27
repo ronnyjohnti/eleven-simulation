@@ -3,6 +3,7 @@ import type { Club, Competition, Match, Player, Sponsorship } from '@eleven/shar
 import {
   currentSeasonCompetitions,
   evaluateBoardConfidence,
+  getActiveClauses,
   MAX_FINANCE_ENTRIES_HISTORY,
   toCareerDateKey,
 } from '@eleven/simulation-engine'
@@ -14,6 +15,7 @@ import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useFinanceStore } from '@/stores/useFinanceStore'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useStaffStore } from '@/stores/useStaffStore'
+import { useTransferStore } from '@/stores/useTransferStore'
 import { completeEntries, projectFinances } from '@/utils/finances'
 import { errorText } from '@/utils/gameText'
 
@@ -23,6 +25,7 @@ export function useClubFinances() {
   const saveStore = useSaveStore()
   const staffStore = useStaffStore()
   const calendarStore = useCalendarStore()
+  const transferStore = useTransferStore()
 
   const loading = ref(true)
   const clubs = shallowRef<Club[]>([])
@@ -53,6 +56,15 @@ export function useClubFinances() {
       : null,
   )
 
+  const clauses = computed(() =>
+    getActiveClauses(
+      transferStore.offers,
+      allPlayers.value,
+      financeStore.obligations,
+      date.value,
+    ),
+  )
+
   const board = computed(() => {
     if (!club.value) return null
     const league = currentSeasonCompetitions(competitions.value).find(
@@ -73,6 +85,7 @@ export function useClubFinances() {
       matchesRepo.getAll(),
       competitionsRepo.getAll(),
       staffStore.loadStaff(),
+      transferStore.loadTransferData(clubId.value),
     ])
     clubs.value = loadedClubs
     allPlayers.value = loadedPlayers
@@ -118,6 +131,7 @@ export function useClubFinances() {
     playerNames,
     entries,
     projection,
+    clauses,
     board,
     signSponsor,
     expandStadium,
