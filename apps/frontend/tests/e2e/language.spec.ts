@@ -38,7 +38,7 @@ const SCREENS = [
 
 /** Words that exist only in Portuguese, plus the endings that no proper name in the game has. */
 const PORTUGUESE =
-  /(?<!\p{L})(?:não|você|seu|sua|seus|suas|uma|jogos?|jogador(?:es)?|rodada|elenco|proposta|salários?|receitas?|gols|artilharia|assistências|anos de idade|lugares|nível|orçamento|diretoria|patrocinador|troféus|reputação|temporadas? encerrada|mês|parcelas?|empréstimo|treinos?|finalizações|escanteios|cartões|desarmes|médias?|\p{L}+(?:ção|ções))(?!\p{L})/iu
+  /(?<!\p{L})(?:não|você|seu|sua|seus|suas|uma|jogos?|jogador(?:es)?|rodada|elenco|proposta|salários?|receitas?|gols|artilharia|assistências|anos de idade|lugares|nível|orçamento|diretoria|patrocínios?|troféus|reputação|temporadas? encerrada|mês|parcelas?|empréstimo|treinos?|finalizações|escanteios|cartões|desarmes|médias?|\p{L}+(?:ção|ções))(?!\p{L})/iu
 const CLUB_NAMES = /Associação/gi
 const RAW_KEY = /\b(?:news|errors|finances|transfers|match|standings|history|clubView)\.\w+\.\w+/
 
@@ -129,7 +129,9 @@ for (const language of LANGUAGES) {
       await expectTranslated(page)
       if (screen === '/finances') await expect(page.getByText(language.wages).first()).toBeVisible()
       if (screen === '/standings') {
-        for (const tab of await page.locator('.tab-btn').all()) {
+        const tabs = page.locator('.tab-btn')
+        await expect(tabs.first()).toBeVisible()
+        for (const tab of await tabs.all()) {
           await tab.click()
           await expectTranslated(page)
         }
@@ -139,7 +141,9 @@ for (const language of LANGUAGES) {
     await page.goto('/#/new-save')
     await expectTranslated(page)
     await page.goto('/#/patch-editor')
-    for (const tab of await page.locator('.border-b button').all()) {
+    const editorTabs = page.locator('.tabs-bar button')
+    await expect(editorTabs.first()).toBeVisible() // `all()` does not wait for the screen
+    for (const tab of await editorTabs.all()) {
       await tab.click()
       await expectTranslated(page)
     }
