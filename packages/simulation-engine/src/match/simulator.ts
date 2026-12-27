@@ -11,7 +11,7 @@ import type {
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { getTacticalModifiers } from './tactics'
-import { calculateEffectiveStrength } from './strength'
+import { calculateCondition, calculateEffectiveStrength } from './strength'
 import { processSubstitutions, type TeamSubState } from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
 import { LocalizedError, localized } from '../utils/localized'
@@ -357,6 +357,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       let attack = 0
       let defense = 0
       let possession = 0
+      let condition = 0
       const contributions: TeamMatchState['contributions'] = new Map()
       for (const player of active) {
         player.fitness = Math.max(0, player.fitness - modifiers.fatigueRate * 0.1)
@@ -367,10 +368,12 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
         attack += strength.attack
         defense += strength.defense
         possession += strength.possession
+        condition += calculateCondition(player) / active.length
       }
       return {
         strength: { attack, defense, possession, overall: attack + defense + possession },
         contributions,
+        condition: condition || 1,
       }
     }
 

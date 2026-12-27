@@ -10,6 +10,8 @@ export interface TeamMatchState {
   activePlayers: Player[]
   /** Strength each active player adds to the team, by player id. */
   contributions: Map<string, EffectiveStrength>
+  /** Average share of their ability that the active players deliver, from fitness and morale. */
+  condition: number
   /** Players who already have a yellow card in this match. */
   bookedPlayerIds: Set<string>
 }
@@ -60,6 +62,16 @@ function getWeightedPlayer(
 // Calibrated on real leagues for about 2.7 goals and 25 shots per match between balanced
 // teams. `match-calibration.test.ts` guards these numbers.
 const BASE_SHOT_CHANCE = 0.165
+/**
+ * How much the difference in quality between the teams decides a match. Real squads are close in
+ * attributes, so with a plain ratio the league tables were little more than luck: calibrated for
+ * points as spread out as in real leagues.
+ */
+const QUALITY_WEIGHT = 5
+/** Huge gaps stop adding up: no more than about this much, as a natural logarithm. */
+const MAX_QUALITY_EFFECT = 0.45
+/** Attack over defense, in the team strength scale, of teams of the same level. */
+const EVEN_QUALITY = 0.72
 const MAX_SHOT_CHANCE = 0.4
 const MIN_SHOT_XG = 0.03
 const SHOT_XG_RANGE = 0.15
@@ -114,6 +126,17 @@ function simulateFoul(
     : [yellow]
 }
 
+/** The strengths include tactics and condition, which keep their own plain effect. */
+function getAdvantage(team: TeamMatchState, opponent: TeamMatchState): number {
+  const ratio = team.strength.attack / (opponent.strength.defense || 1)
+  const circumstances =
+    (team.modifiers.attackBonus * team.condition) /
+    (opponent.modifiers.defenseBonus * opponent.condition)
+  const gap = Math.log(ratio / circumstances / EVEN_QUALITY)
+  const effect = MAX_QUALITY_EFFECT * Math.tanh((QUALITY_WEIGHT * gap) / MAX_QUALITY_EFFECT)
+  return EVEN_QUALITY * Math.exp(effect) * circumstances
+}
+
 /** One minute of a team attacking: at most one shot, whose chance of a goal equals its xG. */
 function simulateAttack(
   minute: number,
@@ -122,8 +145,7 @@ function simulateAttack(
   side: 'home' | 'away',
   rng: SeededRandom,
 ): { xG: number; onTarget: boolean; goal?: MatchEvent } | null {
-  // The team strengths already include the tactical attack and defense bonuses
-  const advantage = team.strength.attack / (opponent.strength.defense || 1)
+  const advantage = getAdvantage(team, opponent)
   const venue = side === 'home' ? HOME_ADVANTAGE : 1 / HOME_ADVANTAGE
   const shotChance = Math.min(MAX_SHOT_CHANCE, BASE_SHOT_CHANCE * advantage * venue)
   if (rng.next() >= shotChance) return null

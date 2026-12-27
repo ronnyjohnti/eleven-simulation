@@ -43,6 +43,13 @@ export function calculateFamiliarityMultiplier(familiarity: number): number {
   return 0.7 + 0.3 * (familiarity / 100)
 }
 
+/** How much of his ability the player delivers with the fitness and morale he has now. */
+export function calculateCondition(player: Player): number {
+  const fitnessFactor = Math.max(0.1, player.fitness / 100) // Minimum 10% effectiveness
+  const moraleFactor = 0.8 + (player.morale / 100) * 0.2 // Ranges from 0.8 (0 morale) to 1.0 (100 morale)
+  return fitnessFactor * moraleFactor
+}
+
 /**
  * Calculates a player's effective strength in a match based on their raw attributes,
  * the position they are playing, their condition (fitness/morale), position familiarity,
@@ -69,9 +76,7 @@ export function calculateEffectiveStrength(
     attrs.passing * 0.5 + attrs.technique * 0.3 + attrs.physical * 0.2
 
   // 2. Calculate condition multiplier (fitness and morale impact)
-  const fitnessFactor = Math.max(0.1, player.fitness / 100) // Minimum 10% effectiveness
-  const moraleFactor = 0.8 + (player.morale / 100) * 0.2 // Ranges from 0.8 (0 morale) to 1.0 (100 morale)
-  const conditionMultiplier = fitnessFactor * moraleFactor
+  const conditionMultiplier = calculateCondition(player)
 
   // 3. Calculate position familiarity multiplier
   const posFam = player.positions.find((p) => p.code === position)

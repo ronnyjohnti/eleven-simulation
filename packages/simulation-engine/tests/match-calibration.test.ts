@@ -105,10 +105,19 @@ describe('match calibration', () => {
     expect(reds / matches).toBeLessThan(0.4)
   })
 
-  it('lets the clearly stronger team win most matches without always winning', { timeout: 30_000 }, () => {
-    const { homeWins, matches } = play(85, 65, 200)
-    expect(homeWins / matches).toBeGreaterThan(0.5)
-    expect(homeWins / matches).toBeLessThan(0.9)
+  it('makes quality decide between unequal teams, still leaving room for upsets', { timeout: 30_000 }, () => {
+    // About the gap between a title contender and a mid-table side of the same league
+    const contender = play(80, 74, 300)
+    expect(contender.homeWins / contender.matches).toBeGreaterThan(0.55)
+    expect(contender.homeWins / contender.matches).toBeLessThan(0.8)
+    expect(contender.awayWins / contender.matches).toBeGreaterThan(0.05)
+
+    // Even at home, the weaker side loses more than it wins
+    const underdog = play(74, 80, 300)
+    expect(underdog.awayWins).toBeGreaterThan(underdog.homeWins)
+
+    // Teams from different worlds: the favourite can still slip, as in a cup
+    expect(play(85, 65, 200).homeWins / 200).toBeGreaterThan(0.7)
   })
 })
 
