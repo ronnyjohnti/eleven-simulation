@@ -15,15 +15,20 @@ import type {
   TransferWatchlistEntry,
 } from '@eleven/shared-types'
 import {
+  addCareerMonths,
   buildObligationFromTransfer,
   buyerAcceptsCounter,
   checkScheduleBudget,
+  compareCareerDates,
   createDefaultPaymentSchedule,
   evaluateContractRenewal,
+  evaluateFreeAgentOffer,
   evaluateLoanOffer,
   evaluatePlayerInterest,
   evaluateTransferOffer,
   getClubTransferBan,
+  isFreeAgent,
+  joinClub,
   localized,
   LocalizedError,
   payObligationInstallment,
@@ -34,6 +39,7 @@ import {
   type ContractRenewalResult,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
+import { useSaveStore } from './useSaveStore'
 
 type TransferDatabase = Dexie & {
   clubs: Table<Club, string>
@@ -168,7 +174,12 @@ async function completeTransfer(
         db.players.put({
           ...player,
           clubId: buyer.id,
-          salary: offer.type === 'permanent' ? offer.salary : player.salary,
+          ...(offer.type === 'permanent'
+            ? {
+                salary: offer.salary,
+                contractUntil: addCareerMonths(date, offer.contractYears * 12),
+              }
+            : {}),
         }),
         db.clubs.bulkPut([updatedSeller, updatedBuyer]),
         db.transfer_offers.put(updatedOffer),
@@ -275,7 +286,56 @@ export const useTransferStore = defineStore('transfer', () => {
     return true
   }
 
+  /** Signs a player without a club: there is no fee, only the terms with the player. */
+  async function signFreeAgent(offer: TransferOffer): Promise<void> {
+    const db = getDb()
+    const signed: TransferOffer = { ...withResponse(offer), fee: 0, status: 'accepted' }
+    await db.transaction(
+      'rw',
+      [db.clubs, db.players, db.transfer_offers, db.transfers, db.transfer_obligations],
+      async () => {
+        const [player, buyer, buyerObligations] = await Promise.all([
+          db.players.get(offer.playerId),
+          db.clubs.get(offer.fromClubId),
+          db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
+        ])
+        if (!player || !buyer || !isFreeAgent(player)) {
+          throw new LocalizedError(localized('errors.partiesUnavailable'))
+        }
+        const ban = getClubTransferBan(buyerObligations, buyer.id)
+        if (ban.active) throw banError(ban)
+        const terms = evaluateFreeAgentOffer(
+          player,
+          buyer,
+          offer.salary,
+          offer.contractYears,
+          offer.date,
+        )
+        if (!terms.accepted || !terms.newContractUntil) {
+          throw new LocalizedError(terms.reason ?? localized('transfers.reasons.notInterested'))
+        }
+        await Promise.all([
+          db.players.put(joinClub(player, buyer.id, offer.salary, terms.newContractUntil)),
+          db.clubs.put({ ...buyer, playerIds: [...new Set([...buyer.playerIds, player.id])] }),
+          db.transfer_offers.put(signed),
+          db.transfers.put({
+            id: `transfer_${offer.id}`,
+            playerId: player.id,
+            fromClubId: '',
+            toClubId: buyer.id,
+            type: 'permanent',
+            fee: 0,
+            date: offer.date,
+          }),
+        ])
+      },
+    )
+    offers.value = [signed, ...offers.value.filter((item) => item.id !== signed.id)]
+    await refreshHistory()
+  }
+
   async function sendOffer(offer: TransferOffer): Promise<void> {
+    if (!offer.toClubId) return signFreeAgent(offer)
     const db = getDb()
     const [player, buyer, seller, buyerObligations] = await Promise.all([
       db.players.get(offer.playerId),
@@ -593,10 +653,25 @@ export const useTransferStore = defineStore('transfer', () => {
 
   async function releaseClubPlayer(playerId: string): Promise<void> {
     const db = getDb()
-    await db.transaction('rw', [db.players, db.clubs], async () => {
+    await db.transaction('rw', [db.players, db.clubs, db.transfer_offers], async () => {
       const player = await db.players.get(playerId)
       if (!player || !player.clubId) {
         throw new Error('Player is not contracted to a club')
+      }
+      // Otherwise the borrower could release and sign for free the player of another club
+      const now = useSaveStore().currentSave?.currentDate
+      const loans = await db.transfer_offers
+        .where('status')
+        .equals('accepted')
+        .filter(
+          ({ loan, playerId: id }) =>
+            id === playerId &&
+            loan?.toClubId === player.clubId &&
+            (!now || compareCareerDates(loan!.endDate, now) > 0),
+        )
+        .count()
+      if (loans > 0 || (player.loan && player.loan.loanedFromClubId !== player.clubId)) {
+        throw new LocalizedError(localized('errors.releaseOnLoan'))
       }
       const club = await db.clubs.get(player.clubId)
       if (!club) {

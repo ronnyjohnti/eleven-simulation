@@ -84,6 +84,7 @@
         @change="updateField('clubId', ($event.target as HTMLSelectElement).value)"
       >
         <option value="">{{ t('transfers.filters.club') }}: {{ t('transfers.filters.allClubs') }}</option>
+        <option :value="FREE_AGENTS">{{ t('player.freeAgent') }}</option>
         <option v-for="c in clubs" :key="c.id" :value="c.id">{{ c.name }}</option>
       </select>
 
@@ -153,7 +154,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, PositionCode } from '@eleven/shared-types'
-import type { TransferMarketFilters } from '@/utils/transferMarketFilters'
+import { FREE_AGENTS, type TransferMarketFilters } from '@/utils/transferMarketFilters'
 
 const props = defineProps<{
   filters: TransferMarketFilters

@@ -160,6 +160,61 @@ describe('contracts & loans store flows', () => {
     expect(club?.playerIds).not.toContain('p_own')
   })
 
+  it('signs a player without a club for the wages alone', async () => {
+    const { db } = await seedSave()
+    const transferStore = useTransferStore()
+    const before = await db.table<Club>('clubs').get('user_club')
+    await transferStore.releaseClubPlayer('p_own')
+
+    const offer: TransferOffer = {
+      id: 'offer_free',
+      playerId: 'p_own',
+      fromClubId: 'user_club',
+      toClubId: '',
+      type: 'permanent',
+      fee: 0,
+      salary: 1_000,
+      contractYears: 2,
+      status: 'pending',
+      date: '2026-01-10',
+    }
+    await expect(transferStore.sendOffer(offer)).rejects.toThrow()
+    expect((await db.table<Player>('players').get('p_own'))?.clubId).toBeNull()
+
+    await transferStore.sendOffer({ ...offer, salary: 40_000 })
+    expect(await db.table<Player>('players').get('p_own')).toMatchObject({
+      clubId: 'user_club',
+      salary: 40_000,
+      contractUntil: '2028-01-10',
+    })
+    const after = await db.table<Club>('clubs').get('user_club')
+    expect(after?.playerIds).toContain('p_own')
+    expect(after?.finances.balance).toBe(before?.finances.balance)
+    expect(await db.table('transfer_obligations').count()).toBe(0)
+
+    // Already under contract: he is not free any more
+    await expect(
+      transferStore.sendOffer({ ...offer, id: 'again', salary: 40_000 }),
+    ).rejects.toThrow()
+  })
+
+  it('does not release a player who belongs to another club', async () => {
+    const { db } = await seedSave()
+    const loan = {
+      id: 'loan',
+      playerId: 'p_loan',
+      fromClubId: 'ai_club',
+      toClubId: 'user_club',
+      startDate: '2026-01-10',
+      endDate: '2099-01-10',
+      salaryShare: 1,
+    }
+    await db.table('players').update('p_loan', { clubId: 'user_club' })
+    await db.table('transfer_offers').put({ ...loan, type: 'loan', status: 'accepted', loan })
+    await expect(useTransferStore().releaseClubPlayer('p_loan')).rejects.toThrow()
+    expect((await db.table<Player>('players').get('p_loan'))?.clubId).toBe('user_club')
+  })
+
   it('sends a loan offer, completes the loan, and returns the player when due', async () => {
     const { db } = await seedSave()
     const transferStore = useTransferStore()

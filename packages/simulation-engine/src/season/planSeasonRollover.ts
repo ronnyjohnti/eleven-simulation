@@ -115,6 +115,7 @@ function renewSquads(
   players: Player[],
   retiring: Set<string>,
   year: number,
+  date: string,
 ): RenewedSquads {
   const retired = players.filter((player) => retiring.has(player.id))
   const gone = new Set(retiring)
@@ -136,7 +137,10 @@ function renewSquads(
   })
   return {
     rolledPlayers: [
-      ...players.map((player) => (gone.has(player.id) ? retirePlayer(player) : player)),
+      ...players.map((player) => {
+        if (retiring.has(player.id)) return retirePlayer(player)
+        return gone.has(player.id) ? { ...player, clubId: null, freeSince: date } : player
+      }),
       ...newcomers,
     ],
     clubs: renewedClubs,
@@ -172,7 +176,7 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     snapshot.activeCompetition.seasonId,
     nextStartDate,
   )
-  const renewal = renewSquads(snapshot, agedPlayers, retiring, nextYear)
+  const renewal = renewSquads(snapshot, agedPlayers, retiring, nextYear, nextStartDate)
   const { rolledPlayers } = renewal
   const goneIds = new Set(rolledPlayers.flatMap(({ id, retired }) => (retired ? [id] : [])))
 

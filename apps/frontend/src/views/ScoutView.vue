@@ -86,7 +86,7 @@ const candidatePlayers = computed(() => {
   const clubId = saveStore.currentSave?.playerClubId
   const q = playerQuery.value.trim().toLowerCase()
   return allPlayers.value
-    .filter((player) => player.clubId && player.clubId !== clubId)
+    .filter((player) => !player.retired && player.clubId !== clubId)
     .filter((player) => !q || player.name.toLowerCase().includes(q))
     .slice(0, 30)
 })

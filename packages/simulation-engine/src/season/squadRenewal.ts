@@ -62,6 +62,7 @@ export function getRetirementChance(player: Player): number {
 export function retirePlayer(player: Player): Player {
   const retired: Player = { ...player, clubId: null, retired: true }
   delete retired.loan
+  delete retired.freeSince
   return retired
 }
 
@@ -74,6 +75,11 @@ function bySquad(players: Player[]): Map<string, Player[]> {
     squads.set(player.clubId, squad)
   }
   return squads
+}
+
+/** Nobody hired him since the start of the season that ended. */
+function isForgotten(player: Player, year: number): boolean {
+  return !player.clubId && Boolean(player.freeSince && player.freeSince < `${year - 1}-02-01`)
 }
 
 const isKeeper = (player: Player) => getMainPosition(player) === 'GK'
@@ -91,7 +97,7 @@ export function pickRetirements(players: Player[], saveId: string, year: number)
   for (const player of [...players].sort((a, b) => b.age - a.age)) {
     // Players of imported databases may come incomplete
     if (!player.positions) continue
-    const chance = getRetirementChance(player)
+    const chance = isForgotten(player, year) ? 1 : getRetirementChance(player)
     if (chance === 0) continue
     const roll = new SeededRandom(hashSeed(`${saveId}:${player.id}:retirement:${year}`)).next()
     if (roll >= chance) continue
@@ -109,7 +115,7 @@ export function pickRetirements(players: Player[], saveId: string, year: number)
 
 export interface SquadRenewal {
   newcomers: Player[]
-  /** Players of too large squads who never made it and leave professional football. */
+  /** Players of too large squads who never made it and are let go. */
   leavers: Player[]
 }
 

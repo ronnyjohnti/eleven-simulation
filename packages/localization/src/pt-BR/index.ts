@@ -1265,6 +1265,7 @@ const ptBR = {
       scheduledCount: '{count} parcela programada | {count} parcelas programadas',
       bonusContinental: '+ {value} se classificar p/ torneio continental',
       bonusGoals: '+ {value} se marcar {goals}+ gols na temporada',
+      freeAgentDemand: 'Pedida: {value} por mês',
       freeAgentNotice:
         'Este atleta não possui vínculo com nenhum clube. Avance diretamente para a negociação salarial.',
       stageLocked: '{stage} (bloqueada)',
@@ -2009,6 +2010,7 @@ const ptBR = {
     transferBanFifa: 'Registro bloqueado: o clube está proibido pela FIFA de contratar.',
     transferBanFederation:
       'Registro bloqueado: o clube está proibido pela federação nacional de contratar.',
+    releaseOnLoan: 'O jogador está emprestado e só o clube dono pode dispensá-lo.',
     partiesUnavailable: 'O jogador ou um dos clubes não está mais disponível.',
     transferBudget:
       '{club} tem {available} de orçamento para contratações em {year}, e a proposta pede {required}.',

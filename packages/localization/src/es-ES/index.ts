@@ -1237,6 +1237,7 @@ const esES: TranslationSchema = {
       scheduledCount: '{count} plazo programado | {count} plazos programados',
       bonusContinental: '+ {value} si se clasifica para un torneo continental',
       bonusGoals: '+ {value} si marca {goals}+ goles en la temporada',
+      freeAgentDemand: 'Pide {value} al mes',
       freeAgentNotice:
         'Este jugador no tiene contrato con ningún club. Pasa directamente a la negociación salarial.',
       stageLocked: '{stage} (bloqueada)',
@@ -1963,6 +1964,7 @@ const esES: TranslationSchema = {
     },
     transferBanFifa: 'Inscripción bloqueada: la FIFA prohibió fichar al club.',
     transferBanFederation: 'Inscripción bloqueada: la federación nacional prohibió fichar al club.',
+    releaseOnLoan: 'El jugador está cedido y solo el club propietario puede despedirlo.',
     partiesUnavailable: 'El jugador o uno de los clubes ya no está disponible.',
     transferBudget:
       '{club} tiene {available} de presupuesto para fichajes en {year}, y la oferta pide {required}.',

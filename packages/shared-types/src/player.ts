@@ -84,6 +84,7 @@ export interface Player {
   salary: number
   value: number
   clubId: string | null // null = sem clube (agente livre)
+  freeSince?: string // ISO date em que ficou sem clube
   retired?: boolean // Encerrou a carreira; continua salvo por causa do histórico
   loan?: PlayerLoan // Informações de empréstimo (se emprestado)
   history: PlayerHistoryEntry[]

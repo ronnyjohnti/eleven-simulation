@@ -20,6 +20,14 @@ export interface ContractRenewalResult {
   newContractUntil?: string
 }
 
+/** The current salary, or more when the player became worth it. */
+export function getExpectedSalary(player: Player): number {
+  return Math.max(
+    player.salary,
+    Math.min(player.salary * MAX_RENEWAL_RAISE, Math.round(player.value * 0.008)),
+  )
+}
+
 /**
  * Evaluates a player's willingness to sign a contract renewal with their current club.
  */
@@ -30,20 +38,28 @@ export function evaluateContractRenewal(
   contractYears: number,
   currentDate: string,
 ): ContractRenewalResult {
+  const repDiscount = club.reputation >= 80 ? 0.92 : 1.0
+  const moraleFactor = player.morale < 40 ? 1.15 : player.morale >= 80 ? 0.95 : 1.0
+  const requestedSalary = Math.max(
+    1000,
+    Math.round(getExpectedSalary(player) * repDiscount * moraleFactor),
+  )
+  return acceptContractTerms(requestedSalary, offeredSalary, contractYears, currentDate)
+}
+
+/** The player signs when the salary is close enough to the requested one. */
+export function acceptContractTerms(
+  requestedSalary: number,
+  offeredSalary: number,
+  contractYears: number,
+  currentDate: string,
+): ContractRenewalResult {
   if (!Number.isFinite(offeredSalary) || offeredSalary <= 0) {
     return { accepted: false, reason: localized('transfers.reasons.salaryNotPositive') }
   }
   if (!Number.isInteger(contractYears) || contractYears < 1 || contractYears > 5) {
     return { accepted: false, reason: localized('transfers.reasons.contractLength', { min: 1, max: 5 }) }
   }
-
-  const baseExpected = Math.max(
-    player.salary,
-    Math.min(player.salary * MAX_RENEWAL_RAISE, Math.round(player.value * 0.008)),
-  )
-  const repDiscount = club.reputation >= 80 ? 0.92 : 1.0
-  const moraleFactor = player.morale < 40 ? 1.15 : player.morale >= 80 ? 0.95 : 1.0
-  const requestedSalary = Math.max(1000, Math.round(baseExpected * repDiscount * moraleFactor))
 
   if (offeredSalary >= Math.round(requestedSalary * 0.95)) {
     const startKey = toCareerDateKey(currentDate)

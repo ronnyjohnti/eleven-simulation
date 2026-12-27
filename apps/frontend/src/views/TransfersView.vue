@@ -246,7 +246,7 @@ const clubNameMap = computed(() => new Map(allClubs.value.map((c) => [c.id, c.na
 const filteredPlayers = computed(() => {
   const clubId = saveStore.currentSave?.playerClubId
   const availablePlayers = allPlayers.value.filter(
-    (player) => player.clubId && player.clubId !== clubId,
+    (player) => !player.retired && player.clubId !== clubId,
   )
   return filterMarketPlayers(availablePlayers, filters.value).slice(0, 60)
 })
@@ -337,6 +337,7 @@ function getPlayerName(id: string): string {
 }
 
 function getClubName(id: string): string {
+  if (!id) return t('player.freeAgent')
   return clubNameMap.value.get(id) ?? id
 }
 

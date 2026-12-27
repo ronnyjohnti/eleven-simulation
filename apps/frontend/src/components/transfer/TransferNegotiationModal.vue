@@ -47,7 +47,10 @@
 
       <!-- Stepper / Mode Header Indicator -->
       <!-- Mode 1: Outgoing Offer 2-Stage Stepper -->
-      <div v-if="mode !== 'counter'" class="grid grid-cols-2 bg-surface-container-lowest border-b border-outline-variant shrink-0">
+      <div v-if="isFree" class="px-4 sm:px-6 py-3 bg-surface-container-lowest border-b border-outline-variant text-body-sm text-on-surface-variant shrink-0">
+        {{ t('transfers.negotiation.freeAgentNotice') }}
+      </div>
+      <div v-else-if="mode !== 'counter'" class="grid grid-cols-2 bg-surface-container-lowest border-b border-outline-variant shrink-0">
         <div
           class="px-4 sm:px-6 py-3 flex items-center gap-3 border-b-2 transition-all cursor-pointer"
           :class="currentStage === 1 ? 'border-primary bg-surface-container-high/40' : 'border-transparent opacity-70 hover:opacity-100'"
@@ -315,19 +318,7 @@
 
         <!-- ETAPA 1 PANEL: ACORDO COM O CLUBE (mode !== 'counter') -->
         <div v-else-if="currentStage === 1" class="flex flex-col gap-5">
-          <div v-if="!sellerClub" class="p-4 rounded-lg bg-surface-container border border-outline-variant text-center">
-            <span class="text-primary font-bold text-body-sm">{{ t('player.freeAgent') }}</span>
-            <p class="text-outline text-xs mt-1">{{ t('transfers.negotiation.freeAgentNotice') }}</p>
-            <button
-              type="button"
-              class="mt-3 px-4 py-2 bg-primary-container text-on-primary font-bold text-label-xs uppercase rounded cursor-pointer"
-              @click="currentStage = 2"
-            >
-              {{ t('transfers.stage2Title') }} →
-            </button>
-          </div>
-
-          <template v-else>
+          <template v-if="sellerClub">
             <!-- Operation Type -->
             <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
               <span class="text-label-xs font-label-xs uppercase tracking-wider text-outline">{{ t('transfers.offerType') }}:</span>
@@ -597,7 +588,11 @@
 
             <!-- Final Action Buttons -->
             <div class="flex items-center justify-between pt-3 border-t border-outline-variant/60">
+              <span v-if="isFree" class="text-body-sm text-on-surface-variant">
+                {{ t('transfers.negotiation.freeAgentDemand', { value: formatCurrency(freeAgentDemand * 4) }) }}
+              </span>
               <button
+                v-else
                 type="button"
                 class="px-4 py-2 rounded bg-surface-container hover:bg-surface-container-high text-on-surface text-label-xs uppercase font-bold cursor-pointer"
                 @click="currentStage = 1"
@@ -608,7 +603,7 @@
               <button
                 type="button"
                 class="px-6 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
-                :disabled="actionBusy || Boolean(sellerClub && !stage1Completed)"
+                :disabled="actionBusy || Boolean(sellerClub && !stage1Completed) || (isFree && !playerInterestAssessment.interested)"
                 @click="handleSubmitFinal"
               >
                 {{ t('transfers.submitContractTerms') }}
@@ -623,7 +618,7 @@
         <div class="flex items-center gap-4 text-on-surface-variant flex-wrap">
           <span class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-primary-container"></span>
-            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ formatCurrency(offerType === 'permanent' || mode === 'counter' ? downpayment : 0) }}</strong></span>
+            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ formatCurrency(!isFree && (offerType === 'permanent' || mode === 'counter') ? downpayment : 0) }}</strong></span>
           </span>
           <span v-if="mode !== 'counter'" class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
@@ -659,8 +654,11 @@ import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/s
 import {
   buyerAcceptsCounter,
   createDefaultPaymentSchedule,
+  evaluateFreeAgentOffer,
   evaluatePlayerInterest,
   forecastFeeResponse,
+  getFreeAgentDemand,
+  isFreeAgent,
   type FeeForecast,
 } from '@eleven/simulation-engine'
 import { useTransferStore } from '@/stores/useTransferStore'
@@ -726,6 +724,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const isFree = computed(() => props.mode !== 'counter' && isFreeAgent(props.player))
+const freeAgentDemand = computed(() =>
+  getFreeAgentDemand(props.player, props.buyerClub, props.currentDate),
+)
+
 // Stepper state
 const currentStage = ref<1 | 2>(props.sellerClub ? 1 : 2)
 const stage1Completed = ref<boolean>(!props.sellerClub)
@@ -765,7 +768,11 @@ const bonuses = ref({
 })
 
 // Stage 2 fields
-const playerMonthlySalary = ref<number>(Math.max(2000, Math.round(props.player.salary * 4 * 1.15)))
+const playerMonthlySalary = ref<number>(
+  isFree.value
+    ? freeAgentDemand.value * 4
+    : Math.max(2000, Math.round(props.player.salary * 4 * 1.15)),
+)
 const contractYears = ref<number>(3)
 const squadRole = ref<string>('crucial')
 
@@ -881,21 +888,31 @@ function handleSendCounterOffer(): void {
 
 const playerInterestAssessment = computed(() => {
   const weeklyOfferedSalary = Math.round(playerMonthlySalary.value / 4)
+  if (isFree.value) {
+    const terms = evaluateFreeAgentOffer(
+      props.player,
+      props.buyerClub,
+      weeklyOfferedSalary,
+      contractYears.value,
+      props.currentDate,
+    )
+    return { interested: terms.accepted }
+  }
   return evaluatePlayerInterest(props.player, props.buyerClub, weeklyOfferedSalary)
 })
 
 function handleSubmitFinal(): void {
   const weeklyOfferedSalary = Math.round(playerMonthlySalary.value / 4)
-  const finalSchedule = offerType.value === 'permanent' ? plan.toSchedule() : []
+  const hasFee = offerType.value === 'permanent' && !isFree.value
 
   emit('submit', {
     type: offerType.value,
-    // The loan terms have no fee, only the share of the wages
-    fee: offerType.value === 'loan' ? 0 : offerFee.value,
+    // There is no fee in a loan, only the share of the wages, nor for a player without a club
+    fee: hasFee ? offerFee.value : 0,
     salary: weeklyOfferedSalary,
     loanMonths: loanMonths.value,
     salaryShare: salaryShare.value,
-    schedule: finalSchedule,
+    schedule: hasFee ? plan.toSchedule() : [],
     contractYears: contractYears.value,
     squadRole: squadRole.value,
   })

@@ -42,7 +42,7 @@
       <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
         <span class="text-outline text-label-xs font-label-xs">{{ t('player.contractTerm') }}</span>
         <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
-          {{ formatMonthYear(player.contractUntil, locale) }}
+          {{ player.clubId ? formatMonthYear(player.contractUntil, locale) : '—' }}
         </span>
       </div>
     </div>

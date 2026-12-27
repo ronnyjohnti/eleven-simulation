@@ -96,7 +96,7 @@ export interface TransferOffer {
   id: string
   playerId: string
   fromClubId: string
-  toClubId: string
+  toClubId: string // Vazio quando o jogador está sem clube
   type: TransferType
   fee: number
   salary: number
@@ -123,7 +123,7 @@ export interface TransferOffer {
 export interface TransferRecord {
   id: string
   playerId: string
-  fromClubId: string
+  fromClubId: string // Vazio quando o jogador estava sem clube
   toClubId: string
   type: TransferType
   fee: number

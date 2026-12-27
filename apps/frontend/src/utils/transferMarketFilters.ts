@@ -1,6 +1,9 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
 import { calculatePlayerOverall, primaryPosition } from './playerPositions'
 
+/** Chosen in the club filter to see who has no club. */
+export const FREE_AGENTS = '__free_agents__'
+
 export interface TransferMarketFilters {
   query: string
   position: PositionCode | ''
@@ -58,7 +61,8 @@ export function filterMarketPlayers(
     if (filters.position && primaryPosition(player) !== filters.position) {
       return false
     }
-    if (filters.clubId && player.clubId !== filters.clubId) {
+    const wantedClub = filters.clubId === FREE_AGENTS ? null : filters.clubId
+    if (filters.clubId && player.clubId !== wantedClub) {
       return false
     }
     if (isFiniteNumber(filters.minAge) && player.age < filters.minAge) {

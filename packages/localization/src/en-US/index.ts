@@ -1236,6 +1236,7 @@ const enUS: TranslationSchema = {
       scheduledCount: '{count} scheduled instalment | {count} scheduled instalments',
       bonusContinental: '+ {value} if they qualify for a continental tournament',
       bonusGoals: '+ {value} if they score {goals}+ goals in the season',
+      freeAgentDemand: 'Asks for {value} a month',
       freeAgentNotice:
         'This player is not under contract with any club. Go straight to the salary negotiation.',
       stageLocked: '{stage} (locked)',
@@ -1961,6 +1962,7 @@ const enUS: TranslationSchema = {
     transferBanFifa: 'Registration blocked: the club is under a FIFA transfer ban.',
     transferBanFederation:
       'Registration blocked: the club is under a transfer ban from its national federation.',
+    releaseOnLoan: 'The player is on loan, and only the owner club can release them.',
     partiesUnavailable: 'The player or one of the clubs is no longer available.',
     transferBudget:
       '{club} has {available} left for signings in {year}, and the offer needs {required}.',

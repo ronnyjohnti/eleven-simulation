@@ -27,6 +27,7 @@ import { buyerAcceptsCounter } from '../transfer/negotiation'
 import { withMarketValue } from '../transfer/valuation'
 import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
+import { isFreeAgent, signFreeAgents } from '../transfer/freeAgents'
 import { generateAIOffers } from '../transfer/ai-market'
 import { simulateMatch, type TeamMatchInput } from '../match/simulator'
 import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
@@ -124,7 +125,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
 
   // Mutable player map for folding match consequences
   const currentPlayersById = new Map<string, Player>(
-    recoveredPlayers.map((p) => [p.id, trainedMap.get(p.id) ?? p]),
+    recoveredPlayers.map((p) => [
+      p.id,
+      isFreeAgent(p) && !p.freeSince ? { ...p, freeSince: nextDate } : (trainedMap.get(p.id) ?? p),
+    ]),
   )
 
   // 3. Weekly Finances
@@ -397,6 +401,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     }
   }
 
+  const signings = signFreeAgents({
+    saveId: snapshot.saveId,
+    managedClubId: snapshot.playerClubId,
+    date: nextDate,
+    clubs: Array.from(currentClubsById.values()),
+    players: Array.from(currentPlayersById.values()),
+  })
+  for (const player of signings.players) currentPlayersById.set(player.id, player)
+  for (const club of signings.clubs) currentClubsById.set(club.id, club)
+
   // 8. Match Simulation & Consequences Fold
   // The manager commands every match of the club: the first one now, and any other of the same
   // week stays scheduled until `scheduledClubMatchesBefore` brings it up on the next advance.
@@ -562,7 +576,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     updatedCompetitions: Array.from(competitionById.values()),
     transferOffersToPut,
     transferObligationsToPut: obligationResult.obligations,
-    transfersToPut: loanResult.records,
+    transfersToPut: [...loanResult.records, ...signings.records],
     inboxMessages,
   }
 }
