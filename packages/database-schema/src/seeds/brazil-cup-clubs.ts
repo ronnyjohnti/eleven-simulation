@@ -173,6 +173,8 @@ export const COPA_DO_BRASIL: CupDefinition = {
   name: 'Copa do Brasil',
   country: 'BRA',
   foreignPlayerLimit: 7,
+  // The weeks are the ones of 2026, away from the matches of the Libertadores
+  season: { start: '01-01', firstMatch: '02-15' },
   // CBF has not published the prizes of 2027, so these are the ones of 2026. In the first phases,
   // the ones of the clubs outside the first and second divisions.
   prizes: { champion: 78_000_000, runnerUp: 34_000_000 },
@@ -189,9 +191,9 @@ export const COPA_DO_BRASIL: CupDefinition = {
       avoidSameState: true,
       entries: [{ from: 'ranking', clubs: 40 }],
     },
-    { weeks: [3], regional: true, prize: 830_000, entries: [{ from: 'ranking', clubs: 60 }] },
+    { weeks: [1], regional: true, prize: 830_000, entries: [{ from: 'ranking', clubs: 60 }] },
     {
-      weeks: [4],
+      weeks: [3],
       prize: 950_000,
       regional: true,
       entries: [
@@ -216,17 +218,16 @@ export const COPA_DO_BRASIL: CupDefinition = {
         },
       ],
     },
-    { weeks: [5], regional: true, prize: 1_070_000 },
+    { weeks: [4], regional: true, prize: 1_070_000 },
     {
-      weeks: [7, 8],
+      weeks: [9, 12],
       prize: 2_000_000,
       entries: [{ from: 'league', leagueId: 'br-serie-a' }],
     },
-    { weeks: [18, 21], prize: 3_000_000 },
-    { weeks: [26, 27], prize: 4_000_000 },
-    { weeks: [33, 34], prize: 9_000_000 },
-    // The midweek before the last round: later, the season would end without a champion
-    { weeks: [37] },
+    { weeks: [23, 24], prize: 3_000_000 },
+    { weeks: [27, 28], prize: 4_000_000 },
+    { weeks: [37, 38], prize: 9_000_000 },
+    { weeks: [41] },
   ],
   guestClubs: CUP_CLUBS.map(([id, name, shortName, state, reputation]) => ({
     id,

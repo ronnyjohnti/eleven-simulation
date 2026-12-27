@@ -9,10 +9,13 @@ import {
   cupPhaseText,
   getDisciplineRules,
   getMatchSuspensions,
-  isSeasonComplete,
   localized,
   LocalizedError,
-  payPrizes,
+  settleCup,
+  competitionsToRenew,
+  currentSeasonCompetitions,
+  editionsOf,
+  matchesByCompetition,
   planSeasonRollover,
   planWeek,
   pressTopicOf,
@@ -30,7 +33,7 @@ import type {
   Match,
   TacticalSetup,
   Player,
-  SeasonSnapshot,
+  Save,
 } from '@eleven/shared-types'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useSaveStore } from './useSaveStore'
@@ -157,17 +160,6 @@ export const useCalendarStore = defineStore('calendar', () => {
   const completedMatches = ref<Match[]>([])
   const isAdvancing = ref(false)
 
-  const isSeasonFinished = computed(() => {
-    if (upcomingMatches.value.length > 0) return false
-    if (completedMatches.value.length === 0) return false
-    const playerClubId = saveStore.currentSave?.playerClubId
-    if (!playerClubId) return false
-    const activeLeagueMatches = completedMatches.value.filter(
-      (m) => m.homeClubId === playerClubId || m.awayClubId === playerClubId,
-    )
-    return isSeasonComplete(activeLeagueMatches)
-  })
-
   /** Club matches still to be played this week, after the first one was commanded. */
   const pendingWeekMatches = computed(() => {
     const save = saveStore.currentSave
@@ -292,6 +284,8 @@ export const useCalendarStore = defineStore('calendar', () => {
         completedMatch,
       ]
 
+      const otherCups = await db.competitions.where('type').equals('cup').toArray()
+      const otherMatches = matchesByCompetition(await db.matches.toArray())
       const progress = progressCup({
         saveId: saveStore.currentSave.id,
         playerClubId: saveStore.currentSave.playerClubId,
@@ -299,11 +293,15 @@ export const useCalendarStore = defineStore('calendar', () => {
         cup: competition,
         matches: currentCupMatches,
         clubs: allClubs,
+        findCup: (id) => {
+          const [cup] = editionsOf(otherCups, id)
+          return cup && { cup, matches: otherMatches.get(cup.id) ?? [] }
+        },
       })
       if (progress) {
         updatedCompetition = progress.cup
         extraCupMatches.push(...progress.updatedMatches, ...progress.newMatches)
-        paidClubs = payPrizes(allClubs, progress.prizes, receivedDate)
+        paidClubs = settleCup(allClubs, progress, receivedDate)
         if (progress.message) inboxItems.push(progress.message)
       }
     } else if (competition?.type === 'league') {
@@ -364,7 +362,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
     isAdvancing.value = true
     try {
-      const currentMatches = await db.matches.toArray()
+      let currentMatches = await db.matches.toArray()
       if (currentMatches.some((match) => match.status === 'live')) {
         throw new LocalizedError(localized('errors.matchInProgress'))
       }
@@ -386,6 +384,17 @@ export const useCalendarStore = defineStore('calendar', () => {
         await db.matches.put(createLiveMatch(pendingMatch, players, save.playerClubId, savedTactics))
         await loadMatches()
         return pendingMatch.id
+      }
+
+      const renewed = competitionsToRenew(
+        currentSeasonCompetitions(await db.competitions.toArray()),
+        matchesByCompetition(currentMatches),
+        save.currentDate,
+      )
+      if (renewed.length > 0) {
+        // The manager stops to see how the season ended before the new one begins
+        if (await renewSeasons(db, save)) return null
+        currentMatches = await db.matches.toArray()
       }
 
       // Collect complete snapshot for functional core simulation
@@ -510,97 +519,73 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
   }
 
-  async function advanceToNextSeason(): Promise<SeasonSnapshot | null> {
-    const save = saveStore.currentSave
-    const db = activeDb.value
-    if (!save || !db) throw new Error('No active save is available')
-    if (isAdvancing.value) return null
+  /** Begins the next season of every competition whose day has come. */
+  async function renewSeasons(db: NonNullable<typeof activeDb.value>, save: Save) {
+    const [competitions, clubs, players, matches, youthPlayers] = await Promise.all([
+      db.competitions.toArray(),
+      db.clubs.toArray(),
+      db.players.toArray(),
+      db.matches.toArray(),
+      db.youth_players.where('clubId').equals(save.playerClubId).toArray(),
+    ])
+    const patch = planSeasonRollover({
+      saveId: save.id,
+      playerClubId: save.playerClubId,
+      currentDate: save.currentDate,
+      careerMode: save.careerMode,
+      competitions,
+      clubs,
+      players,
+      matches,
+      youthPlayers,
+    })
+    if (!patch) return false
 
-    isAdvancing.value = true
-    try {
-      const competitions = await db.competitions.toArray()
-      const activeCompetition = competitions
-        .filter((comp) => comp.type === 'league' && comp.clubIds.includes(save.playerClubId))
-        .sort((a, b) => b.seasonId.localeCompare(a.seasonId))[0]
-      if (!activeCompetition) return null
+    // Single atomic transaction for next season rollover
+    await db.transaction(
+      'rw',
+      [
+        db.players,
+        db.clubs,
+        db.competitions,
+        db.matches,
+        db.youth_players,
+        db.transfer_offers,
+        db.inbox_messages,
+      ],
+      async () => {
+        await db.players.bulkPut(patch.rolledPlayers)
+        if (patch.updatedClubs.length > 0) {
+          await db.clubs.bulkPut(patch.updatedClubs)
+        }
+        await db.competitions.bulkPut(patch.nextCompetitions)
+        await db.matches.bulkPut(patch.nextMatches)
+        await db.youth_players.bulkDelete(patch.leavingYouthIds)
+        await db.youth_players.bulkPut(patch.youthPlayers)
+        // Nobody negotiates a player who stopped playing
+        const retiredIds = new Set(patch.retiredIds)
+        await db.transfer_offers
+          .where('status')
+          .anyOf('pending', 'countered')
+          .filter((offer) => retiredIds.has(offer.playerId))
+          .modify({
+            status: 'rejected',
+            responseText: localized('transfers.reasons.retired'),
+          })
+        if (patch.seasonInbox.length > 0 && db.inbox_messages) {
+          await db.inbox_messages.bulkPut(stampArrival(patch.seasonInbox))
+        }
+      },
+    )
 
-      const compMatches = await db.matches
-        .where('competitionId')
-        .equals(activeCompetition.id)
-        .toArray()
-      if (!isSeasonComplete(compMatches)) return null
-
-      const [allClubs, allPlayers, allMatches, youthPlayers] = await Promise.all([
-        db.clubs.toArray(),
-        db.players.toArray(),
-        db.matches.toArray(),
-        db.youth_players.where('clubId').equals(save.playerClubId).toArray(),
-      ])
-
-      // Pure functional core: plan season rollover
-      const patch = planSeasonRollover({
-        saveId: save.id,
-        playerClubId: save.playerClubId,
-        currentDate: save.currentDate,
-        careerMode: save.careerMode,
-        activeCompetition,
-        competitions,
-        clubs: allClubs,
-        players: allPlayers,
-        matches: allMatches,
-        youthPlayers,
-      })
-
-      // Single atomic transaction for next season rollover
-      await db.transaction(
-        'rw',
-        [
-          db.players,
-          db.clubs,
-          db.competitions,
-          db.matches,
-          db.youth_players,
-          db.transfer_offers,
-          db.inbox_messages,
-        ],
-        async () => {
-          await db.players.bulkPut(patch.rolledPlayers)
-          if (patch.updatedClubs.length > 0) {
-            await db.clubs.bulkPut(patch.updatedClubs)
-          }
-          await db.competitions.bulkPut(patch.nextCompetitions)
-          await db.matches.bulkPut(patch.nextMatches)
-          await db.youth_players.bulkDelete(patch.leavingYouthIds)
-          await db.youth_players.bulkPut(patch.youthPlayers)
-          // Nobody negotiates a player who stopped playing
-          const retiredIds = new Set(patch.retiredIds)
-          await db.transfer_offers
-            .where('status')
-            .anyOf('pending', 'countered')
-            .filter((offer) => retiredIds.has(offer.playerId))
-            .modify({
-              status: 'rejected',
-              responseText: localized('transfers.reasons.retired'),
-            })
-          if (patch.seasonInbox.length > 0 && db.inbox_messages) {
-            await db.inbox_messages.bulkPut(stampArrival(patch.seasonInbox))
-          }
-        },
-      )
-
-      const updatedSeasons = [...save.seasons, patch.seasonSnapshot]
-      await savesRepo.update(save.id, {
-        currentDate: patch.nextStartDate,
-        updatedAt: new Date().toISOString(),
-        seasons: updatedSeasons,
-      })
-      saveStore.updateCurrentSaveDate(patch.nextStartDate, updatedSeasons)
-      await refreshPlayerClub()
-      await loadMatches()
-      return patch.seasonSnapshot
-    } finally {
-      isAdvancing.value = false
+    if (patch.seasonSnapshot) {
+      const seasons = [...save.seasons, patch.seasonSnapshot]
+      await savesRepo.update(save.id, { updatedAt: new Date().toISOString(), seasons })
+      saveStore.updateCurrentSaveDate(save.currentDate, seasons)
     }
+    await refreshPlayerClub()
+    await loadMatches()
+    return Boolean(patch.seasonSnapshot)
   }
 
   return {
@@ -608,12 +593,10 @@ export const useCalendarStore = defineStore('calendar', () => {
     upcomingMatches,
     completedMatches,
     isAdvancing,
-    isSeasonFinished,
     pendingWeekMatches,
     hasDoubleMatchWeek,
     loadMatches,
     advanceWeek,
-    advanceToNextSeason,
     completeLiveMatch,
   }
 })

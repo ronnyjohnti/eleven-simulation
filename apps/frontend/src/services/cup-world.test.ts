@@ -118,11 +118,7 @@ describe('cups of a database', () => {
     const { database, clubs: patchClubs, players } = importPayloadSchema.parse(JSON.parse(file))
     const world = { clubs: patchClubs as unknown as Club[], leagues: database!.leagues }
     const cups = database!.cups as CupDefinition[]
-    const [, libertadores, champions, sudamericana, europa, worldCup] = cups
-    for (const cup of cups) {
-      // The last round of the longest leagues is played in the week 37
-      expect(Math.max(...cup.phases.flatMap(({ weeks }) => weeks))).toBeLessThan(38)
-    }
+    const [, libertadores, champions, sudamericana, europa, worldCup, superCup] = cups
     for (const cup of cups.slice(1)) {
       const everyone = { ...world, players: players as unknown as Player[] }
       expect(missingCupWorld(cup, everyone, 2026).clubs).toEqual([])
@@ -139,7 +135,8 @@ describe('cups of a database', () => {
 
     const drawn = [first, europe.competition]
     const second = createFirstCup(sudamericana!, world, season, drawn)!.competition
-    expect(second.clubIds).toHaveLength(48)
+    // The other twelve come down from the Libertadores during the season
+    expect(second.clubIds).toHaveLength(44)
     expect(second.clubIds).toEqual(expect.arrayContaining(['sao-paulo', 'tigre', 'olimpia']))
     expect(second.clubIds.filter((id) => first.clubIds.includes(id))).toEqual([])
     const { clubIds } = createFirstCup(europa!, world, season, drawn)!.competition
@@ -148,6 +145,10 @@ describe('cups of a database', () => {
     // The champions of America and Europe wait for the others
     const { entryPhases } = createFirstCup(worldCup!, world, season, drawn)!.competition
     expect(entryPhases).toMatchObject({ pyramids: 1, 'cruz-azul': 2, flamengo: 2, psg: 4 })
+    const four = createFirstCup(superCup!, world, season, drawn)!.competition
+    expect(four.clubIds).toHaveLength(32)
+    expect(four.clubIds).toEqual(expect.arrayContaining(['chelsea', 'al-hilal', 'wydad']))
+    expect(four.rules.season).toMatchObject({ everyYears: 4, editionYear: 2025 })
   })
 
   it('follow what a modder writes, using the squads of the patch', () => {

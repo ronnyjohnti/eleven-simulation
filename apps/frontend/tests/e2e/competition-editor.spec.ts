@@ -28,7 +28,7 @@ test('a cup with groups made in the editor is played by a career', async ({ page
 
   await page.getByLabel('Modelo da copa').selectOption('groups')
   await page.getByRole('button', { name: '+ Nova Copa' }).click()
-  await expect(page.getByText('Formato válido: 32 clubes em 5 fases.')).toBeVisible()
+  await expect(page.getByText('Formato válido: 32 clubes em 5 fases.').last()).toBeVisible()
   await page.getByLabel('Nome da copa').last().fill('Copa dos Grupos')
   await page.getByLabel('Prêmio do campeão (R$)').last().fill('5000000')
   await page.getByLabel('Prêmio do campeão (R$)').last().blur()
@@ -40,7 +40,7 @@ test('a cup with groups made in the editor is played by a career', async ({ page
   await expect(page.getByText(/não se dividem igualmente/)).toBeVisible()
   await groups.fill('8')
   await groups.blur()
-  await expect(page.getByText('Formato válido: 32 clubes em 5 fases.')).toBeVisible()
+  await expect(page.getByText('Formato válido: 32 clubes em 5 fases.').last()).toBeVisible()
   await shot(page, 'editor')
 
   const download = page.waitForEvent('download')

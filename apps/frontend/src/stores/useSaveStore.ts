@@ -10,7 +10,6 @@ import {
   DATABASES,
   FOREIGN_CLUBS,
   getDatabaseCups,
-  withClubState,
   withRealTransferBudget,
   type ClubSeed,
 } from '@eleven/database-schema'
@@ -19,10 +18,8 @@ import {
   calculateStandings,
   currentSeasonCompetitions,
   describeCupDraw,
-  getDisciplineRules,
-  inDrawOrder,
-  generateLeagueCalendar,
   localized,
+  seasonLabel,
   withFairSponsorValues,
   withIndividualPotential,
   withMarketValue,
@@ -30,13 +27,12 @@ import {
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getSaveDbName } from '@/db'
 import { buildClubEntity } from '@/services/club-entity'
-import { createFirstCup, missingCupWorld, updateCupWorld } from '@/services/cup-world'
+import { BRAZIL_FOREIGN_PLAYER_LIMIT, createCareerWorld } from '@/services/career-competitions'
+import { updateCupWorld } from '@/services/cup-world'
 import { importSaveFile } from '@/services/save-file'
 import { stampArrival } from '@/db/repositories/inboxRepo'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 import { findDatabase } from '@/services/bundled-database'
-
-const BRAZIL_FOREIGN_PLAYER_LIMIT = 7
 
 type CreateSaveOptions = {
   databaseId: string
@@ -192,7 +188,8 @@ export const useSaveStore = defineStore('save', () => {
   const saves = ref<Save[]>([])
   const { activeDb, activeSaveId, setActiveSaveId } = useActiveDb()
 
-  async function createSave(save: Save, opts?: CreateSaveOptions) {
+  async function createSave(newSave: Save, opts?: CreateSaveOptions) {
+    let save = newSave
     setActiveSaveId(save.id)
 
     const adb = activeDb.value as SaveDatabase | null
@@ -202,7 +199,6 @@ export const useSaveStore = defineStore('save', () => {
 
     const databaseId = opts?.databaseId ?? 'eleven-vanilla'
     const leagueId = opts?.leagueId ?? 'br-serie-a'
-    const startDateStr = opts?.startDate ?? save.currentDate
 
     let dbDef = DATABASES.find((d) => d.id === databaseId)
     let worldClubs: Array<Club & { competitionId: string }> = []
@@ -248,122 +244,25 @@ export const useSaveStore = defineStore('save', () => {
       throw new Error(`Club "${save.playerClubId}" is not part of league "${leagueId}"`)
     }
 
-    const seasonId = new Date(startDateStr).getUTCFullYear().toString()
-    const competitions: Competition[] = []
-    const matches: Match[] = []
-
-    // What the database leaves out, or empty in the editor, follows the default of the game
-    const places = (value: unknown, fallback: number) =>
-      typeof value === 'number' ? value : fallback
-
-    for (const lg of dbDef.leagues) {
-      const calendar = generateLeagueCalendar(lg.clubIds, new Date(startDateStr), lg.turns)
-      const isSerieA = lg.id === 'br-serie-a'
-      const isSerieB = lg.id === 'br-serie-b'
-      const comp: Competition = {
-        id: lg.id,
-        name: lg.name,
-        type: 'league',
-        gender: 'male',
-        country: lg.country,
-        ...(lg.tier !== undefined ? { tier: lg.tier } : {}),
-        seasonId,
-        clubIds: lg.clubIds,
-        rounds: calendar.map((r) => ({
-          number: r.number,
-          matchIds: r.matchIds.map((mId) => `${lg.id}__${mId}`),
-        })),
-        rules: {
-          teamCount: lg.clubIds.length,
-          foreignPlayerLimit: places(
-            lg.foreignPlayerLimit,
-            lg.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
-          ),
-          transferWindows: [],
-          promotionSpots: places(lg.promotionSpots, isSerieB ? 4 : 0),
-          relegationSpots: places(lg.relegationSpots, isSerieA || isSerieB ? 4 : 2),
-          ...(lg.continentalSpots !== undefined ? { continentalSpots: lg.continentalSpots } : {}),
-          pointsForWin: 3,
-          ...(lg.turns ? { turns: lg.turns } : {}),
-          ...(lg.prizes ? { prizes: lg.prizes } : {}),
-          discipline: getDisciplineRules(lg.id),
-        },
-        standings: lg.clubIds.map((clubId) => ({
-          clubId,
-          played: 0,
-          won: 0,
-          drawn: 0,
-          lost: 0,
-          goalsFor: 0,
-          goalsAgainst: 0,
-          points: 0,
-        })),
-      }
-      competitions.push(comp)
-
-      calendar.forEach((round) => {
-        round.matches.forEach((match, idx) => {
-          const rawId = round.matchIds[idx]
-          if (!rawId) return
-          const id = `${lg.id}__${rawId}`
-          matches.push({
-            id,
-            competitionId: comp.id,
-            round: round.number,
-            homeClubId: match.homeClubId,
-            awayClubId: match.awayClubId,
-            date: match.date,
-            status: 'scheduled',
-            events: [],
-            tactics: {
-              home: {
-                formation: '4-3-3',
-                style: 'balanced',
-                instructions: [],
-                lineup: [],
-                substitutes: [],
-              },
-              away: {
-                formation: '4-3-3',
-                style: 'balanced',
-                instructions: [],
-                lineup: [],
-                substitutes: [],
-              },
-            },
-            stats: createMatchStats(),
-            seed: seedFromMatchId(id),
-          })
-        })
-      })
-    }
-
-    // The cups of the database, with the clubs that play in no league of the game
-    const cups = getDatabaseCups(dbDef)
-    for (const cup of cups) {
-      const guests = missingCupWorld(
-        cup,
-        { clubs: worldClubs, players: worldPlayers, leagues: dbDef.leagues },
-        Number(seasonId),
-      )
-      worldClubs = [...worldClubs, ...guests.clubs]
-      worldPlayers = [...worldPlayers, ...guests.players]
-    }
-    worldClubs = worldClubs.map(withClubState)
-    for (const cup of inDrawOrder(cups, (item) => item)) {
-      const edition = createFirstCup(
-        cup,
-        { clubs: worldClubs, leagues: dbDef.leagues },
-        { id: seasonId, startDate: startDateStr, seed: seedFromMatchId(`${save.id}:${cup.id}`) },
-        competitions,
-      )
-      if (!edition) continue
-      competitions.push(edition.competition)
-      matches.push(...edition.matches)
-    }
+    const world = createCareerWorld({
+      definition: dbDef,
+      clubs: worldClubs,
+      players: worldPlayers.map(toCareerPlayer),
+      saveId: save.id,
+      playerClubId: save.playerClubId,
+      leagueId,
+      baseDate: opts?.startDate ?? save.currentDate,
+    })
+    const { competitions, matches, startDate: startDateStr } = world
+    save = { ...save, currentDate: startDateStr }
+    worldClubs = world.clubs
+    const ownCompetition = competitions.find(({ id }) => id === leagueId)
+    const seasonId = ownCompetition ? seasonLabel(ownCompetition) : ''
 
     const playerClubObj = worldClubs.find((club) => club.id === save.playerClubId) ?? null
-    const cupCompetition = competitions.find((competition) => competition.type === 'cup')
+    // News only of the cups the manager will see begin
+    const newCups = competitions.filter((item) => item.type === 'cup' && item.rounds.length === 1)
+    const cupCompetition = newCups.find((cup) => cup.clubIds.includes(save.playerClubId))
     const initialInbox: InboxMessage[] = [
       {
         id: `inbox_welcome_${save.id}`,
@@ -400,7 +299,7 @@ export const useSaveStore = defineStore('save', () => {
     ]
 
     const clubNames = new Map(worldClubs.map((club) => [club.id, club.name]))
-    for (const cup of competitions.filter(({ type }) => type === 'cup')) {
+    for (const cup of newCups) {
       initialInbox.push({
         id: `inbox_cup_draw_${cup.id}_r1`,
         clubId: save.playerClubId,
@@ -419,7 +318,7 @@ export const useSaveStore = defineStore('save', () => {
     }
 
     await adb.clubs.bulkPut(worldClubs)
-    await adb.players.bulkPut(worldPlayers.map(toCareerPlayer))
+    await adb.players.bulkPut(world.players)
     await adb.competitions.bulkPut(competitions)
     await adb.matches.bulkPut(matches)
     if (adb.inbox_messages) {

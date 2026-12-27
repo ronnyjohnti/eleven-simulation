@@ -46,7 +46,7 @@
           class="px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface text-xs"
         >
           <option v-for="item in seasons" :key="item" :value="item">
-            {{ t('competitions.season', { season: item }) }}
+            {{ t('competitions.season', { season: seasonLabels[item] ?? item }) }}
           </option>
         </select>
         <button
@@ -111,7 +111,7 @@ const props = defineProps<{ clubId: string }>()
 const { t } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
-const { loading, clubs, competitions, matches, season, seasons, seasonCompetitions, roundLabel } =
+const { loading, clubs, competitions, matches, season, seasons, seasonLabels, seasonCompetitions, roundLabel } =
   useClubCalendar(toRef(props, 'clubId'))
 
 const competitionId = ref('')

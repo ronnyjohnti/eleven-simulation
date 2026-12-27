@@ -34,15 +34,11 @@ import { hashSeed } from '../transfer/dates'
 import { SeededRandom } from '../utils/rng'
 import { isFreeAgent, signFreeAgents } from '../transfer/freeAgents'
 import { generateAIOffers, generateListedPlayerOffers } from '../transfer/ai-market'
-import { simulateMatch, type TeamMatchInput } from '../match/simulator'
-import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
-import { applyMatchConsequences } from '../match/consequences'
-import { createTeamMatchInput } from '../match/tactics'
-import { progressCup } from '../competition/cupProgress'
-import { withShootout } from '../competition/cupTie'
-import { payPrizes } from '../finance/prizes'
+import { editionsOf } from '../competition/seasonDates'
+import { progressCup, settleCup } from '../competition/cupProgress'
 import { calculateStandings } from '../competition/standings'
 import { planWeekClauses } from './clauses'
+import { groupSquads, playComputerMatch } from './playMatch'
 import { generateWeeklyDilemma } from './events'
 import { getPressContext } from './press'
 import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
@@ -492,66 +488,17 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   const snapshotMatchesById = new Map(snapshot.matches.map((match) => [match.id, match]))
   const competitionById = new Map(snapshot.competitions.map((comp) => [comp.id, { ...comp }]))
 
+  const squads = groupSquads(currentPlayersById.values())
   for (const match of matchesToSimulateInBackground) {
-    const homeClubId = match.homeClubId ?? match.homeClub?.id ?? ''
-    const awayClubId = match.awayClubId ?? match.awayClub?.id ?? ''
-
-    const homeRoster = Array.from(currentPlayersById.values()).filter(
-      (p) => p.clubId === homeClubId,
-    )
-    const awayRoster = Array.from(currentPlayersById.values()).filter(
-      (p) => p.clubId === awayClubId,
-    )
-
-    const homeInput: TeamMatchInput = createTeamMatchInput(
-      homeClubId,
-      homeRoster,
-      match.competitionId,
-    )
-    const awayInput: TeamMatchInput = createTeamMatchInput(
-      awayClubId,
-      awayRoster,
-      match.competitionId,
-    )
-
-    const result = simulateMatch(homeInput, awayInput, match.seed)
-    const competition = competitionById.get(match.competitionId)
-    const simulatedMatch: Match = {
-      ...match,
-      homeClubId,
-      awayClubId,
-      status: 'simulated',
-      ...result,
-      suspensions: getMatchSuspensions(
-        { ...match, events: result.events },
-        result.playerPerformances,
-        [...homeRoster, ...awayRoster],
-        getDisciplineRules(match.competitionId, competition),
-      ),
-    }
-    delete simulatedMatch.liveState
-    const completedMatch =
-      competition?.type === 'cup'
-        ? withShootout(simulatedMatch, snapshotMatchesById.get(match.firstLegId ?? ''), [
-            ...homeRoster,
-            ...awayRoster,
-          ])
-        : simulatedMatch
-    completedMatches.push(completedMatch)
-
-    // FOLD consequences into currentPlayersById so next matches see updated fitness/history
-    const seasonId = competition?.seasonId ?? new Date(match.date).getUTCFullYear().toString()
-    const matchPlayers = [...homeRoster, ...awayRoster]
-    const updatedMatchPlayers = applyMatchConsequences(
-      match,
-      result,
-      matchPlayers,
-      seasonId,
-      competition,
-    )
-    for (const player of updatedMatchPlayers) {
-      currentPlayersById.set(player.id, player)
-    }
+    const played = playComputerMatch(match, {
+      playersById: currentPlayersById,
+      squads,
+      competition: competitionById.get(match.competitionId),
+      firstLeg: snapshotMatchesById.get(match.firstLegId ?? ''),
+    })
+    completedMatches.push(played.match)
+    // Next matches see the updated fitness and history
+    for (const player of played.players) currentPlayersById.set(player.id, player)
   }
 
   // 9. Prepare User Live Match if present
@@ -585,6 +532,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       date: nextDate,
       cup,
       matches: cupMatches,
+      findCup: (id) => {
+        const [found] = editionsOf([...competitionById.values()], id)
+        return found && { cup: found, matches: allMatchesByComp.get(found.id) ?? [] }
+      },
       clubs: Array.from(currentClubsById.values()),
     })
     if (!progress) continue
@@ -596,7 +547,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     }
     competitionById.set(cup.id, progress.cup)
     newMatches.push(...progress.newMatches)
-    for (const club of payPrizes([...currentClubsById.values()], progress.prizes, nextDate)) {
+    for (const club of settleCup([...currentClubsById.values()], progress, nextDate)) {
       currentClubsById.set(club.id, club)
     }
     if (progress.message) inboxMessages.push(progress.message)

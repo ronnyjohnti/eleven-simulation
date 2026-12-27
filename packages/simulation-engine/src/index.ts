@@ -5,6 +5,21 @@ export * from './constants'
 export { LocalizedError, localized } from './utils/localized'
 export { SeededRandom } from './utils/rng'
 export { generateLeagueCalendar } from './calendar'
+export { playPast, type PastWorld } from './season/playPast'
+export { withTrophy } from './competition/trophies'
+export {
+  alignToCareerWeek,
+  competitionsToRenew,
+  DEFAULT_SEASON,
+  editionYear,
+  firstMatchDate,
+  lastMatchDate,
+  editionsOf,
+  matchesByCompetition,
+  seasonLabel,
+  seasonOf,
+  seasonStart,
+} from './competition/seasonDates'
 export { calculateStandings } from './competition/standings'
 export {
   addMissingSecondLegs,
@@ -212,7 +227,7 @@ export {
   type WeekPatch,
 } from './calendar/planWeek'
 export { createLiveMatch, scheduledClubMatchesBefore } from './calendar/userMatch'
-export { cupPhaseText, describeCupDraw, progressCup, type CupProgress, type CupProgressInput } from './competition/cupProgress'
+export { cupPhaseText, describeCupDraw, progressCup, settleCup, type CupProgress, type CupProgressInput } from './competition/cupProgress'
 export { generateWeeklyDilemma } from './calendar/events'
 export { pressTopicOf } from './calendar/press'
 export { advanceDateByDaysUtc } from './utils/date'

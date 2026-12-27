@@ -1,4 +1,5 @@
 import type { Club, Competition, CupEntry, CupFormat, Match } from '@eleven/shared-types'
+import { baseCompetitionId } from './currentSeason'
 import { SeededRandom } from '../utils/rng'
 import { WEEK_MS, drawCupPhase } from './cup'
 import { clubsOutsideLeagues, findCupFormatProblem } from './cupFormat'
@@ -24,8 +25,10 @@ export interface CupEditionInput {
   leagueClubIds: (leagueId: string) => string[]
   /** Final table of a league in the season before; without it, reputation decides the places. */
   leagueTable?: (leagueId: string) => string[]
-  /** Champion of another cup in the season before. */
-  cupChampion?: (cupId: string) => string | undefined
+  /** Champion, or runner-up, of the latest edition of a cup. */
+  cupChampion?: (cupId: string, place?: 'champion' | 'runnerUp') => string | undefined
+  /** Champions of the latest editions of a cup, and then the others by their campaigns. */
+  cupRanking?: (cupId: string, editions: number) => { champions: string[]; others: string[] }
   /** Clubs of another cup in this season. */
   cupClubIds?: (cupId: string) => string[]
   /** Only the first edition has the champions named by the database. */
@@ -33,6 +36,42 @@ export interface CupEditionInput {
 }
 
 const isEligible = (club: Club, input: CupEditionInput) => input.isEligible?.(club) ?? true
+
+/**
+ * The holder enters in the phase that the format keeps for the champion. Without a place of his
+ * own, he takes the one of the last club to qualify through his league, or through any other.
+ */
+function guaranteeChampionPlace(
+  input: CupEditionInput,
+  plan: Map<string, number>,
+  known: Set<string>,
+  tableOf: (leagueId: string) => string[],
+): void {
+  const { championPhase, phases } = input.format
+  const champion = input.isFirstSeason
+    ? undefined
+    : input.cupChampion?.(baseCompetitionId(input.id))
+  if (!championPhase || !champion || !known.has(champion)) return
+  const currentPhase = plan.get(champion)
+  if (currentPhase !== undefined && currentPhase >= championPhase) return
+
+  const tables = (phases[championPhase - 1]?.entries ?? []).flatMap((entry) =>
+    entry.from === 'league' ? [tableOf(entry.leagueId)] : [],
+  )
+  const own = tables.filter((table) => table.includes(champion))
+  const reputation = new Map(input.clubs.map((club) => [club.id, club.reputation]))
+  const last =
+    [...own, ...tables]
+      .map((table) => table.filter((id) => plan.get(id) === championPhase).at(-1))
+      .find(Boolean) ??
+    [...plan]
+      .filter(([, phase]) => phase === championPhase)
+      .sort(([a], [b]) => (reputation.get(a) ?? 0) - (reputation.get(b) ?? 0))[0]?.[0]
+  if (!last) return
+  if (currentPhase === undefined) plan.delete(last)
+  else plan.set(last, currentPhase)
+  plan.set(champion, championPhase)
+}
 
 /** The phase each club enters in, or null when the format cannot be played with these clubs. */
 function planEntries(input: CupEditionInput): Record<string, number> | null {
@@ -68,7 +107,7 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
   for (const item of entries) {
     const { entry, phase } = item
     if (entry.from !== 'cup') continue
-    const champion = input.cupChampion?.(entry.cupId)
+    const champion = input.cupChampion?.(entry.cupId, entry.place)
     const ids = input.isFirstSeason ? (entry.clubIds ?? []) : champion ? [champion] : []
     if (!enter(ids, 1, phase)) withoutChampion.push(item)
   }
@@ -77,6 +116,30 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
     // The best of the league takes the place, and the ones below move up
     const heirs = entry.leagueId ? tableOf(entry.leagueId) : (entry.clubIds ?? [])
     if (!enter(heirs, 1, phase)) return null
+  }
+  const countryOf = new Map(input.clubs.map(({ id, countryCode }) => [id, countryCode]))
+  for (const { entry, phase } of entries) {
+    if (entry.from !== 'champions') continue
+    const { champions, others } =
+      input.isFirstSeason || !input.cupRanking
+        ? { champions: entry.clubIds ?? [], others: [] }
+        : input.cupRanking(entry.cupId, entry.editions)
+    const chosen = champions.filter((id) => known.has(id) && !plan.has(id)).slice(0, entry.clubs)
+    const byCountry = new Map<string | undefined, number>()
+    const count = (id: string) =>
+      byCountry.set(countryOf.get(id), (byCountry.get(countryOf.get(id)) ?? 0) + 1)
+    chosen.forEach(count)
+    const candidates = others.filter((id) => known.has(id) && !plan.has(id))
+    // A second look, without the limit, when the countries are too few
+    for (const limit of [entry.perCountry ?? Infinity, Infinity]) {
+      for (const id of candidates) {
+        if (chosen.length >= entry.clubs) break
+        if (chosen.includes(id) || (byCountry.get(countryOf.get(id)) ?? 0) >= limit) continue
+        chosen.push(id)
+        count(id)
+      }
+    }
+    if (!enter(chosen, entry.clubs, phase)) return null
   }
   // Without a season to look at, the database says who qualified for the first edition
   const named = new Map<CupEntry, number>()
@@ -114,6 +177,8 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
     const order = tables.map((_, i) => tables[(index + i) % tables.length]!)
     if (!order.some((table) => enter(table, 1, phase))) return null
   }
+
+  guaranteeChampionPlace(input, plan, known, tableOf)
 
   const needed = clubsOutsideLeagues(phases)
   const others = input.clubs
@@ -218,6 +283,8 @@ export function createCupEdition(
         ...(format.prizes ? { prizes: format.prizes } : {}),
         ...(format.daysAfterLeague ? { daysAfterLeague: format.daysAfterLeague } : {}),
         ...(format.notInCups ? { notInCups: format.notInCups } : {}),
+        ...(format.season ? { season: format.season } : {}),
+        ...(format.championPhase ? { championPhase: format.championPhase } : {}),
         // Without the phases, cards are cleared by the numbering of the shorter cup
         discipline: entryPhases ? discipline : { ...discipline, clearYellowsAfterRound: 2 },
         // A format that could not be played now gets another chance in the next edition
@@ -238,5 +305,7 @@ export function nextCupFormat({ rules }: Competition): CupFormat | null {
     ...(rules.prizes ? { prizes: rules.prizes } : {}),
     ...(rules.daysAfterLeague ? { daysAfterLeague: rules.daysAfterLeague } : {}),
     ...(rules.notInCups ? { notInCups: rules.notInCups } : {}),
+    ...(rules.season ? { season: rules.season } : {}),
+    ...(rules.championPhase ? { championPhase: rules.championPhase } : {}),
   }
 }

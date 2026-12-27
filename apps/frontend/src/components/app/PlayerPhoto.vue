@@ -40,8 +40,8 @@ const src = computed(() => {
   if (!props.playerId) return ''
   // Jogadores do patch Mundo Real têm id "fm_<uid>" e rosto em /faces/face_<uid>.png
   if (props.playerId.startsWith('fm_')) return `/faces/face_${props.playerId.slice(3)}.png`
-  // As fotos do Wikimedia Commons usam o id do Transfermarkt, "tm_<id>"
-  if (props.playerId.startsWith('tm_')) return `/faces/${props.playerId}.jpg`
+  // As fotos do Wikimedia Commons usam o id do jogador, "tm_<id>" ou "wp_<clube>_<código>"
+  if (/^(tm|wp)_/.test(props.playerId)) return `/faces/${props.playerId}.jpg`
   return `/players/${props.playerId}.jpg`
 })
 

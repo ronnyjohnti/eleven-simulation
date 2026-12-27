@@ -1,5 +1,5 @@
 <template>
-  <SectionPanel :title="t('history.season.title', { year: snapshot.year })" icon="emoji_events">
+  <SectionPanel :title="t('history.season.title', { year: snapshot.label ?? snapshot.year })" icon="emoji_events">
     <RouterLink
       :to="{ name: 'club', params: { id: snapshot.summary.championId } }"
       class="flex items-center gap-3 p-3 rounded-lg bg-surface-container hover:bg-surface-container-high"

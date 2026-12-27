@@ -89,6 +89,20 @@
               </option>
             </select>
           </label>
+          <EditorSeasonFields v-model:season="cup.season" kind="cup" />
+          <label class="field">
+            {{ t('patchEditor.cups.championPhase') }}
+            <select
+              :value="cup.championPhase ?? ''"
+              :title="t('patchEditor.cups.championPhaseHint')"
+              @change="setChampionPhase(cup, numberOf($event))"
+            >
+              <option value="">{{ t('patchEditor.cups.noChampionPhase') }}</option>
+              <option v-for="(_, phase) in cup.phases" :key="phase" :value="phase + 1">
+                {{ t('patchEditor.cups.inPhase', { phase: phase + 1 }) }}
+              </option>
+            </select>
+          </label>
           <label class="field sm:col-span-2">
             {{ t('patchEditor.cups.notInCups') }}
             <input
@@ -136,6 +150,7 @@ import { cupStatus, leagueClubIds } from '@/utils/cupStatus'
 import { CUP_TEMPLATES, cupTemplatePhases, type CupTemplate } from '@/utils/cupTemplates'
 import EditorCupGuests from './EditorCupGuests.vue'
 import EditorCupPhases from './EditorCupPhases.vue'
+import EditorSeasonFields from './EditorSeasonFields.vue'
 
 const props = defineProps<{ leagues: DatabaseLeagueDefinition[]; clubs: Club[] }>()
 defineEmits<{ 'to-league': [cupId: string] }>()
@@ -173,6 +188,11 @@ function addCup() {
 function numberOf(event: Event): number | null {
   const { value } = event.target as HTMLInputElement | HTMLSelectElement
   return value === '' || Number.isNaN(Number(value)) ? null : Number(value)
+}
+
+function setChampionPhase(cup: CupDefinition, phase: number | null) {
+  if (phase) cup.championPhase = phase
+  else delete cup.championPhase
 }
 
 function setYellowCards(cup: CupDefinition, yellowCards: number | null) {

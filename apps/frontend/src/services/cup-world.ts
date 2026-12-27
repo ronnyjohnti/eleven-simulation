@@ -111,11 +111,15 @@ const cupFormat = ({
   prizes,
   daysAfterLeague,
   notInCups,
+  season,
+  championPhase,
 }: CupDefinition): CupFormat => ({
   phases,
   ...(prizes ? { prizes } : {}),
   ...(daysAfterLeague ? { daysAfterLeague } : {}),
   ...(notInCups ? { notInCups } : {}),
+  ...(season ? { season } : {}),
+  ...(championPhase ? { championPhase } : {}),
   ...(discipline ? { discipline } : {}),
   foreignPlayerLimit: foreignPlayerLimit ?? null,
 })

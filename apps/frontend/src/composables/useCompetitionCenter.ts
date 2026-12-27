@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Match, Player } from '@eleven/shared-types'
-import { baseCompetitionId, getContinentalSpots, pairLeagueTiers } from '@eleven/simulation-engine'
+import { baseCompetitionId, getContinentalSpots, pairLeagueTiers, seasonLabel } from '@eleven/simulation-engine'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -67,8 +67,8 @@ export function useCompetitionCenter() {
     const id = baseCompetitionId(competition.value?.id ?? '')
     return editions.value
       .filter((item) => baseCompetitionId(item.id) === id)
-      .map((item) => item.seasonId)
-      .sort((a, b) => b.localeCompare(a))
+      .map((item) => ({ id: item.seasonId, label: seasonLabel(item) }))
+      .sort((a, b) => b.id.localeCompare(a.id))
   })
 
   /** Only the places that really change something at the end of the season. */

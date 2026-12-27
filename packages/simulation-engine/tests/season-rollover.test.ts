@@ -142,6 +142,7 @@ describe('season rollover', () => {
       matches,
       '2025',
       '2026-01-05T00:00:00.000Z',
+      ['old-cup'],
     )
     const p1 = rolled.find((p) => p.id === 'p1')!
     expect(p1.age).toBe(23)

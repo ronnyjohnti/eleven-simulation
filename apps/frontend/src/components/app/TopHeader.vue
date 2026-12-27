@@ -114,8 +114,6 @@
                 : 'fast_forward'
               : advancing
                 ? 'hourglass_top'
-                : isSeasonFinished
-                  ? 'emoji_events'
                   : 'play_arrow'
           }}
         </span>
@@ -130,8 +128,6 @@
                   ? t('topHeader.simulating')
                   : hasLiveMatch
                     ? t('topHeader.returnToMatch')
-                    : isSeasonFinished
-                      ? t('topHeader.newSeason')
                       : t('topHeader.advance')
             }}
           </span>
@@ -145,8 +141,6 @@
                   : t('topHeader.advanceMatch')
                 : hasLiveMatch
                   ? t('topHeader.matchInProgress')
-                  : isSeasonFinished
-                  ? t('topHeader.endSeason')
                   : hasPendingMatch
                     ? t('topHeader.nextWeekMatch')
                     : t('topHeader.simulateWeek')
@@ -176,7 +170,6 @@ interface Props {
   nextOpponentShort?: string | undefined
   unreadCount?: number
   advancing?: boolean
-  isSeasonFinished?: boolean
   /** The club still has a match to play in the current week. */
   hasPendingMatch?: boolean
   /** The manager left a match that is still being played. */
@@ -186,7 +179,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   unreadCount: 0,
   advancing: false,
-  isSeasonFinished: false,
 })
 
 defineEmits<{

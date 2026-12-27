@@ -9,6 +9,15 @@ export type CompetitionFormat =
   | 'groups_knockout' // Fase de grupos + Mata-mata
   | 'two_legged_knockout' // Mata-mata ida e volta
 
+/** Quando uma competição é disputada; os dias são `MM-DD`. */
+export interface CompetitionSeason {
+  start: string // Começo da temporada: a edição anterior dá lugar à nova
+  firstMatch?: string // Sem ele, a primeira semana da temporada
+  lastMatch?: string // Ligas: as rodadas se espalham até este dia. Sem ele, uma por semana
+  everyYears?: number // Intervalo entre as edições
+  editionYear?: number // Um ano em que houve edição, quando não é anual
+}
+
 export interface PrizeMoney {
   champion?: number
   runnerUp?: number
@@ -35,9 +44,26 @@ export type CupEntry =
   | { from: 'league'; leagueId: string; places?: [first: number, last: number]; clubIds?: string[] }
   | { from: 'ranking'; clubs: number } // Do país, por reputação: os melhores entram mais tarde
   | { from: 'winners'; clubs: number; clubIds?: string[] } // Campeões; os citados valem na 1ª edição
-  // O campeão de outra copa na temporada anterior. Sem ele, ou se ele já entra por outro caminho,
-  // vai o melhor da liga; os citados valem na 1ª edição e quando não há liga
-  | { from: 'cup'; cupId: string; leagueId?: string; clubIds?: string[] }
+  // O campeão, ou o vice, da edição mais recente de outra copa. Sem ele, ou se ele já entra por
+  // outro caminho, vai o melhor da liga; os citados valem na 1ª edição e quando não há liga
+  | {
+      from: 'cup'
+      cupId: string
+      place?: 'champion' | 'runnerUp'
+      leagueId?: string
+      clubIds?: string[]
+    }
+  // Os campeões das últimas edições de outra copa e, para completar, os de melhor campanha nelas
+  | {
+      from: 'champions'
+      cupId: string
+      editions: number
+      clubs: number
+      perCountry?: number // Limite por país, que não vale para os campeões
+      clubIds?: string[] // Na 1ª edição
+    }
+  // Eliminados de uma fase de outra copa em andamento, ou só os destas posições nos grupos dela
+  | { from: 'cupPhase'; cupId: string; phase: number; clubs: number; places?: [number, number] }
   | { from: 'clubs'; clubIds: string[] } // Sempre estes clubes
 
 export type CupPhaseKind =
@@ -77,6 +103,8 @@ export interface CupFormat {
   prizes?: PrizeMoney
   daysAfterLeague?: number // Dia dos jogos, contado da rodada da liga: 3 a 5
   notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
+  season?: CompetitionSeason // Sem ela, o ano civil
+  championPhase?: number // Fase em que o campeão tem vaga garantida na edição seguinte
 }
 
 /** Clube que só existe para a copa; sem jogadores no banco, recebe um elenco gerado. */
@@ -110,6 +138,8 @@ export interface CompetitionRules {
   discipline?: DisciplineRules // Suspensão por acúmulo de cartões
   turns?: 1 | 2 // Turnos de uma liga; sem ele, o jogo decide pelo número de clubes
   daysAfterLeague?: number // Dia dos jogos da copa
+  championPhase?: number // Fase em que o campeão da copa tem vaga garantida
+  season?: CompetitionSeason // Ausente em saves antigos, que seguem o ano civil
   notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
   cupPhases?: CupPhase[] // Ausente em copas criadas antes das fases
   nextCupFormat?: CupFormat // Formato que vale a partir da próxima edição
@@ -139,6 +169,7 @@ export interface Competition {
   country?: string
   tier?: number
   championId?: string
+  runnerUpId?: string // Só em copas
   rules: CompetitionRules
   seasonId: string
   clubIds: string[]

@@ -33,12 +33,12 @@
           class="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface text-sm"
           @change="selectSeason(($event.target as HTMLSelectElement).value)"
         >
-          <option v-for="season in seasons" :key="season" :value="season">
-            {{ t('competitions.season', { season }) }}
+          <option v-for="season in seasons" :key="season.id" :value="season.id">
+            {{ t('competitions.season', { season: season.label }) }}
           </option>
         </select>
         <span v-else class="text-sm text-on-surface-variant">
-          {{ t('competitions.season', { season: competition.seasonId }) }}
+          {{ t('competitions.season', { season: seasonLabel(competition) }) }}
         </span>
       </header>
 
@@ -123,7 +123,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Match } from '@eleven/shared-types'
-import { baseCompetitionId, phaseKind } from '@eleven/simulation-engine'
+import { baseCompetitionId, phaseKind, seasonLabel } from '@eleven/simulation-engine'
 import { useCompetitionCenter } from '@/composables/useCompetitionCenter'
 import { competitionFormat, standingsBySide } from '@/utils/competitionStats'
 import { formatGameDate } from '@/utils/gameText'

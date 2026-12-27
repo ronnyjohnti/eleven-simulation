@@ -1,0 +1,154 @@
+import type { Club, CompetitionSeason, Competition, Match, Player } from '@eleven/shared-types'
+import {
+  getDatabaseCups,
+  withClubState,
+  type DatabaseDefinition,
+  type DatabaseLeagueDefinition,
+} from '@eleven/database-schema'
+import {
+  alignToCareerWeek,
+  createNextSeasonCompetition,
+  editionYear,
+  firstMatchDate,
+  getDisciplineRules,
+  hashSeed,
+  inDrawOrder,
+  playPast,
+  seasonStart,
+} from '@eleven/simulation-engine'
+import { createFirstCup, missingCupWorld } from './cup-world'
+
+export const BRAZIL_FOREIGN_PLAYER_LIMIT = 7
+
+type LeagueClub = Club & { competitionId: string }
+
+export interface CareerWorld {
+  /** First day of the season of the chosen league. */
+  startDate: string
+  competitions: Competition[]
+  matches: Match[]
+  clubs: LeagueClub[]
+  players: Player[]
+}
+
+export interface CareerWorldInput {
+  definition: DatabaseDefinition
+  clubs: LeagueClub[]
+  players: Player[]
+  saveId: string
+  playerClubId: string
+  leagueId: string
+  /** The day the data of the base was taken, from which the first season is counted. */
+  baseDate: string
+}
+
+// What the database leaves out, or empty in the editor, follows the default of the game
+const places = (value: unknown, fallback: number) => (typeof value === 'number' ? value : fallback)
+
+function describeLeague(league: DatabaseLeagueDefinition): Competition {
+  const isSerieA = league.id === 'br-serie-a'
+  const isSerieB = league.id === 'br-serie-b'
+  return {
+    id: league.id,
+    name: league.name,
+    type: 'league',
+    gender: 'male',
+    country: league.country,
+    ...(league.tier !== undefined ? { tier: league.tier } : {}),
+    seasonId: '',
+    clubIds: league.clubIds,
+    rounds: [],
+    rules: {
+      teamCount: league.clubIds.length,
+      foreignPlayerLimit: places(
+        league.foreignPlayerLimit,
+        league.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
+      ),
+      transferWindows: [],
+      promotionSpots: places(league.promotionSpots, isSerieB ? 4 : 0),
+      relegationSpots: places(league.relegationSpots, isSerieA || isSerieB ? 4 : 2),
+      ...(league.continentalSpots !== undefined
+        ? { continentalSpots: league.continentalSpots }
+        : {}),
+      pointsForWin: 3,
+      ...(league.turns ? { turns: league.turns } : {}),
+      ...(league.prizes ? { prizes: league.prizes } : {}),
+      ...(league.season ? { season: league.season } : {}),
+      discipline: getDisciplineRules(league.id),
+    },
+  }
+}
+
+/** A career begins with the season of the club, so other countries may be in the middle of theirs. */
+function careerStart(season: CompetitionSeason | undefined, baseDate: string): string {
+  if (!season) return baseDate
+  const start = seasonStart(season, editionYear(season, baseDate))
+  return alignToCareerWeek(start, baseDate).toISOString()
+}
+
+export function createCareerWorld(input: CareerWorldInput): CareerWorld {
+  const { definition, saveId, playerClubId } = input
+  const ownLeague = definition.leagues.find(({ id }) => id === input.leagueId)
+  const startDate = careerStart(ownLeague?.season, input.baseDate)
+  /** The edition in progress on the first day. Without its own season, it begins with the career. */
+  const editionOf = (season: CompetitionSeason | undefined) => {
+    const year = season ? editionYear(season, startDate) : new Date(startDate).getUTCFullYear()
+    const start = season ? firstMatchDate(season, year, startDate) : new Date(startDate)
+    return { year, start }
+  }
+
+  const competitions: Competition[] = []
+  const matches: Match[] = []
+  for (const league of definition.leagues) {
+    const { year, start } = editionOf(league.season)
+    const edition = createNextSeasonCompetition(describeLeague(league), year, start)
+    // The first edition of a career has the plain id of the competition
+    const rename = (id: string) => id.replace(edition.competition.id, league.id)
+    competitions.push({
+      ...edition.competition,
+      id: league.id,
+      rounds: edition.competition.rounds.map((round) => ({
+        ...round,
+        matchIds: round.matchIds.map(rename),
+      })),
+    })
+    matches.push(
+      ...edition.matches.map((match) => ({
+        ...match,
+        id: rename(match.id),
+        competitionId: league.id,
+        seed: hashSeed(`${saveId}:${match.id}`),
+      })),
+    )
+  }
+
+  // The cups of the database, with the clubs that play in no league of the game
+  let clubs = input.clubs
+  let players = input.players
+  const cups = getDatabaseCups(definition)
+  for (const cup of cups) {
+    const world = { clubs, players, leagues: definition.leagues }
+    const guests = missingCupWorld(cup, world, editionOf(cup.season).year)
+    clubs = [...clubs, ...guests.clubs]
+    players = [...players, ...guests.players]
+  }
+  clubs = clubs.map(withClubState)
+  for (const cup of inDrawOrder(cups, (item) => item)) {
+    const { year, start } = editionOf(cup.season)
+    const edition = createFirstCup(
+      cup,
+      { clubs, leagues: definition.leagues },
+      { id: String(year), startDate: start.toISOString(), seed: hashSeed(`${saveId}:${cup.id}`) },
+      competitions,
+    )
+    if (!edition) continue
+    competitions.push(edition.competition)
+    matches.push(...edition.matches)
+  }
+
+  const played = playPast(
+    { competitions, matches, clubs, players },
+    { saveId, playerClubId, date: startDate },
+  )
+  return { ...played, clubs: played.clubs as LeagueClub[], startDate }
+}

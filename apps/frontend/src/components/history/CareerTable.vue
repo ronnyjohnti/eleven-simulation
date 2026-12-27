@@ -20,7 +20,7 @@
     <tbody>
       <tr v-for="season in seasons" :key="season.year">
         <td class="whitespace-nowrap">
-          <strong class="font-data-mono">{{ season.year }}</strong>
+          <strong class="font-data-mono">{{ season.league ? seasonLabel(season.league) : season.year }}</strong>
           <span v-if="!season.snapshot" class="block text-[11px] text-on-surface-variant">
             {{ t('history.career.current') }}
           </span>
@@ -64,6 +64,7 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { seasonLabel } from '@eleven/simulation-engine'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'

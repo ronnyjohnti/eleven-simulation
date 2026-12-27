@@ -4,13 +4,7 @@
       {{ t('common.loading') }}
     </p>
     <div v-else class="flex flex-col gap-5">
-      <PageHeader :title="t('nav.history')" :club="saveStore.playerClub">
-        <template v-if="calendarStore.isSeasonFinished" #action>
-          <BaseButton :disabled="calendarStore.isAdvancing" @click="finishSeason">
-            {{ t('calendar.finishSeason') }}
-          </BaseButton>
-        </template>
-      </PageHeader>
+      <PageHeader :title="t('nav.history')" :club="saveStore.playerClub" />
       <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
       <p v-if="feedback" class="text-sm text-primary" role="status">{{ feedback }}</p>
 
@@ -201,15 +195,6 @@ async function load() {
   players.value = new Map(allPlayers.map((player) => [player.id, player]))
   competitions.value = allCompetitions
   loading.value = false
-}
-
-async function finishSeason() {
-  error.value = ''
-  try {
-    await calendarStore.advanceToNextSeason()
-  } catch (cause) {
-    error.value = errorText(cause)
-  }
 }
 
 async function acceptJobOffer(newClubId: string) {

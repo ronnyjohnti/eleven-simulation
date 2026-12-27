@@ -35,6 +35,15 @@ export const competitionSchema = z
   })
   .passthrough()
 
+const monthDaySchema = z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+export const competitionSeasonSchema = z.object({
+  start: monthDaySchema,
+  firstMatch: monthDaySchema.optional(),
+  lastMatch: monthDaySchema.optional(),
+  everyYears: z.number().int().min(1).max(10).optional(),
+  editionYear: z.number().int().optional(),
+})
+
 const placesSchema = z.tuple([z.number().int().positive(), z.number().int().positive()])
 const moneySchema = z.number().min(0)
 
@@ -49,8 +58,24 @@ const cupEntrySchema = z.discriminatedUnion('from', [
   z.object({
     from: z.literal('cup'),
     cupId: z.string(),
+    place: z.enum(['champion', 'runnerUp']).optional(),
     leagueId: z.string().optional(),
     clubIds: z.array(z.string()).optional(),
+  }),
+  z.object({
+    from: z.literal('champions'),
+    cupId: z.string(),
+    editions: z.number().int().positive(),
+    clubs: z.number().int().positive(),
+    perCountry: z.number().int().positive().optional(),
+    clubIds: z.array(z.string()).optional(),
+  }),
+  z.object({
+    from: z.literal('cupPhase'),
+    cupId: z.string(),
+    phase: z.number().int().positive(),
+    clubs: z.number().int().positive(),
+    places: placesSchema.optional(),
   }),
   z.object({ from: z.literal('ranking'), clubs: z.number().int().positive() }),
   z.object({
@@ -69,6 +94,8 @@ export const cupDefinitionSchema = z.object({
   foreignPlayerLimit: z.number().int().min(0).nullable().optional(),
   daysAfterLeague: z.number().int().min(3).max(5).optional(),
   notInCups: z.array(z.string()).optional(),
+  season: competitionSeasonSchema.optional(),
+  championPhase: z.number().int().positive().optional(),
   prizes: z
     .object({ champion: moneySchema.optional(), runnerUp: moneySchema.optional() })
     .optional(),
@@ -138,6 +165,7 @@ export const databaseMetaSchema = z.object({
         country: z.string(),
         tier: z.number().int().optional(),
         clubIds: z.array(z.string()),
+        season: competitionSeasonSchema.optional(),
       })
       // Keeps the rules of the league, such as its places for promotion
       .passthrough(),

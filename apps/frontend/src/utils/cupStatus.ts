@@ -59,6 +59,12 @@ export function cupStatus(
           : (entry.clubIds ?? []).filter((id) => known.has(id))
         if (heirs.length === 0) return problem('championPlace', { phase: index + 1 })
       }
+      if (entry.from === 'champions') {
+        const named = (entry.clubIds ?? []).filter((id) => known.has(id)).length
+        if (named < entry.clubs) {
+          return problem('firstChampions', { phase: index + 1, clubs: entry.clubs })
+        }
+      }
       if (entry.from !== 'league') continue
       const [first, last] = entry.places ?? [1, 1]
       if (first < 1 || last < first || last > sizeOf(entry.leagueId)) {

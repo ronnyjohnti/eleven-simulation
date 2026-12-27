@@ -167,11 +167,12 @@ describe('calendar save flow', () => {
         (match) => match.status === 'simulated' && match.competitionId === 'br-serie-b',
       ),
     ).toHaveLength(10)
+    // The cup has its own calendar and only begins in February
+    const cupMatches = updatedMatches.filter((match) => match.competitionId === 'br-copa')
+    expect(cupMatches).toHaveLength(20)
     expect(
-      updatedMatches.filter(
-        (match) => match.status === 'simulated' && match.competitionId === 'br-copa',
-      ),
-    ).toHaveLength(20)
+      cupMatches.every((match) => match.status === 'scheduled' && match.date >= '2025-02-15'),
+    ).toBe(true)
     const standingsBeforeLiveMatch = (await competitionTable.get('br-serie-a'))?.standings ?? []
     expect(standingsBeforeLiveMatch.filter((standing) => standing.played === 0)).toHaveLength(2)
     expect(

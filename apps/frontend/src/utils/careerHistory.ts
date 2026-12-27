@@ -46,10 +46,10 @@ export function careerSeasons(
       ...describeSeason(competitions, snapshot.seasonId, clubId),
     }
   })
-  const latest = competitions.reduce(
-    (max, { seasonId }) => (seasonId > max ? seasonId : max),
-    '',
-  )
+  // Each country has its own calendar, so the season is the one of the league of the club
+  const latest = competitions
+    .filter((item) => item.type === 'league' && item.clubIds.includes(currentClubId))
+    .reduce((max, { seasonId }) => (seasonId > max ? seasonId : max), '')
   if (!latest || snapshots.some(({ seasonId }) => seasonId === latest)) return past.reverse()
   const { titles, ...current } = describeSeason(competitions, latest, currentClubId)
   return [

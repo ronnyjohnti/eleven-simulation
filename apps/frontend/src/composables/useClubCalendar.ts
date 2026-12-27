@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Match } from '@eleven/shared-types'
+import { seasonLabel } from '@eleven/simulation-engine'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -26,6 +27,17 @@ export function useClubCalendar(clubId: Ref<string>) {
         allMatches.value.flatMap((m) => competitions.value[m.competitionId]?.seasonId ?? []),
       ),
     ].sort((a, b) => b.localeCompare(a)),
+  )
+  /** Named after the league, whose season may pass from one year to the next. */
+  const seasonLabels = computed(() =>
+    Object.fromEntries(
+      seasons.value.map((id) => {
+        const league = allMatches.value
+          .map((match) => competitions.value[match.competitionId])
+          .find((item) => item?.type === 'league' && item.seasonId === id)
+        return [id, league ? seasonLabel(league) : id]
+      }),
+    ),
   )
   const matches = computed(() =>
     sortByDate(
@@ -78,6 +90,7 @@ export function useClubCalendar(clubId: Ref<string>) {
     matches,
     season,
     seasons,
+    seasonLabels,
     seasonCompetitions,
     roundLabel,
   }

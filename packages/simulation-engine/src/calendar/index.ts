@@ -20,12 +20,14 @@ const MAX_ROUNDS = 50
  * @param clubIds List of club IDs participating in the league
  * @param startDate The starting date of the first round
  * @param turns How many times everyone meets; twice only when it fits in the year
+ * @param lastDate Rounds are spread until this day; without it, there is one a week
  * @returns Array of CalendarRound objects containing scheduled matches
  */
 export function generateLeagueCalendar(
   clubIds: string[],
   startDate: Date,
   turns?: 1 | 2,
+  lastDate?: Date,
 ): CalendarRound[] {
   if (clubIds.length < 2) {
     return []
@@ -75,10 +77,16 @@ export function generateLeagueCalendar(
 
   const allRounds = meetTwice ? [...firstHalf, ...secondHalf] : firstHalf
   const calendarRounds: CalendarRound[] = []
-  const currentDate = new Date(startDate)
+  const weeks = lastDate
+    ? Math.floor((lastDate.getTime() - startDate.getTime()) / (7 * 24 * 60 * 60 * 1000))
+    : 0
+  const lastWeek = Math.max(allRounds.length - 1, weeks)
 
   allRounds.forEach((matchPairs, index) => {
     const roundNumber = index + 1
+    const currentDate = new Date(startDate)
+    const week = Math.round((index * lastWeek) / Math.max(1, allRounds.length - 1))
+    currentDate.setUTCDate(currentDate.getUTCDate() + week * 7)
     const matches: CalendarMatch[] = []
     const matchIds: string[] = []
 
@@ -100,9 +108,6 @@ export function generateLeagueCalendar(
       matchIds,
       matches,
     })
-
-    // Advance date by 7 days for the next round
-    currentDate.setDate(currentDate.getDate() + 7)
   })
 
   return calendarRounds

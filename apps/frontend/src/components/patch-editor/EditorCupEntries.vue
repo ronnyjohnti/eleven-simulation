@@ -9,6 +9,8 @@
           <option value="ranking">{{ t('patchEditor.cups.fromRanking') }}</option>
           <option value="winners">{{ t('patchEditor.cups.fromWinners') }}</option>
           <option value="cup">{{ t('patchEditor.cups.fromCup') }}</option>
+          <option value="champions">{{ t('patchEditor.cups.fromChampions') }}</option>
+          <option value="cupPhase">{{ t('patchEditor.cups.fromCupPhase') }}</option>
           <option value="clubs">{{ t('patchEditor.cups.fromClubs') }}</option>
         </select>
       </label>
@@ -57,6 +59,13 @@
             <option v-for="cup in cups" :key="cup.id" :value="cup.id">{{ cup.name }}</option>
           </select>
         </label>
+        <label class="field w-32">
+          {{ t('patchEditor.cups.titlePlace') }}
+          <select :value="entry.place ?? 'champion'" @change="setTitlePlace(entry, textOf($event))">
+            <option value="champion">{{ t('patchEditor.cups.champion') }}</option>
+            <option value="runnerUp">{{ t('patchEditor.cups.runnerUp') }}</option>
+          </select>
+        </label>
         <label class="field w-56">
           {{ t('patchEditor.cups.heirLeague') }}
           <select :value="entry.leagueId ?? ''" @change="setHeirLeague(entry, textOf($event))">
@@ -74,6 +83,68 @@
             @change="entry.clubIds = idsIn(textOf($event))"
           />
         </label>
+      </template>
+      <template v-else-if="entry.from === 'champions' || entry.from === 'cupPhase'">
+        <label class="field w-56">
+          {{ t('patchEditor.cups.cup') }}
+          <select v-model="entry.cupId">
+            <option v-for="cup in cups" :key="cup.id" :value="cup.id">{{ cup.name }}</option>
+          </select>
+        </label>
+        <label class="field w-28">
+          {{ t('patchEditor.cups.count') }}
+          <input v-model.number="entry.clubs" type="number" min="1" />
+        </label>
+        <template v-if="entry.from === 'champions'">
+          <label class="field w-28">
+            {{ t('patchEditor.cups.editions') }}
+            <input v-model.number="entry.editions" type="number" min="1" />
+          </label>
+          <label class="field w-28">
+            {{ t('patchEditor.cups.perCountry') }}
+            <input
+              :value="entry.perCountry ?? ''"
+              type="number"
+              min="1"
+              :placeholder="t('patchEditor.fields.noLimit')"
+              @change="setPerCountry(entry, Number(textOf($event)))"
+            />
+          </label>
+          <label class="field flex-1 min-w-48">
+            {{ t('patchEditor.cups.firstEditionIds') }}
+            <input
+              :value="entry.clubIds?.join(', ')"
+              type="text"
+              @change="entry.clubIds = idsIn(textOf($event))"
+            />
+          </label>
+        </template>
+        <template v-else>
+          <label class="field w-28">
+            {{ t('patchEditor.cups.leavingPhase') }}
+            <input v-model.number="entry.phase" type="number" min="1" />
+          </label>
+          <label class="field w-40">
+            {{ t('patchEditor.cups.places') }}
+            <select
+              :value="entry.places ? 'some' : 'all'"
+              @change="setLeavingPlaces(entry, textOf($event) === 'some')"
+            >
+              <option value="all">{{ t('patchEditor.cups.everyEliminated') }}</option>
+              <option value="some">{{ t('patchEditor.cups.byPlace') }}</option>
+            </select>
+          </label>
+          <template v-if="entry.places">
+            <label class="field w-28">
+              {{ t('patchEditor.cups.fromPlace') }}
+              <input v-model.number="entry.places[0]" type="number" min="1" />
+            </label>
+            <label class="field w-28">
+              {{ t('patchEditor.cups.toPlace') }}
+              <input v-model.number="entry.places[1]" type="number" min="1" />
+            </label>
+          </template>
+        </template>
       </template>
       <label v-else-if="entry.from === 'clubs'" class="field flex-1 min-w-48">
         {{ t('patchEditor.cups.clubIds') }}
@@ -139,6 +210,8 @@ const idsIn = (text: string) =>
 function newEntry(from: CupEntry['from'], clubs: number): CupEntry {
   if (from === 'league') return { from, leagueId: props.leagues[0]?.id ?? '' }
   if (from === 'cup') return { from, cupId: props.cups[0]?.id ?? '', leagueId: props.leagues[0]?.id ?? '' }
+  if (from === 'champions') return { from, cupId: props.cups[0]?.id ?? '', editions: 4, clubs }
+  if (from === 'cupPhase') return { from, cupId: props.cups[0]?.id ?? '', phase: 1, clubs }
   return from === 'clubs' ? { from, clubIds: [] } : { from, clubs }
 }
 
@@ -151,6 +224,21 @@ function setSource(index: number, from: CupEntry['from']) {
 function setHeirLeague(entry: Extract<CupEntry, { from: 'cup' }>, leagueId: string) {
   if (leagueId) entry.leagueId = leagueId
   else delete entry.leagueId
+}
+
+function setTitlePlace(entry: Extract<CupEntry, { from: 'cup' }>, place: string) {
+  if (place === 'runnerUp') entry.place = place
+  else delete entry.place
+}
+
+function setPerCountry(entry: Extract<CupEntry, { from: 'champions' }>, limit: number) {
+  if (limit > 0) entry.perCountry = limit
+  else delete entry.perCountry
+}
+
+function setLeavingPlaces(entry: Extract<CupEntry, { from: 'cupPhase' }>, byPlace: boolean) {
+  if (byPlace) entry.places = [3, 3]
+  else delete entry.places
 }
 
 function setPlaces(entry: Extract<CupEntry, { from: 'league' }>, byPlace: boolean) {

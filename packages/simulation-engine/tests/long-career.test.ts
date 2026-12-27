@@ -260,18 +260,17 @@ function playCareer(): SeasonReport[] {
     }
 
     const current = currentSeasonCompetitions(world.list(world.competitions))
-    const active = current.find((c) => c.type === 'league' && c.clubIds.includes(USER_CLUB))!
+    currentDate = new Date(Date.UTC(year + 1, 0, 5)).toISOString()
     const patch = planSeasonRollover({
       saveId: 'long-career',
       playerClubId: USER_CLUB,
       currentDate,
-      activeCompetition: active,
       competitions: world.list(world.competitions),
       clubs: world.list(world.clubs),
       players: world.list(world.players),
       matches: world.list(world.matches),
       youthPlayers: [],
-    })
+    })!
     const currentIds = new Set(current.map((c) => c.id))
     reports.push({
       year,
@@ -292,7 +291,6 @@ function playCareer(): SeasonReport[] {
     world.put(world.clubs, patch.updatedClubs)
     world.put(world.competitions, patch.nextCompetitions)
     world.put(world.matches, patch.nextMatches)
-    currentDate = patch.nextStartDate
   }
   return reports
 }

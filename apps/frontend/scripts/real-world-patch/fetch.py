@@ -21,6 +21,8 @@ T=['Grêmio Novorizontino','Esporte Clube Juventude','Vila Nova Futebol Clube','
 GUESTS=['Pafos FC', 'Qarabağ FK', 'FC Kairat', 'Club Nacional de Football', 'Peñarol', 'Liverpool F.C. (Montevideo)', 'Juventud de Las Piedras', 'Cerro Porteño', 'Club Libertad', 'Club Guaraní', 'Club 2 de Mayo', 'Coquimbo Unido', 'Club Deportivo Universidad Católica', "O'Higgins F.C.", 'Huachipato FC', 'Independiente del Valle', 'LDU Quito', 'Barcelona S.C.', 'C.D. Universidad Católica (Ecuador)', 'Club Bolívar', 'Club Always Ready', 'C.A. Nacional Potosí', 'The Strongest', 'Club Universitario de Deportes', 'Cusco FC', 'Sporting Cristal', 'Club Alianza Lima', 'Universidad Central de Venezuela F.C.', 'Deportivo La Guaira F.C.', 'Carabobo F.C.', 'Deportivo Táchira F.C.']
 # The ones of the Copa Sudamericana, the Europa League and the club world cup
 GUESTS2=['C.D. San Antonio Bulo Bulo','Club Blooming','Club Independiente Petrolero','Club Deportivo Guabirá','Club Universidad de Chile','Audax Italiano','Club Deportivo Palestino','C.D. Cobresal','Orense S.C.','Libertad F.C. (Ecuador)','C.S.D. Macará','Deportivo Cuenca','Sportivo Trinidense','Club Nacional','Sportivo Ameliano','Club Olimpia','Alianza Atlético','FBC Melgar','Deportivo Garcilaso','Cienciano','Defensor Sporting','Boston River','Racing Club de Montevideo','Montevideo City Torque','Academia Puerto Cabello','Monagas S.C.','Caracas F.C.','Metropolitanos F.C.','Ferencvárosi TC','Maccabi Tel Aviv F.C.','PFC Ludogorets Razgrad','Pyramids FC','Auckland City FC']
+# The ones of the Club World Cup of every four years
+GUESTS3=['Al Ain FC','Al Ahly SC','Wydad AC','Espérance Sportive de Tunis','Mamelodi Sundowns F.C.']
 def squads(name,T):
   sq={};stadiums={}
   pages=[];alias={}
@@ -85,5 +87,5 @@ def squads(name,T):
   json.dump(dict(stadiums=stadiums,squads=sq,q=q,ent=E),open(f'{OUT}/{name}.json','w'),ensure_ascii=False)
   A=[x for L in sq.values() for x in L];ok=[x for x in A if x['link'] and E.get(q.get(x['link']),{}).get('dob')]
   print('jogadores',len(A),'com link',sum(bool(x['link']) for x in A),'nasc',len(ok),'tmid',sum(bool(E[q[x['link']]]['tm']) for x in ok))
-for name,pages in (('serieb',T),('guests',GUESTS),('guests2',GUESTS2)):
+for name,pages in (('serieb',T),('guests',GUESTS),('guests2',GUESTS2),('guests3',GUESTS3)):
   if not os.path.exists(f'{OUT}/{name}.json'): squads(name,pages)

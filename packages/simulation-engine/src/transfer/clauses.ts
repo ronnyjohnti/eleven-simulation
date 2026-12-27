@@ -165,7 +165,7 @@ function scoredEnough(offer: TransferOffer, player: Player): boolean {
     // Sales of older saves did not record the goals, so only the next seasons count
     if (!before) return seasonId > saleYear && goals >= BONUS_GOALS
     const earlier = before.seasonId === seasonId ? before.goals : 0
-    return seasonId >= saleYear && goals - earlier >= BONUS_GOALS
+    return seasonId >= before.seasonId && goals - earlier >= BONUS_GOALS
   })
 }
 

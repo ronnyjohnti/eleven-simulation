@@ -1,6 +1,6 @@
 import { BRAZIL_SERIE_A_CLUBS } from './brazil-serie-a'
 import { BRAZIL_SERIE_B_CLUBS } from './brazil-serie-b'
-import type { CupDefinition } from '@eleven/shared-types'
+import type { CompetitionSeason, CupDefinition } from '@eleven/shared-types'
 import { COPA_DO_BRASIL } from './brazil-cup-clubs'
 import { FOREIGN_CLUBS, FOREIGN_LEAGUES_META } from './foreign-leagues'
 
@@ -21,6 +21,7 @@ export interface DatabaseLeagueDefinition {
     runnerUp?: number
     participation?: number
   }
+  season?: CompetitionSeason // Sem ela, o ano civil
   clubIds: string[]
 }
 

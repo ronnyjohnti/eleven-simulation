@@ -155,6 +155,7 @@ export function countFreeClubs(
   // Nobody knows yet who will finish in each place, only how many clubs it takes
   const byPlace = entries.reduce((sum, entry) => {
     if (entry.from === 'cup') return sum + 1
+    if (entry.from === 'champions') return sum + entry.clubs
     if (entry.from !== 'league' || !entry.places) return sum
     const inLeague = leagueClubIds(entry.leagueId).filter((id) => free.has(id))
     return sum + Math.min(inLeague.length, placeCount(entry.places))

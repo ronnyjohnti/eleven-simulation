@@ -62,6 +62,26 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
+/**
+ * How a session copies what it receives and gives. Matches played in the background change only
+ * the fitness and the lineups, so they do without the deep copies of the ones on the screen.
+ */
+interface CopyMode {
+  value: <T>(value: T) => T
+  player: (player: Player) => Player
+  tactics: (tactics: TacticalSetup) => TacticalSetup
+}
+const DEEP_COPY: CopyMode = { value: clone, player: clone, tactics: clone }
+const LIGHT_COPY: CopyMode = {
+  value: (value) => value,
+  player: (player) => ({ ...player }),
+  tactics: (tactics) => ({
+    ...tactics,
+    lineup: tactics.lineup.map((entry) => ({ ...entry })),
+    substitutes: [...tactics.substitutes],
+  }),
+}
+
 function createInitialStats(): MatchStats {
   return {
     homePossession: 50,
@@ -114,6 +134,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     away: TeamMatchInput,
     seed: number,
     snapshot?: MatchSimulationSnapshot,
+    private readonly copy: CopyMode = DEEP_COPY,
   ) {
     if (
       snapshot &&
@@ -131,13 +152,13 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.rng = new SeededRandom(seed)
     if (snapshot) this.rng.setState(snapshot.rngState)
     this.homePlayersMap = new Map(
-      (snapshot?.homeTeam.players ?? home.players).map((player) => [player.id, clone(player)]),
+      (snapshot?.homeTeam.players ?? home.players).map((player) => [player.id, copy.player(player)]),
     )
     this.awayPlayersMap = new Map(
-      (snapshot?.awayTeam.players ?? away.players).map((player) => [player.id, clone(player)]),
+      (snapshot?.awayTeam.players ?? away.players).map((player) => [player.id, copy.player(player)]),
     )
-    this.homeTactics = clone(snapshot?.homeTeam.tactics ?? home.tactics)
-    this.awayTactics = clone(snapshot?.awayTeam.tactics ?? away.tactics)
+    this.homeTactics = copy.tactics(snapshot?.homeTeam.tactics ?? home.tactics)
+    this.awayTactics = copy.tactics(snapshot?.awayTeam.tactics ?? away.tactics)
     this.homeSubState = {
       lineup: this.homeTactics.lineup,
       bench: toBenchIds(snapshot?.homeTeam.substitutes ?? this.homeTactics.substitutes),
@@ -196,7 +217,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   }
 
   get tactics(): SimulationResult['tactics'] {
-    return clone({ home: this.homeTactics, away: this.awayTactics })
+    return { home: this.copy.tactics(this.homeTactics), away: this.copy.tactics(this.awayTactics) }
   }
 
   get finished(): boolean {
@@ -204,7 +225,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   }
 
   get finalResult(): SimulationResult | undefined {
-    return this.completedResult ? clone(this.completedResult) : undefined
+    return this.completedResult ? this.copy.value(this.completedResult) : undefined
   }
 
   snapshot(): MatchSimulationSnapshot {
@@ -461,14 +482,14 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       this.matchStats.awayxG = Math.round(this.matchStats.awayxG * 100) / 100
       this.completedResult = {
         result: this.score,
-        events: clone(this.allEvents),
-        stats: clone(this.matchStats),
+        events: this.copy.value(this.allEvents),
+        stats: this.copy.value(this.matchStats),
         tactics: this.tactics,
         playerPerformances: this.getPlayerPerformances(),
       }
     }
 
-    return clone(minuteEvents)
+    return this.copy.value(minuteEvents)
   }
 
   private getPlayerPerformances(): PlayerMatchPerformance[] {
@@ -559,7 +580,7 @@ export function simulateMatch(
   away: TeamMatchInput,
   seed: number,
 ): SimulationResult {
-  const session = createMatchSession(home, away, seed)
+  const session = new MatchSimulationSessionImpl(home, away, seed, undefined, LIGHT_COPY)
   while (!session.finished) session.advanceMinute()
   return session.finalResult as SimulationResult
 }

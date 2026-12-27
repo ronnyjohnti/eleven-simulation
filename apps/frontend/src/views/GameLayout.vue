@@ -18,7 +18,6 @@
       :unread-count="unreadCount"
       :advancing="calendarStore.isAdvancing || isSavingResult"
       :has-live-match="Boolean(ongoingMatch) && !isSavingResult"
-      :is-season-finished="calendarStore.isSeasonFinished"
       :has-pending-match="calendarStore.pendingWeekMatches.length > 0"
       @toggle-sidebar="mobileSidebarOpen = !mobileSidebarOpen"
       @advance="advanceWeek"
@@ -183,14 +182,9 @@ async function advanceWeek() {
       return
     }
 
-    if (calendarStore.isSeasonFinished) {
-      const snapshot = await calendarStore.advanceToNextSeason()
-      if (snapshot) {
-        await router.push({ name: 'history' })
-      }
-      return
-    }
+    const seasons = saveStore.currentSave?.seasons.length
     const liveMatchId = await calendarStore.advanceWeek()
+    if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history' })
     if (liveMatchId) {
       liveMatch.prepareMatch()
       await router.push({ name: 'match', params: { id: liveMatchId } })

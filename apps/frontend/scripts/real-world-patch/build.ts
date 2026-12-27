@@ -14,6 +14,7 @@ import { hashSeed } from '../../../../packages/simulation-engine/src/transfer/da
 import { withMarketValue } from '../../../../packages/simulation-engine/src/transfer/valuation'
 import { SeededRandom } from '../../../../packages/simulation-engine/src/utils/rng'
 import { COPA_DO_BRASIL, withClubState } from '../../../../packages/database-schema/src/seeds/brazil-cup-clubs'
+import { LEAGUE_SEASONS } from '../../../../packages/database-schema/src/seeds/seasons'
 import { LEAGUES, SERIE_B } from './clubs'
 import { CONTINENTAL_CUPS, TM_GUESTS, WIKI_GUESTS } from './continental'
 import faces from './faces.json'
@@ -65,7 +66,7 @@ Libya=LY,Malaysia=MY,Zambia=ZM,Andorra=AD,Latvia=LV,Iraq=IQ,Niger=NE,Benin=BJ,Co
 Puerto Rico=PR,Uzbekistan=UZ,Lithuania=LT,Jordan=JO,Mauritania=MR,Moldova=MD,Trinidad and Tobago=TT,
 Kenya=KE,Lebanon=LB,Cuba=CU,Gabon=GA,Costa Rica=CR,Iran=IR,Liberia=LR,AZE=AZ,BIH=BA,BLR=BY,CPV=CV,CYP=CY,DOM=DO,
 GUA=GT,HAI=HT,HUN=HU,KAZ=KZ,LAT=LV,LBN=LB,LIT=LT,MNE=ME,MOZ=MZ,PLE=PS,ROU=RO,SYR=SY,ARM=AM,BUL=BG,Burundi=BI,CHL=CL,CHN=CN,Congo=CG,FIJ=FJ,GUI=GN,ISR=IL,JOR=JO,KOS=XK,Madagascar=MG,
-Martinique=MQ,MDA=MD,MLI=ML,NGR=NG,NZL=NZ,Saudi Arabia=SA,Sierra Leone=SL,SOM=SO,SVK=SK,SVN=SI,Uganda=UG`
+Martinique=MQ,MDA=MD,MLI=ML,NGR=NG,NZL=NZ,Saudi Arabia=SA,Sierra Leone=SL,SOM=SO,SVK=SK,SVN=SI,Uganda=UG,Guatemala=GT,El Salvador=SV,Nicaragua=NI,Tanzania=TZ,Rwanda=RW,Ethiopia=ET,Sudan=SD,Botswana=BW,Namibia=NA,Malawi=MW,Eswatini=SZ,Lesotho=LS,Chad=TD,Vietnam=VN,Thailand=TH,Qatar=QA,Kuwait=KW,United Arab Emirates=AE,UAE=AE,Yemen=YE,Oman=OM,Bahrain=BH,Tajikistan=TJ,Kyrgyzstan=KG,Turkmenistan=TM,India=IN,Belarus=BY,Belize=BZ,Guyana=GY,Aruba=AW,Bermuda=BM,Barbados=BB,Grenada=GD,St. Kitts & Nevis=KN,Saint Kitts and Nevis=KN,Antigua and Barbuda=AG,Saint Lucia=LC,Chinese Taipei=TW,Hong Kong=HK,Singapore=SG,Afghanistan=AF,Congo DR=CD,Palestine=PS,SER=SRB,SLO=SI,DRC=CD,UGA=UG,BFA=BF,CGO=CG,TAN=TZ`
     .split(',')
     .map((pair) => pair.trim().split('=')),
 )
@@ -240,21 +241,25 @@ export async function build(dataDir: string, output: string) {
   const tmPlayers = csv('players')
   const tmClubs = new Map(csv('clubs').map((club) => [club['club_id']!, club]))
   const tmById = new Map(tmPlayers.map((p) => [p['player_id']!, p]))
-  const readWiki = (name: string) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, 'utf8')) as {
+  type Wiki = {
     stadiums: Record<string, [string, number]>
     squads: Record<string, { sec: string; no?: string; nat: string; pos: string; name: string; link: string | null }[]>
     q: Record<string, string | null>
     ent: Record<string, { dob: string[]; tm: string[] }>
   }
+  const readWiki = (name: string) =>
+    JSON.parse(readFileSync(`${dataDir}/${name}.json`, 'utf8')) as Wiki
   const wiki = readWiki('serieb')
-  const [first, second] = [readWiki('guests'), readWiki('guests2')]
+  const files = ['guests', 'guests2', 'guests3'].map(readWiki)
   const guestWiki = {
-    stadiums: { ...first.stadiums, ...second.stadiums },
-    squads: { ...first.squads, ...second.squads },
-    q: { ...first.q, ...second.q },
-    ent: { ...first.ent, ...second.ent },
+    stadiums: Object.assign({}, ...files.map(({ stadiums }) => stadiums)) as Wiki['stadiums'],
+    squads: Object.assign({}, ...files.map(({ squads }) => squads)) as Wiki['squads'],
+    q: Object.assign({}, ...files.map(({ q }) => q)) as Wiki['q'],
+    ent: Object.assign({}, ...files.map(({ ent }) => ent)) as Wiki['ent'],
   }
   const sources = new Map<string, Source>()
+  /** Players without a Transfermarkt number, by their item in Wikidata, for fetch_faces.py. */
+  const wikidata: Record<string, string> = {}
   const report = { estimatedAge: 0, estimatedValue: 0, moved: [] as string[] }
 
   const contractOf = (raw: string, id: string) =>
@@ -325,6 +330,8 @@ export async function build(dataDir: string, output: string) {
       if (!options) throw new Error(`Unknown sector ${p.pos} of ${p.name}`)
       const count = (counters[sector] = (counters[sector] ?? -1) + 1)
       const id = `wp_${clubId}_${hashSeed(key).toString(36)}`
+      const item = p.link ? wiki.q[p.link] : undefined
+      if (item) wikidata[id] = item
       const birth = p.entity?.dob.find((d) => /^\d{4}-\d\d-\d\d$/.test(d))?.replace(/-00/g, '-01')
       if (!birth) report.estimatedAge++
       const guess = young ? 17 + (hashSeed(id) % 4) : 21 + (hashSeed(id) % 9)
@@ -341,6 +348,8 @@ export async function build(dataDir: string, output: string) {
   for (const rows of Object.values(WIKI_GUESTS)) {
     for (const [page, clubId, , , , , millions] of rows) addWikiSquad(guestWiki, page, clubId, millions)
   }
+
+  writeFileSync(`${dataDir}/wikidata.json`, JSON.stringify(wikidata))
 
   // Two players of a club never share a number.
   const numbers = new Set<string>()
@@ -425,6 +434,7 @@ export async function build(dataDir: string, output: string) {
       leagues: LEAGUES.map(({ id, name, country, tier }) => ({
         id, name, country, tier,
         clubIds: clubs.filter((club) => club.competitionId === id).map((club) => club.id),
+        ...(LEAGUE_SEASONS[id] ? { season: LEAGUE_SEASONS[id] } : {}),
       })),
       cups: [COPA_DO_BRASIL, ...CONTINENTAL_CUPS],
     },

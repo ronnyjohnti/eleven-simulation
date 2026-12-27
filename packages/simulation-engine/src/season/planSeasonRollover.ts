@@ -13,6 +13,19 @@ import {
   createNextSeasonCompetition,
   rolloverPlayersForNewSeason,
 } from './rollover'
+import {
+  alignToCareerWeek,
+  competitionsToRenew,
+  editionsOf,
+  firstMatchDate,
+  isEditionOver,
+  matchesByCompetition,
+  nextEditionYear,
+  seasonLabel,
+  seasonOf,
+} from '../competition/seasonDates'
+import { rankCampaigns } from '../competition/cupRanking'
+import { withTrophy } from '../competition/trophies'
 import { applyPromotionRelegation } from '../competition/season'
 import {
   baseCompetitionId,
@@ -38,7 +51,6 @@ export interface SeasonRolloverSnapshot {
   playerClubId: string
   currentDate: string // ISO date
   careerMode?: Save['careerMode']
-  activeCompetition: Competition
   competitions: Competition[]
   clubs: Club[]
   players: Player[]
@@ -47,9 +59,8 @@ export interface SeasonRolloverSnapshot {
 }
 
 export interface SeasonRolloverPatch {
-  nextYear: number
-  nextStartDate: string
-  seasonSnapshot: SeasonSnapshot
+  /** Season that the manager's league finished, when it was one of the renewed competitions. */
+  seasonSnapshot?: SeasonSnapshot
   rolledPlayers: Player[]
   updatedClubs: Club[]
   nextCompetitions: Competition[]
@@ -120,6 +131,8 @@ function renewSquads(
   { clubs, saveId, playerClubId }: SeasonRolloverSnapshot,
   players: Player[],
   retiring: Set<string>,
+  /** Clubs whose season is the one that begins. */
+  isRenewed: (club: Club) => boolean,
   year: number,
   date: string,
 ): RenewedSquads {
@@ -127,6 +140,7 @@ function renewSquads(
   const gone = new Set(retiring)
   const newcomers: Player[] = []
   const renewedClubs = clubs.map((club) => {
+    if (!isRenewed(club)) return club
     const ownRetired = retired.filter((player) => player.clubId === club.id)
     const joined: string[] = []
     if (club.id !== playerClubId) {
@@ -154,38 +168,75 @@ function renewSquads(
   }
 }
 
+/** Players whose club turns the season twice in a few months, after a transfer, only age once. */
+const MIN_DAYS_BETWEEN_BIRTHDAYS = 200
+
 /**
  * Pure season rollover planner (Functional Core).
- * Computes snapshot stats, promotion/relegation, player rollover, youth intake,
- * cup draw, and next season calendar fixtures.
+ * Renews every competition whose next season has come: promotion/relegation, prizes, cup draws and
+ * fixtures, and the squads of the clubs of the leagues that turned. Returns null when it is not
+ * time for any of them.
  */
-export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRolloverPatch {
-  const compMatches = snapshot.matches.filter(
-    (m) => m.competitionId === snapshot.activeCompetition.id,
-  )
+export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRolloverPatch | null {
+  const date = snapshot.currentDate
+  const current = currentSeasonCompetitions(snapshot.competitions)
+  const matchesById = matchesByCompetition(snapshot.matches)
+  const matchesOf = ({ id }: Competition) => matchesById.get(id) ?? []
+  const competitions = competitionsToRenew(current, matchesById, date)
+  if (competitions.length === 0) return null
 
-  const seasonSnapshot = {
+  const leagues = competitions.filter((c) => c.type === 'league')
+  const activeCompetition = leagues.find((c) => c.clubIds.includes(snapshot.playerClubId))
+  const seasonSnapshot = activeCompetition && {
     ...buildSeasonSnapshot(
-      snapshot.activeCompetition,
-      compMatches,
+      activeCompetition,
+      matchesOf(activeCompetition),
       snapshot.players,
-      snapshot.currentDate,
+      date,
     ),
+    label: seasonLabel(activeCompetition),
     managedClubId: snapshot.playerClubId,
   }
+  const newsYear = new Date(date).getUTCFullYear()
 
-  const nextYear = seasonSnapshot.year + 1
-  const nextStartDate = new Date(Date.UTC(nextYear, 0, 5)).toISOString()
-
-  const activePlayers = snapshot.players.filter((player) => !player.retired)
-  const retiring = pickRetirements(activePlayers, snapshot.saveId, nextYear)
-  const agedPlayers = rolloverPlayersForNewSeason(
-    activePlayers,
-    compMatches,
-    snapshot.activeCompetition.seasonId,
-    nextStartDate,
+  // Each club turns the season with its league; the ones without a league, with their cup
+  const inLeague = new Map(
+    current.flatMap((c) => (c.type === 'league' ? c.clubIds.map((id) => [id, c.id] as const) : [])),
   )
-  const renewal = renewSquads(snapshot, agedPlayers, retiring, nextYear, nextStartDate)
+  const renewedIds = new Set(competitions.map(({ id }) => id))
+  const renewedBaseIds = new Set(competitions.map(({ id }) => baseCompetitionId(id)))
+  const renewedClubIds = new Set(
+    snapshot.clubs
+      .filter(({ id, competitionId }) =>
+        inLeague.has(id)
+          ? renewedIds.has(inLeague.get(id)!)
+          : renewedBaseIds.has(baseCompetitionId(competitionId ?? '')),
+      )
+      .map(({ id }) => id),
+  )
+  const agesNow = (player: Player) =>
+    !player.retired &&
+    (player.clubId ? renewedClubIds.has(player.clubId) : Boolean(activeCompetition)) &&
+    (!player.agedAt ||
+      Date.parse(date) - Date.parse(player.agedAt) > MIN_DAYS_BETWEEN_BIRTHDAYS * 86_400_000)
+  const seasonPlayers = snapshot.players.filter(agesNow)
+  const others = snapshot.players.filter((player) => !player.retired && !agesNow(player))
+  const retiring = pickRetirements(seasonPlayers, snapshot.saveId, newsYear)
+  const agedPlayers = rolloverPlayersForNewSeason(
+    seasonPlayers,
+    activeCompetition ? matchesOf(activeCompetition) : [],
+    activeCompetition?.seasonId ?? '',
+    date,
+    [...renewedIds],
+  )
+  const renewal = renewSquads(
+    snapshot,
+    [...agedPlayers, ...others],
+    retiring,
+    ({ id }) => renewedClubIds.has(id),
+    newsYear,
+    date,
+  )
   const { rolledPlayers } = renewal
   const goneIds = new Set(rolledPlayers.flatMap(({ id, retired }) => (retired ? [id] : [])))
 
@@ -194,18 +245,9 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   const seasonInbox: InboxMessage[] = []
 
   // Promotion & relegation between consecutive tiers of the same country
-  const competitions = currentSeasonCompetitions(snapshot.competitions)
-  const leagues = competitions.filter((c) => c.type === 'league')
-  const standingsByLeague = new Map(
-    leagues.map((league) => [
-      league.id,
-      calculateStandings(
-        snapshot.matches.filter((m) => m.competitionId === league.id),
-        league.clubIds,
-        league.rules.pointsForWin,
-      ),
-    ]),
-  )
+  const tableOf = (league: Competition) =>
+    calculateStandings(matchesOf(league), league.clubIds, league.rules.pointsForWin)
+  const standingsByLeague = new Map(leagues.map((league) => [league.id, tableOf(league)]))
   const moves = planLeagueMoves(leagues, standingsByLeague)
 
   for (const league of leagues) {
@@ -231,14 +273,14 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     }
   }
 
-  const activeLeague = leagues.find((l) => l.id === snapshot.activeCompetition.id)
-  const topLeague = activeLeague
+  const topLeague = activeCompetition
     ? leagues
-        .filter((l) => l.country === activeLeague.country)
+        .filter((l) => l.country === activeCompetition.country)
         .sort((x, y) => leagueTier(x) - leagueTier(y))[0]
     : undefined
 
-  if (topLeague) {
+  if (topLeague && seasonSnapshot) {
+    const season = seasonLabel(topLeague)
     const topMove = moves.find((move) => move.upper.id === topLeague.id)
     const championId = standingsByLeague.get(topLeague.id)?.[0]?.clubId ?? ''
     const champName = clubsById.get(championId)?.name ?? championId
@@ -250,13 +292,13 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       .join(', ')
 
     seasonInbox.push({
-      id: `inbox_season_${nextYear}`,
+      id: `inbox_season_${topLeague.id}`,
       clubId: snapshot.playerClubId,
-      date: nextStartDate,
+      date,
       category: 'competition',
       text: {
         title: localized('news.seasonEnd.title', {
-          season: seasonSnapshot.year,
+          season,
           club: champName,
           league: topLeague.name,
         }),
@@ -265,35 +307,11 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
               promoted: promotedNames,
               relegated: relegatedNames,
             })
-          : localized('news.seasonOver', { season: seasonSnapshot.year }),
+          : localized('news.seasonOver', { season }),
       },
       read: false,
       actionRoute: '/game/standings',
     })
-
-    // Award trophies ensuring promoted clubs retain their updated competitionId
-    const awardTrophy = (clubId: string, compId: string, compTitle: string) => {
-      const baseClub = clubsById.get(clubId)
-      if (!baseClub) return
-
-      const currentTrophies = baseClub.trophies ? [...baseClub.trophies] : []
-      currentTrophies.push({
-        id: `trophy_${compId}_${seasonSnapshot.year}`,
-        competitionId: compId,
-        name: compTitle,
-        year: seasonSnapshot.year,
-      })
-      const updatedClub: Club = { ...baseClub, trophies: currentTrophies }
-      clubsById.set(clubId, updatedClub)
-    }
-
-    for (const league of leagues) {
-      const leagueChampionId = standingsByLeague.get(league.id)?.[0]?.clubId
-      if (leagueChampionId) awardTrophy(leagueChampionId, league.id, league.name)
-    }
-    for (const cup of competitions) {
-      if (cup.type === 'cup' && cup.championId) awardTrophy(cup.championId, cup.id, cup.name)
-    }
 
     // Season awards gala news
     const allPlayersMap = new Map(snapshot.players.map((p) => [p.id, p]))
@@ -314,18 +332,18 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     }
 
     seasonInbox.push({
-      id: `inbox_awards_${nextYear}`,
+      id: `inbox_awards_${topLeague.id}`,
       clubId: snapshot.playerClubId,
-      date: nextStartDate,
+      date,
       category: 'competition',
       text: {
-        title: localized('news.awards.title', { season: seasonSnapshot.year }),
+        title: localized('news.awards.title', { season }),
         subtitle: localized('news.awards.subtitle', {
           mvp: mvpPlayer?.name ?? '—',
           scorer: topScorerPlayer?.name ?? '—',
         }),
         body: localized('news.awards.body', {
-          season: seasonSnapshot.year,
+          season,
           mvp: nameWithClub(mvpPlayer),
           scorer: nameWithClub(topScorerPlayer),
           assister: nameWithClub(topAssisterPlayer),
@@ -336,28 +354,46 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     })
   }
 
+  for (const league of leagues) {
+    const champion = clubsById.get(standingsByLeague.get(league.id)?.[0]?.clubId ?? '')
+    if (champion) clubsById.set(champion.id, withTrophy(champion, league))
+  }
+
   const prizes = leagues.flatMap((league) =>
     leaguePrizes(league, standingsByLeague.get(league.id) ?? []),
   )
-  for (const club of payPrizes([...clubsById.values()], prizes, nextStartDate)) {
+  for (const club of payPrizes([...clubsById.values()], prizes, date)) {
     clubsById.set(club.id, club)
   }
 
   // Generate next season league competitions and fixtures
   const nextCompetitions: Competition[] = []
   const nextMatches: Match[] = []
+  const startOf = (competition: Competition) => {
+    const planned = firstMatchDate(seasonOf(competition), nextEditionYear(competition), date)
+    return planned < new Date(date) ? alignToCareerWeek(new Date(date), date) : planned
+  }
   for (const lg of leagues) {
-    const updatedClubIds = clubIdsOverride.get(lg.id) ?? lg.clubIds
     const { competition: nextComp, matches: lgMatches } = createNextSeasonCompetition(
-      { ...lg, clubIds: updatedClubIds },
-      nextYear,
-      new Date(nextStartDate),
+      { ...lg, clubIds: clubIdsOverride.get(lg.id) ?? lg.clubIds },
+      nextEditionYear(lg),
+      startOf(lg),
     )
     nextCompetitions.push(nextComp)
     nextMatches.push(...lgMatches)
   }
 
-  // Next edition of each cup, in the format that the save keeps
+  // Next edition of each cup, in the format that the save keeps. The others may be in the middle
+  // of theirs, so places come from the latest one that ended and clubs from the one in progress.
+  const inProgress = (id: string) =>
+    nextCompetitions.find((c) => baseCompetitionId(c.id) === id) ??
+    current.find((c) => baseCompetitionId(c.id) === id)
+  const finalTable = (leagueId: string) => {
+    const league = editionsOf(snapshot.competitions, leagueId).find(
+      (c) => matchesOf(c).length > 0 && isEditionOver(c, matchesOf(c)),
+    )
+    return league ? (standingsByLeague.get(league.id) ?? tableOf(league)) : []
+  }
   const cups = competitions.filter((c) => c.type === 'cup')
   for (const cup of inDrawOrder(cups, nextCupFormat)) {
     const format = nextCupFormat(cup) ?? {
@@ -365,27 +401,31 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       foreignPlayerLimit: cup.rules.foreignPlayerLimit,
       ...(cup.rules.discipline ? { discipline: cup.rules.discipline } : {}),
     }
+    const year = nextEditionYear(cup)
     const nextCup = createCupEdition({
-      id: seasonCompetitionId(cup.id, nextYear),
+      id: seasonCompetitionId(cup.id, year),
       name: cup.name,
       country: cup.country ?? '',
       format,
-      seasonId: String(nextYear),
-      startDate: cupStartDate(nextStartDate, format),
-      seed: hashSeed(`${snapshot.saveId}:${cup.id}:${nextYear}`),
+      seasonId: String(year),
+      startDate: cupStartDate(startOf(cup), format),
+      seed: hashSeed(`${snapshot.saveId}:${cup.id}:${year}`),
       clubs: [...clubsById.values()],
       isEligible: (club) =>
         !cup.country || club.countryCode === cup.country || cup.clubIds.includes(club.id),
-      leagueTable: (leagueId) => {
-        const league = leagues.find(({ id }) => baseCompetitionId(id) === leagueId)
-        return (standingsByLeague.get(league?.id ?? '') ?? []).map(({ clubId }) => clubId)
+      leagueTable: (leagueId) => finalTable(leagueId).map(({ clubId }) => clubId),
+      leagueClubIds: (leagueId) => inProgress(leagueId)?.clubIds ?? [],
+      cupChampion: (cupId, place) => {
+        const last = editionsOf(snapshot.competitions, cupId).find((c) => c.championId)
+        return place === 'runnerUp' ? last?.runnerUpId : last?.championId
       },
-      leagueClubIds: (leagueId) =>
-        nextCompetitions.find((c) => c.type === 'league' && baseCompetitionId(c.id) === leagueId)
-          ?.clubIds ?? [],
-      cupChampion: (cupId) => cups.find(({ id }) => baseCompetitionId(id) === cupId)?.championId,
-      cupClubIds: (cupId) =>
-        nextCompetitions.find(({ id }) => baseCompetitionId(id) === cupId)?.clubIds ?? [],
+      cupRanking: (cupId, editions) => {
+        const last = editionsOf(snapshot.competitions, cupId)
+          .filter((c) => c.championId)
+          .slice(0, editions)
+        return rankCampaigns(last, last.flatMap(matchesOf))
+      },
+      cupClubIds: (cupId) => inProgress(cupId)?.clubIds ?? [],
       isFirstSeason: false,
     })
     if (nextCup) {
@@ -396,14 +436,15 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
 
   // The managed club's academy: a year older, plus the new intake
   const playerClub = clubsById.get(snapshot.playerClubId)
-  const academy = playerClub
-    ? ageAcademy(snapshot.youthPlayers, playerClub, snapshot.saveId, nextYear)
-    : { staying: snapshot.youthPlayers, leaving: [] }
-  const slots = Math.max(0, MAX_YOUTH_PLAYERS - academy.staying.length)
+  const academy =
+    playerClub && activeCompetition
+      ? ageAcademy(snapshot.youthPlayers, playerClub, snapshot.saveId, newsYear)
+      : { staying: snapshot.youthPlayers, leaving: [] }
+  const slots = activeCompetition ? Math.max(0, MAX_YOUTH_PLAYERS - academy.staying.length) : 0
   const newYouth = generateYouthIntake(
     snapshot.playerClubId,
     playerClub?.youthAcademy.level ?? 1,
-    hashSeed(`${snapshot.saveId}:${snapshot.playerClubId}:youth:${nextYear}`),
+    hashSeed(`${snapshot.saveId}:${snapshot.playerClubId}:youth:${newsYear}`),
     playerClub?.countryCode,
   ).slice(0, slots)
 
@@ -411,9 +452,9 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   const farewell = (key: 'retirements' | 'youthLeft', own: Player[], others: Player[] = []) => {
     if (own.length === 0) return
     seasonInbox.push({
-      id: `inbox_${key}_${nextYear}`,
+      id: `inbox_${key}_${newsYear}`,
       clubId: snapshot.playerClubId,
-      date: nextStartDate,
+      date,
       category: key === 'youthLeft' ? 'youth' : 'locker_room',
       text: {
         title: localized(`news.${key}.title`),
@@ -438,9 +479,7 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   farewell('youthLeft', academy.leaving)
 
   return {
-    nextYear,
-    nextStartDate,
-    seasonSnapshot,
+    ...(seasonSnapshot ? { seasonSnapshot } : {}),
     rolledPlayers,
     updatedClubs: [...clubsById.values()],
     nextCompetitions,

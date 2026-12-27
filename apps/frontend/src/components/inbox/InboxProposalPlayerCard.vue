@@ -37,7 +37,7 @@ const facts = computed(() => [
     label: t('inbox.playerCard.matchesSeason', { season: props.seasonLabel }),
     value: String(
       props.player.history
-        .filter((entry) => entry.seasonId === props.seasonLabel)
+        .filter((entry) => props.seasonLabel.startsWith(entry.seasonId))
         .reduce((total, entry) => total + entry.appearances, 0),
     ),
   },

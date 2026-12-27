@@ -6,9 +6,11 @@ import type {
   Match,
 } from '@eleven/shared-types'
 import { involvesClub, matchClubIds } from '../calendar/userMatch'
-import { phasePrizes, type PrizePayment } from '../finance/prizes'
+import { withArrivals, type FindCup } from './cupArrivals'
+import { payPrizes, phasePrizes, type PrizePayment } from '../finance/prizes'
 import { hashSeed } from '../transfer/dates'
 import { advanceCupRound, getCupStage } from './cup'
+import { withTrophy } from './trophies'
 import { localized } from '../utils/localized'
 
 /** Two weeks and three days: career dates fall on league days, and nobody plays twice in one day. */
@@ -25,6 +27,8 @@ export interface CupProgressInput {
   /** Matches of the cup, with the results just played. */
   matches: Match[]
   clubs: Club[]
+  /** Other cups in progress, for the ones that send clubs to this. */
+  findCup?: FindCup
 }
 
 export interface CupProgress {
@@ -39,8 +43,10 @@ export interface CupProgress {
 
 /** Draws the next cup round, or crowns the champion, once the current round is complete. */
 export function progressCup(input: CupProgressInput): CupProgress | null {
-  const { cup, playerClubId, date } = input
-  if (cup.type !== 'cup' || cup.championId) return null
+  const { playerClubId, date } = input
+  if (input.cup.type !== 'cup' || input.cup.championId) return null
+  const cup = withArrivals(input.cup, input.findCup ?? (() => undefined), input.clubs)
+  if (!cup) return null
 
   const daysAhead = (days: number) => {
     const day = new Date(date)
@@ -82,7 +88,11 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
       prizes.push({ clubId: advance.runnerUpId, amount: runnerUp, text: text('runnerUpPrize') })
     }
     return {
-      cup: { ...cup, championId: advance.championId },
+      cup: {
+        ...cup,
+        championId: advance.championId,
+        ...(advance.runnerUpId ? { runnerUpId: advance.runnerUpId } : {}),
+      },
       updatedMatches,
       newMatches: [],
       prizes,
@@ -119,6 +129,19 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
       ...describeCupDraw(cup, advance.round.number, newMatches, playerClubId, nameOf),
     },
   }
+}
+
+/** Clubs that receive prizes or the title, with them. */
+export function settleCup(
+  clubs: Club[],
+  { cup, prizes }: Pick<CupProgress, 'cup' | 'prizes'>,
+  date: string,
+): Club[] {
+  const paid = payPrizes(clubs, prizes, date)
+  const champion = [...paid, ...clubs].find(({ id }) => id === cup.championId)
+  return champion
+    ? [...paid.filter(({ id }) => id !== champion.id), withTrophy(champion, cup)]
+    : paid
 }
 
 /** Name of a cup phase, and of its matchday, translated only when the text is displayed. */

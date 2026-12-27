@@ -16,6 +16,7 @@
               <th class="p-2">{{ t('patchEditor.leagues.country') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.tier') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.format') }}</th>
+              <th class="p-2">{{ t('patchEditor.season.title') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.relegationSpots') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.promotionSpots') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.continentalSpots') }}</th>
@@ -64,6 +65,11 @@
                   <option value="1">{{ t('patchEditor.cups.oneTurn') }}</option>
                   <option value="2">{{ t('patchEditor.cups.twoTurns') }}</option>
                 </select>
+              </td>
+              <td class="p-2">
+                <div class="grid grid-cols-3 gap-2 w-72">
+                  <EditorSeasonFields v-model:season="lg.season" kind="league" />
+                </div>
               </td>
               <td class="p-2">
                 <input
@@ -146,6 +152,7 @@
 import { useI18n } from 'vue-i18n'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
+import EditorSeasonFields from './EditorSeasonFields.vue'
 
 const PRIZES = ['champion', 'runnerUp', 'participation'] as const
 

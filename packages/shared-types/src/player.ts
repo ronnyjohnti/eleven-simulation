@@ -67,6 +67,7 @@ export interface Player {
   displayName?: string
   birthDate?: string // ISO date (ex: 2003-05-18)
   age: number // Calculado a partir de birthDate ou idade estática
+  agedAt?: string // ISO date do último aniversário na virada de uma temporada
   gender: 'male' | 'female'
   nationality: string
   dominantFoot: 'left' | 'right' | 'both'

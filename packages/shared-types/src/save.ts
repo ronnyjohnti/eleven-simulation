@@ -10,6 +10,7 @@ export interface SeasonSummary {
 export interface SeasonSnapshot {
   seasonId: string
   year: number
+  label?: string // `2025/26` quando a temporada passa de um ano para o outro
   createdAt: string // ISO date
   /** Club the manager was in charge of; absent in seasons played before it was kept. */
   managedClubId?: string

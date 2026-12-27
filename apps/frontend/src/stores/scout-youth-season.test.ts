@@ -198,6 +198,13 @@ describe('scout, youth, and season rollover flows', () => {
     return { db, p1, p2 }
   }
 
+  async function reachNewSeason() {
+    for (let week = 0; week < 8; week++) {
+      await useCalendarStore().advanceWeek()
+      if (useSaveStore().currentSave!.seasons.length > 0) return
+    }
+  }
+
   it('persists scout reports and youth promotions in Dexie', async () => {
     const { db, p2 } = await setupWorld()
     const scoutStore = useScoutStore()
@@ -241,7 +248,7 @@ describe('scout, youth, and season rollover flows', () => {
     ])
 
     await useCalendarStore().loadMatches()
-    await useCalendarStore().advanceToNextSeason()
+    await reachNewSeason()
 
     expect(await db.table('players').get('veteran')).toMatchObject({ clubId: null, retired: true })
     expect((await db.table('transfer_offers').get('o1')).status).toBe('rejected')
@@ -260,13 +267,17 @@ describe('scout, youth, and season rollover flows', () => {
     const saveStore = useSaveStore()
 
     await calendarStore.loadMatches()
-    expect(calendarStore.isSeasonFinished).toBe(true)
+    // The weeks after the last match are played too, until the day of the new season
+    expect(await calendarStore.advanceWeek()).toBeNull()
+    expect(saveStore.currentSave?.currentDate).toBe('2025-12-08T00:00:00.000Z')
+    expect(saveStore.currentSave?.seasons).toHaveLength(0)
 
-    const snapshot = await calendarStore.advanceToNextSeason()
+    await reachNewSeason()
+    const [snapshot] = saveStore.currentSave!.seasons
+    expect(saveStore.currentSave?.currentDate).toBe('2026-01-05T00:00:00.000Z')
     expect(snapshot?.year).toBe(2025)
     expect(snapshot?.summary.championId).toBe('c1')
     expect(saveStore.currentSave?.seasons).toHaveLength(1)
-    expect(calendarStore.isSeasonFinished).toBe(false)
     expect(calendarStore.upcomingMatches.length).toBe(2)
 
     const agedP1 = await db.table('players').get('p1')

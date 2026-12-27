@@ -7,6 +7,7 @@ import type {
 } from '@eleven/shared-types'
 import { generateLeagueCalendar } from '../calendar'
 import { seasonCompetitionId } from '../competition/currentSeason'
+import { lastMatchDate, seasonOf } from '../competition/seasonDates'
 import { calculateStandings } from '../competition/standings'
 import { withMarketValue } from '../transfer/valuation'
 
@@ -159,11 +160,16 @@ export function buildSeasonSnapshot(
   }
 }
 
+const withoutCompetitions = (discipline: Player['discipline'] = {}, ids: string[]) =>
+  Object.fromEntries(Object.entries(discipline).filter(([id]) => !ids.includes(id)))
+
 export function rolloverPlayersForNewSeason(
   players: Player[],
   matches: Match[],
   seasonId: string,
   nextSeasonStartDate: string,
+  /** Competitions that ended, whose cards no longer count. */
+  endedIds: string[],
 ): Player[] {
   const tallies = collectPlayerSeasonTallies(matches, players)
   const nextYear = new Date(nextSeasonStartDate).getUTCFullYear()
@@ -193,10 +199,11 @@ export function rolloverPlayersForNewSeason(
     return withMarketValue({
       ...player,
       age: player.age + 1,
+      agedAt: nextSeasonStartDate,
       fitness: 95,
       morale: Math.max(60, player.morale),
       injuryMatchesRemaining: 0,
-      discipline: {},
+      discipline: withoutCompetitions(player.discipline, endedIds),
       contractUntil: contractExpired ? fallbackContract : player.contractUntil,
       history: nextHistory,
     })
@@ -214,6 +221,7 @@ export function createNextSeasonCompetition(
     previousCompetition.clubIds,
     startDate,
     previousCompetition.rules.turns,
+    lastMatchDate(seasonOf(previousCompetition), nextYear),
   )
 
   const matches: Match[] = []
