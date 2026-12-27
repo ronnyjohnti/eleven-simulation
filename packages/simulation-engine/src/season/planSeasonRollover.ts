@@ -33,6 +33,8 @@ import {
   seasonCompetitionId,
 } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
+import { broadcastPrizes } from '../finance/broadcast'
+import { resetEconomy, withOwnerSupport } from '../finance/economy'
 import { leaguePrizes, payPrizes } from '../finance/prizes'
 import {
   createCupEdition,
@@ -268,7 +270,8 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     for (const clubId of arriving) {
       const club = clubsById.get(clubId)
       if (!club) continue
-      const movedClub: Club = { ...club, competitionId: baseCompetitionId(league.id) }
+      const adapted = clubId === snapshot.playerClubId ? club : resetEconomy(club)
+      const movedClub: Club = { ...adapted, competitionId: baseCompetitionId(league.id) }
       clubsById.set(clubId, movedClub)
     }
   }
@@ -359,11 +362,23 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     if (champion) clubsById.set(champion.id, withTrophy(champion, league))
   }
 
-  const prizes = leagues.flatMap((league) =>
-    leaguePrizes(league, standingsByLeague.get(league.id) ?? []),
-  )
+  const prizes = leagues.flatMap((league) => {
+    const table = standingsByLeague.get(league.id) ?? []
+    return [...leaguePrizes(league, table), ...broadcastPrizes(league, table, clubsById, date)]
+  })
   for (const club of payPrizes([...clubsById.values()], prizes, date)) {
     clubsById.set(club.id, club)
+  }
+
+  const ended = new Set(leagues.flatMap((league) => league.clubIds))
+  const inLeagues = new Set(
+    current.filter((item) => item.type === 'league').flatMap((league) => league.clubIds),
+  )
+  for (const club of clubsById.values()) {
+    const closesBooks = ended.has(club.id) || !inLeagues.has(club.id)
+    if (closesBooks && club.id !== snapshot.playerClubId) {
+      clubsById.set(club.id, withOwnerSupport(club, date))
+    }
   }
 
   // Generate next season league competitions and fixtures

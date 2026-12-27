@@ -17,7 +17,7 @@
           </span>
           <span class="flex items-center gap-2 text-[11px] text-on-surface-variant">
             <PositionBadge :position="primaryPosition(player) ?? '—'" size="xs" />
-            {{ t('clubView.age', { age: player.age }) }} • {{ formatCurrencyBRL(player.value) }}
+            {{ t('clubView.age', { age: player.age }) }} • {{ formatMoney(player.value) }}
           </span>
         </span>
         <strong class="font-data-mono text-lg text-on-surface">
@@ -34,8 +34,8 @@ import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
+import { formatMoney } from '@/utils/money'
 
 defineProps<{ players: Player[] }>()
 

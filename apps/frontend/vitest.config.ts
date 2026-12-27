@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     globals: true,
+    setupFiles: ['src/test-setup.ts'],
     environment: 'happy-dom',
     testTimeout: 300_000,
     include: ['src/**/*.test.ts'],

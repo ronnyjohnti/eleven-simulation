@@ -26,7 +26,8 @@ test('scout: request a report and keep it after a reload', async ({ page }) => {
 
 test('transfers: send an offer paid in instalments', async ({ page }) => {
   await page.goto('/#/game/transfers')
-  await page.getByRole('button', { name: 'Negociar' }).first().click()
+  // The first one costs more than the budget of the year
+  await page.getByRole('button', { name: 'Negociar' }).nth(1).click()
 
   const addInstallment = page.getByRole('button', { name: 'Adicionar parcela' })
   const send = page.getByRole('button', { name: /Enviar proposta/i })

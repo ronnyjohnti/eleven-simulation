@@ -16,7 +16,7 @@ const estimated = (currency: Currency, millions: number): ClubSpending => ({
 })
 
 /** Approximate rates, enough to compare clubs of different countries. */
-const REAIS_PER_UNIT: Record<Currency, number> = { BRL: 1, EUR: 6.3, GBP: 7.3, USD: 5.4 }
+const REAIS_PER_UNIT: Record<Currency, number> = { BRL: 1, EUR: 6.05, GBP: 7.2, USD: 5.65 }
 
 /**
  * What each club really spends on signings.
@@ -134,33 +134,35 @@ const OTHER_IDS: Record<string, string> = {
   'operario-pr': 'operario-ferroviario',
 }
 
-/**
- * A year of signings pays for about five starters at Flamengo's level, eight at Liverpool's and
- * two in Série B, as in real life. Real prices rise much faster than the game's from one level to
- * the next, so the curve converts real spending to the game's prices and keeps the order.
- */
-const REFERENCE_SPENDING = 341.4
-const REFERENCE_BUDGET = 20_000_000
-/** The reference of the first budgets, which paid for one or two starters. */
-const OLD_REFERENCE_BUDGET = 5_700_000
-const CURVE = 0.4
-const ROUND_TO = 10_000
+const REAIS_PER_EURO = REAIS_PER_UNIT.EUR
+const ROUND_TO = 100_000
 /** Millions of reais. Who only signed free agents lately still has room for a modest purchase. */
-const MIN_SPENDING = 2
+const MIN_SPENDING = 6
+/** The minimum of the older budgets. */
+const OLD_MIN_SPENDING = 2
+
+/** Budgets of careers from before the game had real prices, which followed a curve. */
+const OLD_REFERENCE_SPENDING = 341.4
+const OLD_REFERENCE_BUDGETS = [5_700_000, 20_000_000]
+const OLD_CURVE = 0.4
+const OLD_ROUND_TO = 10_000
 
 function realSpending(clubId: string): number | undefined {
   const spending = CLUB_SPENDING[OTHER_IDS[clubId] ?? clubId]
   return spending && spending.millions * REAIS_PER_UNIT[spending.currency]
 }
 
-function budgetFor(reais: number, reference: number): number {
-  return Math.round((reference * (reais / REFERENCE_SPENDING) ** CURVE) / ROUND_TO) * ROUND_TO
+function oldBudgetFor(reais: number, reference: number): number {
+  const budget = reference * (reais / OLD_REFERENCE_SPENDING) ** OLD_CURVE
+  return Math.round(budget / OLD_ROUND_TO) * OLD_ROUND_TO
 }
 
-/** What the club may spend on signings each year, or nothing when its real spending is unknown. */
+/** What the club may spend on signings each year, in euros, or nothing when it is unknown. */
 export function getRealTransferBudget(clubId: string): number | undefined {
   const reais = realSpending(clubId)
-  return reais && budgetFor(Math.max(MIN_SPENDING, reais), REFERENCE_BUDGET)
+  if (!reais) return undefined
+  const euros = (Math.max(MIN_SPENDING, reais) / REAIS_PER_EURO) * 1_000_000
+  return Math.round(euros / ROUND_TO) * ROUND_TO
 }
 
 /** Reais per reputation point in every budget given before clubs had their own. */
@@ -170,7 +172,12 @@ function isOldDefault(club: { id: string; reputation: number }, budget: number):
   const reais = realSpending(club.id)
   return (
     OLD_BUDGET_RATES.some((rate) => budget === club.reputation * rate) ||
-    (reais !== undefined && budget === budgetFor(reais, OLD_REFERENCE_BUDGET))
+    (reais !== undefined &&
+      OLD_REFERENCE_BUDGETS.some(
+        (reference) =>
+          budget === oldBudgetFor(reais, reference) ||
+          budget === oldBudgetFor(Math.max(OLD_MIN_SPENDING, reais), reference),
+      ))
   )
 }
 

@@ -66,10 +66,10 @@ import type { Club, Competition, CupPhase } from '@eleven/shared-types'
 import { baseCompetitionId, getDisciplineRules, phaseKind } from '@eleven/simulation-engine'
 import type { StandingZones } from '@/composables/useCompetitionCenter'
 import { competitionFormat } from '@/utils/competitionStats'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { cupPhaseLabel } from '@/utils/gameText'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
+import { displayCurrency, formatAmount, formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   competition: Competition
@@ -136,21 +136,31 @@ const qualifyLines = computed(() =>
   ),
 )
 
+/** Prizes are shown in the currency of the competition, with their worth for the club. */
+function prizeText(amount: number): string {
+  const { currency, exchangeRate } = props.competition.rules
+  if (!currency || !exchangeRate) return formatMoney(amount)
+  const text = formatAmount(amount, currency)
+  return currency === displayCurrency.value
+    ? text
+    : `${text} (${formatMoney(amount / exchangeRate)})`
+}
+
 const prizeLines = computed(() => {
   const { cupPhases = [], prizes = {} } = props.competition.rules
   const phaseLines = cupPhases.flatMap(({ prize, winPrize, drawPrize }, index) => {
     const parts = [
-      ...(prize ? [formatCurrencyBRL(prize)] : []),
-      ...(winPrize ? [t('competitions.info.perWin', { value: formatCurrencyBRL(winPrize) })] : []),
+      ...(prize ? [prizeText(prize)] : []),
+      ...(winPrize ? [t('competitions.info.perWin', { value: prizeText(winPrize) })] : []),
       ...(drawPrize
-        ? [t('competitions.info.perDraw', { value: formatCurrencyBRL(drawPrize) })]
+        ? [t('competitions.info.perDraw', { value: prizeText(drawPrize) })]
         : []),
     ]
     return parts.length > 0 ? [`${phaseLabel(index + 1)}: ${parts.join(' + ')}`] : []
   })
   const titles = (['participation', 'runnerUp', 'champion'] as const).flatMap((key) =>
     prizes[key]
-      ? [`${t(`competitions.info.prizeOf.${key}`)}: ${formatCurrencyBRL(prizes[key])}`]
+      ? [`${t(`competitions.info.prizeOf.${key}`)}: ${prizeText(prizes[key])}`]
       : [],
   )
   return [...phaseLines, ...titles]

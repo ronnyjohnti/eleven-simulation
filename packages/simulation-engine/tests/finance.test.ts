@@ -93,7 +93,11 @@ describe('weekly finances', () => {
       staffWages: 0,
       ticketRevenue: 0,
       sponsorshipRevenue: 10_000,
+      broadcastRevenue: 0,
       operatingRevenue: 0,
+      administration: 0,
+      maintenance: 0,
+      debtPayment: 0,
       debtInterest: 1_000,
     })
     expect(noHomeMatch.netChange).toBe(-3_000)

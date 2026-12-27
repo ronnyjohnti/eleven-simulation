@@ -13,7 +13,7 @@ import {
   homeMatchesPerWeek,
   sustainableWeeklyWages,
   toCareerDateKey,
-  withOperatingRevenue,
+  matchdayCosts,
 } from '@eleven/simulation-engine'
 import { financeCategoryCode } from './gameText'
 
@@ -140,15 +140,21 @@ export function projectFinances(input: {
 }): FinanceProjection {
   const { players, matches, date, staffWages = 0 } = input
   const homeMatches = homeMatchesPerWeek(input.club.id, matches, date)
-  // Before the first week the fixed income is still to be set; the engine sizes it like this
-  const club = withOperatingRevenue(input.club, players, homeMatches)
+  const { club } = input
   const { breakdown } = calculateWeeklyFinances(club, players, { date, staffWages })
   const lines = [
+    { category: 'broadcast', amount: breakdown.broadcastRevenue },
     { category: 'operating', amount: breakdown.operatingRevenue },
     { category: 'tickets', amount: ticketsPerHomeMatch(club) * homeMatches },
     { category: 'sponsorship', amount: breakdown.sponsorshipRevenue },
     { category: 'wages', amount: -breakdown.wages },
     { category: 'staff', amount: -breakdown.staffWages },
+    {
+      category: 'maintenance',
+      amount: -breakdown.maintenance - matchdayCosts(club) * homeMatches,
+    },
+    { category: 'administration', amount: -breakdown.administration },
+    { category: 'debt', amount: -breakdown.debtPayment },
     { category: 'interest', amount: -breakdown.debtInterest },
   ].filter((line) => Math.round(line.amount) !== 0)
   const weeklyNet = lines.reduce((sum, line) => sum + line.amount, 0)

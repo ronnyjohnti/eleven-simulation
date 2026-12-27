@@ -19,13 +19,13 @@
     <ul class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-on-surface">
       <li>
         {{ t('transfers.obligations.remaining') }}:
-        <strong>{{ formatCurrencyBRL(getObligationRemainingTotal(obligation)) }}</strong>
+        <strong>{{ formatMoney(getObligationRemainingTotal(obligation)) }}</strong>
       </li>
       <li v-if="overdue > 0" class="text-error">
-        {{ t('transfers.obligations.overdue') }}: <strong>{{ formatCurrencyBRL(overdue) }}</strong>
+        {{ t('transfers.obligations.overdue') }}: <strong>{{ formatMoney(overdue) }}</strong>
       </li>
       <li v-if="interest > 0">
-        {{ t('transfers.obligations.interest') }}: <strong>{{ formatCurrencyBRL(interest) }}</strong>
+        {{ t('transfers.obligations.interest') }}: <strong>{{ formatMoney(interest) }}</strong>
       </li>
       <li>
         {{ t('transfers.obligations.renegotiationsUsed', { count: obligation.renegotiationCount }) }}
@@ -66,10 +66,10 @@
         <span class="font-data-mono">{{ formatGameDate(item.dueDate) }}</span>
         <span>
           <strong class="font-data-mono text-sm">
-            {{ formatCurrencyBRL(getInstallmentTotalDue(item)) }}
+            {{ formatMoney(getInstallmentTotalDue(item)) }}
           </strong>
           <span v-if="item.accruedInterest > 0" class="text-on-surface-variant">
-            (+{{ formatCurrencyBRL(item.accruedInterest) }})
+            (+{{ formatMoney(item.accruedInterest) }})
           </span>
         </span>
         <span class="ml-auto text-on-surface-variant">
@@ -107,8 +107,8 @@ import {
 } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePill from '@/components/base/BasePill.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { formatGameDate } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   obligation: TransferObligation

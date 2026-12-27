@@ -87,6 +87,8 @@ const cupEntrySchema = z.discriminatedUnion('from', [
 
 const weekSchema = z.number().int().min(0).max(51)
 
+const currencySchema = z.string().regex(/^[A-Z]{3}$/)
+
 export const cupDefinitionSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -96,6 +98,7 @@ export const cupDefinitionSchema = z.object({
   notInCups: z.array(z.string()).optional(),
   season: competitionSeasonSchema.optional(),
   championPhase: z.number().int().positive().optional(),
+  currency: currencySchema.optional(),
   prizes: z
     .object({ champion: moneySchema.optional(), runnerUp: moneySchema.optional() })
     .optional(),
@@ -166,6 +169,16 @@ export const databaseMetaSchema = z.object({
         tier: z.number().int().optional(),
         clubIds: z.array(z.string()),
         season: competitionSeasonSchema.optional(),
+        currency: currencySchema.optional(),
+        broadcast: z
+          .object({
+            model: z.enum(['league', 'individual']),
+            total: moneySchema,
+            equal: moneySchema,
+            position: moneySchema,
+            audience: moneySchema,
+          })
+          .optional(),
       })
       // Keeps the rules of the league, such as its places for promotion
       .passthrough(),

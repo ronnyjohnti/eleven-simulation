@@ -1,14 +1,16 @@
-import type { Club, Competition, LocalizedText, Match, Standing } from '@eleven/shared-types'
+import type { Club, Competition, FinanceCategory, LocalizedText, Match, Standing } from '@eleven/shared-types'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
+import { competitionMoney } from './currency'
 import { localized } from '../utils/localized'
 
 export interface PrizePayment {
   clubId: string
   amount: number
   text: LocalizedText
+  category?: FinanceCategory
 }
 
-/** What each club earns for playing a phase and for its results in it. */
+/** What each club earns for playing a phase and for its results in it, in euros. */
 export function phasePrizes(
   cup: Competition,
   round: number,
@@ -34,7 +36,9 @@ export function phasePrizes(
       add(balance > 0 ? homeClubId : awayClubId, phase.winPrize)
     }
   }
-  return [...amounts].flatMap(([clubId, amount]) => (amount > 0 ? [{ clubId, amount, text }] : []))
+  return [...amounts].flatMap(([clubId, amount]) =>
+    amount > 0 ? [{ clubId, amount: competitionMoney(cup.rules, amount), text }] : [],
+  )
 }
 
 /** Prizes of a finished league, from its final table. */
@@ -47,7 +51,9 @@ export function leaguePrizes(league: Competition, table: Standing[]): PrizePayme
     ...table.map(({ clubId }) => ({ clubId, amount: participation, text: text('entryPrize') })),
   ]
   return payments.flatMap(({ clubId, ...payment }) =>
-    clubId && payment.amount > 0 ? [{ clubId, ...payment }] : [],
+    clubId && payment.amount > 0
+      ? [{ clubId, ...payment, amount: competitionMoney(league.rules, payment.amount) }]
+      : [],
   )
 }
 
@@ -60,7 +66,12 @@ export function payPrizes(clubs: Club[], payments: PrizePayment[], date: string)
   return clubs.flatMap((club) => {
     const own = byClub.get(club.id)
     if (!own) return []
-    const entries = own.map(({ amount, text }) => ({ amount, category: 'prize', text, date }))
+    const entries = own.map(({ amount, text, category = 'prize' }) => ({
+      amount,
+      category,
+      text,
+      date,
+    }))
     return [
       {
         ...club,

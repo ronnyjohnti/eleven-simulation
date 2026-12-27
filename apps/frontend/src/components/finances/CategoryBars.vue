@@ -7,7 +7,7 @@
       <div class="flex items-baseline justify-between gap-3 text-sm text-on-surface">
         <span class="truncate">{{ financeCategoryLabel(line.category) }}</span>
         <span class="font-data-mono font-semibold whitespace-nowrap">
-          {{ formatSignedBRL(line.amount) }}
+          {{ formatSignedMoney(line.amount) }}
         </span>
       </div>
       <div class="h-2">
@@ -22,7 +22,7 @@
       class="flex items-baseline justify-between gap-3 pt-3 border-t border-outline-variant/30 text-sm text-on-surface font-bold"
     >
       <span>{{ totalLabel }}</span>
-      <span class="font-data-mono">{{ formatSignedBRL(total) }}</span>
+      <span class="font-data-mono">{{ formatSignedMoney(total) }}</span>
     </div>
   </div>
 </template>
@@ -31,8 +31,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CategoryAmount } from '@/utils/finances'
-import { formatSignedBRL } from '@/utils/formatters'
 import { financeCategoryLabel } from '@/utils/gameText'
+import { formatSignedMoney } from '@/utils/money'
 
 const props = defineProps<{ lines: CategoryAmount[]; totalLabel: string }>()
 

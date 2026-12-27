@@ -18,6 +18,8 @@
       <FinanceOverview
         v-if="tab === 'overview'"
         :club="club"
+        :league="league ?? undefined"
+        :date="date"
         :entries="entries"
         :projection="projection"
         :board="board"
@@ -44,6 +46,16 @@
         :busy="busy"
         @sign="signSponsor"
       />
+      <FinanceBroadcast
+        v-else-if="tab === 'broadcast'"
+        :club="club"
+        :league="league ?? undefined"
+        :league-clubs="leagueClubs"
+        :date="date"
+        :save-id="saveStore.currentSave?.id ?? ''"
+        :busy="busy"
+        @sign="signBroadcast"
+      />
       <FinanceInfrastructure
         v-else-if="tab === 'infrastructure'"
         :club="club"
@@ -52,19 +64,28 @@
         @upgrade-academy="upgradeAcademy"
         @upgrade-training-center="improveTrainingCenter"
       />
-      <TransferObligationsPanel
-        v-else
-        :obligations="financeStore.obligations"
-        :clauses="clauses"
-        :transfer-ban="financeStore.transferBan"
-        :current-club-id="clubId"
-        :career-mode="saveStore.currentSave?.careerMode ?? 'manager'"
-        :current-date="date"
-        :player-names="playerNames"
-        :club-names="clubNames"
-        :on-pay-installment="payInstallment"
-        :on-renegotiate="renegotiate"
-      />
+      <template v-else>
+        <BankDebts
+          :club="club"
+          :weekly-income="weeklyIncome"
+          :date="date"
+          :busy="busy"
+          @pay="payDebt"
+          @borrow="borrow"
+        />
+        <TransferObligationsPanel
+          :obligations="financeStore.obligations"
+          :clauses="clauses"
+          :transfer-ban="financeStore.transferBan"
+          :current-club-id="clubId"
+          :career-mode="saveStore.currentSave?.careerMode ?? 'manager'"
+          :current-date="date"
+          :player-names="playerNames"
+          :club-names="clubNames"
+          :on-pay-installment="payInstallment"
+          :on-renegotiate="renegotiate"
+        />
+      </template>
     </div>
   </PageShell>
 </template>
@@ -77,6 +98,8 @@ import type { TransferInstallment } from '@eleven/shared-types'
 import PageShell from '@/components/base/PageShell.vue'
 import PageHeader from '@/components/app/PageHeader.vue'
 import TabsNav from '@/components/app/TabsNav.vue'
+import BankDebts from '@/components/finances/BankDebts.vue'
+import FinanceBroadcast from '@/components/finances/FinanceBroadcast.vue'
 import FinanceInfrastructure from '@/components/finances/FinanceInfrastructure.vue'
 import FinanceOverview from '@/components/finances/FinanceOverview.vue'
 import FinanceSponsors from '@/components/finances/FinanceSponsors.vue'
@@ -93,6 +116,7 @@ const TABS = [
   { id: 'statement', icon: 'receipt_long' },
   { id: 'wages', icon: 'payments' },
   { id: 'sponsors', icon: 'handshake' },
+  { id: 'broadcast', icon: 'live_tv' },
   { id: 'infrastructure', icon: 'stadium' },
   { id: 'debts', icon: 'credit_score' },
 ] as const
@@ -118,16 +142,22 @@ const {
   projection,
   clauses,
   board,
+  league,
+  leagueClubs,
+  weeklyIncome,
+  signBroadcast,
+  payDebt,
+  borrow,
   signSponsor,
   expandStadium,
   upgradeAcademy,
   improveTrainingCenter,
 } = useClubFinances()
 
-const tabs = computed(() =>
-  TABS.map((item) => ({ ...item, label: t(`finances.tabs.${item.id}`) })),
+const tabs = computed(() => TABS.map((item) => ({ ...item, label: t(`finances.tabs.${item.id}`) })))
+const tab = computed<TabId>(
+  () => TABS.find((item) => item.id === route.query.tab)?.id ?? 'overview',
 )
-const tab = computed<TabId>(() => TABS.find((item) => item.id === route.query.tab)?.id ?? 'overview')
 function openTab(id: TabId) {
   void router.replace({ query: { ...route.query, tab: id } })
 }

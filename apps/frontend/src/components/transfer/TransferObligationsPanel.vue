@@ -15,19 +15,19 @@
       <KpiTile
         :label="t('transfers.totalToPay')"
         icon="north_east"
-        :value="formatCurrencyBRL(-payableTotal)"
+        :value="formatMoney(-payableTotal)"
         :hint="t('transfers.obligationsBuyerDesc')"
       />
       <KpiTile
         :label="t('transfers.totalToReceive')"
         icon="south_west"
-        :value="formatSignedBRL(receivableTotal)"
+        :value="formatSignedMoney(receivableTotal)"
         :hint="t('transfers.obligationsSellerDesc')"
       />
       <KpiTile
         :label="t('transfers.projectedNet')"
         icon="balance"
-        :value="formatSignedBRL(receivableTotal - payableTotal)"
+        :value="formatSignedMoney(receivableTotal - payableTotal)"
         :hint="t('transfers.obligationsNetDesc')"
       />
     </div>
@@ -86,8 +86,8 @@ import KpiTile from '@/components/app/KpiTile.vue'
 import TransferClausesPanel from './TransferClausesPanel.vue'
 import TransferObligationCard from './TransferObligationCard.vue'
 import TransferRenegotiationModal from './TransferRenegotiationModal.vue'
-import { formatCurrencyBRL, formatSignedBRL } from '@/utils/formatters'
 import { errorText } from '@/utils/gameText'
+import { formatMoney, formatSignedMoney } from '@/utils/money'
 
 const props = defineProps<{
   obligations: TransferObligation[]

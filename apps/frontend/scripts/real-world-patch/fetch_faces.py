@@ -49,11 +49,11 @@ def find_files(ids):
     for row in json.loads(fetch('https://query.wikidata.org/sparql', dict(query=query, format='json')))['results']['bindings']:
       files.setdefault(row['t']['value'], urllib.parse.unquote(row['i']['value'].split('/')[-1]))
     time.sleep(1)
-  for i in range(0, len(by_item), 150):
-    values = ' '.join('wd:' + x for x in by_item[i:i + 150])
-    query = f'SELECT ?p ?i WHERE {{ VALUES ?p {{{values}}} ?p wdt:P18 ?i . }}'
-    for row in json.loads(fetch('https://query.wikidata.org/sparql', dict(query=query, format='json')))['results']['bindings']:
-      files.setdefault(row['p']['value'].split('/')[-1], urllib.parse.unquote(row['i']['value'].split('/')[-1]))
+  for i in range(0, len(by_item), 50):
+    query = dict(action='wbgetentities', props='claims', format='json', ids='|'.join(by_item[i:i + 50]))
+    for item, entity in json.loads(fetch('https://www.wikidata.org/w/api.php', query))['entities'].items():
+      images = [c['mainsnak']['datavalue']['value'] for c in entity.get('claims', {}).get('P18', []) if 'datavalue' in c['mainsnak']]
+      if images: files[item] = images[0].replace('_', ' ')
     time.sleep(1)
   return files
 def find_info(titles):

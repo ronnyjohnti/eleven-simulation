@@ -59,14 +59,14 @@
         <div class="flex flex-col">
           <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">{{ t('topHeader.transferBudget') }}</span>
           <span class="font-data-mono text-xs text-primary font-bold">
-            {{ formatCompactCurrency(transferBudget?.available ?? 0) }}
+            {{ formatMoney(transferBudget?.available ?? 0) }}
           </span>
         </div>
         <div class="h-5 w-px bg-outline-variant/20" />
         <div class="flex flex-col">
           <span class="font-label-xs text-[9px] text-outline uppercase tracking-wider">{{ t('topHeader.balance') }}</span>
           <span class="font-data-mono text-xs text-on-surface font-semibold">
-            {{ formatCompactCurrency(club?.finances?.balance ?? 0) }}
+            {{ formatMoney(club?.finances?.balance ?? 0) }}
           </span>
         </div>
       </RouterLink>
@@ -160,6 +160,7 @@ import type { Club } from '@eleven/shared-types'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useTransferBudget } from '@/composables/useTransferBudget'
 import ClubCrest from '@/components/app/ClubCrest.vue'
+import { formatMoney } from '@/utils/money'
 
 interface Props {
   club?: Club | null | undefined
@@ -215,15 +216,4 @@ const weekdayLabel = computed(() => {
   return d.toLocaleDateString(locale.value, { weekday: 'long', timeZone: 'UTC' })
 })
 
-function formatCompactCurrency(value: number): string {
-  const abs = Math.abs(value)
-  const sign = value < 0 ? '-' : ''
-  if (abs >= 1_000_000) {
-    return `${sign}R$ ${(abs / 1_000_000).toFixed(1)}M`
-  }
-  if (abs >= 1_000) {
-    return `${sign}R$ ${Math.round(abs / 1_000)}K`
-  }
-  return `${sign}R$ ${Math.round(abs)}`
-}
 </script>

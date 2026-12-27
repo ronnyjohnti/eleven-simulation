@@ -21,7 +21,7 @@
       </span>
       <div class="flex items-baseline justify-between">
         <span class="text-headline-lg lg:text-display-md font-display-md text-tertiary-container leading-none">
-          {{ formatCurrency(player.value) }}
+          {{ formatMoney(player.value) }}
         </span>
       </div>
       <template v-if="form.matches > 0">
@@ -95,14 +95,11 @@
       <form v-if="showRenewForm" class="flex flex-col gap-3 p-3 rounded bg-surface-container border border-outline-variant" @submit.prevent="emit('submitRenew')">
         <div class="flex flex-col gap-1">
           <label class="text-label-xs font-label-xs text-outline">{{ t('transfers.salary') }} ({{ t('player.monthly') }})</label>
-          <input
-            :value="renewSalary"
-            type="number"
-            min="500"
-            step="500"
+          <MoneyInput
+            :model-value="renewSalary"
             required
             class="bg-surface-container-high border border-outline-variant rounded px-3 py-1.5 text-body-sm text-on-surface font-data-mono focus:border-primary focus:outline-none"
-            @input="emit('update:renewSalary', Number(($event.target as HTMLInputElement).value))"
+            @update:model-value="emit('update:renewSalary', $event)"
           />
         </div>
 
@@ -157,8 +154,10 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
 import { getPlayerForm } from '@eleven/simulation-engine'
-import { formatCompactNumber, formatMonthYear } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import { formatMonthlyWage } from '@/utils/gameText'
+import MoneyInput from '@/components/app/MoneyInput.vue'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   player: Player
@@ -200,15 +199,4 @@ const formEffect = computed(() => {
   const sign = percent > 0 ? '+' : percent < 0 ? '−' : ''
   return t('player.formEffect', { value: `${sign}${Math.abs(percent)}%` })
 })
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
 </script>

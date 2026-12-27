@@ -15,16 +15,13 @@
         </h2>
         <p class="text-xs text-on-surface-variant">
           {{ playerName }} • {{ t('transfers.obligations.remaining') }}:
-          <!-- The new schedule has to add up to this exact amount -->
-          <strong>R$ {{ total.toLocaleString(locale) }}</strong>
+          <strong>{{ exactTotal }}</strong>
         </p>
       </header>
 
       <div v-for="(item, index) in schedule" :key="item.id" class="flex flex-wrap gap-2">
-        <input
-          v-model.number="item.amount"
-          type="number"
-          min="1"
+        <MoneyInput
+          v-model="item.amount"
           :aria-label="t('transfers.schedule.amount')"
           :class="INPUT"
         />
@@ -40,18 +37,21 @@
 
       <footer class="flex justify-end gap-2">
         <BaseButton variant="ghost" @click="$emit('close')">{{ t('common.cancel') }}</BaseButton>
-        <BaseButton @click="$emit('confirm', schedule)">{{ t('common.confirm') }}</BaseButton>
+        <BaseButton @click="confirm">{{ t('common.confirm') }}</BaseButton>
       </footer>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TransferInstallment } from '@eleven/shared-types'
 import { addCareerDays } from '@eleven/simulation-engine'
+import MoneyInput from '@/components/app/MoneyInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import { currencySymbol, displayCurrency, fromEuros } from '@/utils/money'
+import { settleRounding } from '@/utils/paymentRounding'
 import { generateUuid } from '@/utils/uuid'
 
 const DAYS_BETWEEN = 30
@@ -65,9 +65,15 @@ const props = defineProps<{
   error: string
 }>()
 
-defineEmits<{ close: []; confirm: [schedule: TransferInstallment[]] }>()
+const emit = defineEmits<{ close: []; confirm: [schedule: TransferInstallment[]] }>()
 
 const { t, locale } = useI18n()
+
+/** The new schedule has to add up to this amount, so it is shown in full. */
+const exactTotal = computed(() => {
+  const amount = Math.round(fromEuros(props.total, displayCurrency.value))
+  return `${currencySymbol(displayCurrency.value)} ${amount.toLocaleString(locale.value)}`
+})
 
 const installment = (amount: number, after: string): TransferInstallment => ({
   id: `reneg_${generateUuid()}`,
@@ -78,5 +84,10 @@ const schedule = ref([installment(props.total, props.currentDate)])
 
 function addInstallment() {
   schedule.value.push(installment(0, schedule.value.at(-1)?.dueDate ?? props.currentDate))
+}
+
+/** Amounts typed in another currency may miss the total by a few euros, which go to the last one. */
+function confirm() {
+  emit('confirm', settleRounding(schedule.value, props.total))
 }
 </script>

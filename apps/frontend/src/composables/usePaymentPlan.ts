@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 import type { TransferInstallment } from '@eleven/shared-types'
 import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
+import { roundingTolerance, settleRounding } from '@/utils/paymentRounding'
 import { generateUuid } from '@/utils/uuid'
 
 const DEFAULT_DOWNPAYMENT_SHARE = 0.6
@@ -18,7 +19,7 @@ export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
   )
   const isBalanced = computed(
     () =>
-      missingAmount.value === 0 &&
+      Math.abs(missingAmount.value) <= roundingTolerance(rows.value.length) &&
       downpayment.value >= 0 &&
       rows.value.every((row) => row.amount > 0 && Boolean(row.dueDate)),
   )
@@ -71,8 +72,8 @@ export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
     const installments = [...rows.value]
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
       .map((row) => ({ ...row }))
-    if (downpayment.value <= 0) return installments
-    return [
+    if (downpayment.value <= 0) return settleRounding(installments, fee.value)
+    const payments = [
       {
         id: `inst_${generateUuid()}`,
         amount: downpayment.value,
@@ -80,6 +81,7 @@ export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
       },
       ...installments,
     ]
+    return settleRounding(payments, fee.value)
   }
 
   return {

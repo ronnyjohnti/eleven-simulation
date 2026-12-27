@@ -217,7 +217,7 @@ const SOUTH_AMERICA = { start: '01-01', firstMatch: '02-01' }
 const EUROPE = { start: '07-01', firstMatch: '09-14', lastMatch: '06-05' }
 
 /**
- * Format, clubs and prizes of 2026, at R$ 5.20 a dollar. The champion and the runner-up of the
+ * Format, clubs and prizes of 2026. The champion and the runner-up of the
  * Copa do Brasil have places of their own; in 2026 the second one was of Botafogo, by the league.
  */
 const LIBERTADORES: CupDefinition = {
@@ -226,12 +226,13 @@ const LIBERTADORES: CupDefinition = {
   country: '',
   foreignPlayerLimit: null,
   season: SOUTH_AMERICA,
-  prizes: { champion: 130_000_000, runnerUp: 36_400_000 },
+  currency: 'USD',
+  prizes: { champion: 25_000_000, runnerUp: 7_000_000 },
   discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 3 },
   phases: [
     {
       weeks: [0, 1],
-      prize: 2_000_000,
+      prize: 385_000,
       entries: [
         clubs('juventud-uru', '2-de-mayo', 'universidad-catolica-ecu', 'the-strongest',
           'alianza-lima', 'deportivo-tachira'),
@@ -239,7 +240,7 @@ const LIBERTADORES: CupDefinition = {
     },
     {
       weeks: [2, 3],
-      prize: 2_600_000,
+      prize: 500_000,
       entries: [
         runnerUpOf(COPA_DO_BRASIL_ID, 'br-serie-a', 'botafogo'),
         places('br-serie-a', 5, 5, 'bahia'),
@@ -248,14 +249,14 @@ const LIBERTADORES: CupDefinition = {
           'barcelona-ecu', 'guarani-par', 'sporting-cristal', 'liverpool-uru', 'carabobo'),
       ],
     },
-    { weeks: [4, 5], prize: 3_100_000 },
+    { weeks: [4, 5], prize: 595_000 },
     {
       kind: 'groups',
       groups: 8,
       turns: 2,
       weeks: [9, 10, 12, 13, 15, 16],
-      prize: 15_600_000,
-      winPrize: 1_770_000,
+      prize: 3_000_000,
+      winPrize: 340_000,
       qualify: [{ places: [1, 2] }],
       entries: [
         championOf(LIBERTADORES_ID, 'br-serie-a', 'flamengo'),
@@ -270,13 +271,12 @@ const LIBERTADORES: CupDefinition = {
           'deportivo-la-guaira'),
       ],
     },
-    ...knockout([6_500_000, 8_840_000, 11_960_000], [[27, 28], [31, 32], [36, 37], [42]]),
+    ...knockout([1_250_000, 1_700_000, 2_300_000], [[27, 28], [31, 32], [36, 37], [42]]),
   ],
 }
 
 /**
- * Format and clubs of 2025/26, the season of the European leagues of the base. The game counts
- * the money of the European clubs in the same numbers as the euros, so the prizes do too.
+ * Format and clubs of 2025/26, the season of the European leagues of the base.
  */
 const CHAMPIONS_LEAGUE: CupDefinition = {
   id: CHAMPIONS_ID,
@@ -285,6 +285,7 @@ const CHAMPIONS_LEAGUE: CupDefinition = {
   foreignPlayerLimit: null,
   season: EUROPE,
   championPhase: 1,
+  currency: 'EUR',
   prizes: { champion: 25_000_000, runnerUp: 18_500_000 },
   discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 2, clearYellowsAfterRound: 4 },
   phases: [
@@ -323,17 +324,18 @@ const SUDAMERICANA: CupDefinition = {
   foreignPlayerLimit: null,
   season: SOUTH_AMERICA,
   notInCups: [LIBERTADORES_ID],
-  prizes: { champion: 52_000_000, runnerUp: 13_000_000 },
+  currency: 'USD',
+  prizes: { champion: 10_000_000, runnerUp: 2_500_000 },
   discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 3 },
   phases: [
-    { weeks: [4], prize: 1_200_000, entries: [clubs(...guestsOf(SUDAMERICANA_ID))] },
+    { weeks: [4], prize: 230_000, entries: [clubs(...guestsOf(SUDAMERICANA_ID))] },
     {
       kind: 'groups',
       groups: 8,
       turns: 2,
       weeks: [9, 10, 12, 13, 15, 16],
-      prize: 1_560_000,
-      winPrize: 650_000,
+      prize: 300_000,
+      winPrize: 125_000,
       qualify: [{ places: [1, 1], phase: 4 }, { places: [2, 2] }],
       entries: [
         places('br-serie-a', 1, 6, 'sao-paulo', 'gremio', 'red-bull-bragantino', 'atletico-mineiro',
@@ -346,12 +348,12 @@ const SUDAMERICANA: CupDefinition = {
     {
       weeks: [22, 23],
       draw: 'seeded',
-      prize: 2_600_000,
+      prize: 500_000,
       entries: [
         { from: 'cupPhase', cupId: LIBERTADORES_ID, phase: 4, places: [3, 3], clubs: 8 },
       ],
     },
-    ...knockout([3_120_000, 3_640_000, 4_160_000], [[27, 28], [31, 32], [36, 37], [41]]),
+    ...knockout([600_000, 700_000, 800_000], [[27, 28], [31, 32], [36, 37], [41]]),
   ],
 }
 
@@ -364,6 +366,7 @@ const EUROPA_LEAGUE: CupDefinition = {
   season: EUROPE,
   daysAfterLeague: 4,
   notInCups: [CHAMPIONS_ID],
+  currency: 'EUR',
   prizes: { champion: 13_000_000, runnerUp: 7_000_000 },
   discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 2, clearYellowsAfterRound: 4 },
   phases: [
@@ -390,7 +393,7 @@ const EUROPA_LEAGUE: CupDefinition = {
 /**
  * The Intercontinental Cup, the tournament of the continental champions that is played every year.
  * It comes after the final of the Libertadores, two days after the matches of the other cups.
- * Prizes at R$ 5.20 a dollar, shared by phase to add up to what FIFA paid in 2025.
+ * Prizes shared by phase to add up to what FIFA paid in 2025.
  */
 const WORLD_CUP: CupDefinition = {
   id: WORLD_ID,
@@ -399,30 +402,31 @@ const WORLD_CUP: CupDefinition = {
   foreignPlayerLimit: null,
   daysAfterLeague: 5,
   season: { start: '12-01' },
-  prizes: { champion: 5_200_000, runnerUp: 0 },
+  currency: 'USD',
+  prizes: { champion: 1_000_000, runnerUp: 0 },
   discipline: { yellowCardBans: [{ yellowCards: 2, matches: 1 }], repeatEvery: 2 },
   phases: [
-    { name: 'Primeira fase', weeks: [0], prize: 5_200_000, entries: [clubs('auckland-city', 'pyramids')] },
+    { name: 'Primeira fase', weeks: [0], prize: 1_000_000, entries: [clubs('auckland-city', 'pyramids')] },
     {
       name: 'Segunda fase',
       weeks: [1],
-      prize: 5_200_000,
+      prize: 1_000_000,
       entries: [
         clubs('al-ahli', 'cruz-azul'),
         { from: 'cup', cupId: LIBERTADORES_ID, clubIds: ['flamengo'] },
       ],
     },
-    { weeks: [2], prize: 2_600_000 },
+    { weeks: [2], prize: 500_000 },
     {
       weeks: [3],
-      prize: 13_000_000,
+      prize: 2_500_000,
       entries: [{ from: 'cup', cupId: CHAMPIONS_ID, clubIds: ['psg'] }],
     },
   ],
 }
 
-/** The dollar of 2025 in reais. */
-const usd = (millions: number) => Math.round(millions * 5_200_000)
+/** Millions of dollars. */
+const usd = (millions: number) => Math.round(millions * 1_000_000)
 
 /**
  * The Club World Cup of 32 clubs, every four years since 2025, whose clubs and prizes it follows.
@@ -436,6 +440,7 @@ const SUPER_WORLD_CUP: CupDefinition = {
   foreignPlayerLimit: null,
   daysAfterLeague: 5,
   season: { start: '06-10', everyYears: 4, editionYear: 2025 },
+  currency: 'USD',
   prizes: { champion: usd(40), runnerUp: usd(30) },
   discipline: { yellowCardBans: [{ yellowCards: 2, matches: 1 }], repeatEvery: 2, clearYellowsAfterRound: 3 },
   phases: [

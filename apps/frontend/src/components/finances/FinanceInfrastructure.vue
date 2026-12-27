@@ -7,10 +7,10 @@
       </h3>
       <FactList :facts="expansionFacts" />
       <BaseButton :disabled="busy || balance < quote.cost" @click="$emit('expand', SEATS)">
-        {{ t('finances.infrastructure.expand', { cost: formatCurrencyBRL(quote.cost) }) }}
+        {{ t('finances.infrastructure.expand', { cost: formatMoney(quote.cost) }) }}
       </BaseButton>
       <p v-if="balance < quote.cost" class="text-xs text-on-surface-variant text-center">
-        {{ t('finances.infrastructure.missing', { value: formatCurrencyBRL(quote.cost - balance) }) }}
+        {{ t('finances.infrastructure.missing', { value: formatMoney(quote.cost - balance) }) }}
       </p>
     </SectionPanel>
 
@@ -35,14 +35,14 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
-import { getStadiumUpgradeQuote } from '@eleven/simulation-engine'
+import { facilityUpkeep, getStadiumUpgradeQuote, matchdayCosts } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import AcademyPanel from './AcademyPanel.vue'
 import FactList from './FactList.vue'
 import TrainingCenterPanel from './TrainingCenterPanel.vue'
 import { ticketsPerHomeMatch } from '@/utils/finances'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 const SEATS = 5000
 
@@ -72,7 +72,15 @@ const stadiumFacts = computed(() => [
   },
   {
     label: t('finances.infrastructure.ticketsPerMatch'),
-    value: formatCurrencyBRL(ticketsNow.value),
+    value: formatMoney(ticketsNow.value),
+  },
+  {
+    label: t('finances.infrastructure.matchdayCosts'),
+    value: formatMoney(matchdayCosts(props.club)),
+  },
+  {
+    label: t('finances.infrastructure.upkeep'),
+    value: formatMoney(facilityUpkeep(props.club).stadium),
   },
 ])
 const expansionFacts = computed(() => [
@@ -82,7 +90,7 @@ const expansionFacts = computed(() => [
   },
   {
     label: t('finances.infrastructure.extraTickets'),
-    value: `+${formatCurrencyBRL(ticketsGain.value)}`,
+    value: `+${formatMoney(ticketsGain.value)}`,
   },
   {
     label: t('finances.infrastructure.payback'),

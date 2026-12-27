@@ -113,6 +113,8 @@ const cupFormat = ({
   notInCups,
   season,
   championPhase,
+  currency,
+  exchangeRate,
 }: CupDefinition): CupFormat => ({
   phases,
   ...(prizes ? { prizes } : {}),
@@ -120,6 +122,8 @@ const cupFormat = ({
   ...(notInCups ? { notInCups } : {}),
   ...(season ? { season } : {}),
   ...(championPhase ? { championPhase } : {}),
+  ...(currency ? { currency } : {}),
+  ...(exchangeRate ? { exchangeRate } : {}),
   ...(discipline ? { discipline } : {}),
   foreignPlayerLimit: foreignPlayerLimit ?? null,
 })

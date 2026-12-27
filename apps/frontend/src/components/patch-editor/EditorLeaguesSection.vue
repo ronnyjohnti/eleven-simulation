@@ -23,6 +23,8 @@
               <th class="p-2">{{ t('patchEditor.leagues.foreignPlayerLimit') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.maxRegisteredPlayers') }}</th>
               <th class="p-2">{{ t('patchEditor.leagues.squadNumberingRule') }}</th>
+              <th class="p-2">{{ t('patchEditor.currency') }}</th>
+              <th class="p-2">{{ t('patchEditor.broadcast.title') }}</th>
               <th v-for="prize in PRIZES" :key="prize" class="p-2">
                 {{ t(`patchEditor.leagues.${prize}Prize`) }}
               </th>
@@ -125,6 +127,18 @@
                   <option value="strict_starting_11">{{ t('patchEditor.fields.numbersFixed') }}</option>
                 </select>
               </td>
+              <td class="p-2">
+                <EditorCurrencySelect
+                  v-model="lg.currency"
+                  class="select-inline w-28"
+                  :country="lg.country"
+                />
+              </td>
+              <td class="p-2">
+                <div class="grid grid-cols-5 gap-2 w-[34rem] items-end">
+                  <EditorBroadcastFields v-model="lg.broadcast" :currency="symbolOf(lg)" />
+                </div>
+              </td>
               <td v-for="prize in PRIZES" :key="prize" class="p-2">
                 <input
                   :value="lg.prizes?.[prize] || 0"
@@ -151,7 +165,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
+import { currencyOfCountry } from '@eleven/simulation-engine'
+import { currencySymbol } from '@/utils/money'
 import BaseButton from '@/components/base/BaseButton.vue'
+import EditorBroadcastFields from './EditorBroadcastFields.vue'
+import EditorCurrencySelect from './EditorCurrencySelect.vue'
 import EditorSeasonFields from './EditorSeasonFields.vue'
 
 const PRIZES = ['champion', 'runnerUp', 'participation'] as const
@@ -160,6 +178,9 @@ const leagues = defineModel<DatabaseLeagueDefinition[]>('leagues', { required: t
 defineEmits<{ 'to-cup': [leagueId: string] }>()
 
 const { t } = useI18n()
+
+const symbolOf = ({ currency, country }: DatabaseLeagueDefinition) =>
+  currencySymbol(currency ?? currencyOfCountry(country))
 
 function addLeague() {
   const nextTier = leagues.value.filter((league) => league.country === 'BRA').length + 1

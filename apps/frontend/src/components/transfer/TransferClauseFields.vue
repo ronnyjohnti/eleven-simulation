@@ -50,12 +50,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TransferBonuses, TransferBonusId } from '@eleven/shared-types'
+import type { CurrencyCode, TransferBonuses, TransferBonusId } from '@eleven/shared-types'
 import { BONUS_GOALS, TRANSFER_BONUSES } from '@eleven/simulation-engine'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 const SELL_ON_OPTIONS = [0, 10, 15, 20, 25]
 
+const props = defineProps<{ currency?: CurrencyCode }>()
 const bonuses = defineModel<TransferBonuses>('bonuses', { required: true })
 const sellOn = defineModel<number>('sellOn', { required: true })
 
@@ -65,13 +66,13 @@ const options = computed<{ id: TransferBonusId; label: string }[]>(() => [
   {
     id: 'championsLeague',
     label: t('transfers.negotiation.bonusContinental', {
-      value: formatCurrencyBRL(TRANSFER_BONUSES.championsLeague),
+      value: formatMoney(TRANSFER_BONUSES.championsLeague, props.currency),
     }),
   },
   {
     id: 'goals15',
     label: t('transfers.negotiation.bonusGoals', {
-      value: formatCurrencyBRL(TRANSFER_BONUSES.goals15),
+      value: formatMoney(TRANSFER_BONUSES.goals15, props.currency),
       goals: BONUS_GOALS,
     }),
   },

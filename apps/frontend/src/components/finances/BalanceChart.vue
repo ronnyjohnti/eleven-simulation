@@ -63,7 +63,7 @@
           class="absolute w-2.5 h-2.5 rounded-full bg-secondary ring-2 ring-surface-container-low -translate-x-1/2 translate-y-1/2"
           :style="{
             left: `${leftOf(shown)}%`,
-            bottom: `${heightOf(points[shown]!.balance)}%`,
+            bottom: `${heightOf(shownAmount(points[shown]!.balance))}%`,
           }"
         />
         <div
@@ -73,7 +73,7 @@
           :style="{ left: `${leftOf(active)}%` }"
         >
           <strong class="block font-data-mono text-sm text-on-surface">
-            {{ formatCurrencyBRL(points[active]!.balance) }}
+            {{ formatMoney(points[active]!.balance) }}
           </strong>
           {{ formatGameDate(points[active]!.date) }}
         </div>
@@ -92,8 +92,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { axisTicks, type BalancePoint } from '@/utils/finances'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { formatGameDate } from '@/utils/gameText'
+import { currencySymbol, displayCurrency, formatAmount, formatMoney, fromEuros } from '@/utils/money'
 
 const props = defineProps<{ points: BalancePoint[] }>()
 
@@ -103,17 +103,22 @@ const active = ref<number | null>(null)
 const shown = computed(() => Math.min(active.value ?? Infinity, props.points.length - 1))
 
 const ticks = computed(() => {
-  const values = props.points.map((point) => point.balance)
+  // Round amounts in the currency on the screen
+  const values = props.points.map((point) => shownAmount(point.balance))
   return axisTicks(Math.min(...values), Math.max(...values))
 })
 
 /** One decimal is not enough to tell the ticks of a small range apart. */
 function tickLabel(tick: number): string {
   const step = ticks.value[1]! - ticks.value[0]!
-  const digits = Math.abs(tick) >= 1_000_000 && step < 100_000 ? 2 : 1
-  if (Math.abs(tick) < 1_000_000 || digits === 1) return formatCurrencyBRL(tick)
-  return `${tick < 0 ? '-' : ''}R$ ${(Math.abs(tick) / 1_000_000).toFixed(digits)}M`
+  const currency = displayCurrency.value
+  const needsTwoDigits = Math.abs(tick) >= 1_000_000 && Math.abs(tick) < 1e9 && step < 100_000
+  if (!needsTwoDigits) return formatAmount(tick, currency)
+  const millions = (Math.abs(tick) / 1_000_000).toFixed(2)
+  return `${tick < 0 ? '-' : ''}${currencySymbol(currency)} ${millions}M`
 }
+
+const shownAmount = (euros: number) => fromEuros(euros, displayCurrency.value)
 
 function heightOf(balance: number): number {
   const [first, last] = [ticks.value[0]!, ticks.value.at(-1)!]
@@ -128,13 +133,13 @@ function leftOf(index: number): number {
 
 const line = computed(() =>
   props.points
-    .map((point, i) => `${i ? 'L' : 'M'}${leftOf(i).toFixed(2)},${(100 - heightOf(point.balance)).toFixed(2)}`)
+    .map((point, i) => `${i ? 'L' : 'M'}${leftOf(i).toFixed(2)},${(100 - heightOf(shownAmount(point.balance))).toFixed(2)}`)
     .join(' '),
 )
 
 const summary = computed(() => {
   const { date, balance } = props.points[shown.value]!
-  return `${t('finances.chart.balance')}: ${formatGameDate(date)}, ${formatCurrencyBRL(balance)}`
+  return `${t('finances.chart.balance')}: ${formatGameDate(date)}, ${formatMoney(balance)}`
 })
 
 function follow(event: PointerEvent) {

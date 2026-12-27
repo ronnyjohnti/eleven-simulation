@@ -1,13 +1,29 @@
 import type { LocalizedText } from './text'
 
+/** ISO 4217, such as `BRL`. */
+export type CurrencyCode = string
+
+export interface ExchangeRates {
+  base: CurrencyCode
+  date: string // Dia da cotação
+  /** Read when the career was created, or from the table that comes with the game. */
+  source: 'live' | 'table'
+  /** Units of each currency for one unit of the base. */
+  rates: Record<CurrencyCode, number>
+}
+
 export type FinanceCategory =
   | 'sponsorship'
+  | 'broadcast'
   | 'operating'
   | 'tickets'
   | 'prize'
   | 'wages'
   | 'staff'
   | 'interest'
+  | 'debt'
+  | 'maintenance'
+  | 'administration'
   | 'infrastructure'
   | 'transfer'
   | 'transfer_interest'
@@ -29,6 +45,27 @@ export interface Sponsorship {
   sponsorName: string
 }
 
+/** The deal of a club that sells its own matches, in euros. */
+export interface BroadcastDeal {
+  companyName: string
+  leagueId: string
+  yearlyValue: number
+  /** Part from 0 to 1 that is paid at the end of the season, by the final position. */
+  positionShare: number
+  contractUntil: string // ISO date
+}
+
+/** Television money of a league, in its currency. */
+export interface LeagueBroadcast {
+  /** The league sells the matches and shares the money, or each club signs its own deal. */
+  model: 'league' | 'individual'
+  total: number // Por temporada
+  // Percentuais: igual para todos, pela posição final e pela audiência
+  equal: number
+  position: number
+  audience: number
+}
+
 export interface Debt {
   amount: number
   interestRate: number
@@ -39,11 +76,19 @@ export interface Debt {
 export interface ClubFinances {
   balance: number
   weeklyWage: number
-  /** Fixed weekly income (TV rights, members, merchandising), set once per club. */
+  /**
+   * Other fixed weekly income (members, products, owner), set once per club. When it is negative,
+   * the club has administrative costs above it.
+   */
   operatingRevenue?: number
   transferBudget: number
   revenues: FinanceEntry[]
   expenses: FinanceEntry[]
   sponsors: Sponsorship[]
+  broadcast?: BroadcastDeal
+  /** Television money of the week. Absent in careers from before the broadcast deals. */
+  broadcastIncome?: number
+  /** Weekly worth of what the final position should pay at the end of the season. */
+  broadcastBonus?: number
   debts: Debt[]
 }

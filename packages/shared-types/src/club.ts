@@ -5,6 +5,7 @@ export interface Stadium {
   id?: string
   name: string
   capacity: number
+  ticketPrice?: number // Média, em euros
   pitchQuality?: 'poor' | 'regular' | 'good' | 'excellent' | number // Qualidade do gramado
   city?: string
 }

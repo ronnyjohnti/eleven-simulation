@@ -29,7 +29,7 @@
               </div>
               <span v-else class="text-outline italic">{{ t('player.freeAgent') }}</span>
               <span>•</span>
-              <span>{{ t('player.marketValue') }}: <strong class="text-tertiary-container font-data-mono">{{ formatCurrency(player.value) }}</strong></span>
+              <span>{{ t('player.marketValue') }}: <strong class="text-tertiary-container font-data-mono">{{ dealMoney(player.value) }}</strong></span>
             </div>
           </div>
         </div>
@@ -108,7 +108,7 @@
               {{ t('transfers.counterModalTitle') }}
             </span>
             <span class="text-xs text-on-surface flex items-center gap-2 flex-wrap">
-              <span>{{ t('transfers.counterModalOriginalOffer', { value: formatCurrency(incomingOffer?.fee ?? player.value) }) }}</span>
+              <span>{{ t('transfers.counterModalOriginalOffer', { value: dealMoney(incomingOffer?.fee ?? player.value) }) }}</span>
               <span class="text-outline">•</span>
               <span class="font-bold text-on-surface-variant">{{ buyerClub.name }}</span>
             </span>
@@ -161,7 +161,7 @@
               <div>
                 <span class="text-label-xs uppercase tracking-wider text-outline">{{ t('transfers.counterFeeLabel') }}</span>
                 <div class="text-display-md font-data-mono font-bold text-secondary tracking-tight">
-                  {{ formatCurrency(offerFee) }}
+                  {{ dealMoney(offerFee) }}
                 </div>
               </div>
               <div class="flex items-center gap-2">
@@ -188,9 +188,9 @@
               @input="plan.useDefaultDownpayment"
             />
             <div class="flex justify-between text-[11px] font-data-mono text-outline">
-              <span>{{ formatCurrency(counterRange.min) }}</span>
-              <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.original', { value: formatCurrency(incomingOffer?.fee ?? player.value) }) }}</span>
-              <span>{{ formatCurrency(counterRange.max) }}</span>
+              <span>{{ dealMoney(counterRange.min) }}</span>
+              <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.original', { value: dealMoney(incomingOffer?.fee ?? player.value) }) }}</span>
+              <span>{{ dealMoney(counterRange.max) }}</span>
             </div>
           </div>
 
@@ -199,17 +199,14 @@
             <!-- Downpayment -->
             <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-1.5">
               <span class="text-label-xs uppercase text-outline">{{ t('transfers.counterDownpayment') }}</span>
-              <div class="flex items-center gap-1.5">
-                <span class="font-data-mono text-outline">R$</span>
-                <input
-                  :value="downpayment"
-                  type="number"
-                  @change="plan.setDownpayment(Number(($event.target as HTMLInputElement).value))"
-                  min="0"
-                  step="500000"
-                  class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-secondary focus:outline-none"
-                />
-              </div>
+              <MoneyInput
+                :model-value="downpayment"
+                lazy
+                :aria-label="t('transfers.counterDownpayment')"
+                :currency="dealCurrency"
+                class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-secondary focus:outline-none"
+                @update:model-value="plan.setDownpayment"
+              />
               <span class="text-[11px] text-outline">{{ t('transfers.negotiation.immediateReceipt') }}</span>
             </div>
 
@@ -217,7 +214,7 @@
             <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-1.5">
               <span class="text-label-xs uppercase text-outline">{{ t('transfers.counterInstallments') }}</span>
               <div class="flex items-center justify-between text-body-md font-data-mono">
-                <span class="text-primary font-bold">{{ formatCurrency(installmentRemainder) }}</span>
+                <span class="text-primary font-bold">{{ dealMoney(installmentRemainder) }}</span>
                 <button
                   type="button"
                   class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container border border-outline-variant text-[11px] text-on-surface cursor-pointer"
@@ -234,18 +231,17 @@
           <div v-if="scheduleRows.length > 0" class="p-3 rounded-lg bg-surface-container border border-outline-variant space-y-2">
             <span class="text-label-xs uppercase text-outline block">{{ t('transfers.schedule.title') }}</span>
             <p v-if="!plan.isBalanced.value" class="text-error text-body-sm" role="alert">
-              {{ t('transfers.schedule.mismatch', { value: formatCurrency(installmentRemainder) }) }}
+              {{ t('transfers.schedule.mismatch', { value: dealMoney(installmentRemainder) }) }}
             </p>
             <div
               v-for="(inst, idx) in scheduleRows"
               :key="inst.id"
               class="flex items-center gap-2"
             >
-              <input
-                v-model.number="inst.amount"
-                type="number"
-                min="1"
-                class="flex-1 bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1 text-body-sm font-data-mono text-on-surface"
+              <MoneyInput
+                v-model="inst.amount"
+                :currency="dealCurrency"
+                class="flex-1 min-w-0 bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1 text-body-sm font-data-mono text-on-surface"
                 :placeholder="t('transfers.schedule.amount')"
               />
               <input
@@ -263,7 +259,7 @@
             </div>
           </div>
 
-          <TransferClauseFields v-model:bonuses="bonuses" v-model:sell-on="sellOnPercent" />
+          <TransferClauseFields :currency="dealCurrency" v-model:bonuses="bonuses" v-model:sell-on="sellOnPercent" />
 
           <!-- Counter Actions -->
           <div class="flex items-center justify-between pt-3 border-t border-outline-variant/60">
@@ -320,7 +316,7 @@
                   <div>
                     <span class="text-label-xs uppercase tracking-wider text-outline">{{ t('transfers.offerAmount') }}</span>
                     <div class="text-display-md font-data-mono font-bold text-primary tracking-tight">
-                      {{ formatCurrency(offerFee) }}
+                      {{ dealMoney(offerFee) }}
                     </div>
                   </div>
                   <div class="text-right">
@@ -344,9 +340,9 @@
                   @input="plan.useDefaultDownpayment"
                 />
                 <div class="flex justify-between text-[11px] font-data-mono text-outline">
-                  <span>{{ formatCurrency(outgoingRange.min) }}</span>
-                  <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.base', { value: formatCurrency(player.value) }) }}</span>
-                  <span>{{ formatCurrency(outgoingRange.max) }}</span>
+                  <span>{{ dealMoney(outgoingRange.min) }}</span>
+                  <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.base', { value: dealMoney(player.value) }) }}</span>
+                  <span>{{ dealMoney(outgoingRange.max) }}</span>
                 </div>
               </div>
 
@@ -355,17 +351,14 @@
                 <!-- Downpayment -->
                 <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-1.5">
                   <span class="text-label-xs uppercase text-outline">{{ t('transfers.downpayment') }}</span>
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-data-mono text-outline">R$</span>
-                    <input
-                      :value="downpayment"
-                      type="number"
-                      @change="plan.setDownpayment(Number(($event.target as HTMLInputElement).value))"
-                      min="0"
-                      step="500000"
-                      class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-primary focus:outline-none"
-                    />
-                  </div>
+                  <MoneyInput
+                :model-value="downpayment"
+                lazy
+                :aria-label="t('transfers.downpayment')"
+                :currency="dealCurrency"
+                class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-primary focus:outline-none"
+                @update:model-value="plan.setDownpayment"
+              />
                   <span class="text-[11px] text-outline">{{ t('transfers.negotiation.budgetImpact') }}</span>
                 </div>
 
@@ -373,7 +366,7 @@
                 <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-1.5">
                   <span class="text-label-xs uppercase text-outline">{{ t('transfers.installments') }}</span>
                   <div class="flex items-center justify-between text-body-md font-data-mono">
-                    <span class="text-secondary font-bold">{{ formatCurrency(installmentRemainder) }}</span>
+                    <span class="text-secondary font-bold">{{ dealMoney(installmentRemainder) }}</span>
                     <button
                       type="button"
                       class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container border border-outline-variant text-[11px] text-on-surface cursor-pointer"
@@ -390,18 +383,17 @@
               <div v-if="scheduleRows.length > 0" class="p-3 rounded-lg bg-surface-container border border-outline-variant space-y-2">
                 <span class="text-label-xs uppercase text-outline block">{{ t('transfers.schedule.title') }}</span>
             <p v-if="!plan.isBalanced.value" class="text-error text-body-sm" role="alert">
-              {{ t('transfers.schedule.mismatch', { value: formatCurrency(installmentRemainder) }) }}
+              {{ t('transfers.schedule.mismatch', { value: dealMoney(installmentRemainder) }) }}
             </p>
                 <div
                   v-for="(inst, idx) in scheduleRows"
                   :key="inst.id"
                   class="flex items-center gap-2"
                 >
-                  <input
-                    v-model.number="inst.amount"
-                    type="number"
-                    min="1"
-                    class="flex-1 bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1 text-body-sm font-data-mono text-on-surface"
+                  <MoneyInput
+                v-model="inst.amount"
+                :currency="dealCurrency"
+                class="flex-1 min-w-0 bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1 text-body-sm font-data-mono text-on-surface"
                     :placeholder="t('transfers.schedule.amount')"
                   />
                   <input
@@ -421,7 +413,7 @@
 
               <TransferBudgetCheck :years="budgetYears" />
 
-              <TransferClauseFields v-model:bonuses="bonuses" v-model:sell-on="sellOnPercent" />
+              <TransferClauseFields :currency="dealCurrency" v-model:bonuses="bonuses" v-model:sell-on="sellOnPercent" />
             </div>
 
             <!-- LOAN STRUCTURE -->
@@ -484,16 +476,12 @@
               <div class="flex items-center justify-between">
                 <span class="text-label-xs uppercase text-outline">{{ t('transfers.salary') }} ({{ t('player.monthly') }})</span>
                 <span class="text-label-xs text-outline font-data-mono">
-                  {{ t('transfers.negotiation.currentSalary', { value: formatCurrency(toMonthlyWage(player.salary)) }) }}
+                  {{ t('transfers.negotiation.currentSalary', { value: formatMoney(toMonthlyWage(player.salary)) }) }}
                 </span>
               </div>
-              <div class="flex items-center gap-2">
-                <span class="font-data-mono text-outline">R$</span>
-                <input
-                  v-model.number="playerMonthlySalary"
-                  type="number"
-                  min="500"
-                  step="5000"
+              <div>
+                <MoneyInput
+                  v-model="playerMonthlySalary"
                   required
                   class="w-full bg-surface-container-highest border border-outline-variant rounded px-3 py-2 text-headline-sm font-data-mono font-bold text-primary focus:border-primary focus:outline-none"
                 />
@@ -546,7 +534,7 @@
             <!-- Final Action Buttons -->
             <div class="flex items-center justify-between pt-3 border-t border-outline-variant/60">
               <span v-if="isFree" class="text-body-sm text-on-surface-variant">
-                {{ t('transfers.negotiation.freeAgentDemand', { value: formatCurrency(toMonthlyWage(freeAgentDemand)) }) }}
+                {{ t('transfers.negotiation.freeAgentDemand', { value: formatMoney(toMonthlyWage(freeAgentDemand)) }) }}
               </span>
               <button
                 v-else
@@ -575,11 +563,11 @@
         <div class="flex items-center gap-4 text-on-surface-variant flex-wrap">
           <span class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-primary-container"></span>
-            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ formatCurrency(!isFree && (offerType === 'permanent' || mode === 'counter') ? downpayment : 0) }}</strong></span>
+            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ dealMoney(!isFree && (offerType === 'permanent' || mode === 'counter') ? downpayment : 0) }}</strong></span>
           </span>
           <span v-if="mode !== 'counter'" class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
-            <span>{{ t('transfers.negotiation.salary') }} <strong class="text-on-surface font-data-mono">{{ formatCurrency(playerMonthlySalary) }}{{ t('player.monthly') }}</strong></span>
+            <span>{{ t('transfers.negotiation.salary') }} <strong class="text-on-surface font-data-mono">{{ formatMoney(playerMonthlySalary) }}{{ t('player.monthly') }}</strong></span>
           </span>
           <span v-else class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
@@ -618,17 +606,19 @@ import {
   getFreeAgentDemand,
   getOfferWorth,
   isFreeAgent,
+  negotiationCurrency,
   type FeeForecast,
 } from '@eleven/simulation-engine'
 import { useTransferStore } from '@/stores/useTransferStore'
+import MoneyInput from '@/components/app/MoneyInput.vue'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
-import { formatCompactNumber } from '@/utils/formatters'
 import { toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
 import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
+import { formatMoney } from '@/utils/money'
 
 const props = withDefaults(
   defineProps<{
@@ -684,6 +674,10 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** Clubs of different currencies negotiate in euros; the wages are in the one of the buyer. */
+const dealCurrency = computed(() => negotiationCurrency(props.buyerClub, props.sellerClub))
+const dealMoney = (euros: number) => formatMoney(euros, dealCurrency.value)
 
 const isFree = computed(() => props.mode !== 'counter' && isFreeAgent(props.player))
 const freeAgentDemand = computed(() =>
@@ -890,16 +884,5 @@ function handleSubmitFinal(): void {
     squadRole: squadRole.value,
     ...(offerType.value === 'permanent' && !isFree.value ? clauses.value : {}),
   })
-}
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
 }
 </script>

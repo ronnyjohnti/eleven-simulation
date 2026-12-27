@@ -130,7 +130,7 @@ interface SeasonReport {
   competitions: Competition[]
   matches: Match[]
   minStarterFitness: number
-  clubsInDebt: number
+  clubsInDebt: string[]
   champion: string
   nextMatchIds: string[]
   smallestSquad: number
@@ -277,7 +277,10 @@ function playCareer(): SeasonReport[] {
       competitions: current,
       matches: world.list(world.matches).filter((m) => currentIds.has(m.competitionId)),
       minStarterFitness,
-      clubsInDebt: world.list(world.clubs).filter((c) => c.finances.balance < 0).length,
+      clubsInDebt: world
+        .list(world.clubs)
+        .filter((c) => c.finances.balance < 0)
+        .map((c) => c.id),
       champion: String(patch.seasonInbox[0]?.text?.title.params?.club ?? ''),
       nextMatchIds: patch.nextMatches.map((m) => m.id),
       smallestSquad: Math.min(
@@ -314,7 +317,10 @@ describe('long career', () => {
   })
 
   it('does not bankrupt clubs that just run their initial squad', () => {
-    for (const season of seasons) expect(season.clubsInDebt).toBe(0)
+    // The manager of this career never signs a sponsor, so only that club may run out of money
+    for (const season of seasons) {
+      expect(season.clubsInDebt.filter((id) => id !== USER_CLUB)).toEqual([])
+    }
   })
 
   it('keeps one edition of each league per season, with stable size and country', () => {

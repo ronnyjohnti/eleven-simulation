@@ -57,8 +57,8 @@ import PlayerCell from '@/components/app/PlayerCell.vue'
 import RowButton from '@/components/app/RowButton.vue'
 import FactList from '@/components/finances/FactList.vue'
 import type { PersistedScoutReport } from '@/stores/useScoutStore'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { formatGameDate, formatMonthlyWage } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   report: PersistedScoutReport
@@ -84,7 +84,7 @@ const ranges = computed(() => [
 ])
 const facts = computed(() => [
   { label: t('scout.report.club'), value: props.clubName },
-  { label: t('scout.report.value'), value: formatCurrencyBRL(props.player.value) },
+  { label: t('scout.report.value'), value: formatMoney(props.player.value) },
   {
     label: t('scout.report.wage'),
     value: formatMonthlyWage(props.player.salary),

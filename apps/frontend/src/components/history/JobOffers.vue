@@ -27,7 +27,7 @@
           :facts="[
             { label: t('history.career.league'), value: leagueNames.get(offer.clubId) ?? '—' },
             { label: t('history.jobs.reputation'), value: String(offer.reputation) },
-            { label: t('history.jobs.budget'), value: formatCurrencyBRL(offer.budget) },
+            { label: t('history.jobs.budget'), value: budgetOf(offer) },
           ]"
         />
         <BaseButton class="mt-auto" :disabled="busy" @click="chosen = offer">
@@ -52,13 +52,13 @@ import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
-import type { ManagerJobOffer } from '@eleven/simulation-engine'
+import { currencyOfCountry, type ManagerJobOffer } from '@eleven/simulation-engine'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { translate } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   offers: ManagerJobOffer[]
@@ -69,6 +69,10 @@ const props = defineProps<{
 defineEmits<{ accept: [clubId: string] }>()
 
 const { t } = useI18n()
+
+/** In the currency that the new club uses. */
+const budgetOf = ({ clubId, budget }: ManagerJobOffer) =>
+  formatMoney(budget, currencyOfCountry(props.clubs.get(clubId)?.countryCode))
 
 const chosen = ref<ManagerJobOffer | null>(null)
 watch(

@@ -103,6 +103,7 @@
           :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
           :get-player-name="getPlayerName"
           :get-club-name="getClubName"
+          :get-currency="getCurrency"
           @accept="handleOffer($event, 'accept')"
           @reject="handleOffer($event, 'reject')"
           @counter="openCounterModal"
@@ -157,7 +158,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Match, Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, sustainableWeeklyWages } from '@eleven/simulation-engine'
+import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, negotiationCurrency, sustainableWeeklyWages } from '@eleven/simulation-engine'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -355,6 +356,14 @@ function resetFilters(): void {
 
 function getPlayerName(id: string): string {
   return playerNameMap.value.get(id) ?? id
+}
+
+/** Offers between countries of different currencies are in euros. */
+function getCurrency(offer: TransferOffer) {
+  const [from, to] = [offer.fromClubId, offer.toClubId].map((id) =>
+    allClubs.value.find((club) => club.id === id),
+  )
+  return negotiationCurrency(from, to)
 }
 
 function getClubName(id: string): string {

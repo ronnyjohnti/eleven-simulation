@@ -35,7 +35,7 @@ export function getFreeAgentDemand(player: Player, club: Club, currentDate: stri
     : 0
   const discount = Math.min(MAX_DISCOUNT, months * MONTHLY_DISCOUNT)
   const raise = club.reputation >= BIG_CLUB_REPUTATION ? 1 : RAISE_TO_JOIN
-  return Math.max(1000, Math.round(getExpectedSalary(player) * raise * (1 - discount)))
+  return Math.max(1000, Math.round(getExpectedSalary(player, club) * raise * (1 - discount)))
 }
 
 export function evaluateFreeAgentOffer(

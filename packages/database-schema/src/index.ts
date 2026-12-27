@@ -22,5 +22,6 @@ export {
   generatePlayersForClubs,
 } from './seeds/players-generator'
 export { getRealTransferBudget, withRealTransferBudget } from './seeds/transfer-budgets'
+export { leagueBroadcast, startingDebts, ticketPrice } from './seeds/finances'
 export { DATABASES } from './seeds/databases'
 export type { DatabaseDefinition, DatabaseLeagueDefinition } from './seeds/databases'

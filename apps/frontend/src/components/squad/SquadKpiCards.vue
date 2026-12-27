@@ -7,7 +7,7 @@
           {{ t('squad.kpi.totalWages') }}
         </span>
         <span class="font-headline-md text-xl text-tertiary-container font-bold mt-1">
-          R$ {{ formatCompactNumber(totalWagesMonthly) }}
+          {{ formatMoney(totalWagesMonthly) }}
           <span class="font-label-xs text-xs text-on-surface-variant font-normal">{{ t('squad.kpi.perMonth') }}</span>
         </span>
       </div>
@@ -23,7 +23,7 @@
           {{ t('squad.kpi.squadValue') }}
         </span>
         <span class="font-headline-md text-xl text-secondary font-bold mt-1">
-          R$ {{ formatCompactNumber(totalSquadMarketValue) }}
+          {{ formatMoney(totalSquadMarketValue) }}
         </span>
       </div>
       <div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-secondary">
@@ -71,6 +71,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatMoney } from '@/utils/money'
 
 defineProps<{
   totalWagesMonthly: number
@@ -84,10 +85,4 @@ defineProps<{
 
 const { t } = useI18n()
 
-function formatCompactNumber(val: number): string {
-  if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`
-  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
-  if (val >= 1_000) return `${(val / 1_000).toFixed(0)}k`
-  return Math.round(val).toString()
-}
 </script>

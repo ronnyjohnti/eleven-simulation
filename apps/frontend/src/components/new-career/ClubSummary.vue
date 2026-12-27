@@ -23,11 +23,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { currencyOfCountry } from '@eleven/simulation-engine'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import FactList from '@/components/finances/FactList.vue'
 import type { CareerClubSummary } from '@/services/career-databases'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{ summary: CareerClubSummary; leagueName: string; name: string }>()
 defineEmits<{ 'update:name': [name: string] }>()
@@ -42,7 +43,7 @@ const facts = computed(() => {
     { label: t('newSave.preview.squad'), value: String(squadSize) },
     {
       label: t('newSave.preview.budget'),
-      value: formatCurrencyBRL(club.finances.transferBudget),
+      value: formatMoney(club.finances.transferBudget, currencyOfCountry(club.countryCode)),
     },
     { label: t('newSave.preview.stadium'), value: club.stadium.name },
     { label: t('newSave.preview.capacity'), value: n(club.stadium.capacity) },

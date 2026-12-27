@@ -117,6 +117,7 @@ describe('substitution impact', () => {
 
 it('derives the sustainable wage bill from income', () => {
   const club = {
+    reputation: 50,
     stadium: { capacity: 1000 },
     finances: {
       balance: 0,

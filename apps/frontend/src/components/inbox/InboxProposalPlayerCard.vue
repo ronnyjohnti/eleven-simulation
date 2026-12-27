@@ -19,15 +19,16 @@ import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
 import PlayerCell from '@/components/app/PlayerCell.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
-import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import { formatMonthlyWage } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{ player: Player; seasonLabel: string }>()
 
 const { t, locale } = useI18n()
 
 const facts = computed(() => [
-  { label: t('inbox.playerCard.marketValue'), value: formatCurrencyBRL(props.player.value) },
+  { label: t('inbox.playerCard.marketValue'), value: formatMoney(props.player.value) },
   { label: t('inbox.playerCard.currentSalary'), value: formatMonthlyWage(props.player.salary) },
   {
     label: t('inbox.playerCard.contractUntil'),

@@ -5,9 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { Club, Competition, Match, Player, Save } from '@eleven/shared-types'
 import {
   calculateWeeklyFinances,
-  homeMatchesPerWeek,
   simulateMatch,
-  withOperatingRevenue,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useCalendarStore } from './useCalendarStore'
@@ -85,7 +83,7 @@ describe('calendar save flow', () => {
     expect(await oldPlayers.get(newPlayer.id)).toEqual(newPlayer)
     expect(newPlayer.hidden.individualPotential).toBe(true)
     realBudgets.push(saveStore.playerClub!.finances.transferBudget)
-    expect(realBudgets).toEqual([20_000_000, 20_000_000])
+    expect(realBudgets).toEqual([56_400_000, 56_400_000])
 
     const matchesTable = activeDb.value!.table('matches') as Dexie.Table<Match, string>
     // A match that goes live while the career is still opening is not put back as scheduled
@@ -134,11 +132,7 @@ describe('calendar save flow', () => {
       (match) => match.status === 'scheduled' && Date.parse(match.date) < Date.parse('2025-01-08'),
     )
     const expectedWeeklyFinance = calculateWeeklyFinances(
-      withOperatingRevenue(
-        managedClubBeforeRound,
-        flamengoPlayersBeforeRound,
-        homeMatchesPerWeek(save.playerClubId, await matchesTable.toArray(), save.currentDate),
-      ),
+      managedClubBeforeRound,
       flamengoPlayersBeforeRound,
       {
         date: '2025-01-08T00:00:00.000Z',

@@ -1,7 +1,8 @@
 import { BRAZIL_SERIE_A_CLUBS } from './brazil-serie-a'
 import { BRAZIL_SERIE_B_CLUBS } from './brazil-serie-b'
-import type { CompetitionSeason, CupDefinition } from '@eleven/shared-types'
+import type { CompetitionSeason, CupDefinition, CurrencyCode, LeagueBroadcast } from '@eleven/shared-types'
 import { COPA_DO_BRASIL } from './brazil-cup-clubs'
+import { leagueBroadcast } from './finances'
 import { FOREIGN_CLUBS, FOREIGN_LEAGUES_META } from './foreign-leagues'
 
 export interface DatabaseLeagueDefinition {
@@ -21,6 +22,8 @@ export interface DatabaseLeagueDefinition {
     runnerUp?: number
     participation?: number
   }
+  currency?: CurrencyCode // Moeda dos prêmios; sem ela, a do país
+  broadcast?: LeagueBroadcast | undefined // Na moeda da liga; sem ele, a renda fixa do clube cobre a TV
   season?: CompetitionSeason // Sem ela, o ano civil
   clubIds: string[]
 }
@@ -49,6 +52,7 @@ export const DATABASES: DatabaseDefinition[] = [
         name: 'Série A (Brasil)',
         country: 'BRA',
         tier: 1,
+        broadcast: leagueBroadcast('br-serie-a', BRAZIL_SERIE_A_CLUB_IDS.length),
         clubIds: BRAZIL_SERIE_A_CLUB_IDS,
       },
       {
@@ -56,15 +60,20 @@ export const DATABASES: DatabaseDefinition[] = [
         name: 'Série B (Brasil)',
         country: 'BRA',
         tier: 2,
+        broadcast: leagueBroadcast('br-serie-b', BRAZIL_SERIE_B_CLUB_IDS.length),
         clubIds: BRAZIL_SERIE_B_CLUB_IDS,
       },
-      ...FOREIGN_LEAGUES_META.map((league) => ({
-        id: league.id,
-        name: league.name,
-        country: league.country,
-        tier: league.tier,
-        clubIds: FOREIGN_CLUBS.filter((c) => c.leagueId === league.id).map((c) => c.id),
-      })),
+      ...FOREIGN_LEAGUES_META.map((league) => {
+        const clubIds = FOREIGN_CLUBS.filter((c) => c.leagueId === league.id).map((c) => c.id)
+        return {
+          id: league.id,
+          name: league.name,
+          country: league.country,
+          tier: league.tier,
+          broadcast: leagueBroadcast(league.id, clubIds.length),
+          clubIds,
+        }
+      }),
     ],
     cups: [COPA_DO_BRASIL],
   },

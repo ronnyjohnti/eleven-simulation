@@ -63,7 +63,7 @@ describe('texts saved as key and params', () => {
   it('formats money and dates when displaying', () => {
     expect(
       translate(localized('news.counterSubtitle', { club: 'Milan', fee: { money: 5_200_000 } })),
-    ).toBe('Milan • R$ 5.2M')
+    ).toBe('Milan • € 5.2M')
     const draw = localized('news.cupDraw.bodyHome', {
       cup: 'Copa',
       round: 1,

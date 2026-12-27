@@ -397,7 +397,7 @@
 
               <!-- Market Value -->
               <td class="py-3 px-4 text-right font-headline-sm text-xs font-bold text-secondary">
-                R$ {{ formatCompactNumber(player.value ?? 1000000) }}
+                {{ formatMoney(player.value ?? 1000000) }}
               </td>
             </template>
 
@@ -528,7 +528,7 @@
                 {{ formatContractDate(player.contractUntil) }}
               </td>
               <td class="py-3 px-4 text-right font-headline-sm text-xs font-bold text-secondary">
-                R$ {{ formatCompactNumber(player.value ?? 1000000) }}
+                {{ formatMoney(player.value ?? 1000000) }}
               </td>
             </template>
 
@@ -643,6 +643,7 @@ import {
   primaryPosition,
 } from '@/utils/playerPositions'
 import { formatMonthlyWage } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   players: Player[]
@@ -812,12 +813,6 @@ function formatFoot(foot?: 'left' | 'right' | 'both'): string {
   return t('squad.filters.rightFoot')
 }
 
-function formatCompactNumber(val: number): string {
-  if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`
-  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
-  if (val >= 1_000) return `${(val / 1_000).toFixed(0)}k`
-  return Math.round(val).toString()
-}
 
 function formatContractDate(iso?: string): string {
   return t('squad.until', { date: iso ? formatMonthYear(iso, locale.value) : '—' })

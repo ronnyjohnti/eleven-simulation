@@ -1396,6 +1396,37 @@ const ptBR = {
 
   // ── Finances ─────────────────────────────────────────────────────
   finances: {
+    broadcast: {
+      title: 'Direitos de transmissão',
+      none:
+        'A liga do clube não tem contrato de transmissão; esse dinheiro já está nas receitas fixas.',
+      leagueHint: '{league} vende os jogos em conjunto e divide o valor entre os clubes.',
+      individualHint: 'Em {league}, cada clube assina o próprio contrato.',
+      offers: 'Propostas de transmissão',
+      offersLater: 'Novas propostas chegam quando o contrato atual terminar, em {date}.',
+      positionPart: '{percent}% pela posição final',
+      company: 'Emissora',
+      yearly: 'Valor por ano',
+      fixed: 'Parte fixa por ano',
+      position: 'Pela posição final (média)',
+      until: 'Contrato até',
+      total: 'Total da liga por temporada',
+      equal: 'Cota igual para todos',
+      audience: 'Cota por audiência',
+    },
+    debts: {
+      title: 'Dívidas do clube',
+      none: 'O clube não tem dívidas.',
+      terms: '{rate}% ao ano, até {date}. Parcela semanal de {value}.',
+      payAll: 'Quitar por {value}',
+      payPart: 'Abater {value}',
+      loan: 'Empréstimo',
+      loanHint: 'Juros de 12% ao ano. O banco ainda empresta até {value}.',
+      amount: 'Valor',
+      term: 'Prazo',
+      months: '{count} meses',
+      borrow: 'Pegar empréstimo',
+    },
     title: 'Finanças',
     balance: 'Saldo',
     transferBudget: 'Orçamento de Transferências',
@@ -1404,8 +1435,15 @@ const ptBR = {
     revenues: 'Receitas',
     expenses: 'Despesas',
     entries: {
+      broadcast: 'Direitos de transmissão',
+      broadcastPosition: 'Transmissão: {position}º lugar em {cup}',
+      maintenance: 'Manutenção e custos de jogo',
+      administration: 'Custos administrativos',
+      debtWeek: 'Amortização semanal de dívidas',
+      loan: 'Empréstimo: {creditor}',
+      debtPayment: 'Pagamento antecipado: {creditor}',
       sponsorship: 'Receita semanal de patrocínio',
-      operating: 'Direitos de TV, sócios e produtos',
+      operating: 'Sócios, produtos e aportes',
       tickets: 'Receita de jogo em casa',
       phasePrize: 'Premiação: {cup}, {phase}',
       championPrize: 'Prêmio de campeão: {cup}',
@@ -1426,6 +1464,10 @@ const ptBR = {
       sellOn: 'Mais-valia de revenda',
     },
     categories: {
+      broadcast: 'Transmissão',
+      maintenance: 'Manutenção',
+      administration: 'Administração',
+      debt: 'Dívidas',
       sponsorship: 'Patrocínio',
       operating: 'Receitas fixas',
       tickets: 'Ingressos',
@@ -1450,6 +1492,8 @@ const ptBR = {
       topHalf: 'Metade superior da tabela',
     },
     infrastructure: {
+      upkeep: 'Manutenção por semana',
+      matchdayCosts: 'Custos por jogo em casa',
       maxPotential: 'Potencial máximo dos jovens',
       nextLevel: 'Próximo nível',
       nextLevelGain: '+1 nos atributos e no potencial',
@@ -1508,9 +1552,13 @@ const ptBR = {
       wages: 'Salários',
       sponsors: 'Patrocínios',
       infrastructure: 'Infraestrutura',
-      debts: 'Parcelas',
+      broadcast: 'Transmissão',
+      debts: 'Dívidas',
     },
     alerts: {
+      noBroadcast:
+        'O clube está sem contrato de transmissão. Escolha uma proposta na aba Transmissão.',
+      noSponsors: 'Nenhum patrocínio ativo. Há propostas na aba Patrocínios.',
       ban: 'O clube está proibido de contratar até quitar a dívida em disputa.',
       overdue: 'Há parcelas de transferência em atraso.',
       negativeBalance: 'O caixa está negativo.',
@@ -1520,6 +1568,11 @@ const ptBR = {
     chart: {
       balance: 'Evolução do saldo',
       empty: 'O gráfico aparece depois da primeira semana.',
+    },
+    exchange: {
+      live: 'Câmbio desta carreira: {rate}, de {date}.',
+      table: 'Câmbio desta carreira: {rate}, da tabela do jogo de {date}.',
+      credit: 'Cotações da Exchange Rate API',
     },
     commitments: {
       title: 'Próximas parcelas',
@@ -2023,6 +2076,18 @@ const ptBR = {
       startDate: 'Data de Início (ISO)',
       author: 'Autor',
     },
+    broadcast: {
+      title: 'Transmissão',
+      model: 'Modelo',
+      none: 'Sem contrato',
+      league: 'Coletivo, pela liga',
+      individual: 'Cada clube assina',
+      total: 'Total por temporada ({currency})',
+      equal: '% igual para todos',
+      position: '% pela posição',
+      audience: '% pela audiência',
+    },
+    currency: 'Moeda',
     season: {
       title: 'Temporada',
       start: 'Início da temporada',
@@ -2047,16 +2112,16 @@ const ptBR = {
       foreignPlayerLimit: 'Limite de Estrangeiros',
       maxRegisteredPlayers: 'Máx. Inscritos',
       squadNumberingRule: 'Regra de Numeração',
-      championPrize: 'Prêmio Campeão (R$)',
-      runnerUpPrize: 'Prêmio Vice (R$)',
-      participationPrize: 'Cota por Clube (R$)',
+      championPrize: 'Prêmio Campeão',
+      runnerUpPrize: 'Prêmio Vice',
+      participationPrize: 'Cota por Clube',
     },
     cups: {
       title: 'Copas',
       template: 'Modelo da copa',
       anyCountry: 'Vazio: internacional',
-      championPrize: 'Prêmio do campeão (R$)',
-      runnerUpPrize: 'Prêmio do vice (R$)',
+      championPrize: 'Prêmio do campeão ({currency})',
+      runnerUpPrize: 'Prêmio do vice ({currency})',
       matchDay: 'Dia dos jogos',
       daysAfter: '{days} dias após a rodada da liga',
       phaseName: 'Nome da fase',
@@ -2070,9 +2135,9 @@ const ptBR = {
       matchesPerClub: 'Jogos por clube',
       matchdayWeeks: 'Semana de cada rodada ({count} rodadas)',
       fillWeeks: 'Preencher as {count} rodadas',
-      prize: 'Prêmio por disputar (R$)',
-      winPrize: 'Prêmio por vitória (R$)',
-      drawPrize: 'Prêmio por empate (R$)',
+      prize: 'Prêmio por disputar',
+      winPrize: 'Prêmio por vitória',
+      drawPrize: 'Prêmio por empate',
       qualify: 'Quem se classifica',
       lastTable: 'Última fase: o líder da tabela é o campeão.',
       fromPlace: 'Da posição',
@@ -2308,6 +2373,15 @@ const ptBR = {
   },
 
   news: {
+    dealEnded: {
+      broadcastTitle: 'Contrato de transmissão encerrado',
+      broadcastBody:
+        'O clube deixou de receber pela transmissão dos jogos. Escolha uma das propostas na aba Transmissão das Finanças.',
+      sponsorTitle: 'Contrato de patrocínio encerrado',
+      sponsorBody:
+        'Um espaço de patrocínio ficou livre. Veja as novas propostas na aba Patrocínios das Finanças.',
+      subtitle: 'Há novas propostas para assinar',
+    },
     retirements: {
       title: 'Aposentadorias no elenco',
       subtitle: 'Encerraram a carreira: {players}',
@@ -2569,6 +2643,9 @@ const ptBR = {
   },
 
   errors: {
+    loanLimit: 'O valor passa do limite de crédito do clube.',
+    debtNotFound: 'Esta dívida não existe mais.',
+    debtBalance: 'O caixa não cobre este pagamento.',
     invalidJson: 'O arquivo não é um JSON válido.',
     databaseWithoutLeagues:
       'O arquivo não tem as ligas da base. Para trocar só clubes e jogadores, importe pelas configurações de uma carreira aberta.',

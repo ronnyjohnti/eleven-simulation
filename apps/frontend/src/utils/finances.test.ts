@@ -10,7 +10,7 @@ import {
   projectFinances,
   type LedgerEntry,
 } from './finances'
-import { formatCurrencyBRL } from './formatters'
+import { formatMoney } from './money'
 
 const entry = (date: string, category: string, amount: number): LedgerEntry => ({
   id: `${date}_${category}`,
@@ -57,6 +57,7 @@ describe('club finances', () => {
   it('projects the same average week the engine applies', () => {
     const club = {
       id: 'a',
+      reputation: 50,
       stadium: { name: 'A', capacity: 10_000 },
       finances: {
         balance: 1_000_000,
@@ -85,8 +86,8 @@ describe('club finances', () => {
   })
 
   it('formats negative amounts and picks round axis values', () => {
-    expect(formatCurrencyBRL(-1_500_000)).toBe('-R$ 1.5M')
-    expect(formatCurrencyBRL(-0.2)).toBe('R$ 0')
+    expect(formatMoney(-1_500_000)).toBe('-€ 1.5M')
+    expect(formatMoney(-0.2)).toBe('€ 0')
     expect(axisTicks(0, 950)).toEqual([0, 500, 1000])
     expect(axisTicks(9_100_000, 9_900_000)).toEqual([
       9_000_000, 9_200_000, 9_400_000, 9_600_000, 9_800_000, 10_000_000,

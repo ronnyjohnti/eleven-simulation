@@ -1,3 +1,5 @@
+import type { CurrencyCode, LeagueBroadcast } from './finance'
+
 export interface TransferWindow {
   start: string // ISO date
   end: string // ISO date
@@ -101,6 +103,8 @@ export interface CupFormat {
   discipline?: DisciplineRules
   foreignPlayerLimit?: number | null
   prizes?: PrizeMoney
+  currency?: CurrencyCode // Moeda dos prêmios; sem ela, a do país
+  exchangeRate?: number // Unidades da moeda por euro, do início da carreira
   daysAfterLeague?: number // Dia dos jogos, contado da rodada da liga: 3 a 5
   notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
   season?: CompetitionSeason // Sem ela, o ano civil
@@ -134,7 +138,10 @@ export interface CompetitionRules {
   relegationSpots: number
   continentalSpots?: number // Quantidade de classificados para continentais
   pointsForWin: number
-  prizes?: PrizeMoney // Valores dos prêmios
+  prizes?: PrizeMoney // Valores dos prêmios, na moeda da competição
+  currency?: CurrencyCode // Ausente em saves antigos, com tudo na mesma unidade
+  exchangeRate?: number // Unidades da moeda por euro
+  broadcast?: LeagueBroadcast // Direitos de transmissão da liga
   discipline?: DisciplineRules // Suspensão por acúmulo de cartões
   turns?: 1 | 2 // Turnos de uma liga; sem ele, o jogo decide pelo número de clubes
   daysAfterLeague?: number // Dia dos jogos da copa

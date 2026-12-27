@@ -1,5 +1,5 @@
 import type { Club, Player } from '@eleven/shared-types'
-import type { ClubSeed } from '@eleven/database-schema'
+import { ticketPrice, type ClubSeed } from '@eleven/database-schema'
 
 /** A complete club of a save, from the few facts that a database keeps about it. */
 export function buildClubEntity(
@@ -8,6 +8,7 @@ export function buildClubEntity(
   countryCode: string | undefined,
   players: Player[],
 ): Club & { competitionId: string; crestUrl?: string } {
+  const averageTicket = ticketPrice(countryCode ?? club.countryCode)
   return {
     ...club,
     competitionId: leagueId,
@@ -25,6 +26,7 @@ export function buildClubEntity(
     stadium: {
       name: club.stadiumName ?? `${club.shortName} Arena`,
       capacity: 20_000 + club.reputation * 500,
+      ...(averageTicket ? { ticketPrice: averageTicket } : {}),
     },
     tactics: {
       formation: '4-3-3',

@@ -102,9 +102,10 @@ import MeterBar from '@/components/app/MeterBar.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { SQUAD_SECTORS, squadSector, type FinanceProjection } from '@/utils/finances'
-import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
 import { formatMonthlyWage } from '@/utils/gameText'
+import {  } from '@/utils/money'
 
 const EXPIRING_MONTHS = 6
 

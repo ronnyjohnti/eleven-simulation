@@ -52,7 +52,7 @@
           <span class="text-on-surface font-medium">{{ getClubName(rec.toClubId) }}</span>
         </td>
         <td class="text-right font-bold text-primary">
-          {{ formatCurrency(rec.fee) }}
+          {{ formatMoney(rec.fee) }}
         </td>
       </tr>
     </tbody>
@@ -64,8 +64,8 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TransferRecord } from '@eleven/shared-types'
 import BaseTable from '@/components/base/BaseTable.vue'
-import { formatCompactNumber } from '@/utils/formatters'
 import { formatGameDate } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   records: TransferRecord[]
@@ -115,15 +115,4 @@ const sortedRecords = computed(() => {
     return 0
   })
 })
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
 </script>

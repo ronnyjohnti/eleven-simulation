@@ -10,7 +10,7 @@ import type {
 } from '@eleven/shared-types'
 import { LocalizedError, cupPhaseText } from '@eleven/simulation-engine'
 import { i18n } from '@/i18n'
-import { formatCurrencyBRL } from './formatters'
+import { formatMoney } from './money'
 
 type Translate = (key: string, params: Record<string, string | number>, plural?: number) => string
 
@@ -30,7 +30,7 @@ export function formatGameDate(iso: string): string {
 function formatParam(param: LocalizedParam): string | number {
   if (typeof param !== 'object') return param
   if ('text' in param) return translate(param.text)
-  return 'money' in param ? formatCurrencyBRL(param.money) : formatGameDate(param.date)
+  return 'money' in param ? formatMoney(param.money) : formatGameDate(param.date)
 }
 
 /** Name of a cup phase, and of its matchday, in the current language. */
@@ -105,7 +105,7 @@ export const toMonthlyWage = (weekly: number) => weekly * WEEKS_PER_MONTH
 export const toWeeklyWage = (monthly: number) => Math.round(monthly / WEEKS_PER_MONTH)
 
 export function formatMonthlyWage(weekly: number): string {
-  return `${formatCurrencyBRL(toMonthlyWage(weekly))}${t('player.monthly', {})}`
+  return `${formatMoney(toMonthlyWage(weekly))}${t('player.monthly', {})}`
 }
 
 const LEGACY_FINANCE_CATEGORIES: Record<string, FinanceCategory> = {

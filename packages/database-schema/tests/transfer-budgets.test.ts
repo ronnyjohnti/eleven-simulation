@@ -21,19 +21,20 @@ describe('real transfer budgets', () => {
     expect(budgets).toEqual([...budgets].sort((a, b) => b - a))
   })
 
-  it('leaves every club room for more than one signing', () => {
-    expect(getRealTransferBudget('flamengo')).toBe(20_000_000)
-    expect(getRealTransferBudget('chapecoense')).toBeGreaterThan(2_000_000)
+  it('is the real spending in euros, with room for a signing in every club', () => {
+    expect(getRealTransferBudget('flamengo')).toBe(56_400_000)
+    expect(getRealTransferBudget('chapecoense')).toBe(1_000_000)
   })
 
   it('replaces the old defaults, with the money to use the budget, and keeps an edited one', () => {
     const update = (transferBudget: number, id = 'flamengo') =>
       withRealTransferBudget({ id, reputation: 95, finances: { balance: 9_000_000, transferBudget } })
         .finances
-    const updated = { transferBudget: 20_000_000 }
-    expect(update(950_000)).toEqual({ ...updated, balance: 28_050_000 })
-    expect(update(5_700_000)).toEqual({ ...updated, balance: 23_300_000 })
-    expect(update(20_000_000)).toEqual({ ...updated, balance: 9_000_000 })
+    const updated = { transferBudget: 56_400_000 }
+    expect(update(950_000)).toEqual({ ...updated, balance: 64_450_000 })
+    expect(update(5_700_000)).toEqual({ ...updated, balance: 59_700_000 })
+    expect(update(20_000_000)).toEqual({ ...updated, balance: 45_400_000 })
+    expect(update(56_400_000)).toEqual({ ...updated, balance: 9_000_000 })
     expect(update(123_456)).toEqual({ transferBudget: 123_456, balance: 9_000_000 })
     expect(update(950_000, 'custom')).toEqual({ transferBudget: 950_000, balance: 9_000_000 })
   })

@@ -30,7 +30,7 @@
         <KpiTile
           :label="t('staff.kpis.net')"
           icon="account_balance"
-          :value="formatSignedBRL(projection?.weeklyNet ?? 0)"
+          :value="formatSignedMoney(projection?.weeklyNet ?? 0)"
           :hint="t('staff.kpis.netHint')"
         />
       </div>
@@ -72,7 +72,7 @@
       :title="t('staff.fireConfirm.title', { name: dismissing.name })"
       :message="
         t('staff.fireConfirm.message', {
-          value: formatCurrencyBRL(getStaffSeverance(dismissing, date)),
+          value: formatMoney(getStaffSeverance(dismissing, date)),
         })
       "
       :confirm-label="t('staff.fire')"
@@ -104,8 +104,9 @@ import StaffRoleCard from '@/components/staff/StaffRoleCard.vue'
 import { useClubFinances } from '@/composables/useClubFinances'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useStaffStore } from '@/stores/useStaffStore'
-import { formatCurrencyBRL, formatMonthYear, formatSignedBRL } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import { errorText, formatMonthlyWage } from '@/utils/gameText'
+import { formatMoney, formatSignedMoney } from '@/utils/money'
 
 const { t, locale } = useI18n()
 const staffStore = useStaffStore()

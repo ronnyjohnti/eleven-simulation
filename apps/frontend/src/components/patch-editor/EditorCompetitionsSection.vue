@@ -26,7 +26,7 @@ function leagueToCup(leagueId: string) {
   const { leagues, cups = [] } = database.value
   const league = leagues.find(({ id }) => id === leagueId)
   if (!league) return
-  const { id, name, country, foreignPlayerLimit, prizes = {} } = league
+  const { id, name, country, foreignPlayerLimit, prizes = {}, currency } = league
   const { champion = 0, runnerUp = 0 } = prizes
   database.value.cups = [
     ...cups,
@@ -36,6 +36,7 @@ function leagueToCup(leagueId: string) {
       country,
       foreignPlayerLimit: foreignPlayerLimit ?? null,
       prizes: { champion, runnerUp },
+      ...(currency ? { currency } : {}),
       phases: phasesForClubs(leagueClubIds(leagues, props.clubs, id)),
       guestClubs: [],
     },
@@ -48,7 +49,7 @@ function cupToLeague(cupId: string) {
   const { leagues, cups = [] } = database.value
   const cup = cups.find(({ id }) => id === cupId)
   if (!cup) return
-  const { id, name, country, foreignPlayerLimit, prizes } = cup
+  const { id, name, country, foreignPlayerLimit, prizes, currency } = cup
   database.value.leagues = [
     ...leagues,
     {
@@ -58,6 +59,7 @@ function cupToLeague(cupId: string) {
       tier: leagues.filter((league) => league.country === country).length + 1,
       ...(typeof foreignPlayerLimit === 'number' ? { foreignPlayerLimit } : {}),
       ...(prizes ? { prizes } : {}),
+      ...(currency ? { currency } : {}),
       clubIds: [],
     },
   ]

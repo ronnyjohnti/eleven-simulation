@@ -177,6 +177,7 @@ export const COPA_DO_BRASIL: CupDefinition = {
   season: { start: '01-01', firstMatch: '02-15' },
   // CBF has not published the prizes of 2027, so these are the ones of 2026. In the first phases,
   // the ones of the clubs outside the first and second divisions.
+  currency: 'BRL',
   prizes: { champion: 78_000_000, runnerUp: 34_000_000 },
   discipline: {
     yellowCardBans: [{ yellowCards: 3, matches: 1 }],

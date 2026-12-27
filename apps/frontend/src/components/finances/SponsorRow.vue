@@ -11,7 +11,7 @@
     </div>
     <div class="flex items-center gap-4 ml-auto">
       <strong class="font-data-mono text-sm text-on-surface whitespace-nowrap">
-        {{ t('finances.sponsorDeals.perYear', { value: formatCurrencyBRL(sponsor.value) }) }}
+        {{ t('finances.sponsorDeals.perYear', { value: formatMoney(sponsor.value) }) }}
       </strong>
       <slot name="action" />
     </div>
@@ -21,7 +21,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { Sponsorship } from '@eleven/shared-types'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 defineProps<{ sponsor: Sponsorship }>()
 

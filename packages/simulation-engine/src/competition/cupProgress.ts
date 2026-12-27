@@ -7,6 +7,7 @@ import type {
 } from '@eleven/shared-types'
 import { involvesClub, matchClubIds } from '../calendar/userMatch'
 import { withArrivals, type FindCup } from './cupArrivals'
+import { competitionMoney } from '../finance/currency'
 import { payPrizes, phasePrizes, type PrizePayment } from '../finance/prizes'
 import { hashSeed } from '../transfer/dates'
 import { advanceCupRound, getCupStage } from './cup'
@@ -82,10 +83,10 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
     const { champion = 0, runnerUp = 0 } = cup.rules.prizes ?? {}
     const text = (key: string) => localized(`finances.entries.${key}`, { cup: cup.name })
     if (champion > 0) {
-      prizes.push({ clubId: advance.championId, amount: champion, text: text('championPrize') })
+      prizes.push({ clubId: advance.championId, amount: competitionMoney(cup.rules, champion), text: text('championPrize') })
     }
     if (runnerUp > 0 && advance.runnerUpId) {
-      prizes.push({ clubId: advance.runnerUpId, amount: runnerUp, text: text('runnerUpPrize') })
+      prizes.push({ clubId: advance.runnerUpId, amount: competitionMoney(cup.rules, runnerUp), text: text('runnerUpPrize') })
     }
     return {
       cup: {

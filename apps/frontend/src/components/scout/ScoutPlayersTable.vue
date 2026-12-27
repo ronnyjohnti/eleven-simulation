@@ -32,7 +32,7 @@
           <span v-else class="text-xs text-on-surface-variant">{{ t('scout.noClub') }}</span>
         </td>
         <td class="text-right font-data-mono whitespace-nowrap">
-          {{ formatCurrencyBRL(player.value) }}
+          {{ formatMoney(player.value) }}
         </td>
         <td class="text-right font-data-mono whitespace-nowrap">
           {{ formatMonthlyWage(player.salary) }}
@@ -78,8 +78,8 @@ import BaseTable from '@/components/base/BaseTable.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import PlayerCell from '@/components/app/PlayerCell.vue'
 import RowButton from '@/components/app/RowButton.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { formatMonthlyWage } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const PAGE = 25
 

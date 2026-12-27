@@ -68,8 +68,12 @@
               @change="setClearedYellows(cup, $event)"
             />
           </label>
+          <label class="field">
+            {{ t('patchEditor.currency') }}
+            <EditorCurrencySelect v-model="cup.currency" :country="cup.country" />
+          </label>
           <label v-for="prize in TITLE_PRIZES" :key="prize" class="field">
-            {{ t(`patchEditor.cups.${prize}Prize`) }}
+            {{ t(`patchEditor.cups.${prize}Prize`, { currency: symbolOf(cup) }) }}
             <input
               :value="cup.prizes?.[prize] ?? ''"
               type="number"
@@ -144,12 +148,15 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, CupDefinition } from '@eleven/shared-types'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
+import { currencyOfCountry } from '@eleven/simulation-engine'
+import { currencySymbol } from '@/utils/money'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { cupStatus, leagueClubIds } from '@/utils/cupStatus'
 import { CUP_TEMPLATES, cupTemplatePhases, type CupTemplate } from '@/utils/cupTemplates'
 import EditorCupGuests from './EditorCupGuests.vue'
 import EditorCupPhases from './EditorCupPhases.vue'
+import EditorCurrencySelect from './EditorCurrencySelect.vue'
 import EditorSeasonFields from './EditorSeasonFields.vue'
 
 const props = defineProps<{ leagues: DatabaseLeagueDefinition[]; clubs: Club[] }>()
@@ -189,6 +196,9 @@ function numberOf(event: Event): number | null {
   const { value } = event.target as HTMLInputElement | HTMLSelectElement
   return value === '' || Number.isNaN(Number(value)) ? null : Number(value)
 }
+
+const symbolOf = ({ currency, country }: CupDefinition) =>
+  currencySymbol(currency ?? currencyOfCountry(country))
 
 function setChampionPhase(cup: CupDefinition, phase: number | null) {
   if (phase) cup.championPhase = phase

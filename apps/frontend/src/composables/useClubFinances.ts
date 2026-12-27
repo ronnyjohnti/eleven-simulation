@@ -1,9 +1,10 @@
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { Club, Competition, Match, Player, Sponsorship } from '@eleven/shared-types'
+import type { BroadcastDeal, Club, Competition, Match, Player, Sponsorship } from '@eleven/shared-types'
 import {
-  currentSeasonCompetitions,
+  economyContext,
   evaluateBoardConfidence,
   getActiveClauses,
+  leagueOfClub,
   MAX_FINANCE_ENTRIES_HISTORY,
   toCareerDateKey,
 } from '@eleven/simulation-engine'
@@ -65,13 +66,19 @@ export function useClubFinances() {
     ),
   )
 
+  const league = computed(() => club.value && leagueOfClub(club.value, competitions.value))
+  const leagueClubs = computed(() => {
+    const ids = new Set(league.value?.clubIds)
+    return clubs.value.filter(({ id }) => ids.has(id))
+  })
+  const weeklyIncome = computed(() =>
+    (projection.value?.lines ?? []).reduce((sum, { amount }) => sum + Math.max(0, amount), 0),
+  )
+
   const board = computed(() => {
     if (!club.value) return null
-    const league = currentSeasonCompetitions(competitions.value).find(
-      (item) => item.type === 'league' && item.clubIds.includes(clubId.value),
-    )
-    const total = league?.clubIds.length ?? 20
-    const index = (league?.standings ?? []).findIndex((row) => row.clubId === clubId.value)
+    const total = league.value?.clubIds.length ?? 20
+    const index = (league.value?.standings ?? []).findIndex((row) => row.clubId === clubId.value)
     const position = index >= 0 ? index + 1 : Math.ceil(total / 2)
     return { ...evaluateBoardConfidence(club.value, position, total), position, total }
   })
@@ -108,6 +115,24 @@ export function useClubFinances() {
 
   const signSponsor = (offer: Sponsorship) =>
     run(() => financeStore.signSponsor(offer, date.value))
+  const signBroadcast = (offer: BroadcastDeal) => run(() =>
+    financeStore.signBroadcast(
+      offer,
+      economyContext(
+        {
+          saveId: saveStore.currentSave?.id ?? '',
+          managedClubId: clubId.value,
+          date: date.value,
+        },
+        competitions.value,
+        clubs.value,
+      ),
+    ),
+  )
+  const payDebt = (index: number, amount: number) =>
+    run(() => financeStore.payBankDebt(index, amount, date.value))
+  const borrow = (amount: number, months: number) =>
+    run(() => financeStore.borrow(amount, months, weeklyIncome.value, date.value))
   const expandStadium = (seats: number) => run(() => financeStore.expandStadium(seats, date.value))
   const upgradeAcademy = () => run(() => financeStore.upgradeAcademy(date.value))
   const improveTrainingCenter = () => run(() => financeStore.improveTrainingCenter(date.value))
@@ -133,6 +158,12 @@ export function useClubFinances() {
     projection,
     clauses,
     board,
+    league,
+    leagueClubs,
+    weeklyIncome,
+    signBroadcast,
+    payDebt,
+    borrow,
     signSponsor,
     expandStadium,
     upgradeAcademy,

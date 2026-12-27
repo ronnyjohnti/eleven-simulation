@@ -11,9 +11,11 @@ import { getRealTransferBudget } from '../../../../packages/database-schema/src/
 import { calculateAbility } from '../../../../packages/simulation-engine/src/match/strength'
 import { rollPotential } from '../../../../packages/simulation-engine/src/training/potential'
 import { hashSeed } from '../../../../packages/simulation-engine/src/transfer/dates'
+import { fairWeeklyWage } from '../../../../packages/simulation-engine/src/transfer/wages'
 import { withMarketValue } from '../../../../packages/simulation-engine/src/transfer/valuation'
 import { SeededRandom } from '../../../../packages/simulation-engine/src/utils/rng'
 import { COPA_DO_BRASIL, withClubState } from '../../../../packages/database-schema/src/seeds/brazil-cup-clubs'
+import { leagueBroadcast, startingDebts, ticketPrice } from '../../../../packages/database-schema/src/seeds/finances'
 import { LEAGUE_SEASONS } from '../../../../packages/database-schema/src/seeds/seasons'
 import { LEAGUES, SERIE_B } from './clubs'
 import { CONTINENTAL_CUPS, TM_GUESTS, WIKI_GUESTS } from './continental'
@@ -168,7 +170,7 @@ function shortName(name: string): string {
   return words.slice(start).join(' ')
 }
 
-function createPlayer(source: Source): Player {
+function createPlayer(source: Source, countryCode: string | undefined): Player {
   const { position, age } = source
   const rng = new SeededRandom(hashSeed(`real:${source.id}`))
   const noise = (size: number) => (rng.next() + rng.next() - 1) * size
@@ -222,8 +224,7 @@ function createPlayer(source: Source): Player {
   const promised = age < 24 ? abilityFromValue(source.euros, 24, position) + (24 - age) * 0.6 : 0
   player.hidden.potential = Math.round(clamp(Math.max(rollPotential(player), promised), 0, 97))
   const valued = withMarketValue(player)
-  // The share of his value that the game takes as a fair wage.
-  return { ...valued, salary: Math.max(1000, Math.round((valued.value * 0.008) / 10) * 10) }
+  return { ...valued, salary: fairWeeklyWage(valued, countryCode) }
 }
 
 /** Prices stop being updated when a player leaves the leagues of the data, so old ones fade. */
@@ -361,9 +362,15 @@ export async function build(dataDir: string, output: string) {
 
   const eurosByClub = new Map<string, number>()
   for (const s of sources.values()) eurosByClub.set(s.clubId, (eurosByClub.get(s.clubId) ?? 0) + s.euros)
+  const countryOfClub = new Map<string, string>([
+    ...LEAGUES.flatMap(({ clubs, country }) => clubs.map(([, id]) => [id, country] as [string, string])),
+    ...SERIE_B.map(([, id]) => [id, 'BRA'] as [string, string]),
+    ...Object.values(TM_GUESTS).flat().map(([, id, , , country]) => [id, country] as [string, string]),
+    ...Object.values(WIKI_GUESTS).flat().map(([, id, , , country]) => [id, country] as [string, string]),
+  ])
   // Whoever has a photo in the FM numbering takes that id, which the game and face packs look for
   const fmIds = faces as Record<string, string>
-  const players = [...sources.values()].map(createPlayer).map((player) => {
+  const players = [...sources.values()].map((source) => createPlayer(source, countryOfClub.get(source.clubId))).map((player) => {
     const fmId = fmIds[player.id]
     return fmId ? { ...player, id: `fm_${fmId}` } : player
   })
@@ -382,20 +389,21 @@ export async function build(dataDir: string, output: string) {
     const reputation = Math.round(
       clamp(tradition.has(id) ? (fromSquad + tradition.get(id)!) / 2 : fromSquad, 40, 99),
     )
-    const rate = league.country === 'BRA' ? 120_000 : 180_000
+    const weeklyWage = players.reduce((sum, p) => sum + (p.clubId === id ? p.salary : 0), 0)
+    // Clubs without a published total: a tenth of the squad's price
+    const transferBudget =
+      getRealTransferBudget(id) ?? Math.max(300_000, Math.round(millions) * 100_000)
     crests.set(id, `public/clubs/${crest}.png`)
     return {
       id, name, shortName: short, countryCode: league.country, competitionId: league.id,
       gender: 'male' as const, reputation,
       finances: {
-        balance: reputation * rate, weeklyWage: 0,
-        // Clubs without a published total: a tenth of the squad's price, on the same curve.
-        transferBudget:
-          getRealTransferBudget(id) ??
-          Math.round((20_000_000 * (Math.max(2, millions * 0.63) / 341.4) ** 0.4) / 10_000) * 10_000,
-        revenues: [], expenses: [], sponsors: [], debts: [],
+        // The signings of a year and a quarter of wages
+        balance: Math.round((transferBudget + weeklyWage * 13) / 100_000) * 100_000,
+        weeklyWage, transferBudget,
+        revenues: [], expenses: [], sponsors: [], debts: startingDebts(id, START),
       },
-      stadium: { name: stadium, capacity },
+      stadium: { name: stadium, capacity, ...(ticketPrice(league.country) ? { ticketPrice: ticketPrice(league.country) } : {}) },
       tactics: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
       aiProfile: {
         type: reputation >= 85 ? 'buyer' : reputation >= 65 ? 'developer' : 'seller',
@@ -434,6 +442,7 @@ export async function build(dataDir: string, output: string) {
       leagues: LEAGUES.map(({ id, name, country, tier }) => ({
         id, name, country, tier,
         clubIds: clubs.filter((club) => club.competitionId === id).map((club) => club.id),
+        broadcast: leagueBroadcast(id, clubs.filter((club) => club.competitionId === id).length),
         ...(LEAGUE_SEASONS[id] ? { season: LEAGUE_SEASONS[id] } : {}),
       })),
       cups: [COPA_DO_BRASIL, ...CONTINENTAL_CUPS],

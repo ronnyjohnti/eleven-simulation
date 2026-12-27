@@ -16,7 +16,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
-import { getYouthAcademyQuality, getYouthAcademyUpgradeCost } from '@eleven/simulation-engine'
+import {
+  facilityUpkeep,
+  getYouthAcademyQuality,
+  getYouthAcademyUpgradeCost,
+} from '@eleven/simulation-engine'
+import { formatMoney } from '@/utils/money'
 import FacilityPanel, { type FacilityLink } from './FacilityPanel.vue'
 
 const props = defineProps<{ club: Club; busy: boolean; link?: FacilityLink }>()
@@ -30,9 +35,14 @@ const facts = computed(() => {
     label: t('finances.infrastructure.maxPotential'),
     value: String(getYouthAcademyQuality(props.club.youthAcademy.level).maxPotential),
   }
-  if (cost.value === null) return [now]
+  const upkeep = {
+    label: t('finances.infrastructure.upkeep'),
+    value: formatMoney(facilityUpkeep(props.club).academy),
+  }
+  if (cost.value === null) return [now, upkeep]
   return [
     now,
+    upkeep,
     {
       label: t('finances.infrastructure.nextLevel'),
       value: t('finances.infrastructure.nextLevelGain'),

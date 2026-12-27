@@ -8,6 +8,7 @@ import type {
   TransferResponse,
 } from '@eleven/shared-types'
 import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
+import { fairWeeklyWage } from './wages'
 import { localized } from '../utils/localized'
 
 /** A valued player asks for more, but never above this many times the current salary. */
@@ -21,10 +22,10 @@ export interface ContractRenewalResult {
 }
 
 /** The current salary, or more when the player became worth it. */
-export function getExpectedSalary(player: Player): number {
+export function getExpectedSalary(player: Player, club?: Pick<Club, 'countryCode'>): number {
   return Math.max(
     player.salary,
-    Math.min(player.salary * MAX_RENEWAL_RAISE, Math.round(player.value * 0.008)),
+    Math.min(player.salary * MAX_RENEWAL_RAISE, fairWeeklyWage(player, club?.countryCode)),
   )
 }
 
@@ -42,7 +43,7 @@ export function evaluateContractRenewal(
   const moraleFactor = player.morale < 40 ? 1.15 : player.morale >= 80 ? 0.95 : 1.0
   const requestedSalary = Math.max(
     1000,
-    Math.round(getExpectedSalary(player) * repDiscount * moraleFactor),
+    Math.round(getExpectedSalary(player, club) * repDiscount * moraleFactor),
   )
   return acceptContractTerms(requestedSalary, offeredSalary, contractYears, currentDate)
 }

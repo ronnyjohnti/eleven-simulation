@@ -1,6 +1,14 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import type { Save, Competition, Match, Club, Player, InboxMessage } from '@eleven/shared-types'
+import { ref, watch } from 'vue'
+import type {
+  Save,
+  Competition,
+  ExchangeRates,
+  Match,
+  Club,
+  Player,
+  InboxMessage,
+} from '@eleven/shared-types'
 import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import {
@@ -10,24 +18,30 @@ import {
   DATABASES,
   FOREIGN_CLUBS,
   getDatabaseCups,
+  startingDebts,
   withRealTransferBudget,
   type ClubSeed,
 } from '@eleven/database-schema'
 import {
+  FALLBACK_RATES,
   baseCompetitionId,
   calculateStandings,
   currentSeasonCompetitions,
   describeCupDraw,
   localized,
   seasonLabel,
+  withExchangeRate,
   withFairSponsorValues,
   withIndividualPotential,
+  fairWeeklyWage,
   withMarketValue,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getSaveDbName } from '@/db'
 import { buildClubEntity } from '@/services/club-entity'
 import { BRAZIL_FOREIGN_PLAYER_LIMIT, createCareerWorld } from '@/services/career-competitions'
+import { fetchExchangeRates } from '@/services/exchange-rates'
+import { setMoneyContext } from '@/utils/money'
 import { updateCupWorld } from '@/services/cup-world'
 import { importSaveFile } from '@/services/save-file'
 import { stampArrival } from '@/db/repositories/inboxRepo'
@@ -50,7 +64,10 @@ type SaveDatabase = Dexie & {
   inbox_messages: Table<InboxMessage, string>
 }
 
-function createSeedClubs(leagueId: string): Array<Club & { competitionId: string }> {
+function createSeedClubs(
+  leagueId: string,
+  startDate: string,
+): Array<Club & { competitionId: string }> {
   const countryCode = DATABASES.flatMap((database) => database.leagues).find(
     (league) => league.id === leagueId,
   )?.country
@@ -64,9 +81,13 @@ function createSeedClubs(leagueId: string): Array<Club & { competitionId: string
   const clubSet = new Set(league.clubIds)
   return allSeeds
     .filter((club) => clubSet.has(club.id))
-    .map((club) =>
-      withRealTransferBudget(buildClubEntity(club, leagueId, countryCode, ALL_SEED_PLAYERS)),
-    )
+    .map((club) => {
+      const full = withRealTransferBudget(
+        buildClubEntity(club, leagueId, countryCode, ALL_SEED_PLAYERS),
+      )
+      const debts = startingDebts(club.id, startDate)
+      return { ...full, finances: { ...full.finances, debts } }
+    })
 }
 
 function createMatchStats(): Match['stats'] {
@@ -99,6 +120,15 @@ function seedFromMatchId(id: string): number {
 /** Players of older databases and saves get their own potential and an up-to-date value. */
 const toCareerPlayer = (player: Player) => withMarketValue(withIndividualPotential(player))
 
+/** The generated players come with random wages; the market of each country sets fair ones. */
+function withFairWages(players: Player[], clubs: Club[]): Player[] {
+  const countries = new Map(clubs.map((club) => [club.id, club.countryCode]))
+  return players.map((player) => {
+    const valued = toCareerPlayer(player)
+    return { ...valued, salary: fairWeeklyWage(valued, countries.get(player.clubId ?? '')) }
+  })
+}
+
 async function refreshPlayers(table: Table<Player, string>): Promise<void> {
   const players = await table.toArray()
   const outdated = players
@@ -107,17 +137,34 @@ async function refreshPlayers(table: Table<Player, string>): Promise<void> {
   if (outdated.length > 0) await table.bulkPut(outdated)
 }
 
+/** Prizes from before each competition had its currency: in reais, but for the European cups. */
+function withPrizeCurrency(competition: Competition, exchange: ExchangeRates): Competition {
+  if (competition.rules.exchangeRate) return competition
+  const currency = competition.id.startsWith('eu-') ? 'EUR' : 'BRL'
+  const rules = { currency, ...competition.rules }
+  return { ...competition, rules: withExchangeRate(rules, competition.country ?? '', exchange) }
+}
+
 /** Atomic, so that a week advanced meanwhile is never overwritten with what was read before it. */
-function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
+function normalizeSaveWorld(
+  db: SaveDatabase,
+  save: Save,
+): Promise<void> {
   return db.transaction(
     'rw',
     [db.clubs, db.players, db.youth_players, db.competitions, db.matches],
-    () => updateSaveWorld(db, playerClubId),
+    () => updateSaveWorld(db, save),
   )
 }
 
-async function updateSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
+async function updateSaveWorld(
+  db: SaveDatabase,
+  { playerClubId, currentDate, exchange = FALLBACK_RATES }: Save,
+): Promise<void> {
   await updateCupWorld(db)
+  await db.competitions.bulkPut(
+    (await db.competitions.toArray()).map((item) => withPrizeCurrency(item, exchange)),
+  )
   await db.clubs.bulkPut(
     (await db.clubs.toArray()).map((club) => withFairSponsorValues(withRealTransferBudget(club))),
   )
@@ -131,7 +178,7 @@ async function updateSaveWorld(db: SaveDatabase, playerClubId: string): Promise<
   if (!competition) return
 
   const existingClubs = new Map((await db.clubs.toArray()).map((club) => [club.id, club]))
-  const clubs = createSeedClubs(baseCompetitionId(competition.id)).map((club) => {
+  const clubs = createSeedClubs(baseCompetitionId(competition.id), currentDate).map((club) => {
     const existing = existingClubs.get(club.id)
     const resolvedCountry = existing?.countryCode || club.countryCode
     return {
@@ -187,6 +234,10 @@ export const useSaveStore = defineStore('save', () => {
   const playerClub = ref<Club | null>(null)
   const saves = ref<Save[]>([])
   const { activeDb, activeSaveId, setActiveSaveId } = useActiveDb()
+  watch([currentSave, playerClub], ([save, club]) => setMoneyContext(save, club), {
+    immediate: true,
+    flush: 'sync',
+  })
 
   async function createSave(newSave: Save, opts?: CreateSaveOptions) {
     let save = newSave
@@ -206,9 +257,9 @@ export const useSaveStore = defineStore('save', () => {
 
     if (dbDef) {
       for (const lg of dbDef.leagues) {
-        worldClubs.push(...createSeedClubs(lg.id))
+        worldClubs.push(...createSeedClubs(lg.id, dbDef.startDate))
       }
-      worldPlayers = ALL_SEED_PLAYERS
+      worldPlayers = withFairWages(ALL_SEED_PLAYERS, worldClubs)
     } else {
       const custom = await findDatabase(databaseId)
       if (!custom) {
@@ -244,7 +295,9 @@ export const useSaveStore = defineStore('save', () => {
       throw new Error(`Club "${save.playerClubId}" is not part of league "${leagueId}"`)
     }
 
+    const exchange = await fetchExchangeRates()
     const world = createCareerWorld({
+      exchange,
       definition: dbDef,
       clubs: worldClubs,
       players: worldPlayers.map(toCareerPlayer),
@@ -254,7 +307,7 @@ export const useSaveStore = defineStore('save', () => {
       baseDate: opts?.startDate ?? save.currentDate,
     })
     const { competitions, matches, startDate: startDateStr } = world
-    save = { ...save, currentDate: startDateStr }
+    save = { ...save, currentDate: startDateStr, exchange }
     worldClubs = world.clubs
     const ownCompetition = competitions.find(({ id }) => id === leagueId)
     const seasonId = ownCompetition ? seasonLabel(ownCompetition) : ''
@@ -339,7 +392,7 @@ export const useSaveStore = defineStore('save', () => {
       const adb = activeDb.value
       if (adb) {
         const saveDb = adb as SaveDatabase
-        await normalizeSaveWorld(saveDb, save.playerClubId)
+        await normalizeSaveWorld(saveDb, save)
         playerClub.value = (await saveDb.clubs.get(save.playerClubId)) ?? null
       }
     }
@@ -376,7 +429,7 @@ export const useSaveStore = defineStore('save', () => {
         const adb = activeDb.value
         if (adb) {
           const saveDb = adb as SaveDatabase
-          await normalizeSaveWorld(saveDb, save.playerClubId)
+          await normalizeSaveWorld(saveDb, save)
           playerClub.value = (await saveDb.clubs.get(save.playerClubId)) ?? null
         }
       }

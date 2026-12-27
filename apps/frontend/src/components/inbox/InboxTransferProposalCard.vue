@@ -35,6 +35,7 @@
       <InboxProposalPlayerCard :player="player" :season-label="seasonLabel" />
       <InboxProposalTerms
         :offer="transferOffer"
+        :currency="currency"
         :title="t('inbox.financialBreakdown.title')"
         icon="request_quote"
         original
@@ -49,6 +50,7 @@
     <InboxProposalTerms
       v-if="wasNegotiated"
       :offer="transferOffer"
+      :currency="currency"
       :title="t('inbox.financialBreakdown.negotiatedTitle')"
       icon="handshake"
     />
@@ -90,7 +92,7 @@
           {{
             isLoan
               ? t('inbox.actions.acceptLoan')
-              : t('inbox.actions.acceptOffer', { amount: formatCurrencyBRL(transferOffer.fee) })
+              : t('inbox.actions.acceptOffer', { amount: formatMoney(transferOffer.fee, currency) })
           }}
         </BaseButton>
       </div>
@@ -103,14 +105,16 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, InboxMessage, Player, TransferOffer } from '@eleven/shared-types'
+import { negotiationCurrency } from '@eleven/simulation-engine'
+import { useSaveStore } from '@/stores/useSaveStore'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import InboxProposalPlayerCard from './InboxProposalPlayerCard.vue'
 import InboxProposalStatus from './InboxProposalStatus.vue'
 import InboxProposalTerms from './InboxProposalTerms.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { messageBody, offerResponse } from '@/utils/gameText'
 import { primaryPosition } from '@/utils/playerPositions'
+import { formatMoney } from '@/utils/money'
 
 const DAY_MS = 24 * 3600 * 1000
 
@@ -127,6 +131,8 @@ const emit = defineEmits<{ accept: []; reject: []; negotiate: []; defer: [] }>()
 
 const { t } = useI18n()
 const feedback = ref('')
+const saveStore = useSaveStore()
+const currency = computed(() => negotiationCurrency(saveStore.playerClub, props.proposingClub))
 
 /** The offer knows better than the message: it can also be answered in the transfers screen. */
 const status = computed(() => props.transferOffer?.status ?? 'pending')
@@ -147,7 +153,7 @@ const narrative = computed(() => {
     player: player.name,
     age: player.age,
     position: primaryPosition(player),
-    fee: formatCurrencyBRL(offer.originalTerms?.fee ?? offer.fee),
+    fee: formatMoney(offer.originalTerms?.fee ?? offer.fee, currency.value),
   }
   return t(isLoan.value ? 'inbox.proposalOverview.loan' : 'inbox.proposalOverview.sale', params)
 })

@@ -44,7 +44,7 @@
           <span class="material-symbols-outlined text-primary text-[20px]">account_balance</span>
         </div>
         <div class="text-headline-md font-data-mono font-bold text-on-surface tracking-tight">
-          {{ formatCurrency(balance) }}
+          {{ formatMoney(balance) }}
         </div>
         <div class="flex items-center gap-1 mt-2 text-label-xs font-label-xs text-primary">
           <span class="material-symbols-outlined text-[14px]">trending_up</span>
@@ -59,14 +59,14 @@
           <span class="material-symbols-outlined text-secondary text-[20px]">shopping_bag</span>
         </div>
         <div class="text-headline-md font-data-mono font-bold text-secondary tracking-tight">
-          {{ formatCurrency(budget?.available ?? 0) }}
+          {{ formatMoney(budget?.available ?? 0) }}
         </div>
         <div class="w-full mt-2">
           <MeterBar :value="budget?.available ?? 0" :max="Math.max(1, budget?.budget ?? 0)" />
           <p class="mt-1.5 text-label-xs text-on-surface-variant">
             {{
               t('transfers.budget.ofYear', {
-                total: formatCurrency(budget?.budget ?? 0),
+                total: formatMoney(budget?.budget ?? 0),
                 year: budget?.year,
               })
             }}
@@ -79,7 +79,7 @@
             {{
               t('transfers.budget.later', {
                 year: later.year,
-                available: formatCurrency(later.available),
+                available: formatMoney(later.available),
               })
             }}
           </p>
@@ -93,7 +93,7 @@
           <span class="material-symbols-outlined text-tertiary-container text-[20px]">badge</span>
         </div>
         <div class="text-headline-md font-data-mono font-bold text-tertiary-container tracking-tight">
-          {{ formatCurrency(availableMonthlyWage) }}
+          {{ formatMoney(availableMonthlyWage) }}
           <span class="text-body-sm font-normal text-on-surface-variant">/{{ t('player.month') }}</span>
         </div>
         <div class="mt-2 text-label-xs font-label-xs text-on-surface-variant">
@@ -108,7 +108,7 @@
           <span class="material-symbols-outlined text-error text-[20px]">history_toggle_off</span>
         </div>
         <div class="text-headline-md font-data-mono font-bold text-on-surface tracking-tight">
-          {{ formatCurrency(obligationsTotal) }}
+          {{ formatMoney(obligationsTotal) }}
         </div>
         <div class="flex items-center gap-1 mt-2 text-label-xs font-label-xs text-on-surface-variant">
           <span class="material-symbols-outlined text-[14px]">schedule</span>
@@ -125,8 +125,8 @@ import { useI18n } from 'vue-i18n'
 import type { TransferBanStatus } from '@eleven/shared-types'
 import MeterBar from '@/components/app/MeterBar.vue'
 import { useTransferBudget } from '@/composables/useTransferBudget'
-import { formatCompactNumber } from '@/utils/formatters'
 import { toMonthlyWage } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   balance: number
@@ -155,15 +155,4 @@ const availableMonthlyWage = computed(() => {
   const weeklyRoom = Math.max(0, props.wageBudget - props.currentWages)
   return toMonthlyWage(weeklyRoom)
 })
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
 </script>

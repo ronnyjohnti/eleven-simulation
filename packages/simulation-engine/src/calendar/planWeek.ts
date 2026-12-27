@@ -1,6 +1,7 @@
 import type {
   Club,
   Competition,
+  FinanceCategory,
   InboxMessage,
   Match,
   Player,
@@ -21,7 +22,6 @@ import { developPlayer } from '../training/development'
 import {
   calculateWeeklyFinances,
   homeMatchesPerWeek,
-  withOperatingRevenue,
 } from '../finance/calculator'
 import { getTransferBudgetYear, installmentYear } from '../transfer/budget'
 import { buyerAcceptsCounter } from '../transfer/negotiation'
@@ -44,6 +44,8 @@ import { getPressContext } from './press'
 import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
 import { advanceDateByDaysUtc } from '../utils/date'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
+import { amortizeDebts } from '../finance/debts'
+import { economyContext, endingDeals, startEconomy, withWeeklyDeals } from '../finance/economy'
 import { localized } from '../utils/localized'
 
 /** The buyer waits this long for the manager to close a sale whose terms were accepted. */
@@ -169,88 +171,59 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     playersByClub.set(player.clubId, list)
   }
 
+  const economy = economyContext(
+    { saveId: snapshot.saveId, managedClubId: snapshot.playerClubId, date: nextDate },
+    snapshot.competitions,
+    snapshot.clubs,
+  )
   const updatedClubsList = snapshot.clubs.map((snapshotClub) => {
     const clubPlayers = playersByClub.get(snapshotClub.id) ?? []
     const club =
       snapshotClub.finances.operatingRevenue === undefined
-        ? withOperatingRevenue(
+        ? startEconomy(
             snapshotClub,
             clubPlayers,
             homeMatchesPerWeek(snapshotClub.id, snapshot.matches, snapshot.currentDate),
+            economy,
           )
-        : snapshotClub
+        : withWeeklyDeals(snapshotClub, economy)
+    const hasDebtPlan = club.finances.broadcastIncome !== undefined
     const financeResult = calculateWeeklyFinances(club, clubPlayers, {
       date: nextDate,
       homeMatch: homeMatchClubIds.has(club.id),
       staffWages: club.id === snapshot.playerClubId ? getStaffWages(staff) : 0,
     })
 
+    const { breakdown } = financeResult
+    const entries = (lines: [category: FinanceCategory, text: string, amount: number][]) =>
+      lines
+        .filter(([, , amount]) => amount > 0)
+        .map(([category, text, amount]) => ({
+          amount,
+          category,
+          text: localized(`finances.entries.${text}`),
+          date: nextDate,
+        }))
     const revenues = [
       ...club.finances.revenues,
-      ...(financeResult.breakdown.sponsorshipRevenue > 0
-        ? [
-            {
-              amount: financeResult.breakdown.sponsorshipRevenue,
-              category: 'sponsorship',
-              text: localized('finances.entries.sponsorship'),
-              date: nextDate,
-            },
-          ]
-        : []),
-      ...(financeResult.breakdown.operatingRevenue > 0
-        ? [
-            {
-              amount: financeResult.breakdown.operatingRevenue,
-              category: 'operating',
-              text: localized('finances.entries.operating'),
-              date: nextDate,
-            },
-          ]
-        : []),
-      ...(financeResult.breakdown.ticketRevenue > 0
-        ? [
-            {
-              amount: financeResult.breakdown.ticketRevenue,
-              category: 'tickets',
-              text: localized('finances.entries.tickets'),
-              date: nextDate,
-            },
-          ]
-        : []),
+      ...entries([
+        ['sponsorship', 'sponsorship', breakdown.sponsorshipRevenue],
+        ['broadcast', 'broadcast', breakdown.broadcastRevenue],
+        ['operating', 'operating', breakdown.operatingRevenue],
+        ['tickets', 'tickets', breakdown.ticketRevenue],
+      ]),
     ].slice(-MAX_FINANCE_ENTRIES_HISTORY)
 
     const expenses = [
       ...club.finances.expenses,
-      ...(financeResult.breakdown.wages > 0
-        ? [
-            {
-              amount: financeResult.breakdown.wages,
-              category: 'wages',
-              text: localized('finances.entries.wages'),
-              date: nextDate,
-            },
-          ]
-        : []),
-      ...(financeResult.breakdown.staffWages > 0
-        ? [
-            {
-              amount: financeResult.breakdown.staffWages,
-              category: 'staff',
-              text: localized('finances.entries.staffWages'),
-              date: nextDate,
-            },
-          ]
-        : []),
-      ...(financeResult.breakdown.debtInterest > 0
-        ? [
-            {
-              amount: financeResult.breakdown.debtInterest,
-              category: 'interest',
-              text: localized('finances.entries.interest'),
-              date: nextDate,
-            },
-          ]
-        : []),
+      ...entries([
+        ['wages', 'wages', breakdown.wages],
+        ['staff', 'staffWages', breakdown.staffWages],
+        ['maintenance', 'maintenance', breakdown.maintenance],
+        ['administration', 'administration', breakdown.administration],
+        ['debt', 'debtWeek', breakdown.debtPayment],
+        ['interest', 'interest', breakdown.debtInterest],
+      ]),
     ].slice(-MAX_FINANCE_ENTRIES_HISTORY)
 
     return {
@@ -258,6 +231,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       finances: {
         ...club.finances,
         balance: financeResult.balance,
+        debts: hasDebtPlan ? amortizeDebts(club.finances.debts, nextDate) : club.finances.debts,
         weeklyWage: financeResult.weeklyWages,
         revenues,
         expenses,
@@ -299,6 +273,22 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
 
   const staffContracts = planStaffContracts(staff, snapshot.playerClubId, nextDate)
   const inboxMessages: InboxMessage[] = [...staffContracts.messages]
+  const managedClub = snapshotClubsById.get(snapshot.playerClubId)
+  for (const deal of managedClub ? endingDeals(managedClub, snapshot.currentDate, nextDate) : []) {
+    inboxMessages.push({
+      id: `inbox_deal_${deal}_${nextDate.slice(0, 10)}`,
+      clubId: snapshot.playerClubId,
+      date: nextDate,
+      category: 'finance',
+      text: {
+        title: localized(`news.dealEnded.${deal}Title`),
+        subtitle: localized('news.dealEnded.subtitle'),
+        body: localized(`news.dealEnded.${deal}Body`),
+      },
+      read: false,
+      actionRoute: `/game/finances?tab=${deal === 'broadcast' ? 'broadcast' : 'sponsors'}`,
+    })
+  }
   if (loanResult.returnedLoanIds.length > 0) {
     inboxMessages.push({
       id: `loan_return_${nextDate.slice(0, 10)}_${loanResult.returnedLoanIds.length}`,

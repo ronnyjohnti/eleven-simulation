@@ -48,7 +48,7 @@
               </span>
             </span>
             <strong class="font-data-mono whitespace-nowrap">
-              {{ formatSignedBRL(entry.amount) }}
+              {{ formatSignedMoney(entry.amount) }}
             </strong>
           </li>
         </ul>
@@ -78,13 +78,14 @@ import {
   movesCash,
   type LedgerEntry,
 } from '@/utils/finances'
-import { formatMonthYear, formatSignedBRL } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import {
   financeCategoryCode,
   financeCategoryLabel,
   financeDescription,
   formatGameDate,
 } from '@/utils/gameText'
+import { formatSignedMoney } from '@/utils/money'
 
 const PAGE = 10
 

@@ -37,7 +37,7 @@
           </div>
 
           <div class="flex items-center gap-3 text-body-sm font-data-mono flex-wrap">
-            <span class="text-primary font-bold">{{ formatCurrency(o.fee) }}</span>
+            <span class="text-primary font-bold">{{ formatMoney(o.fee, getCurrency(o)) }}</span>
             <span class="text-outline">•</span>
             <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary) }}</span>
             <span class="text-outline">•</span>
@@ -113,9 +113,9 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { TransferOffer } from '@eleven/shared-types'
+import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import { formatMonthlyWage, offerResponse } from '@/utils/gameText'
-import { formatCompactNumber } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   currentDate: string
@@ -123,6 +123,7 @@ const props = defineProps<{
   isIncoming: boolean
   getPlayerName: (id: string) => string
   getClubName: (id: string) => string
+  getCurrency: (offer: TransferOffer) => CurrencyCode
 }>()
 
 const emit = defineEmits<{
@@ -154,16 +155,5 @@ function statusBadgeClass(status: string): string {
     default:
       return 'bg-tertiary-container/20 text-tertiary-container border-tertiary-container/40'
   }
-}
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
 }
 </script>

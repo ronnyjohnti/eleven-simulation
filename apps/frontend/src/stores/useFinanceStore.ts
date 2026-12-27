@@ -3,6 +3,7 @@ import { ref, computed, toRaw } from 'vue'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
+  BroadcastDeal,
   Club,
   ClubFinances,
   FinanceEntry,
@@ -14,10 +15,15 @@ import {
   getClubTransferBan,
   getObligationOverdueTotal,
   getObligationRemainingTotal,
+  payDebt,
+  signBroadcastDeal,
   signSponsorDeal,
+  takeLoan,
   upgradeStadium,
   upgradeTrainingCenter,
   upgradeYouthAcademy,
+  withWeeklyDeals,
+  type EconomyContext,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { errorText } from '@/utils/gameText'
@@ -151,6 +157,19 @@ export const useFinanceStore = defineStore('finance', () => {
     await persistClubUpdate(updated)
   }
 
+  /** The managed club without the proxies of Vue, to be changed by the engine. */
+  function plainClub(): Club {
+    if (!club.value) throw new Error('No club loaded')
+    return JSON.parse(JSON.stringify(toRaw(club.value))) as Club
+  }
+
+  const signBroadcast = (offer: BroadcastDeal, context: EconomyContext) =>
+    persistClubUpdate(withWeeklyDeals(signBroadcastDeal(plainClub(), { ...toRaw(offer) }), context))
+  const borrow = (amount: number, months: number, weeklyIncome: number, currentDate: string) =>
+    persistClubUpdate(takeLoan(plainClub(), amount, months, weeklyIncome, currentDate))
+  const payBankDebt = (index: number, amount: number, currentDate: string) =>
+    persistClubUpdate(payDebt(plainClub(), index, amount, currentDate))
+
   return {
     club,
     finances,
@@ -169,5 +188,8 @@ export const useFinanceStore = defineStore('finance', () => {
     upgradeAcademy,
     improveTrainingCenter,
     signSponsor,
+    signBroadcast,
+    borrow,
+    payBankDebt,
   }
 })

@@ -11,11 +11,11 @@
     <template v-if="cost !== null">
       <BaseButton :disabled="busy || balance < cost" @click="$emit('upgrade')">
         {{
-          t('finances.infrastructure.upgrade', { level: level + 1, cost: formatCurrencyBRL(cost) })
+          t('finances.infrastructure.upgrade', { level: level + 1, cost: formatMoney(cost) })
         }}
       </BaseButton>
       <p v-if="balance < cost" class="text-xs text-on-surface-variant text-center">
-        {{ t('finances.infrastructure.missing', { value: formatCurrencyBRL(cost - balance) }) }}
+        {{ t('finances.infrastructure.missing', { value: formatMoney(cost - balance) }) }}
       </p>
     </template>
     <p v-else class="text-sm text-on-surface">{{ t('finances.infrastructure.maxLevel') }}</p>
@@ -29,7 +29,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import MeterBar from '@/components/app/MeterBar.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import FactList from './FactList.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 export interface FacilityLink {
   route: string

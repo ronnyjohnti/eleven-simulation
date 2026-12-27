@@ -33,7 +33,7 @@
         <KpiTile
           :label="t('scout.kpis.budget')"
           icon="payments"
-          :value="formatCurrencyBRL(budget?.available ?? 0)"
+          :value="formatMoney(budget?.available ?? 0)"
           :hint="t('scout.kpis.budgetHint', { year: budget?.year })"
         />
       </div>
@@ -132,13 +132,13 @@ import { useScouting } from '@/composables/useScouting'
 import { useScoutStore } from '@/stores/useScoutStore'
 import { useStaffStore } from '@/stores/useStaffStore'
 import { useTransferStore } from '@/stores/useTransferStore'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
 import {
   createDefaultMarketFilters,
   filterMarketPlayers,
   hasActiveMarketFilters,
 } from '@/utils/transferMarketFilters'
+import { formatMoney } from '@/utils/money'
 
 const TABS = [
   { id: 'reports', icon: 'description' },

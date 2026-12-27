@@ -47,7 +47,7 @@
                 </span>
               </span>
               <strong class="font-data-mono whitespace-nowrap">
-                {{ formatSignedBRL(item.amount) }}
+                {{ formatSignedMoney(item.amount) }}
               </strong>
             </li>
           </ul>
@@ -63,7 +63,7 @@
                 'finances.projection.seasonEnd',
                 {
                   weeks: projection.weeksLeft,
-                  value: formatCurrencyBRL(projection.finalBalance),
+                  value: formatMoney(projection.finalBalance),
                 },
                 projection.weeksLeft,
               )
@@ -75,9 +75,7 @@
             <span class="flex flex-col min-w-0">
               <strong class="text-sm text-on-surface">{{ translate(board.target) }}</strong>
               <span class="text-xs text-on-surface-variant">
-                {{
-                  t('finances.board.position', { position: board.position, total: board.total })
-                }}
+                {{ t('finances.board.position', { position: board.position, total: board.total }) }}
               </span>
             </span>
             <span class="text-right text-xs text-on-surface-variant">
@@ -91,27 +89,40 @@
         </SectionPanel>
       </div>
     </div>
+    <ExchangeNote />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Club, TransferObligation } from '@eleven/shared-types'
-import { getInstallmentTotalDue, type BoardConfidenceReport } from '@eleven/simulation-engine'
+import type { Club, Competition, TransferObligation } from '@eleven/shared-types'
+import {
+  getInstallmentTotalDue,
+  isBroadcastDealActive,
+  type BoardConfidenceReport,
+} from '@eleven/simulation-engine'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import MeterBar from '@/components/app/MeterBar.vue'
 import BalanceChart from './BalanceChart.vue'
 import CategoryBars from './CategoryBars.vue'
+import ExchangeNote from './ExchangeNote.vue'
 import FinanceKpis from './FinanceKpis.vue'
-import { balanceHistory, type FinanceProjection, type LedgerEntry } from '@/utils/finances'
-import { formatCurrencyBRL, formatSignedBRL } from '@/utils/formatters'
+import {
+  balanceHistory,
+  isSponsorActive,
+  type FinanceProjection,
+  type LedgerEntry,
+} from '@/utils/finances'
 import { formatGameDate, translate } from '@/utils/gameText'
+import { formatMoney, formatSignedMoney } from '@/utils/money'
 
 const NEXT_COMMITMENTS = 5
 
 const props = defineProps<{
   club: Club
+  league: Competition | undefined
+  date: string
   entries: LedgerEntry[]
   projection: FinanceProjection
   board: (BoardConfidenceReport & { position: number; total: number }) | null
@@ -128,18 +139,26 @@ defineEmits<{ openTab: [id: 'debts'] }>()
 const { t } = useI18n()
 
 const history = computed(() => balanceHistory(props.entries, props.club.finances.balance))
-const alerts = computed(() =>
-  [
+const alerts = computed(() => {
+  const { club, league, date, projection } = props
+  const noBroadcast =
+    league?.rules.broadcast?.model === 'individual' && !isBroadcastDealActive(club, league, date)
+  const noSponsors = !club.finances.sponsors.some((sponsor) => isSponsorActive(sponsor, date))
+  // Without its deals the income is not the usual one, so what it covers says little
+  const hasDeals = !noBroadcast && !noSponsors
+  return [
+    { id: 'noSponsors', on: noSponsors },
+    { id: 'noBroadcast', on: noBroadcast },
     { id: 'ban', on: props.banned },
     { id: 'overdue', on: props.overdue > 0 },
-    { id: 'negativeBalance', on: props.club.finances.balance < 0 },
+    { id: 'negativeBalance', on: club.finances.balance < 0 },
     {
       id: 'negativeProjection',
-      on: props.club.finances.balance >= 0 && props.projection.finalBalance < 0,
+      on: hasDeals && club.finances.balance >= 0 && projection.finalBalance < 0,
     },
-    { id: 'wages', on: props.projection.weeklyWages > props.projection.wageLimit },
-  ].flatMap((alert) => (alert.on ? [alert.id] : [])),
-)
+    { id: 'wages', on: hasDeals && projection.weeklyWages > projection.wageLimit },
+  ].flatMap((alert) => (alert.on ? [alert.id] : []))
+})
 
 const commitments = computed(() =>
   props.obligations

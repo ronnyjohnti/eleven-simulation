@@ -20,7 +20,11 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // The rates of the day would change the amounts; without them the game uses its own table
+        launchOptions: { args: ['--host-resolver-rules=MAP open.er-api.com ~NOTFOUND'] },
+      },
     },
   ],
   webServer: {

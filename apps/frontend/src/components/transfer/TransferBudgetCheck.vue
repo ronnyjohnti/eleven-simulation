@@ -7,8 +7,8 @@
         <span :class="item.fits ? 'text-on-surface-variant' : 'text-error'">
           {{
             t(item.fits ? 'transfers.budget.fits' : 'transfers.budget.exceeds', {
-              required: formatCurrencyBRL(item.required),
-              available: formatCurrencyBRL(item.available),
+              required: formatMoney(item.required),
+              available: formatMoney(item.available),
             })
           }}
         </span>
@@ -29,7 +29,7 @@
 import { useI18n } from 'vue-i18n'
 import type { ScheduleBudgetYear } from '@eleven/simulation-engine'
 import MeterBar from '@/components/app/MeterBar.vue'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatMoney } from '@/utils/money'
 
 defineProps<{ years: ScheduleBudgetYear[] }>()
 

@@ -23,13 +23,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TransferOffer } from '@eleven/shared-types'
+import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import SectionPanel from '@/components/app/SectionPanel.vue'
-import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import { offerBonuses } from '@/utils/transferTerms'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   offer: TransferOffer
+  currency: CurrencyCode
   title: string
   icon: string
   /** What the buyer first offered, before the manager asked for other terms. */
@@ -40,7 +42,7 @@ const { t, locale } = useI18n()
 
 const terms = computed(() => (props.original && props.offer.originalTerms) || props.offer)
 const headline = computed(() =>
-  props.offer.type === 'loan' ? t('transfers.types.loan') : formatCurrencyBRL(terms.value.fee),
+  props.offer.type === 'loan' ? t('transfers.types.loan') : formatMoney(terms.value.fee, props.currency),
 )
 
 const loanRows = computed(() => {
@@ -72,20 +74,20 @@ const saleRows = computed(() => {
           {
             icon: 'payments',
             label: t('inbox.financialBreakdown.upfront'),
-            value: formatCurrencyBRL(schedule[0]?.amount ?? terms.value.fee),
+            value: formatMoney(schedule[0]?.amount ?? terms.value.fee, props.currency),
           },
         ]
       : []),
     ...later.map((installment, index) => ({
       icon: 'event',
       label: t('inbox.financialBreakdown.installment', { number: index + 1 }),
-      value: `${formatCurrencyBRL(installment.amount)} • ${formatMonthYear(installment.dueDate, locale.value)}`,
+      value: `${formatMoney(installment.amount, props.currency)} • ${formatMonthYear(installment.dueDate, locale.value)}`,
     })),
     ...(bonuses.length > 0
       ? bonuses.map((bonus) => ({
           icon: 'military_tech',
           label: t(`inbox.financialBreakdown.bonuses.${bonus.id}`),
-          value: formatCurrencyBRL(bonus.value),
+          value: formatMoney(bonus.value, props.currency),
         }))
       : [
           {

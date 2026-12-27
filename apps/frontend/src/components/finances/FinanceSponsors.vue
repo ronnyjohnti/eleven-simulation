@@ -9,12 +9,12 @@
       <KpiTile
         :label="t('finances.sponsorDeals.yearly')"
         icon="payments"
-        :value="formatCurrencyBRL(yearly)"
+        :value="formatMoney(yearly)"
       />
       <KpiTile
         :label="t('finances.sponsorDeals.weekly')"
         icon="calendar_view_week"
-        :value="formatCurrencyBRL(yearly / WEEKS)"
+        :value="formatMoney(yearly / WEEKS)"
       />
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
@@ -35,7 +35,7 @@
         <SponsorRow v-for="{ offer, bonus } in offers" :key="offer.type" :sponsor="offer">
           <span class="text-xs text-on-surface-variant">
             {{ t('finances.sponsorDeals.until', { date: formatGameDate(offer.contractUntil) }) }} •
-            {{ t('finances.sponsorDeals.bonus', { value: formatCurrencyBRL(bonus) }) }}
+            {{ t('finances.sponsorDeals.bonus', { value: formatMoney(bonus) }) }}
           </span>
           <template #action>
             <BaseButton :disabled="busy" @click="$emit('sign', offer)">
@@ -58,8 +58,8 @@ import KpiTile from '@/components/app/KpiTile.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import SponsorRow from './SponsorRow.vue'
 import { isSponsorActive } from '@/utils/finances'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { formatGameDate } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const WEEKS = 52
 

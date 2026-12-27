@@ -1366,6 +1366,38 @@ const esES: TranslationSchema = {
     },
   },
   finances: {
+    broadcast: {
+      title: 'Derechos de transmisión',
+      none:
+        'La liga del club no tiene contrato de transmisión; ese dinero ya está en los ingresos fijos.',
+      leagueHint:
+        '{league} vende los partidos en conjunto y reparte el dinero entre los clubes.',
+      individualHint: 'En {league}, cada club firma su propio contrato.',
+      offers: 'Propuestas de transmisión',
+      offersLater: 'Las nuevas propuestas llegan cuando termine el contrato actual, el {date}.',
+      positionPart: '{percent}% por la posición final',
+      company: 'Emisora',
+      yearly: 'Valor por año',
+      fixed: 'Parte fija por año',
+      position: 'Por la posición final (media)',
+      until: 'Contrato hasta',
+      total: 'Total de la liga por temporada',
+      equal: 'Cuota igual para todos',
+      audience: 'Cuota por audiencia',
+    },
+    debts: {
+      title: 'Deudas del club',
+      none: 'El club no tiene deudas.',
+      terms: '{rate}% al año, hasta el {date}. Pago semanal de {value}.',
+      payAll: 'Liquidar por {value}',
+      payPart: 'Adelantar {value}',
+      loan: 'Préstamo',
+      loanHint: 'Interés del 12% al año. El banco todavía presta hasta {value}.',
+      amount: 'Importe',
+      term: 'Plazo',
+      months: '{count} meses',
+      borrow: 'Pedir el préstamo',
+    },
     title: 'Finanzas',
     balance: 'Saldo',
     transferBudget: 'Presupuesto de Fichajes',
@@ -1374,8 +1406,15 @@ const esES: TranslationSchema = {
     revenues: 'Ingresos',
     expenses: 'Gastos',
     entries: {
+      broadcast: 'Derechos de transmisión',
+      broadcastPosition: 'Transmisión: {position}.º puesto en {cup}',
+      maintenance: 'Mantenimiento y costes de partido',
+      administration: 'Costes administrativos',
+      debtWeek: 'Amortización semanal de deudas',
+      loan: 'Préstamo: {creditor}',
+      debtPayment: 'Pago anticipado: {creditor}',
       sponsorship: 'Ingreso semanal de patrocinio',
-      operating: 'Derechos de TV, socios y productos',
+      operating: 'Socios, productos y aportes',
       tickets: 'Ingresos por partido en casa',
       phasePrize: 'Premio: {cup}, {phase}',
       championPrize: 'Premio de campeón: {cup}',
@@ -1396,6 +1435,10 @@ const esES: TranslationSchema = {
       sellOn: 'Plusvalía de reventa',
     },
     categories: {
+      broadcast: 'Transmisión',
+      maintenance: 'Mantenimiento',
+      administration: 'Administración',
+      debt: 'Deudas',
       sponsorship: 'Patrocinio',
       operating: 'Ingresos fijos',
       tickets: 'Entradas',
@@ -1420,6 +1463,8 @@ const esES: TranslationSchema = {
       topHalf: 'Mitad superior de la tabla',
     },
     infrastructure: {
+      upkeep: 'Mantenimiento por semana',
+      matchdayCosts: 'Costes por partido en casa',
       maxPotential: 'Potencial máximo de los jóvenes',
       nextLevel: 'Siguiente nivel',
       nextLevelGain: '+1 en atributos y potencial',
@@ -1478,9 +1523,13 @@ const esES: TranslationSchema = {
       wages: 'Salarios',
       sponsors: 'Patrocinios',
       infrastructure: 'Infraestructura',
-      debts: 'Plazos',
+      broadcast: 'Transmisión',
+      debts: 'Deudas',
     },
     alerts: {
+      noBroadcast:
+        'El club no tiene contrato de transmisión. Elige una propuesta en la pestaña Transmisión.',
+      noSponsors: 'Ningún patrocinio activo. Hay propuestas en la pestaña Patrocinios.',
       ban: 'El club no puede fichar hasta saldar la deuda en disputa.',
       overdue: 'Hay plazos de traspaso vencidos.',
       negativeBalance: 'El saldo es negativo.',
@@ -1490,6 +1539,11 @@ const esES: TranslationSchema = {
     chart: {
       balance: 'Evolución del saldo',
       empty: 'El gráfico aparece después de la primera semana.',
+    },
+    exchange: {
+      live: 'Cambio de esta carrera: {rate}, del {date}.',
+      table: 'Cambio de esta carrera: {rate}, de la tabla del juego del {date}.',
+      credit: 'Cotizaciones de Exchange Rate API',
     },
     commitments: {
       title: 'Próximos plazos',
@@ -1979,6 +2033,18 @@ const esES: TranslationSchema = {
       startDate: 'Fecha de Inicio (ISO)',
       author: 'Autor',
     },
+    broadcast: {
+      title: 'Transmisión',
+      model: 'Modelo',
+      none: 'Sin contrato',
+      league: 'Colectivo, por la liga',
+      individual: 'Cada club firma',
+      total: 'Total por temporada ({currency})',
+      equal: '% igual para todos',
+      position: '% por la posición',
+      audience: '% por la audiencia',
+    },
+    currency: 'Moneda',
     season: {
       title: 'Temporada',
       start: 'Inicio de la temporada',
@@ -2003,16 +2069,16 @@ const esES: TranslationSchema = {
       foreignPlayerLimit: 'Límite de Extranjeros',
       maxRegisteredPlayers: 'Máx. Inscritos',
       squadNumberingRule: 'Regla de Dorsales',
-      championPrize: 'Premio al Campeón (R$)',
-      runnerUpPrize: 'Premio al Subcampeón (R$)',
-      participationPrize: 'Premio por Club (R$)',
+      championPrize: 'Premio al Campeón',
+      runnerUpPrize: 'Premio al Subcampeón',
+      participationPrize: 'Premio por Club',
     },
     cups: {
       title: 'Copas',
       template: 'Modelo de copa',
       anyCountry: 'Vacío: internacional',
-      championPrize: 'Premio al campeón (R$)',
-      runnerUpPrize: 'Premio al subcampeón (R$)',
+      championPrize: 'Premio al campeón ({currency})',
+      runnerUpPrize: 'Premio al subcampeón ({currency})',
       matchDay: 'Día de los partidos',
       daysAfter: '{days} días después de la jornada de liga',
       phaseName: 'Nombre de la fase',
@@ -2026,9 +2092,9 @@ const esES: TranslationSchema = {
       matchesPerClub: 'Partidos por club',
       matchdayWeeks: 'Semana de cada jornada ({count} jornadas)',
       fillWeeks: 'Rellenar las {count} jornadas',
-      prize: 'Premio por disputar (R$)',
-      winPrize: 'Premio por victoria (R$)',
-      drawPrize: 'Premio por empate (R$)',
+      prize: 'Premio por disputar',
+      winPrize: 'Premio por victoria',
+      drawPrize: 'Premio por empate',
       qualify: 'Quién se clasifica',
       lastTable: 'Última fase: el líder de la tabla es el campeón.',
       fromPlace: 'Del puesto',
@@ -2263,6 +2329,15 @@ const esES: TranslationSchema = {
   },
 
   news: {
+    dealEnded: {
+      broadcastTitle: 'Contrato de transmisión terminado',
+      broadcastBody:
+        'El club dejó de cobrar por la transmisión de sus partidos. Elige una de las propuestas en la pestaña Transmisión de Finanzas.',
+      sponsorTitle: 'Contrato de patrocinio terminado',
+      sponsorBody:
+        'Quedó libre un espacio de patrocinio. Mira las nuevas propuestas en la pestaña Patrocinios de Finanzas.',
+      subtitle: 'Hay nuevas propuestas para firmar',
+    },
     retirements: {
       title: 'Retiradas en la plantilla',
       subtitle: 'Terminaron su carrera: {players}',
@@ -2523,6 +2598,9 @@ const esES: TranslationSchema = {
   },
 
   errors: {
+    loanLimit: 'El importe supera el límite de crédito del club.',
+    debtNotFound: 'Esta deuda ya no existe.',
+    debtBalance: 'El saldo no cubre este pago.',
     invalidJson: 'El archivo no es un JSON válido.',
     databaseWithoutLeagues:
       'El archivo no tiene las ligas de la base. Para reemplazar solo clubes y jugadores, impórtalo desde los ajustes de una partida abierta.',

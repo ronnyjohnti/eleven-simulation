@@ -12,22 +12,6 @@ export function formatCompactNumber(val: number): string {
   return Math.abs(Math.round(val)).toString()
 }
 
-export function formatCurrencyBRL(val: number): string {
-  if (isNaN(val) || val === null || val === undefined) return 'R$ 0'
-  const amount = formatCompactNumber(val)
-  return amount.startsWith('-') ? `-R$ ${amount.slice(1)}` : `R$ ${amount}`
-}
-
-/** For movements of money, where the direction matters. */
-export function formatSignedBRL(val: number): string {
-  return `${Math.round(val) > 0 ? '+' : ''}${formatCurrencyBRL(val)}`
-}
-
-export function formatCurrencyEUR(val: number): string {
-  if (isNaN(val) || val === null || val === undefined) return '€ 0'
-  return `€ ${formatCompactNumber(val)}`
-}
-
 /** Dates are stored in UTC; reading them locally could show the previous month. */
 export function formatMonthYear(iso: string, locale: string): string {
   const date = new Date(iso)

@@ -29,9 +29,11 @@ const SPONSOR_BRANDS = [
   'Nova Telecom',
 ]
 
+const COST_PER_SEAT = 1500
+
 export function getStadiumUpgradeQuote(club: Club, seatsToAdd = 5000): StadiumUpgradeQuote {
   const normalizedSeats = Math.max(1000, Math.round(seatsToAdd))
-  const cost = normalizedSeats * 400
+  const cost = normalizedSeats * COST_PER_SEAT
   return {
     cost,
     seatsToAdd: normalizedSeats,
@@ -126,7 +128,7 @@ export function upgradeTrainingCenter(club: Club, currentDate: string): Club {
 /** Yearly value of a shirt deal of the biggest clubs; it falls fast with the reputation. */
 const TOP_MASTER_VALUE = 50_000_000
 const TOP_REPUTATION = 95
-const SPONSOR_REPUTATION_WEIGHT = 4.5
+const SPONSOR_REPUTATION_WEIGHT = 8
 const SIGNING_BONUS_SHARE = 0.1
 
 const SPONSOR_SLOTS: Array<{ type: Sponsorship['type']; share: number; months: number }> = [

@@ -1,3 +1,4 @@
+import type { ExchangeRates } from './finance'
 export interface SeasonSummary {
   championId: string
   relegatedIds: string[]
@@ -28,4 +29,5 @@ export interface Save {
   careerMode: 'manager' | 'coach' | 'director'
   gender: 'male' | 'female' | 'mixed'
   seasons: SeasonSnapshot[]
+  exchange?: ExchangeRates // Cotação do dia em que a carreira foi criada
 }

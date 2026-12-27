@@ -16,7 +16,7 @@ test('finances: sponsor, stadium and the first week change the club books', asyn
   await page.getByRole('tab', { name: 'Infraestrutura' }).click()
   const capacity = page.locator('dl').first()
   const before = await capacity.innerText()
-  await page.getByRole('button', { name: 'Ampliar por R$ 2.0M' }).click()
+  await page.getByRole('button', { name: 'Ampliar por R$ 45.4M' }).click()
   await expect(capacity).not.toHaveText(before, { useInnerText: true })
 
   const advance = page.locator('.glow-action-btn')
@@ -97,7 +97,7 @@ test('finances: a late instalment warns, is renegotiated and then paid', async (
   await dialog.getByLabel('Valor').fill('5')
   await dialog.getByRole('button', { name: 'Confirmar' }).click()
   await expect(dialog.getByRole('alert')).toContainText('soma das parcelas')
-  await dialog.getByLabel('Valor').fill('2000000')
+  await dialog.getByLabel('Valor').fill('12100000')
   await dialog.getByRole('button', { name: 'Confirmar' }).click()
   await expect(dialog).toBeHidden()
 
@@ -105,5 +105,5 @@ test('finances: a late instalment warns, is renegotiated and then paid', async (
   await pay.click()
   await expect(pay).toHaveCount(0)
   await page.getByRole('tab', { name: 'Movimentações' }).click()
-  await expect(page.getByText('-R$ 2.0M').first()).toBeVisible()
+  await expect(page.getByText('-R$ 12.1M').first()).toBeVisible()
 })

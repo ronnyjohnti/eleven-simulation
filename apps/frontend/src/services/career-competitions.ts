@@ -1,4 +1,11 @@
-import type { Club, CompetitionSeason, Competition, Match, Player } from '@eleven/shared-types'
+import type {
+  Club,
+  Competition,
+  CompetitionSeason,
+  ExchangeRates,
+  Match,
+  Player,
+} from '@eleven/shared-types'
 import {
   getDatabaseCups,
   withClubState,
@@ -6,15 +13,20 @@ import {
   type DatabaseLeagueDefinition,
 } from '@eleven/database-schema'
 import {
+  FALLBACK_RATES,
   alignToCareerWeek,
   createNextSeasonCompetition,
+  economyContext,
   editionYear,
   firstMatchDate,
   getDisciplineRules,
   hashSeed,
+  homeMatchesPerWeek,
   inDrawOrder,
   playPast,
   seasonStart,
+  startEconomy,
+  withExchangeRate,
 } from '@eleven/simulation-engine'
 import { createFirstCup, missingCupWorld } from './cup-world'
 
@@ -40,12 +52,14 @@ export interface CareerWorldInput {
   leagueId: string
   /** The day the data of the base was taken, from which the first season is counted. */
   baseDate: string
+  /** Rates of the day the career is created, for the money of each competition. */
+  exchange?: ExchangeRates
 }
 
 // What the database leaves out, or empty in the editor, follows the default of the game
 const places = (value: unknown, fallback: number) => (typeof value === 'number' ? value : fallback)
 
-function describeLeague(league: DatabaseLeagueDefinition): Competition {
+function describeLeague(league: DatabaseLeagueDefinition, exchange: ExchangeRates): Competition {
   const isSerieA = league.id === 'br-serie-a'
   const isSerieB = league.id === 'br-serie-b'
   return {
@@ -58,24 +72,30 @@ function describeLeague(league: DatabaseLeagueDefinition): Competition {
     seasonId: '',
     clubIds: league.clubIds,
     rounds: [],
-    rules: {
-      teamCount: league.clubIds.length,
-      foreignPlayerLimit: places(
-        league.foreignPlayerLimit,
-        league.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
-      ),
-      transferWindows: [],
-      promotionSpots: places(league.promotionSpots, isSerieB ? 4 : 0),
-      relegationSpots: places(league.relegationSpots, isSerieA || isSerieB ? 4 : 2),
-      ...(league.continentalSpots !== undefined
-        ? { continentalSpots: league.continentalSpots }
-        : {}),
-      pointsForWin: 3,
-      ...(league.turns ? { turns: league.turns } : {}),
-      ...(league.prizes ? { prizes: league.prizes } : {}),
-      ...(league.season ? { season: league.season } : {}),
-      discipline: getDisciplineRules(league.id),
-    },
+    rules: withExchangeRate(
+      {
+        teamCount: league.clubIds.length,
+        foreignPlayerLimit: places(
+          league.foreignPlayerLimit,
+          league.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
+        ),
+        transferWindows: [],
+        promotionSpots: places(league.promotionSpots, isSerieB ? 4 : 0),
+        relegationSpots: places(league.relegationSpots, isSerieA || isSerieB ? 4 : 2),
+        ...(league.continentalSpots !== undefined
+          ? { continentalSpots: league.continentalSpots }
+          : {}),
+        pointsForWin: 3,
+        ...(league.turns ? { turns: league.turns } : {}),
+        ...(league.prizes ? { prizes: league.prizes } : {}),
+        ...(league.season ? { season: league.season } : {}),
+        ...(league.currency ? { currency: league.currency } : {}),
+        ...(league.broadcast ? { broadcast: league.broadcast } : {}),
+        discipline: getDisciplineRules(league.id),
+      },
+      league.country,
+      exchange,
+    ),
   }
 }
 
@@ -87,7 +107,7 @@ function careerStart(season: CompetitionSeason | undefined, baseDate: string): s
 }
 
 export function createCareerWorld(input: CareerWorldInput): CareerWorld {
-  const { definition, saveId, playerClubId } = input
+  const { definition, saveId, playerClubId, exchange = FALLBACK_RATES } = input
   const ownLeague = definition.leagues.find(({ id }) => id === input.leagueId)
   const startDate = careerStart(ownLeague?.season, input.baseDate)
   /** The edition in progress on the first day. Without its own season, it begins with the career. */
@@ -101,7 +121,7 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
   const matches: Match[] = []
   for (const league of definition.leagues) {
     const { year, start } = editionOf(league.season)
-    const edition = createNextSeasonCompetition(describeLeague(league), year, start)
+    const edition = createNextSeasonCompetition(describeLeague(league, exchange), year, start)
     // The first edition of a career has the plain id of the competition
     const rename = (id: string) => id.replace(edition.competition.id, league.id)
     competitions.push({
@@ -125,7 +145,9 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
   // The cups of the database, with the clubs that play in no league of the game
   let clubs = input.clubs
   let players = input.players
-  const cups = getDatabaseCups(definition)
+  const cups = getDatabaseCups(definition).map((cup) =>
+    withExchangeRate(cup, cup.country, exchange),
+  )
   for (const cup of cups) {
     const world = { clubs, players, leagues: definition.leagues }
     const guests = missingCupWorld(cup, world, editionOf(cup.season).year)
@@ -150,5 +172,26 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
     { competitions, matches, clubs, players },
     { saveId, playerClubId, date: startDate },
   )
-  return { ...played, clubs: played.clubs as LeagueClub[], startDate }
+  // The past was played without money; the books open on the first day
+  const context = economyContext(
+    { saveId, managedClubId: playerClubId, date: startDate },
+    played.competitions,
+    played.clubs,
+  )
+  const squads = new Map<string, Player[]>()
+  for (const player of played.players) {
+    if (!player.clubId) continue
+    const squad = squads.get(player.clubId)
+    if (squad) squad.push(player)
+    else squads.set(player.clubId, [player])
+  }
+  const opened = played.clubs.map((club) =>
+    startEconomy(
+      club,
+      squads.get(club.id) ?? [],
+      homeMatchesPerWeek(club.id, played.matches, startDate),
+      context,
+    ),
+  )
+  return { ...played, clubs: opened as LeagueClub[], startDate }
 }

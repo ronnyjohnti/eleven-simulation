@@ -45,6 +45,7 @@ export {
   type CupFormatProblem,
 } from './competition/cupFormat'
 export { groupTables, type GroupTable } from './competition/cupGroups'
+export * from './finance/currency'
 export { payPrizes, type PrizePayment } from './finance/prizes'
 export { aggregateScore, decidingMatches, tieWinnerId, withShootout } from './competition/cupTie'
 export { simulateShootout } from './match/shootout'
@@ -71,7 +72,8 @@ export {
   calculateWeeklyFinances,
   homeMatchesPerWeek,
   sustainableWeeklyWages,
-  withOperatingRevenue,
+  facilityUpkeep,
+  matchdayCosts,
   type FinanceResult,
 } from './finance/calculator'
 export {
@@ -207,6 +209,30 @@ export {
   type ScheduleValidationErrorCode,
   type ScheduleValidationResult,
 } from './transfer/obligations'
+export { fairWeeklyWage } from './transfer/wages'
+export {
+  averagePositionIncome,
+  broadcastShares,
+  generateBroadcastOffers,
+  isBroadcastDealActive,
+  signBroadcastDeal,
+  weeklyBroadcastIncome,
+} from './finance/broadcast'
+export {
+  LOAN_MONTHS,
+  loanLimit,
+  payDebt,
+  takeLoan,
+  weeklyAmortization,
+  weeklyInterest,
+} from './finance/debts'
+export {
+  economyContext,
+  leagueOfClub,
+  startEconomy,
+  withWeeklyDeals,
+  type EconomyContext,
+} from './finance/economy'
 export {
   evaluateBoardConfidence,
   generateSponsorOffers,

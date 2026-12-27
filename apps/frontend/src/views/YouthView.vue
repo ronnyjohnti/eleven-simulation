@@ -97,8 +97,8 @@ import YouthTable from '@/components/youth/YouthTable.vue'
 import { useClubFinances } from '@/composables/useClubFinances'
 import { useStaffStore } from '@/stores/useStaffStore'
 import { useYouthStore } from '@/stores/useYouthStore'
-import { formatCurrencyBRL } from '@/utils/formatters'
 import { errorText, formatMonthlyWage } from '@/utils/gameText'
+import {  } from '@/utils/money'
 
 const { t } = useI18n()
 const youthStore = useYouthStore()

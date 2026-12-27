@@ -17,7 +17,7 @@
         <div class="text-body-sm text-on-surface-variant">
           {{ t('transfers.counterModalPlayer') }}: <strong class="text-on-surface">{{ playerName }}</strong>
           <span class="block text-outline text-xs mt-0.5">
-            {{ t('transfers.counterModalOriginalOffer', { value: formatCurrency(offer.fee) }) }}
+            {{ t('transfers.counterModalOriginalOffer', { value: formatMoney(offer.fee, currency) }) }}
           </span>
         </div>
 
@@ -25,17 +25,12 @@
           <label class="text-label-xs font-label-xs uppercase text-outline">
             {{ t('transfers.counterModalNewAmount') }}
           </label>
-          <div class="flex items-center gap-1.5">
-            <span class="font-data-mono text-outline">R$</span>
-            <input
-              v-model.number="amount"
-              type="number"
-              min="0"
-              step="50000"
-              required
-              class="w-full bg-surface-container border border-outline-variant rounded px-3 py-2 text-headline-sm font-data-mono font-bold text-secondary focus:border-primary focus:outline-none"
-            />
-          </div>
+          <MoneyInput
+            v-model="amount"
+            :currency="currency"
+            required
+            class="w-full bg-surface-container border border-outline-variant rounded px-3 py-2 text-headline-sm font-data-mono font-bold text-secondary focus:border-primary focus:outline-none"
+          />
         </div>
 
         <div v-if="modalError" class="p-2.5 rounded bg-error-container/20 border border-error/40 text-error text-xs">
@@ -66,11 +61,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TransferOffer } from '@eleven/shared-types'
-import { formatCompactNumber } from '@/utils/formatters'
+import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
+import MoneyInput from '@/components/app/MoneyInput.vue'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   offer: TransferOffer
+  currency: CurrencyCode
   playerName: string
   actionBusy: boolean
   modalError?: string
@@ -86,16 +83,5 @@ const amount = ref<number>(Math.round(props.offer.fee * 1.25))
 
 function handleSubmit(): void {
   emit('submit', amount.value)
-}
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
 }
 </script>

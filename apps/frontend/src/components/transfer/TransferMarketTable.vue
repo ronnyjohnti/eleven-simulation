@@ -107,7 +107,7 @@
 
         <!-- Valor -->
         <td class="text-right font-semibold text-tertiary-container">
-          {{ formatCurrency(p.value) }}
+          {{ formatMoney(p.value) }}
         </td>
 
         <!-- Salário -->
@@ -171,8 +171,8 @@ import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition, comparePlayerPosition } from '@/utils/playerPositions'
-import { formatCompactNumber } from '@/utils/formatters'
 import { formatMonthlyWage } from '@/utils/gameText'
+import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   players: Player[]
@@ -246,16 +246,5 @@ function ovrClass(ovr: number): string {
   if (ovr >= 75) return 'bg-secondary/20 text-secondary border border-secondary/30'
   if (ovr >= 65) return 'bg-tertiary-container/20 text-tertiary-container border border-tertiary-container/30'
   return 'bg-surface-variant text-outline'
-}
-
-function formatCurrency(value: number): string {
-  if (value >= 1_000_000) {
-    return `R$ ${formatCompactNumber(value)}`
-  }
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    maximumFractionDigits: 0,
-  }).format(value)
 }
 </script>

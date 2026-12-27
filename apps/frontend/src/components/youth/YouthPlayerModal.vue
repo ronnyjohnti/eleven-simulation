@@ -18,9 +18,10 @@ import AppModal from '@/components/app/AppModal.vue'
 import AttributeBars from '@/components/app/AttributeBars.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
-import { formatCurrencyBRL, formatMonthYear } from '@/utils/formatters'
+import { formatMonthYear } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
 import { formatMonthlyWage } from '@/utils/gameText'
+import {  } from '@/utils/money'
 
 const props = defineProps<{ player: Player; potential: [number, number] }>()
 defineEmits<{ close: []; promote: [] }>()

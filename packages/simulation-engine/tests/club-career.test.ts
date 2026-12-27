@@ -54,14 +54,14 @@ describe('clubManagement', () => {
   it('upgrades stadium capacity and records positive expense', () => {
     const club = makeClub()
     const quote = getStadiumUpgradeQuote(club, 5000)
-    expect(quote.cost).toBe(2_000_000)
+    expect(quote.cost).toBe(7_500_000)
     expect(quote.newCapacity).toBe(30_000)
 
     const updated = upgradeStadium(club, 5000, '2026-03-01')
     expect(updated.stadium.capacity).toBe(30_000)
-    expect(updated.finances.balance).toBe(8_000_000)
+    expect(updated.finances.balance).toBe(2_500_000)
     expect(updated.finances.expenses).toHaveLength(1)
-    expect(updated.finances.expenses[0]?.amount).toBe(2_000_000)
+    expect(updated.finances.expenses[0]?.amount).toBe(7_500_000)
   })
 
   it('upgrades youth academy level up to 20 and rejects insufficient balance', () => {
