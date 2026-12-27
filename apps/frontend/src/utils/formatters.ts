@@ -5,15 +5,22 @@
 
 export function formatCompactNumber(val: number): string {
   if (isNaN(val) || val === null || val === undefined) return '0'
+  if (Math.round(val) < 0) return `-${formatCompactNumber(-val)}`
   if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`
   if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
   if (val >= 1_000) return `${(val / 1_000).toFixed(0)}k`
-  return Math.round(val).toString()
+  return Math.abs(Math.round(val)).toString()
 }
 
 export function formatCurrencyBRL(val: number): string {
   if (isNaN(val) || val === null || val === undefined) return 'R$ 0'
-  return `R$ ${formatCompactNumber(val)}`
+  const amount = formatCompactNumber(val)
+  return amount.startsWith('-') ? `-R$ ${amount.slice(1)}` : `R$ ${amount}`
+}
+
+/** For movements of money, where the direction matters. */
+export function formatSignedBRL(val: number): string {
+  return `${Math.round(val) > 0 ? '+' : ''}${formatCurrencyBRL(val)}`
 }
 
 export function formatCurrencyEUR(val: number): string {

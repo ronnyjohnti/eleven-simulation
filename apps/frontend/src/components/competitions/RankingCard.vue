@@ -1,5 +1,5 @@
 <template>
-  <CompetitionPanel :title="title" :icon="icon">
+  <SectionPanel :title="title" :icon="icon">
     <p v-if="rows.length === 0" class="py-4 text-center text-xs text-on-surface-variant">
       {{ t('competitions.stats.empty') }}
     </p>
@@ -35,7 +35,7 @@
     >
       {{ t(expanded ? 'competitions.stats.showLess' : 'competitions.stats.showMore') }}
     </button>
-  </CompetitionPanel>
+  </SectionPanel>
 </template>
 
 <script setup lang="ts">
@@ -45,7 +45,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
-import CompetitionPanel from './CompetitionPanel.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 
 export interface RankingRow {
   id: string

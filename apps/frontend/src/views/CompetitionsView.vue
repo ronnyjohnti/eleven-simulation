@@ -53,7 +53,7 @@
         @select="selectedMatch = $event"
         @open-tab="openTab"
       />
-      <CompetitionPanel
+      <SectionPanel
         v-else-if="tab === 'table'"
         :title="t('standings.title')"
         icon="leaderboard"
@@ -65,7 +65,7 @@
           :zones="zones"
           :own-club-id="ownClubId"
         />
-      </CompetitionPanel>
+      </SectionPanel>
       <CompetitionBracket
         v-else-if="tab === 'bracket'"
         :competition="competition"
@@ -126,7 +126,7 @@ import CompetitionBracket from '@/components/competitions/CompetitionBracket.vue
 import CompetitionFixtures from '@/components/competitions/CompetitionFixtures.vue'
 import CompetitionInfo from '@/components/competitions/CompetitionInfo.vue'
 import CompetitionOverview from '@/components/competitions/CompetitionOverview.vue'
-import CompetitionPanel from '@/components/competitions/CompetitionPanel.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 import CompetitionPicker from '@/components/competitions/CompetitionPicker.vue'
 import CompetitionStats from '@/components/competitions/CompetitionStats.vue'
 import CompetitionTable from '@/components/competitions/CompetitionTable.vue'

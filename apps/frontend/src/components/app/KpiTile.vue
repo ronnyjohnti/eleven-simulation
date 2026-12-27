@@ -11,7 +11,7 @@
       <span class="font-headline-md text-xl text-on-surface font-bold mt-1 truncate">
         <slot>{{ value }}</slot>
       </span>
-      <span v-if="hint" class="font-label-xs text-[11px] text-on-surface-variant mt-0.5 truncate">
+      <span v-if="hint" class="font-label-xs text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">
         {{ hint }}
       </span>
     </div>

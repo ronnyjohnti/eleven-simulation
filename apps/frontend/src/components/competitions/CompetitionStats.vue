@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-5">
-    <CompetitionPanel :title="t('competitions.stats.results')" icon="donut_small">
+    <SectionPanel :title="t('competitions.stats.results')" icon="donut_small">
       <div class="flex h-3 rounded-full overflow-hidden bg-surface-container-highest">
         <div
           v-for="part in resultSplit"
@@ -16,10 +16,10 @@
           <strong class="font-data-mono">{{ part.pct }}%</strong>
         </li>
       </ul>
-    </CompetitionPanel>
+    </SectionPanel>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <CompetitionPanel
+      <SectionPanel
         v-for="record in records"
         :key="record.key"
         :title="t(`competitions.stats.${record.key}`)"
@@ -34,7 +34,7 @@
         <p class="text-center text-xs text-on-surface-variant">
           {{ roundLabel(record.match.round) }} • {{ formatGameDate(record.match.date) }}
         </p>
-      </CompetitionPanel>
+      </SectionPanel>
     </div>
 
     <template
@@ -67,7 +67,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Match, Player } from '@eleven/shared-types'
 import FixtureRow from '@/components/fixtures/FixtureRow.vue'
-import CompetitionPanel from './CompetitionPanel.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 import RankingCard from './RankingCard.vue'
 import { useCompetitionRankings } from '@/composables/useCompetitionRankings'
 import { competitionTotals } from '@/utils/competitionStats'

@@ -34,7 +34,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       <div class="flex flex-col gap-5 min-w-0">
-        <CompetitionPanel v-if="!isCup" :title="t('standings.title')" icon="leaderboard">
+        <SectionPanel v-if="!isCup" :title="t('standings.title')" icon="leaderboard">
           <template #action>
             <button
               type="button"
@@ -52,7 +52,7 @@
             :zones="zones"
             :own-club-id="ownClubId"
           />
-        </CompetitionPanel>
+        </SectionPanel>
 
         <RankingCard
           v-for="ranking in playerRankings.slice(0, 2)"
@@ -66,7 +66,7 @@
       </div>
 
       <div class="flex flex-col gap-5 min-w-0">
-        <CompetitionPanel
+        <SectionPanel
           v-for="block in fixtureBlocks"
           :key="block.key"
           :title="`${t(`competitions.${block.key}`)} • ${roundLabel(block.round)}`"
@@ -91,7 +91,7 @@
               @select="$emit('select', $event)"
             />
           </div>
-        </CompetitionPanel>
+        </SectionPanel>
       </div>
     </div>
   </div>
@@ -105,7 +105,7 @@ import type { StandingZones } from '@/composables/useCompetitionCenter'
 import { useCompetitionRankings } from '@/composables/useCompetitionRankings'
 import KpiTile from '@/components/app/KpiTile.vue'
 import FixtureRow from '@/components/fixtures/FixtureRow.vue'
-import CompetitionPanel from './CompetitionPanel.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 import CompetitionTable from './CompetitionTable.vue'
 import RankingCard from './RankingCard.vue'
 import { competitionTotals, standingsBySide } from '@/utils/competitionStats'

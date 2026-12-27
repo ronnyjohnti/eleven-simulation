@@ -1,6 +1,6 @@
 <template>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-    <CompetitionPanel :title="t('competitions.info.rules')" icon="gavel">
+    <SectionPanel :title="t('competitions.info.rules')" icon="gavel">
       <dl class="flex flex-col text-sm">
         <div
           v-for="rule in rules"
@@ -13,9 +13,9 @@
           </dd>
         </div>
       </dl>
-    </CompetitionPanel>
+    </SectionPanel>
 
-    <CompetitionPanel :title="t('competitions.info.champions')" icon="emoji_events">
+    <SectionPanel :title="t('competitions.info.champions')" icon="emoji_events">
       <p v-if="champions.length === 0" class="py-4 text-center text-xs text-on-surface-variant">
         {{ t('competitions.info.noChampions') }}
       </p>
@@ -35,9 +35,9 @@
           </RouterLink>
         </li>
       </ul>
-    </CompetitionPanel>
+    </SectionPanel>
 
-    <CompetitionPanel
+    <SectionPanel
       class="lg:col-span-2"
       :title="t('competitions.info.participants', { count: competition.clubIds.length })"
       icon="groups"
@@ -54,7 +54,7 @@
           </RouterLink>
         </li>
       </ul>
-    </CompetitionPanel>
+    </SectionPanel>
   </div>
 </template>
 
@@ -66,7 +66,7 @@ import type { Club, Competition } from '@eleven/shared-types'
 import { baseCompetitionId, getDisciplineRules } from '@eleven/simulation-engine'
 import type { StandingZones } from '@/composables/useCompetitionCenter'
 import ClubCrest from '@/components/app/ClubCrest.vue'
-import CompetitionPanel from './CompetitionPanel.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 
 const props = defineProps<{
   competition: Competition

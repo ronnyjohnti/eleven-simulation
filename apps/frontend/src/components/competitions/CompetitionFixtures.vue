@@ -1,5 +1,5 @@
 <template>
-  <CompetitionPanel :title="roundLabel(round)" icon="event">
+  <SectionPanel :title="roundLabel(round)" icon="event">
     <template #action>
       <div class="flex items-center gap-1">
         <button
@@ -53,7 +53,7 @@
         @select="$emit('select', $event)"
       />
     </div>
-  </CompetitionPanel>
+  </SectionPanel>
 </template>
 
 <script setup lang="ts">
@@ -61,7 +61,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Match } from '@eleven/shared-types'
 import FixtureRow from '@/components/fixtures/FixtureRow.vue'
-import CompetitionPanel from './CompetitionPanel.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 import { currentRoundNumber, sortByDate } from '@/utils/fixtures'
 import { formatDatePart } from '@/utils/formatters'
 

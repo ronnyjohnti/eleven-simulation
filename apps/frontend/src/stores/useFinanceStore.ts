@@ -19,7 +19,7 @@ import {
   upgradeYouthAcademy,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
-import { errorText, financeCategoryCode } from '@/utils/gameText'
+import { errorText } from '@/utils/gameText'
 import { useSaveStore } from './useSaveStore'
 
 type SaveDatabase = Dexie & {
@@ -51,19 +51,6 @@ export const useFinanceStore = defineStore('finance', () => {
         id: `expense_${entry.date}_${entry.category}_${index}`,
       })),
     ].sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
-  })
-  const monthlyBreakdown = computed<Record<string, number>>(() => {
-    if (!finances.value) return {}
-    const map: Record<string, number> = {}
-    for (const { category, amount } of finances.value.revenues) {
-      const code = financeCategoryCode(category)
-      map[code] = (map[code] ?? 0) + amount
-    }
-    for (const { category, amount } of finances.value.expenses) {
-      const code = financeCategoryCode(category)
-      map[code] = (map[code] ?? 0) - amount
-    }
-    return map
   })
 
   const payableObligations = computed(() =>
@@ -168,7 +155,6 @@ export const useFinanceStore = defineStore('finance', () => {
     transferBan,
     balance,
     entries,
-    monthlyBreakdown,
     isLoading,
     error,
     loadFinances,

@@ -139,8 +139,14 @@ for (const language of LANGUAGES) {
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(300)
       await expectTranslated(page)
-      if (screen === '/finances') await expect(page.getByText(language.wages).first()).toBeVisible()
-      if (['/competitions', '/club/palmeiras'].includes(screen)) await expectTabsTranslated(page)
+      if (['/competitions', '/club/palmeiras', '/finances'].includes(screen)) {
+        await page.reload() // Never the tabs of the screen before, still open for a moment
+        await expectTabsTranslated(page)
+      }
+      if (screen === '/finances') {
+        await page.getByRole('tab').nth(1).click() // The movements
+        await expect(page.getByText(language.wages).first()).toBeVisible()
+      }
       if (screen === '/competitions') {
         // The cup has its own tabs and rules
         await page.getByRole('button', { name: 'Copa do Brasil' }).click()
