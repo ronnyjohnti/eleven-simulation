@@ -31,7 +31,8 @@ export interface DisciplineRules {
 /** Clubes que entram em uma fase da copa. */
 export type CupEntry =
   // Todos os clubes da liga, ou só os destas posições na temporada anterior
-  | { from: 'league'; leagueId: string; places?: [first: number, last: number] }
+  // Os citados ocupam as vagas na 1ª edição, quando ainda não há tabela
+  | { from: 'league'; leagueId: string; places?: [first: number, last: number]; clubIds?: string[] }
   | { from: 'ranking'; clubs: number } // Do país, por reputação: os melhores entram mais tarde
   | { from: 'winners'; clubs: number; clubIds?: string[] } // Campeões; os citados valem na 1ª edição
   | { from: 'clubs'; clubIds: string[] } // Sempre estes clubes

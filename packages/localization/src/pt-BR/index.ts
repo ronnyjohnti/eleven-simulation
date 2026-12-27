@@ -2102,6 +2102,7 @@ const ptBR = {
       fromWinners: 'Campeões',
       league: 'Liga',
       count: 'Quantidade',
+      firstEditionIds: 'IDs dos classificados na 1ª edição',
       winnerIds: 'IDs dos campeões da 1ª edição',
       guests: 'Clubes convidados',
       guestsHint: 'Clubes que não jogam nenhuma liga. Sem jogadores no banco, recebem um elenco gerado.',

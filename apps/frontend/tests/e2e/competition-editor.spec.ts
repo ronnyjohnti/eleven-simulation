@@ -34,7 +34,7 @@ test('a cup with groups made in the editor is played by a career', async ({ page
   await page.getByLabel('Prêmio do campeão (R$)').last().blur()
 
   // Three groups cannot be made with 32 clubs, and the editor says so
-  const groups = page.getByLabel('Grupos', { exact: true })
+  const groups = page.getByLabel('Grupos', { exact: true }).last()
   await groups.fill('3')
   await groups.blur()
   await expect(page.getByText(/não se dividem igualmente/)).toBeVisible()

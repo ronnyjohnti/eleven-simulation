@@ -1,4 +1,4 @@
-import type { Club, Competition, CupFormat, Match } from '@eleven/shared-types'
+import type { Club, Competition, CupEntry, CupFormat, Match } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { WEEK_MS, drawCupPhase } from './cup'
 import { clubsOutsideLeagues, findCupFormatProblem } from './cupFormat'
@@ -54,13 +54,24 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
   for (const { entry, phase } of entries) {
     if (entry.from === 'clubs' && !enter(entry.clubIds, entry.clubIds.length, phase)) return null
   }
+  // Without a season to look at, the database says who qualified for the first edition
+  const named = new Map<CupEntry, number>()
+  for (const { entry, phase } of input.isFirstSeason ? entries : []) {
+    if (entry.from !== 'league' || !entry.places || !entry.clubIds) continue
+    const inLeague = new Set(input.leagueClubIds(entry.leagueId))
+    const ids = entry.clubIds.filter((id) => inLeague.has(id) && known.has(id) && !plan.has(id))
+    const [first, last] = entry.places
+    const taken = ids.slice(0, last - first + 1)
+    enter(taken, taken.length, phase)
+    named.set(entry, taken.length)
+  }
   for (const { entry, phase } of entries) {
     if (entry.from !== 'league') continue
     if (entry.places) {
       const [first, last] = entry.places
       // A place already taken by another way in goes to the next club of the table
       const table = tableOf(entry.leagueId).slice(first - 1)
-      if (!enter(table, last - first + 1, phase)) return null
+      if (!enter(table, last - first + 1 - (named.get(entry) ?? 0), phase)) return null
     } else {
       const ids = input.leagueClubIds(entry.leagueId)
       if (!enter(ids, ids.length, phase)) return null

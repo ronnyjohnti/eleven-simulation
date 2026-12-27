@@ -43,6 +43,7 @@ const cupEntrySchema = z.discriminatedUnion('from', [
     from: z.literal('league'),
     leagueId: z.string(),
     places: placesSchema.optional(),
+    clubIds: z.array(z.string()).optional(),
   }),
   z.object({ from: z.literal('clubs'), clubIds: z.array(z.string()) }),
   z.object({ from: z.literal('ranking'), clubs: z.number().int().positive() }),

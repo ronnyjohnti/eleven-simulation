@@ -107,10 +107,30 @@ describe('cups of a database', () => {
   it('come in the real world patch with the 2027 format, and survive the import', () => {
     const file = readFileSync('public/databases/eleven-real-world-2026.json', 'utf8')
     const { database, clubs: patchClubs } = importPayloadSchema.parse(JSON.parse(file))
-    expect(database?.cups).toEqual([COPA_DO_BRASIL])
+    expect(database?.cups?.[0]).toEqual(COPA_DO_BRASIL)
     const inBrazil = patchClubs?.filter((club) => club.countryCode === 'BRA') ?? []
     expect(inBrazil.length).toBeGreaterThanOrEqual(40)
     expect(inBrazil.every((club) => typeof club['state'] === 'string')).toBe(true)
+  })
+
+  it('bring the real clubs of the continental cups of the patch', () => {
+    const file = readFileSync('public/databases/eleven-real-world-2026.json', 'utf8')
+    const { database, clubs: patchClubs, players } = importPayloadSchema.parse(JSON.parse(file))
+    const world = { clubs: patchClubs as unknown as Club[], leagues: database!.leagues }
+    const [, libertadores, champions] = database!.cups as CupDefinition[]
+    for (const cup of [libertadores!, champions!]) {
+      const everyone = { ...world, players: players as unknown as Player[] }
+      expect(missingCupWorld(cup, everyone, 2026).clubs).toEqual([])
+    }
+    const first = createFirstCup(libertadores!, world, season)!.competition
+    expect(first.rules.cupPhases).toHaveLength(8)
+    expect(first.clubIds).toHaveLength(47)
+    // Who really qualified, and not only the clubs with the best reputation
+    expect(first.entryPhases).toMatchObject({ mirassol: 4, platense: 4, bahia: 2, penarol: 4 })
+    const europe = createFirstCup(champions!, world, season)!
+    expect(europe.competition.clubIds).toHaveLength(36)
+    expect(europe.competition.clubIds).toEqual(expect.arrayContaining(['tottenham', 'psg', 'pafos']))
+    expect(europe.matches).toHaveLength(144)
   })
 
   it('follow what a modder writes, using the squads of the patch', () => {

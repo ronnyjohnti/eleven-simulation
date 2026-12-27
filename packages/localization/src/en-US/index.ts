@@ -2057,6 +2057,7 @@ const enUS: TranslationSchema = {
       fromWinners: 'Champions',
       league: 'League',
       count: 'Number',
+      firstEditionIds: 'IDs of who qualified for the 1st edition',
       winnerIds: 'IDs of the champions in the 1st edition',
       guests: 'Guest clubs',
       guestsHint: 'Clubs that play in no league. Without players in the database, they get a generated squad.',

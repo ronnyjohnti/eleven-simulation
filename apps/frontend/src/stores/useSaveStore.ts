@@ -229,6 +229,7 @@ export const useSaveStore = defineStore('save', () => {
       worldClubs = custom.clubs.map((c) => {
         const compId =
           leagueByClubId.get(c.id) ??
+          customCups.find((cup) => cup.id === (c as { competitionId?: string }).competitionId)?.id ??
           customCups.find((cup) => cup.country === c.countryCode)?.id ??
           leagueId
         const full = buildClubEntity(

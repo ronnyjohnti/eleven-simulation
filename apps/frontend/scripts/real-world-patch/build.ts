@@ -15,6 +15,7 @@ import { withMarketValue } from '../../../../packages/simulation-engine/src/tran
 import { SeededRandom } from '../../../../packages/simulation-engine/src/utils/rng'
 import { COPA_DO_BRASIL, withClubState } from '../../../../packages/database-schema/src/seeds/brazil-cup-clubs'
 import { LEAGUES, SERIE_B } from './clubs'
+import { CONTINENTAL_CUPS, TM_GUESTS, WIKI_GUESTS } from './continental'
 import faces from './faces.json'
 import reputations from './reputations.json'
 
@@ -62,7 +63,8 @@ Montenegro=ME,Mozambique=MZ,Cape Verde=CV,Indonesia=ID,Guinea=GN,Guinea-Bissau=G
 Bangladesh=BD,Curacao=CW,Luxembourg=LU,Mali=ML,Israel=IL,The Gambia=GM,Haiti=HT,Central African Republic=CF,
 Libya=LY,Malaysia=MY,Zambia=ZM,Andorra=AD,Latvia=LV,Iraq=IQ,Niger=NE,Benin=BJ,Comoros=KM,Malta=MT,
 Puerto Rico=PR,Uzbekistan=UZ,Lithuania=LT,Jordan=JO,Mauritania=MR,Moldova=MD,Trinidad and Tobago=TT,
-Kenya=KE,Lebanon=LB,Cuba=CU`
+Kenya=KE,Lebanon=LB,Cuba=CU,Gabon=GA,Costa Rica=CR,Iran=IR,Liberia=LR,AZE=AZ,BIH=BA,BLR=BY,CPV=CV,CYP=CY,DOM=DO,
+GUA=GT,HAI=HT,HUN=HU,KAZ=KZ,LAT=LV,LBN=LB,LIT=LT,MNE=ME,MOZ=MZ,PLE=PS,ROU=RO,SYR=SY`
     .split(',')
     .map((pair) => pair.trim().split('=')),
 )
@@ -237,12 +239,14 @@ export async function build(dataDir: string, output: string) {
   const tmPlayers = csv('players')
   const tmClubs = new Map(csv('clubs').map((club) => [club['club_id']!, club]))
   const tmById = new Map(tmPlayers.map((p) => [p['player_id']!, p]))
-  const wiki = JSON.parse(readFileSync(`${dataDir}/serieb.json`, 'utf8')) as {
+  const readWiki = (name: string) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, 'utf8')) as {
     stadiums: Record<string, [string, number]>
     squads: Record<string, { sec: string; no?: string; nat: string; pos: string; name: string; link: string | null }[]>
     q: Record<string, string | null>
     ent: Record<string, { dob: string[]; tm: string[] }>
   }
+  const wiki = readWiki('serieb')
+  const guestWiki = readWiki('guests')
   const sources = new Map<string, Source>()
   const report = { estimatedAge: 0, estimatedValue: 0, moved: [] as string[] }
 
@@ -264,8 +268,8 @@ export async function build(dataDir: string, output: string) {
     euros,
   })
 
-  for (const league of LEAGUES) {
-    for (const [tm, clubId] of league.clubs) {
+  for (const { clubs } of [...LEAGUES, ...Object.values(TM_GUESTS).map((clubs) => ({ clubs }))]) {
+    for (const [tm, clubId] of clubs) {
       const squad = tmPlayers.filter(
         (p) => p['current_club_id'] === String(tm) && p['last_season'] === SEASON,
       )
@@ -280,14 +284,20 @@ export async function build(dataDir: string, output: string) {
     }
   }
 
-  for (const [page, clubId] of SERIE_B) {
+  /** `millions` is the rough price of the whole squad, for the clubs with few known prices. */
+  const addWikiSquad = (wiki: ReturnType<typeof readWiki>, page: string, clubId: string, millions?: number) => {
     const seen = new Set<string>()
     const counters: Record<string, number> = {}
-    const squad = wiki.squads[page]!.filter((p) => !/loan/i.test(p.sec)).map((p) => {
+    const others = millions ? /loan|^in$|^out$|retired|reserve|youth/i : /loan/i
+    const listed = wiki.squads[page]!.filter((p) => !others.test(p.sec))
+    if (listed.length < 18) throw new Error(`Only ${listed.length} players of ${page}`)
+    const squad = listed.map((p) => {
       const entity = p.link ? wiki.ent[wiki.q[p.link] ?? ''] : undefined
       return { ...p, entity, tm: entity?.tm.map((id) => tmById.get(id)).find(Boolean) }
     })
-    const typical = median(squad.map((p) => currentPrice(p.tm)).filter(Boolean)) || 250_000
+    const typical = millions
+      ? (millions * 1e6) / squad.length / 0.7
+      : median(squad.map((p) => currentPrice(p.tm)).filter(Boolean)) || 250_000
     for (const p of squad) {
       const key = p.tm?.['player_id'] ?? `${p.name}|${p.pos}`
       if (seen.has(key)) continue
@@ -320,6 +330,10 @@ export async function build(dataDir: string, output: string) {
       })
     }
   }
+  for (const [page, clubId] of SERIE_B) addWikiSquad(wiki, page, clubId)
+  for (const rows of Object.values(WIKI_GUESTS)) {
+    for (const [page, clubId, , , , , millions] of rows) addWikiSquad(guestWiki, page, clubId, millions)
+  }
 
   // Two players of a club never share a number.
   const numbers = new Set<string>()
@@ -344,7 +358,7 @@ export async function build(dataDir: string, output: string) {
   const crests = new Map<string, string>()
 
   const buildClub = (
-    league: (typeof LEAGUES)[number], id: string, name: string, short: string,
+    league: { id: string; country: string }, id: string, name: string, short: string,
     stadium: string, capacity: number, crest = id,
   ) => {
     const millions = eurosByClub.get(id)! / 1e6
@@ -375,7 +389,7 @@ export async function build(dataDir: string, output: string) {
       youthAcademy: { level: Math.max(1, Math.round(reputation / 10)) },
     }
   }
-  const clubs = LEAGUES.flatMap((league) =>
+  const leagueClubs = LEAGUES.flatMap((league) =>
     league.tmId
       ? league.clubs.map(([tm, id, name, short, crest]) => {
           const row = tmClubs.get(String(tm))!
@@ -383,6 +397,15 @@ export async function build(dataDir: string, output: string) {
         })
       : SERIE_B.map(([page, id, name, short]) => buildClub(league, id, name, short, ...wiki.stadiums[page]!)),
   )
+  const guests = CONTINENTAL_CUPS.flatMap((cup) => [
+    ...(TM_GUESTS[cup.id] ?? []).map(([tm, id, name, short, country, crest]) => {
+      const row = tmClubs.get(String(tm))!
+      return buildClub({ id: cup.id, country }, id, name, short, row['stadium_name']!, Number(row['stadium_seats']), crest)
+    }),
+    ...(WIKI_GUESTS[cup.id] ?? []).map(([page, id, name, short, country, crest]) =>
+      buildClub({ id: cup.id, country }, id, name, short, ...guestWiki.stadiums[page]!, crest)),
+  ])
+  const clubs = [...leagueClubs, ...guests]
 
   const database = {
     version: '1.0.0',
@@ -390,13 +413,13 @@ export async function build(dataDir: string, output: string) {
       // Same id as the bundled base, which it replaces: the browser has no room for both.
       id: 'real-world-2026',
       name: 'Mundo Real 2026',
-      description: `${clubs.length} clubes e ${players.length} jogadores em ${LEAGUES.length} ligas completas`,
+      description: `${clubs.length} clubes e ${players.length} jogadores em ${LEAGUES.length} ligas completas, Copa do Brasil, Libertadores e Champions League`,
       startDate: START,
       leagues: LEAGUES.map(({ id, name, country, tier }) => ({
         id, name, country, tier,
         clubIds: clubs.filter((club) => club.competitionId === id).map((club) => club.id),
       })),
-      cups: [COPA_DO_BRASIL],
+      cups: [COPA_DO_BRASIL, ...CONTINENTAL_CUPS],
     },
     clubs: clubs.map(withClubState),
     players,
@@ -407,7 +430,7 @@ export async function build(dataDir: string, output: string) {
   zip.file('patch.json', JSON.stringify({
     version: '1.0.0', name: database.database.name, author: 'Eleven Simulation',
     description:
-      'Squads and values: transfermarkt-datasets (CC0, July 2026). Série B squads: Wikipedia (CC BY-SA 4.0) and Wikidata (CC0), December 2026. Attributes estimated by Eleven Simulation. Photos from Wikimedia Commons: face-credits.json.',
+      'Squads and values: transfermarkt-datasets (CC0, July 2026). Squads of Série B and of most guests of the continental cups: Wikipedia (CC BY-SA 4.0) and Wikidata (CC0), December 2026. Attributes estimated by Eleven Simulation. Photos from Wikimedia Commons: face-credits.json.',
   }, null, 2))
   zip.file('database.json', JSON.stringify(database))
   const withoutCrest: string[] = []
@@ -441,6 +464,10 @@ export async function build(dataDir: string, output: string) {
       '| keepers min', Math.min(...squads.map((s) => s.filter((p) => p.positions[0]!.code === 'GK').length)),
       '|', squads.map((s, i) => [league.clubIds[i], mean(top(s, 16))] as const).sort((a, b) => b[1] - a[1])
         .map(([id, m]) => `${id} ${m.toFixed(0)}/${clubs.find((c) => c.id === id)!.reputation}`).join(', '))
+  }
+  for (const { id, countryCode, reputation } of guests) {
+    const squad = players.filter((p) => p.clubId === id)
+    console.log(`${id} ${countryCode} ${squad.length}p ${mean(top(squad, 16)).toFixed(0)}/${reputation}`)
   }
   console.log('best:', top(players, 25).map((p) => `${p.name} ${p.age} ${ability.get(p.id)!.toFixed(0)}/${p.hidden.potential}`).join(', '))
   console.log({ ...report, withoutCrest, jsonChars: JSON.stringify({ clubs, players, competitions: [] }).length, players: players.length })

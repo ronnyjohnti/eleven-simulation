@@ -39,6 +39,14 @@
             {{ t('patchEditor.cups.toPlace') }}
             <input v-model.number="entry.places[1]" type="number" min="1" />
           </label>
+          <label class="field flex-1 min-w-48">
+            {{ t('patchEditor.cups.firstEditionIds') }}
+            <input
+              :value="entry.clubIds?.join(', ')"
+              type="text"
+              @change="entry.clubIds = idsIn(textOf($event))"
+            />
+          </label>
         </template>
       </template>
       <label v-else-if="entry.from === 'clubs'" class="field flex-1 min-w-48">
@@ -112,7 +120,10 @@ function setSource(index: number, from: CupEntry['from']) {
 
 function setPlaces(entry: Extract<CupEntry, { from: 'league' }>, byPlace: boolean) {
   if (byPlace) entry.places = [1, 4]
-  else delete entry.places
+  else {
+    delete entry.places
+    delete entry.clubIds
+  }
 }
 </script>
 

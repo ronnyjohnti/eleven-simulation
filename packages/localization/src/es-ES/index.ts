@@ -2058,6 +2058,7 @@ const esES: TranslationSchema = {
       fromWinners: 'Campeones',
       league: 'Liga',
       count: 'Cantidad',
+      firstEditionIds: 'IDs de los clasificados a la 1ª edición',
       winnerIds: 'IDs de los campeones de la 1ª edición',
       guests: 'Clubes invitados',
       guestsHint: 'Clubes que no juegan ninguna liga. Sin jugadores en la base, reciben una plantilla generada.',

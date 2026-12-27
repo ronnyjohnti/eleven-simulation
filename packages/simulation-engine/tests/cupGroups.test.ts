@@ -219,6 +219,28 @@ describe('ways into a cup', () => {
     const { competition } = create(format, 10, { leagueClubIds: () => league })
     expect(entered(competition)).toEqual(['c0', 'c1', 'c3', 'c9'])
   })
+
+  it('follows who the database says that qualified, only in the first edition', () => {
+    const [opening, final] = format.phases
+    const named: CupFormat = {
+      ...format,
+      phases: [
+        {
+          ...opening!,
+          entries: [
+            { from: 'clubs', clubIds: ['c3', 'c9'] },
+            // One is not in the league, so the best of the others completes the places
+            { from: 'league', leagueId: 'top', places: [1, 2], clubIds: ['c2', 'c8'] },
+          ],
+        },
+        final!,
+      ],
+    }
+    const enteredIn = (isFirstSeason: boolean) =>
+      entered(create(named, 10, { leagueClubIds: () => league, isFirstSeason }).competition)
+    expect(enteredIn(true)).toEqual(['c0', 'c2', 'c3', 'c9'])
+    expect(enteredIn(false)).toEqual(['c0', 'c1', 'c3', 'c9'])
+  })
 })
 
 describe('formats that cannot be played', () => {
