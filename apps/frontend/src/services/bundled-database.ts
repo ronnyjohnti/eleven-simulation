@@ -23,7 +23,7 @@ export function fetchBundledDatabase(): Promise<ImportPayload> {
 
 /** What somebody imported takes the place of the bundled base of the same id. */
 export async function findDatabase(id: string): Promise<StoredCustomDatabase | null> {
-  const custom = getCustomDatabase(id)
+  const custom = await getCustomDatabase(id)
   if (custom || id !== BUNDLED_DATABASE_ID) return custom
   const payload = await fetchBundledDatabase()
   return {

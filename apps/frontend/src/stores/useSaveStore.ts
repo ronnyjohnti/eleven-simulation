@@ -20,6 +20,7 @@ import {
   currentSeasonCompetitions,
   describeCupDraw,
   getDisciplineRules,
+  inDrawOrder,
   generateLeagueCalendar,
   localized,
   withFairSponsorValues,
@@ -349,11 +350,12 @@ export const useSaveStore = defineStore('save', () => {
       worldPlayers = [...worldPlayers, ...guests.players]
     }
     worldClubs = worldClubs.map(withClubState)
-    for (const cup of cups) {
+    for (const cup of inDrawOrder(cups, (item) => item)) {
       const edition = createFirstCup(
         cup,
         { clubs: worldClubs, leagues: dbDef.leagues },
         { id: seasonId, startDate: startDateStr, seed: seedFromMatchId(`${save.id}:${cup.id}`) },
+        competitions,
       )
       if (!edition) continue
       competitions.push(edition.competition)

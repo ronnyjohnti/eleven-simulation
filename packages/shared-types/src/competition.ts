@@ -35,6 +35,9 @@ export type CupEntry =
   | { from: 'league'; leagueId: string; places?: [first: number, last: number]; clubIds?: string[] }
   | { from: 'ranking'; clubs: number } // Do país, por reputação: os melhores entram mais tarde
   | { from: 'winners'; clubs: number; clubIds?: string[] } // Campeões; os citados valem na 1ª edição
+  // O campeão de outra copa na temporada anterior. Sem ele, ou se ele já entra por outro caminho,
+  // vai o melhor da liga; os citados valem na 1ª edição e quando não há liga
+  | { from: 'cup'; cupId: string; leagueId?: string; clubIds?: string[] }
   | { from: 'clubs'; clubIds: string[] } // Sempre estes clubes
 
 export type CupPhaseKind =
@@ -73,6 +76,7 @@ export interface CupFormat {
   foreignPlayerLimit?: number | null
   prizes?: PrizeMoney
   daysAfterLeague?: number // Dia dos jogos, contado da rodada da liga: 3 a 5
+  notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
 }
 
 /** Clube que só existe para a copa; sem jogadores no banco, recebe um elenco gerado. */
@@ -106,6 +110,7 @@ export interface CompetitionRules {
   discipline?: DisciplineRules // Suspensão por acúmulo de cartões
   turns?: 1 | 2 // Turnos de uma liga; sem ele, o jogo decide pelo número de clubes
   daysAfterLeague?: number // Dia dos jogos da copa
+  notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
   cupPhases?: CupPhase[] // Ausente em copas criadas antes das fases
   nextCupFormat?: CupFormat // Formato que vale a partir da próxima edição
 }

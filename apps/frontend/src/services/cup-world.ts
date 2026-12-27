@@ -81,6 +81,8 @@ export function createFirstCup(
   cup: CupDefinition,
   world: { clubs: LeagueClub[]; leagues: LeagueInfo[] },
   season: { id: string; startDate: string; seed: number },
+  /** Cups of the season already drawn, whose clubs this one may leave out. */
+  drawn: Competition[] = [],
 ) {
   const format = cupFormat(cup)
   const eligible = new Set(
@@ -97,6 +99,7 @@ export function createFirstCup(
     clubs: world.clubs,
     isEligible: ({ id }) => eligible.has(id),
     leagueClubIds: (leagueId) => clubIdsOf(world.leagues, leagueId),
+    cupClubIds: (cupId) => drawn.find(({ id }) => id === cupId)?.clubIds ?? [],
     isFirstSeason: true,
   })
 }
@@ -107,10 +110,12 @@ const cupFormat = ({
   foreignPlayerLimit,
   prizes,
   daysAfterLeague,
+  notInCups,
 }: CupDefinition): CupFormat => ({
   phases,
   ...(prizes ? { prizes } : {}),
   ...(daysAfterLeague ? { daysAfterLeague } : {}),
+  ...(notInCups ? { notInCups } : {}),
   ...(discipline ? { discipline } : {}),
   foreignPlayerLimit: foreignPlayerLimit ?? null,
 })

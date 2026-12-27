@@ -16,7 +16,7 @@ test('a cup with groups made in the editor is played by a career', async ({ page
   await page.getByRole('button', { name: /^Ligas & Copas/ }).click()
 
   // A league can become a cup and go back
-  const types = page.locator('select:has(option[value="cup"])')
+  const types = page.locator('select:has(option[value="cup"]):not(:has(option[value="clubs"]))')
   await types.first().selectOption('cup')
   await expect(page.getByText('Formato válido: 20 clubes')).toBeVisible()
   await types.last().selectOption('league')

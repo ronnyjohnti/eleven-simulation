@@ -10,6 +10,7 @@
         :phases="phases"
         :size="sizes[index] ?? 0"
         :leagues="leagues"
+        :cups="cups"
         @remove="removePhase(index)"
       />
     </ol>
@@ -22,7 +23,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CupPhase } from '@eleven/shared-types'
+import type { CupDefinition, CupPhase } from '@eleven/shared-types'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
 import { cupPhaseSizes } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -30,6 +31,7 @@ import EditorCupPhase from './EditorCupPhase.vue'
 
 const props = defineProps<{
   leagues: DatabaseLeagueDefinition[]
+  cups: Pick<CupDefinition, 'id' | 'name'>[]
   leagueSize: (leagueId: string) => number
 }>()
 

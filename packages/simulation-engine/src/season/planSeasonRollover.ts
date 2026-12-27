@@ -21,7 +21,12 @@ import {
 } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
 import { leaguePrizes, payPrizes } from '../finance/prizes'
-import { createCupEdition, cupStartDate, nextCupFormat } from '../competition/cupEdition'
+import {
+  createCupEdition,
+  cupStartDate,
+  inDrawOrder,
+  nextCupFormat,
+} from '../competition/cupEdition'
 import { ageAcademy, mostNotable, pickRetirements, renewSquad, retirePlayer } from './squadRenewal'
 import { generateYouthIntake } from '../youth/academy'
 import { hashSeed } from '../transfer/dates'
@@ -353,7 +358,8 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   }
 
   // Next edition of each cup, in the format that the save keeps
-  for (const cup of competitions.filter((c) => c.type === 'cup')) {
+  const cups = competitions.filter((c) => c.type === 'cup')
+  for (const cup of inDrawOrder(cups, nextCupFormat)) {
     const format = nextCupFormat(cup) ?? {
       phases: [],
       foreignPlayerLimit: cup.rules.foreignPlayerLimit,
@@ -377,6 +383,9 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       leagueClubIds: (leagueId) =>
         nextCompetitions.find((c) => c.type === 'league' && baseCompetitionId(c.id) === leagueId)
           ?.clubIds ?? [],
+      cupChampion: (cupId) => cups.find(({ id }) => baseCompetitionId(id) === cupId)?.championId,
+      cupClubIds: (cupId) =>
+        nextCompetitions.find(({ id }) => baseCompetitionId(id) === cupId)?.clubIds ?? [],
       isFirstSeason: false,
     })
     if (nextCup) {

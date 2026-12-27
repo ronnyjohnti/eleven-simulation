@@ -19,11 +19,11 @@ test('new save: the complete real world base is the default', async ({ page }) =
 
   // The whole squad is listed, and lowering the rating filter does not hide anybody
   await page.goto('/#/game/squad')
-  await expect(page.getByText('Todos (29)')).toBeVisible()
+  await expect(page.getByText('Todos (28)')).toBeVisible()
   await page.getByRole('button', { name: 'Filtros Avançados' }).click()
   const rating = page.locator('input[type="range"][max="95"]')
   await rating.fill('60')
-  await expect(page.getByText('Todos (29)')).toBeHidden()
+  await expect(page.getByText('Todos (28)')).toBeHidden()
   await rating.fill('0')
-  await expect(page.getByText('Todos (29)')).toBeVisible()
+  await expect(page.getByText('Todos (28)')).toBeVisible()
 })

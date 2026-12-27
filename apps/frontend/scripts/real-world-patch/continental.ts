@@ -2,6 +2,10 @@ import type { CupDefinition, CupPhase } from '@eleven/shared-types'
 
 export const LIBERTADORES_ID = 'sa-libertadores'
 export const CHAMPIONS_ID = 'eu-champions-league'
+export const SUDAMERICANA_ID = 'sa-sudamericana'
+export const EUROPA_ID = 'eu-europa-league'
+export const WORLD_ID = 'world-club-cup'
+const COPA_DO_BRASIL_ID = 'br-copa'
 
 /**
  * Clubs that only play the continental cups: their leagues are not in the game.
@@ -32,6 +36,43 @@ export const TM_GUESTS: Record<
     [11854, 'junior-barranquilla', 'Junior Barranquilla', 'JUN', 'COL', 'JUNIOR_BARRANQUILLA'],
     [10503, 'tolima', 'Deportes Tolima', 'TOL', 'COL', 'DEPORTES_TOLIMA'],
     [10093, 'independiente-medellin', 'Independiente Medellín', 'DIM', 'COL', 'INDEPENDIENTE_MEDELLIN'],
+  ],
+  [EUROPA_ID]: [
+    [1082, 'lille', 'Lille', 'LIL', 'FRA', 'LILLE'],
+    [1041, 'lyon', 'Lyon', 'LYO', 'FRA', 'LYONNAIS'],
+    [417, 'nice', 'Nice', 'NIC', 'FRA', 'OGC_NICE'],
+    [720, 'porto', 'Porto', 'FCP', 'POR', 'FC_PORTO'],
+    [1075, 'braga', 'Braga', 'BRG', 'POR', 'BRAGA'],
+    [234, 'feyenoord', 'Feyenoord', 'FEY', 'NED', 'FEYENOORD'],
+    [200, 'utrecht', 'Utrecht', 'UTR', 'NED', 'FC_UTRECHT'],
+    [1435, 'go-ahead-eagles', 'Go Ahead Eagles', 'GAE', 'NED', 'GO_AHEAD_EAGLES'],
+    [1184, 'genk', 'Genk', 'GNK', 'BEL', 'GENK'],
+    [371, 'celtic', 'Celtic', 'CEL', 'SCO', 'CELTIC'],
+    [124, 'rangers', 'Rangers', 'RAN', 'SCO', 'RANGERS'],
+    [36, 'fenerbahce', 'Fenerbahçe', 'FEN', 'TUR', 'FENERBAHCE'],
+    [1091, 'paok', 'PAOK', 'PAO', 'GRE', 'PAOK'],
+    [265, 'panathinaikos', 'Panathinaikos', 'PTH', 'GRE', 'PANATHINAIKOS'],
+    [409, 'salzburg', 'Red Bull Salzburg', 'RBS', 'AUT', 'SALZBURG'],
+    [122, 'sturm-graz', 'Sturm Graz', 'STU', 'AUT', 'STURM_GRAZ'],
+    [26, 'basel', 'Basel', 'BAS', 'SUI', 'BASEL'],
+    [452, 'young-boys', 'Young Boys', 'YB', 'SUI', 'YOUNG_BOYS'],
+    [419, 'dinamo-zagreb', 'Dinamo Zagreb', 'DZG', 'CRO', 'DINAMO_ZAGREB'],
+    [159, 'crvena-zvezda', 'Estrela Vermelha', 'CZV', 'SRB', 'CRVENA_ZVEZDA'],
+    [941, 'viktoria-plzen', 'Viktoria Plzeň', 'PLZ', 'CZE', 'VIKTORIA_PLZEN'],
+    [301, 'fcsb', 'FCSB', 'FCS', 'RO', 'FCSB'],
+    [865, 'midtjylland', 'Midtjylland', 'MID', 'DEN', 'MIDTJYLLAND'],
+    [496, 'malmo', 'Malmö', 'MAL', 'SWE', 'MALMO'],
+    [1100, 'brann', 'Brann', 'BRN', 'NOR', 'BRANN'],
+  ],
+  [SUDAMERICANA_ID]: [
+    [8172, 'atletico-nacional', 'Atlético Nacional', 'ANA', 'COL', 'ATLETICO_NACIONAL'],
+    [2352, 'america-cali', 'América de Cali', 'AMC', 'COL', 'AMERICA_CALI'],
+    [6495, 'bucaramanga', 'Atlético Bucaramanga', 'BUC', 'COL', 'ATLETICO_BUCARAMANGA'],
+    [2350, 'millonarios', 'Millonarios', 'MIL', 'COL', 'MILLONARIOS'],
+  ],
+  [WORLD_ID]: [
+    [3711, 'cruz-azul', 'Cruz Azul', 'CAZ', 'MEX', 'CRUZ_AZUL'],
+    [18487, 'al-ahli', 'Al-Ahli', 'AHL', 'SA', 'AL_AHLI'],
   ],
 }
 
@@ -78,6 +119,45 @@ export const WIKI_GUESTS: Record<
     ['Carabobo F.C.', 'carabobo', 'Carabobo', 'CBO', 'VEN', 'CARABOBO', 5],
     ['Deportivo Táchira F.C.', 'deportivo-tachira', 'Deportivo Táchira', 'TAC', 'VEN', 'DEPORTIVO_TACHIRA', 6],
   ],
+  [EUROPA_ID]: [
+    ['Ferencvárosi TC', 'ferencvaros', 'Ferencváros', 'FTC', 'HU', 'FERENCVAROS', 45],
+    ['Maccabi Tel Aviv F.C.', 'maccabi-tel-aviv', 'Maccabi Tel Aviv', 'MTA', 'IL', 'MACCABI_TEL_AVIV', 30],
+    ['PFC Ludogorets Razgrad', 'ludogorets', 'Ludogorets', 'LUD', 'BG', 'LUDOGORETS', 30],
+  ],
+  [SUDAMERICANA_ID]: [
+    ['C.D. San Antonio Bulo Bulo', 'san-antonio-bulo-bulo', 'San Antonio Bulo Bulo', 'SAB', 'BOL', 'SAN_ANTONIO_BULO_BULO', 3],
+    ['Club Blooming', 'blooming', 'Blooming', 'BLO', 'BOL', 'BLOOMING', 4],
+    ['Club Independiente Petrolero', 'independiente-petrolero', 'Independiente Petrolero', 'INP', 'BOL', 'INDEPENDIENTE_PETROLERO', 3],
+    ['Club Deportivo Guabirá', 'guabira', 'Guabirá', 'GUA', 'BOL', 'GUABIRÁ', 3],
+    ['Club Universidad de Chile', 'universidad-de-chile', 'Universidad de Chile', 'UCH', 'CHI', 'UNIVERSIDAD_CHILE', 18],
+    ['Audax Italiano', 'audax-italiano', 'Audax Italiano', 'AUD', 'CHI', 'AUDAX_ITALIANO', 9],
+    ['Club Deportivo Palestino', 'palestino', 'Palestino', 'PAL', 'CHI', 'PALESTINO', 8],
+    ['C.D. Cobresal', 'cobresal', 'Cobresal', 'COB', 'CHI', 'COBRESAL', 6],
+    ['Orense S.C.', 'orense', 'Orense', 'ORE', 'ECU', 'ORENSE', 6],
+    ['Libertad F.C. (Ecuador)', 'libertad-ecu', 'Libertad (EQU)', 'LIE', 'ECU', 'LIBERTAD_FC', 5],
+    ['C.S.D. Macará', 'macara', 'Macará', 'MAC', 'ECU', 'MACARA', 5],
+    ['Deportivo Cuenca', 'deportivo-cuenca', 'Deportivo Cuenca', 'CUE', 'ECU', 'DEPORTIVO_CUENCA', 5],
+    ['Sportivo Trinidense', 'sportivo-trinidense', 'Sportivo Trinidense', 'TRI', 'PAR', 'SPORTIVO_TRINIDENSE', 6],
+    ['Club Nacional', 'nacional-par', 'Nacional (PAR)', 'NPY', 'PAR', 'NACIONAL_ASSUNCION', 7],
+    ['Sportivo Ameliano', 'sportivo-ameliano', 'Sportivo Ameliano', 'AME', 'PAR', 'SPORTIVO_AMELIANO', 6],
+    ['Club Olimpia', 'olimpia', 'Olimpia', 'OLI', 'PAR', 'CLUB_OLIMPIA', 17],
+    ['Alianza Atlético', 'alianza-atletico', 'Alianza Atlético', 'AAS', 'PER', 'ALIANZA_ATLETICO', 5],
+    ['FBC Melgar', 'melgar', 'Melgar', 'MEL', 'PER', 'MELGAR', 8],
+    ['Deportivo Garcilaso', 'deportivo-garcilaso', 'Deportivo Garcilaso', 'GAR', 'PER', 'DEPORTIVO_GARCILASO', 5],
+    ['Cienciano', 'cienciano', 'Cienciano', 'CIE', 'PER', 'CIENCIANO', 6],
+    ['Defensor Sporting', 'defensor-sporting', 'Defensor Sporting', 'DEF', 'URU', 'DEFENSOR_SPORTING', 10],
+    ['Boston River', 'boston-river', 'Boston River', 'BRI', 'URU', 'BOSTON_RIVER', 6],
+    ['Racing Club de Montevideo', 'racing-uru', 'Racing Montevideo', 'RAM', 'URU', 'CLUB_RACING_MONTIVIDEO', 7],
+    ['Montevideo City Torque', 'city-torque', 'Montevideo City Torque', 'MCT', 'URU', 'MONTEVIDEO_CITY_TORQUE', 10],
+    ['Academia Puerto Cabello', 'puerto-cabello', 'Puerto Cabello', 'APC', 'VEN', 'PUERTO_CABELLO', 6],
+    ['Monagas S.C.', 'monagas', 'Monagas', 'MON', 'VEN', 'MONAGAS', 4],
+    ['Caracas F.C.', 'caracas', 'Caracas', 'CCS', 'VEN', 'CARACAS_FC', 6],
+    ['Metropolitanos F.C.', 'metropolitanos', 'Metropolitanos', 'MET', 'VEN', 'METROPOLITANOS', 4],
+  ],
+  [WORLD_ID]: [
+    ['Pyramids FC', 'pyramids', 'Pyramids', 'PYR', 'EGY', 'PYRAMIDS', 18],
+    ['Auckland City FC', 'auckland-city', 'Auckland City', 'AKL', 'NZ', 'AUCKLAND_CITY', 2],
+  ],
 }
 
 const clubs = (...clubIds: string[]) => ({ from: 'clubs' as const, clubIds })
@@ -87,6 +167,16 @@ const places = (leagueId: string, first: number, last: number, ...clubIds: strin
   places: [first, last] as [number, number],
   clubIds,
 })
+
+/** The champion of another cup, or the best of a league when that place is free. */
+const championOf = (cupId: string, leagueId: string, clubId: string) => ({
+  from: 'cup' as const,
+  cupId,
+  leagueId,
+  clubIds: [clubId],
+})
+const guestsOf = (cupId: string) =>
+  [...(TM_GUESTS[cupId] ?? []), ...(WIKI_GUESTS[cupId] ?? [])].map(([, id]) => id)
 
 /** Two weeks for each phase and a single final. */
 const knockout = (prizes: number[], weeks: number[][]): CupPhase[] =>
@@ -120,8 +210,8 @@ const LIBERTADORES: CupDefinition = {
       weeks: [6, 9],
       prize: 2_600_000,
       entries: [
-        places('br-serie-a', 7, 8, 'botafogo', 'bahia'),
-        places('arg-primera', 7, 7, 'argentinos-juniors'),
+        places('br-serie-a', 5, 6, 'botafogo', 'bahia'),
+        places('arg-primera', 6, 6, 'argentinos-juniors'),
         clubs('ohiggins', 'huachipato', 'tolima', 'independiente-medellin', 'nacional-potosi',
           'barcelona-ecu', 'guarani-par', 'sporting-cristal', 'liverpool-uru', 'carabobo'),
       ],
@@ -136,9 +226,11 @@ const LIBERTADORES: CupDefinition = {
       winPrize: 1_770_000,
       qualify: [{ places: [1, 2] }],
       entries: [
-        places('br-serie-a', 1, 6, 'flamengo', 'corinthians', 'palmeiras', 'cruzeiro', 'mirassol',
-          'fluminense'),
-        places('arg-primera', 1, 6, 'lanus', 'platense', 'estudiantes', 'independiente-rivadavia',
+        championOf(LIBERTADORES_ID, 'br-serie-a', 'flamengo'),
+        championOf(COPA_DO_BRASIL_ID, 'br-serie-a', 'corinthians'),
+        championOf(SUDAMERICANA_ID, 'arg-primera', 'lanus'),
+        places('br-serie-a', 1, 4, 'palmeiras', 'cruzeiro', 'mirassol', 'fluminense'),
+        places('arg-primera', 1, 5, 'platense', 'estudiantes', 'independiente-rivadavia',
           'rosario-central', 'boca-juniors'),
         clubs('nacional-uru', 'penarol', 'cerro-porteno', 'libertad', 'coquimbo-unido',
           'universidad-catolica', 'santa-fe', 'junior-barranquilla', 'independiente-del-valle',
@@ -170,14 +262,15 @@ const CHAMPIONS_LEAGUE: CupDefinition = {
       drawPrize: 700_000,
       qualify: [{ places: [1, 8], phase: 3 }, { places: [9, 24] }],
       entries: [
-        places('eng-premier-league', 1, 6, 'liverpool', 'arsenal', 'man-city', 'chelsea',
-          'newcastle', 'tottenham'),
+        championOf(EUROPA_ID, 'eng-premier-league', 'tottenham'),
+        places('eng-premier-league', 1, 5, 'liverpool', 'arsenal', 'man-city', 'chelsea',
+          'newcastle'),
         places('esp-la-liga', 1, 5, 'barcelona', 'real-madrid', 'atletico-madrid',
           'athletic-bilbao', 'villarreal'),
         places('ita-serie-a', 1, 4, 'napoli', 'inter', 'atalanta', 'juventus'),
         places('ger-bundesliga', 1, 4, 'bayern', 'leverkusen',
           'frankfurt', 'dortmund'),
-        clubs(...[...TM_GUESTS[CHAMPIONS_ID]!, ...WIKI_GUESTS[CHAMPIONS_ID]!].map(([, id]) => id)),
+        clubs(...guestsOf(CHAMPIONS_ID)),
       ],
     },
     { weeks: [16, 17], draw: 'seeded', prize: 1_000_000 },
@@ -185,4 +278,108 @@ const CHAMPIONS_LEAGUE: CupDefinition = {
   ],
 }
 
-export const CONTINENTAL_CUPS = [LIBERTADORES, CHAMPIONS_LEAGUE]
+/**
+ * Clubs and prizes of 2026. The third places of the groups of the Libertadores do not come down:
+ * the ones of this cup play the runners-up. For the same reason, the four places of who loses the
+ * last qualifying phase of the Libertadores go to the Brazilian and the Argentine leagues.
+ */
+const SUDAMERICANA: CupDefinition = {
+  id: SUDAMERICANA_ID,
+  name: 'Copa Sul-Americana',
+  country: '',
+  foreignPlayerLimit: null,
+  notInCups: [LIBERTADORES_ID],
+  prizes: { champion: 52_000_000, runnerUp: 13_000_000 },
+  discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 3 },
+  phases: [
+    { weeks: [2], prize: 1_200_000, entries: [clubs(...guestsOf(SUDAMERICANA_ID))] },
+    {
+      kind: 'groups',
+      groups: 8,
+      turns: 2,
+      weeks: [6, 9, 10, 11, 12, 13],
+      prize: 1_560_000,
+      winPrize: 650_000,
+      qualify: [{ places: [1, 1], phase: 4 }, { places: [2, 3] }],
+      entries: [
+        places('br-serie-a', 1, 8, 'sao-paulo', 'gremio', 'red-bull-bragantino', 'atletico-mineiro',
+          'santos', 'vasco'),
+        places('arg-primera', 1, 8, 'river-plate', 'racing', 'deportivo-riestra', 'san-lorenzo',
+          'tigre', 'barracas-central'),
+      ],
+    },
+    { weeks: [15, 16], draw: 'seeded', prize: 2_600_000 },
+    ...knockout([3_120_000, 3_640_000, 4_160_000], [[19, 20], [22, 23], [24, 25], [28]]),
+  ],
+}
+
+/** Clubs of 2025/26, on the dates of the Champions League. */
+const EUROPA_LEAGUE: CupDefinition = {
+  id: EUROPA_ID,
+  name: 'UEFA Europa League',
+  country: '',
+  foreignPlayerLimit: null,
+  notInCups: [CHAMPIONS_ID],
+  prizes: { champion: 13_000_000, runnerUp: 7_000_000 },
+  discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 2, clearYellowsAfterRound: 4 },
+  phases: [
+    {
+      kind: 'swiss',
+      weeks: [1, 3, 5, 7, 9, 11, 13, 14],
+      prize: 4_310_000,
+      winPrize: 450_000,
+      drawPrize: 150_000,
+      qualify: [{ places: [1, 8], phase: 3 }, { places: [9, 24] }],
+      entries: [
+        places('eng-premier-league', 1, 2, 'aston-villa', 'nottingham-forest'),
+        places('esp-la-liga', 1, 2, 'real-betis', 'celta-vigo'),
+        places('ita-serie-a', 1, 2, 'roma', 'bologna'),
+        places('ger-bundesliga', 1, 2, 'freiburg', 'stuttgart'),
+        clubs(...guestsOf(EUROPA_ID)),
+      ],
+    },
+    { weeks: [16, 17], draw: 'seeded', prize: 300_000 },
+    ...knockout([1_750_000, 2_500_000, 4_200_000], [[19, 20], [22, 23], [25, 26], [28]]),
+  ],
+}
+
+/**
+ * The Intercontinental Cup, the tournament of the continental champions that is played every year.
+ * It opens the season with who won in the one before, two days after the other cups. Prizes at
+ * R$ 5.20 a dollar, shared by phase to add up to what FIFA paid in 2025.
+ */
+const WORLD_CUP: CupDefinition = {
+  id: WORLD_ID,
+  name: 'Mundial de Clubes (Copa Intercontinental)',
+  country: '',
+  foreignPlayerLimit: null,
+  daysAfterLeague: 5,
+  prizes: { champion: 5_200_000, runnerUp: 0 },
+  discipline: { yellowCardBans: [{ yellowCards: 2, matches: 1 }], repeatEvery: 2 },
+  phases: [
+    { name: 'Primeira fase', weeks: [0], prize: 5_200_000, entries: [clubs('auckland-city', 'pyramids')] },
+    {
+      name: 'Segunda fase',
+      weeks: [2],
+      prize: 5_200_000,
+      entries: [
+        clubs('al-ahli', 'cruz-azul'),
+        { from: 'cup', cupId: LIBERTADORES_ID, clubIds: ['flamengo'] },
+      ],
+    },
+    { weeks: [4], prize: 2_600_000 },
+    {
+      weeks: [6],
+      prize: 13_000_000,
+      entries: [{ from: 'cup', cupId: CHAMPIONS_ID, clubIds: ['psg'] }],
+    },
+  ],
+}
+
+export const CONTINENTAL_CUPS = [
+  LIBERTADORES,
+  CHAMPIONS_LEAGUE,
+  SUDAMERICANA,
+  EUROPA_LEAGUE,
+  WORLD_CUP,
+]

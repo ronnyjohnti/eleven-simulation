@@ -26,7 +26,7 @@ export async function importDatabase(
   const payload = validateWithSchema(importPayloadSchema, parsed) as unknown as ImportPayload
 
   if (payload.database) {
-    saveCustomDatabaseFromImport(payload)
+    await saveCustomDatabaseFromImport(payload)
   }
 
   const { activeDb } = useActiveDb()

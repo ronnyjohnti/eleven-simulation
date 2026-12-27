@@ -8,6 +8,7 @@
           <option value="league">{{ t('patchEditor.cups.fromLeague') }}</option>
           <option value="ranking">{{ t('patchEditor.cups.fromRanking') }}</option>
           <option value="winners">{{ t('patchEditor.cups.fromWinners') }}</option>
+          <option value="cup">{{ t('patchEditor.cups.fromCup') }}</option>
           <option value="clubs">{{ t('patchEditor.cups.fromClubs') }}</option>
         </select>
       </label>
@@ -48,6 +49,31 @@
             />
           </label>
         </template>
+      </template>
+      <template v-else-if="entry.from === 'cup'">
+        <label class="field w-56">
+          {{ t('patchEditor.cups.cup') }}
+          <select v-model="entry.cupId">
+            <option v-for="cup in cups" :key="cup.id" :value="cup.id">{{ cup.name }}</option>
+          </select>
+        </label>
+        <label class="field w-56">
+          {{ t('patchEditor.cups.heirLeague') }}
+          <select :value="entry.leagueId ?? ''" @change="setHeirLeague(entry, textOf($event))">
+            <option value="">{{ t('patchEditor.cups.noLeague') }}</option>
+            <option v-for="league in leagues" :key="league.id" :value="league.id">
+              {{ league.name }}
+            </option>
+          </select>
+        </label>
+        <label class="field flex-1 min-w-48">
+          {{ t('patchEditor.cups.championIds') }}
+          <input
+            :value="entry.clubIds?.join(', ')"
+            type="text"
+            @change="entry.clubIds = idsIn(textOf($event))"
+          />
+        </label>
       </template>
       <label v-else-if="entry.from === 'clubs'" class="field flex-1 min-w-48">
         {{ t('patchEditor.cups.clubIds') }}
@@ -90,11 +116,14 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { CupEntry } from '@eleven/shared-types'
+import type { CupDefinition, CupEntry } from '@eleven/shared-types'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 
-const props = defineProps<{ leagues: DatabaseLeagueDefinition[] }>()
+const props = defineProps<{
+  leagues: DatabaseLeagueDefinition[]
+  cups: Pick<CupDefinition, 'id' | 'name'>[]
+}>()
 
 const entries = defineModel<CupEntry[] | undefined>('entries', { required: true })
 
@@ -109,6 +138,7 @@ const idsIn = (text: string) =>
 
 function newEntry(from: CupEntry['from'], clubs: number): CupEntry {
   if (from === 'league') return { from, leagueId: props.leagues[0]?.id ?? '' }
+  if (from === 'cup') return { from, cupId: props.cups[0]?.id ?? '', leagueId: props.leagues[0]?.id ?? '' }
   return from === 'clubs' ? { from, clubIds: [] } : { from, clubs }
 }
 
@@ -116,6 +146,11 @@ function setSource(index: number, from: CupEntry['from']) {
   const current = entries.value?.[index]
   const clubs = current && 'clubs' in current ? current.clubs : 2
   entries.value?.splice(index, 1, newEntry(from, clubs))
+}
+
+function setHeirLeague(entry: Extract<CupEntry, { from: 'cup' }>, leagueId: string) {
+  if (leagueId) entry.leagueId = leagueId
+  else delete entry.leagueId
 }
 
 function setPlaces(entry: Extract<CupEntry, { from: 'league' }>, byPlace: boolean) {

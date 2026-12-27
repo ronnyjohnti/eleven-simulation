@@ -14,7 +14,12 @@ export {
   type CupRoundAdvanceResult,
   type CupStage,
 } from './competition/cup'
-export { createCupEdition, cupStartDate, type CupEditionInput } from './competition/cupEdition'
+export {
+  createCupEdition,
+  cupStartDate,
+  inDrawOrder,
+  type CupEditionInput,
+} from './competition/cupEdition'
 export {
   clubsOutsideLeagues,
   countFreeClubs,

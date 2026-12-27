@@ -117,8 +117,13 @@ describe('cups of a database', () => {
     const file = readFileSync('public/databases/eleven-real-world-2026.json', 'utf8')
     const { database, clubs: patchClubs, players } = importPayloadSchema.parse(JSON.parse(file))
     const world = { clubs: patchClubs as unknown as Club[], leagues: database!.leagues }
-    const [, libertadores, champions] = database!.cups as CupDefinition[]
-    for (const cup of [libertadores!, champions!]) {
+    const cups = database!.cups as CupDefinition[]
+    const [, libertadores, champions, sudamericana, europa, worldCup] = cups
+    for (const cup of cups) {
+      // The last round of the longest leagues is played in the week 37
+      expect(Math.max(...cup.phases.flatMap(({ weeks }) => weeks))).toBeLessThan(38)
+    }
+    for (const cup of cups.slice(1)) {
       const everyone = { ...world, players: players as unknown as Player[] }
       expect(missingCupWorld(cup, everyone, 2026).clubs).toEqual([])
     }
@@ -131,6 +136,18 @@ describe('cups of a database', () => {
     expect(europe.competition.clubIds).toHaveLength(36)
     expect(europe.competition.clubIds).toEqual(expect.arrayContaining(['tottenham', 'psg', 'pafos']))
     expect(europe.matches).toHaveLength(144)
+
+    const drawn = [first, europe.competition]
+    const second = createFirstCup(sudamericana!, world, season, drawn)!.competition
+    expect(second.clubIds).toHaveLength(48)
+    expect(second.clubIds).toEqual(expect.arrayContaining(['sao-paulo', 'tigre', 'olimpia']))
+    expect(second.clubIds.filter((id) => first.clubIds.includes(id))).toEqual([])
+    const { clubIds } = createFirstCup(europa!, world, season, drawn)!.competition
+    expect(clubIds).toHaveLength(36)
+    expect(clubIds.filter((id) => europe.competition.clubIds.includes(id))).toEqual([])
+    // The champions of America and Europe wait for the others
+    const { entryPhases } = createFirstCup(worldCup!, world, season, drawn)!.competition
+    expect(entryPhases).toMatchObject({ pyramids: 1, 'cruz-azul': 2, flamengo: 2, psg: 4 })
   })
 
   it('follow what a modder writes, using the squads of the patch', () => {

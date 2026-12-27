@@ -151,7 +151,7 @@ export async function installElevenPatch(
 ): Promise<{ success: boolean; clubsImported: number; facesImported: number }> {
   // 1. Salvar database no armazenamento customizado de databases
   if (patchPkg.database.database) {
-    saveCustomDatabaseFromImport(patchPkg.database)
+    await saveCustomDatabaseFromImport(patchPkg.database)
   }
 
   let clubsCount = 0

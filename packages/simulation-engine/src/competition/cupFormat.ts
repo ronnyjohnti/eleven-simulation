@@ -12,6 +12,7 @@ const placeCount = ([first, last]: [number, number]) => Math.max(0, last - first
 /** How many clubs an entry brings to its phase. */
 function entrySize(entry: CupEntry, leagueSize: SizeOf): number {
   if (entry.from === 'clubs') return entry.clubIds.length
+  if (entry.from === 'cup') return 1
   if (entry.from !== 'league') return entry.clubs
   return entry.places ? placeCount(entry.places) : leagueSize(entry.leagueId)
 }
@@ -153,6 +154,7 @@ export function countFreeClubs(
   }
   // Nobody knows yet who will finish in each place, only how many clubs it takes
   const byPlace = entries.reduce((sum, entry) => {
+    if (entry.from === 'cup') return sum + 1
     if (entry.from !== 'league' || !entry.places) return sum
     const inLeague = leagueClubIds(entry.leagueId).filter((id) => free.has(id))
     return sum + Math.min(inLeague.length, placeCount(entry.places))

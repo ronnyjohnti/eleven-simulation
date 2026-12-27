@@ -89,6 +89,14 @@
               </option>
             </select>
           </label>
+          <label class="field sm:col-span-2">
+            {{ t('patchEditor.cups.notInCups') }}
+            <input
+              :value="cup.notInCups?.join(', ')"
+              type="text"
+              @change="setNotInCups(cup, $event)"
+            />
+          </label>
         </div>
 
         <p
@@ -99,7 +107,12 @@
           {{ t(`patchEditor.cups.${statuses[index]?.key}`, statuses[index]?.params ?? {}) }}
         </p>
 
-        <EditorCupPhases v-model:phases="cup.phases" :leagues="leagues" :league-size="leagueSize" />
+        <EditorCupPhases
+          v-model:phases="cup.phases"
+          :leagues="leagues"
+          :cups="cups ?? []"
+          :league-size="leagueSize"
+        />
         <EditorCupGuests v-model:guests="cup.guestClubs" />
 
         <div class="text-right">
@@ -169,6 +182,13 @@ function setYellowCards(cup: CupDefinition, yellowCards: number | null) {
     yellowCardBans: [{ yellowCards, matches: 1 }],
     repeatEvery: yellowCards,
   }
+}
+
+function setNotInCups(cup: CupDefinition, event: Event) {
+  cup.notInCups = (event.target as HTMLInputElement).value
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
 }
 
 function setClearedYellows(cup: CupDefinition, event: Event) {

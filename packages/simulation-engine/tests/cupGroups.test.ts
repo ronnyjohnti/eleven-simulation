@@ -5,6 +5,7 @@ import {
   cupPhaseSizes,
   findCupFormatProblem,
   groupTables,
+  inDrawOrder,
   payPrizes,
   progressCup,
 } from '../src/index'
@@ -240,6 +241,58 @@ describe('ways into a cup', () => {
       entered(create(named, 10, { leagueClubIds: () => league, isFirstSeason }).competition)
     expect(enteredIn(true)).toEqual(['c0', 'c2', 'c3', 'c9'])
     expect(enteredIn(false)).toEqual(['c0', 'c1', 'c3', 'c9'])
+  })
+})
+
+describe('cups that depend on other cups', () => {
+  const league = ['c3', 'c1', 'c0', 'c2', 'c4', 'c5']
+  const champions: CupFormat = {
+    phases: [
+      {
+        weeks: [0],
+        entries: [
+          { from: 'cup', cupId: 'other', leagueId: 'top', clubIds: ['c5'] },
+          { from: 'clubs', clubIds: ['c9'] },
+          { from: 'league', leagueId: 'top', places: [1, 2] },
+        ],
+      },
+      { weeks: [2] },
+    ],
+  }
+  const entered = (format: CupFormat, extra: object) =>
+    [
+      ...create(format, 10, {
+        leagueClubIds: () => league,
+        leagueTable: () => league,
+        isFirstSeason: false,
+        ...extra,
+      }).competition.clubIds,
+    ].sort()
+
+  it('gives a place to the champion of another cup', () => {
+    expect(cupPhaseSizes(champions.phases, () => 6)).toEqual([4, 2])
+    expect(entered(champions, { cupChampion: () => 'c2' })).toEqual(['c1', 'c2', 'c3', 'c9'])
+    // The champion is also in the table, so the ones below move up
+    expect(entered(champions, { cupChampion: () => 'c3' })).toEqual(['c0', 'c1', 'c3', 'c9'])
+  })
+
+  it('gives the place to the league without a champion, or when he is already in', () => {
+    const expected = ['c0', 'c1', 'c3', 'c9']
+    expect(entered(champions, {})).toEqual(expected)
+    expect(entered(champions, { cupChampion: () => 'c9' })).toEqual(expected)
+    // The database names the champion of the first edition
+    expect(entered(champions, { isFirstSeason: true, leagueTable: undefined })).toContain('c5')
+  })
+
+  it('leaves out who plays another cup, and fills the places', () => {
+    const second = { ...champions, notInCups: ['first'] }
+    const cups = { cupChampion: () => 'c3', cupClubIds: () => ['c3', 'c1', 'c9'] }
+    expect(entered(second, cups)).toEqual(['c0', 'c2', 'c4', 'c5'])
+    expect(create(second, 10, { leagueClubIds: () => league }).competition.rules.notInCups).toEqual([
+      'first',
+    ])
+    const order = inDrawOrder([second, champions], (format) => format)
+    expect(order).toEqual([champions, second])
   })
 })
 

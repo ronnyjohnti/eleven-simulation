@@ -50,6 +50,12 @@ describe('cups made in the editor', () => {
     expect(places(20).isReady).toBe(true)
     expect(places(21).key).toBe('problems.leaguePlaces')
 
+    const champion = (extra: object) =>
+      statusOf(final([{ from: 'cup', cupId: 'x', ...extra }, { from: 'clubs', clubIds: ['c1'] }]))
+    expect(champion({}).key).toBe('problems.championPlace')
+    expect(champion({ leagueId: 'top' }).isReady).toBe(true)
+    expect(champion({ clubIds: ['c2'] }).isReady).toBe(true)
+
     const semiFinals = (country: string) =>
       cup([{ weeks: [0], entries: [{ from: 'ranking', clubs: 4 }] }, { weeks: [1] }], { country })
     expect(statusOf(semiFinals('ENG'))).toMatchObject({

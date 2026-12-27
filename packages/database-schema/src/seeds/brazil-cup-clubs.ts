@@ -225,7 +225,8 @@ export const COPA_DO_BRASIL: CupDefinition = {
     { weeks: [18, 21], prize: 3_000_000 },
     { weeks: [26, 27], prize: 4_000_000 },
     { weeks: [33, 34], prize: 9_000_000 },
-    { weeks: [38] },
+    // The midweek before the last round: later, the season would end without a champion
+    { weeks: [37] },
   ],
   guestClubs: CUP_CLUBS.map(([id, name, shortName, state, reputation]) => ({
     id,

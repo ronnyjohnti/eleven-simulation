@@ -52,6 +52,13 @@ export function cupStatus(
       if (unknown.length > 0) {
         return problem('unknownClubs', { phase: index + 1, clubs: unknown.join(', ') })
       }
+      if (entry.from === 'cup') {
+        // Someone must take the place when that cup has no champion
+        const heirs = entry.leagueId
+          ? idsOf(entry.leagueId)
+          : (entry.clubIds ?? []).filter((id) => known.has(id))
+        if (heirs.length === 0) return problem('championPlace', { phase: index + 1 })
+      }
       if (entry.from !== 'league') continue
       const [first, last] = entry.places ?? [1, 1]
       if (first < 1 || last < first || last > sizeOf(entry.leagueId)) {

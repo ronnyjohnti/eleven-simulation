@@ -1,3 +1,5 @@
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ImportPayload } from '@eleven/database-schema'
 
@@ -20,9 +22,10 @@ const base = (name: string): ImportPayload => ({
 })
 
 describe('bundled database', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules()
     localStorage.clear()
+    await Dexie.delete('ElevenSimulation__CustomDatabases')
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify(base('Bundled')))),
@@ -36,17 +39,28 @@ describe('bundled database', () => {
 
   it('is used in place of the earlier editions that were imported', async () => {
     const { findDatabase, saveCustomDatabaseFromImport } = await load()
-    saveCustomDatabaseFromImport(base('Mundo Real 2026 (DadosFutebol + FM + OpenFootball)'))
+    await saveCustomDatabaseFromImport(base('Mundo Real 2026 (DadosFutebol + FM + OpenFootball)'))
     expect((await findDatabase('real-world-2026'))?.definition.name).toBe('Bundled')
-    saveCustomDatabaseFromImport(base('Mundo Real 2026 Completo'))
+    await saveCustomDatabaseFromImport(base('Mundo Real 2026 Completo'))
     expect((await findDatabase('real-world-2026'))?.definition.name).toBe('Bundled')
   })
 
   it('gives way to an edited base of the same id', async () => {
     const { findDatabase, saveCustomDatabaseFromImport } = await load()
-    saveCustomDatabaseFromImport(base('Mine'))
+    await saveCustomDatabaseFromImport(base('Mine'))
     expect((await findDatabase('real-world-2026'))?.definition.name).toBe('Mine')
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('still reads a base imported when they were kept in local storage', async () => {
+    const { getCustomDatabase, saveCustomDatabaseFromImport } = await load()
+    const key = 'eleven:custom-databases:payload:real-world-2026'
+    localStorage.setItem('eleven:custom-databases:index', JSON.stringify([base('Old').database]))
+    localStorage.setItem(key, JSON.stringify({ clubs: [{ id: 'old' }] }))
+    expect((await getCustomDatabase('real-world-2026'))?.clubs).toEqual([{ id: 'old' }])
+    await saveCustomDatabaseFromImport(base('New'))
+    expect((await getCustomDatabase('real-world-2026'))?.clubs).toEqual([])
+    expect(localStorage.getItem(key)).toBeNull()
   })
 
   it('asks again after a failed download, and knows no other base', async () => {

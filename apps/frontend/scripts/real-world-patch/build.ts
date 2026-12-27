@@ -64,7 +64,8 @@ Bangladesh=BD,Curacao=CW,Luxembourg=LU,Mali=ML,Israel=IL,The Gambia=GM,Haiti=HT,
 Libya=LY,Malaysia=MY,Zambia=ZM,Andorra=AD,Latvia=LV,Iraq=IQ,Niger=NE,Benin=BJ,Comoros=KM,Malta=MT,
 Puerto Rico=PR,Uzbekistan=UZ,Lithuania=LT,Jordan=JO,Mauritania=MR,Moldova=MD,Trinidad and Tobago=TT,
 Kenya=KE,Lebanon=LB,Cuba=CU,Gabon=GA,Costa Rica=CR,Iran=IR,Liberia=LR,AZE=AZ,BIH=BA,BLR=BY,CPV=CV,CYP=CY,DOM=DO,
-GUA=GT,HAI=HT,HUN=HU,KAZ=KZ,LAT=LV,LBN=LB,LIT=LT,MNE=ME,MOZ=MZ,PLE=PS,ROU=RO,SYR=SY`
+GUA=GT,HAI=HT,HUN=HU,KAZ=KZ,LAT=LV,LBN=LB,LIT=LT,MNE=ME,MOZ=MZ,PLE=PS,ROU=RO,SYR=SY,ARM=AM,BUL=BG,Burundi=BI,CHL=CL,CHN=CN,Congo=CG,FIJ=FJ,GUI=GN,ISR=IL,JOR=JO,KOS=XK,Madagascar=MG,
+Martinique=MQ,MDA=MD,MLI=ML,NGR=NG,NZL=NZ,Saudi Arabia=SA,Sierra Leone=SL,SOM=SO,SVK=SK,SVN=SI,Uganda=UG`
     .split(',')
     .map((pair) => pair.trim().split('=')),
 )
@@ -246,7 +247,13 @@ export async function build(dataDir: string, output: string) {
     ent: Record<string, { dob: string[]; tm: string[] }>
   }
   const wiki = readWiki('serieb')
-  const guestWiki = readWiki('guests')
+  const [first, second] = [readWiki('guests'), readWiki('guests2')]
+  const guestWiki = {
+    stadiums: { ...first.stadiums, ...second.stadiums },
+    squads: { ...first.squads, ...second.squads },
+    q: { ...first.q, ...second.q },
+    ent: { ...first.ent, ...second.ent },
+  }
   const sources = new Map<string, Source>()
   const report = { estimatedAge: 0, estimatedValue: 0, moved: [] as string[] }
 
@@ -413,7 +420,7 @@ export async function build(dataDir: string, output: string) {
       // Same id as the bundled base, which it replaces: the browser has no room for both.
       id: 'real-world-2026',
       name: 'Mundo Real 2026',
-      description: `${clubs.length} clubes e ${players.length} jogadores em ${LEAGUES.length} ligas completas, Copa do Brasil, Libertadores e Champions League`,
+      description: `${clubs.length} clubes e ${players.length} jogadores em ${LEAGUES.length} ligas completas, Copa do Brasil e as copas continentais e mundial`,
       startDate: START,
       leagues: LEAGUES.map(({ id, name, country, tier }) => ({
         id, name, country, tier,

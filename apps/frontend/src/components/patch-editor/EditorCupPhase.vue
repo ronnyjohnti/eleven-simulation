@@ -128,14 +128,14 @@
       :number="number"
       :phase-count="phases.length"
     />
-    <EditorCupEntries v-model:entries="phase.entries" :leagues="leagues" />
+    <EditorCupEntries v-model:entries="phase.entries" :leagues="leagues" :cups="cups" />
   </li>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CupPhase, CupPhaseKind } from '@eleven/shared-types'
+import type { CupDefinition, CupPhase, CupPhaseKind } from '@eleven/shared-types'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
 import { getCupStage, groupMatchdays, phaseKind } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -153,6 +153,7 @@ const props = defineProps<{
   /** Clubs that play the phase. */
   size: number
   leagues: DatabaseLeagueDefinition[]
+  cups: Pick<CupDefinition, 'id' | 'name'>[]
 }>()
 defineEmits<{ remove: [] }>()
 

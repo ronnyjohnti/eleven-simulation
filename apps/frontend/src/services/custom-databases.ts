@@ -1,8 +1,28 @@
+import Dexie, { type EntityTable } from 'dexie'
 import type { Club, Competition, Player } from '@eleven/shared-types'
 import type { DatabaseDefinition, ImportPayload } from '@eleven/database-schema'
 
 const CUSTOM_DB_INDEX_KEY = 'eleven:custom-databases:index'
-const CUSTOM_DB_PAYLOAD_PREFIX = 'eleven:custom-databases:payload:'
+/** Where the bases were before; local storage has no room for the biggest ones. */
+const OLD_PAYLOAD_PREFIX = 'eleven:custom-databases:payload:'
+
+type Payload = Omit<StoredCustomDatabase, 'definition'>
+
+class CustomDatabasesDb extends Dexie {
+  payloads!: EntityTable<Payload & { id: string }, 'id'>
+
+  constructor() {
+    super('ElevenSimulation__CustomDatabases')
+    this.version(1).stores({ payloads: 'id' })
+  }
+}
+
+const payloadsDb = new CustomDatabasesDb()
+
+function readOldPayload(id: string): Partial<Payload> | null {
+  const raw = localStorage.getItem(`${OLD_PAYLOAD_PREFIX}${id}`)
+  return raw ? (JSON.parse(raw) as Partial<Payload>) : null
+}
 
 export interface StoredCustomDatabase {
   definition: DatabaseDefinition
@@ -27,14 +47,13 @@ export function listCustomDatabaseDefinitions(): DatabaseDefinition[] {
   }
 }
 
-export function getCustomDatabase(id: string): StoredCustomDatabase | null {
+export async function getCustomDatabase(id: string): Promise<StoredCustomDatabase | null> {
   try {
     const defs = listCustomDatabaseDefinitions()
     const definition = defs.find((d) => d.id === id)
     if (!definition) return null
-    const raw = localStorage.getItem(`${CUSTOM_DB_PAYLOAD_PREFIX}${id}`)
-    if (!raw) return null
-    const payload = JSON.parse(raw) as Partial<StoredCustomDatabase>
+    const payload = (await payloadsDb.payloads.get(id)) ?? readOldPayload(id)
+    if (!payload) return null
     return {
       definition,
       clubs: payload.clubs ?? [],
@@ -46,19 +65,20 @@ export function getCustomDatabase(id: string): StoredCustomDatabase | null {
   }
 }
 
-export function saveCustomDatabaseFromImport(payload: ImportPayload): DatabaseDefinition | null {
+export async function saveCustomDatabaseFromImport(
+  payload: ImportPayload,
+): Promise<DatabaseDefinition | null> {
   if (!payload.database) return null
   const definition: DatabaseDefinition = payload.database
   const existing = listCustomDatabaseDefinitions().filter((d) => d.id !== definition.id)
   existing.push(definition)
-  localStorage.setItem(
-    `${CUSTOM_DB_PAYLOAD_PREFIX}${definition.id}`,
-    JSON.stringify({
-      clubs: payload.clubs ?? [],
-      players: payload.players ?? [],
-      competitions: payload.competitions ?? [],
-    }),
-  )
+  await payloadsDb.payloads.put({
+    id: definition.id,
+    clubs: (payload.clubs ?? []) as Club[],
+    players: (payload.players ?? []) as Player[],
+    competitions: payload.competitions ?? [],
+  })
+  localStorage.removeItem(`${OLD_PAYLOAD_PREFIX}${definition.id}`)
   // Listed only after the payload has fit in the storage
   localStorage.setItem(CUSTOM_DB_INDEX_KEY, JSON.stringify(existing))
   return definition

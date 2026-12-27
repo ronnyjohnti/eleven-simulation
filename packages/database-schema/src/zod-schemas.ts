@@ -46,6 +46,12 @@ const cupEntrySchema = z.discriminatedUnion('from', [
     clubIds: z.array(z.string()).optional(),
   }),
   z.object({ from: z.literal('clubs'), clubIds: z.array(z.string()) }),
+  z.object({
+    from: z.literal('cup'),
+    cupId: z.string(),
+    leagueId: z.string().optional(),
+    clubIds: z.array(z.string()).optional(),
+  }),
   z.object({ from: z.literal('ranking'), clubs: z.number().int().positive() }),
   z.object({
     from: z.literal('winners'),
@@ -62,6 +68,7 @@ export const cupDefinitionSchema = z.object({
   country: z.string(),
   foreignPlayerLimit: z.number().int().min(0).nullable().optional(),
   daysAfterLeague: z.number().int().min(3).max(5).optional(),
+  notInCups: z.array(z.string()).optional(),
   prizes: z
     .object({ champion: moneySchema.optional(), runnerUp: moneySchema.optional() })
     .optional(),

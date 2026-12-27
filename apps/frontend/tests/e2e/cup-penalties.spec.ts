@@ -110,7 +110,7 @@ test('the Copa do Brasil has 128 clubs and follows the 2027 regulations', async 
 test('a patch defines its own cup: format, clubs that enter and guests', async ({ page }) => {
   await page.goto('/#/patch-editor')
   await page.getByRole('button', { name: 'Carregar Patch Mundo Real no Editor' }).click()
-  await page.getByRole('button', { name: 'Ligas & Copas (10)' }).click()
+  await page.getByRole('button', { name: 'Ligas & Copas (13)' }).click()
   // The Copa do Brasil comes first, then the continental cups
   const status = page.getByRole('status').first()
   await expect(status).toHaveText('Formato válido: 128 clubes em 9 fases.')
