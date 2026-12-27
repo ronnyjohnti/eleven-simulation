@@ -118,7 +118,7 @@
         <input
           :value="filters.minOvr ?? ''"
           type="number"
-          min="40"
+          min="0"
           max="99"
           :placeholder="t('transfers.minimum')"
           class="w-12 bg-transparent text-body-sm text-on-surface text-center focus:outline-none"
@@ -128,7 +128,7 @@
         <input
           :value="filters.maxOvr ?? ''"
           type="number"
-          min="40"
+          min="0"
           max="99"
           :placeholder="t('transfers.maximum')"
           class="w-12 bg-transparent text-body-sm text-on-surface text-center focus:outline-none"

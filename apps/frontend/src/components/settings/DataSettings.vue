@@ -71,12 +71,11 @@ import SectionPanel from '@/components/app/SectionPanel.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
 import { useSaveFile } from '@/composables/useSaveFile'
+import { fetchBundledDatabase } from '@/services/bundled-database'
 import { importDatabase, type ImportProgress } from '@/services/database-importer'
 import { installElevenPatch, readElevenPatch } from '@/services/eleven-patch'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { errorText, formatGameDate } from '@/utils/gameText'
-
-const BUNDLED_DATABASE = '/databases/eleven-real-world-2026.json'
 
 const { t } = useI18n()
 const saveStore = useSaveStore()
@@ -104,9 +103,7 @@ async function importJson(content: string): Promise<string> {
 }
 
 async function importBundled(): Promise<string> {
-  const response = await fetch(BUNDLED_DATABASE)
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return importJson(await response.text())
+  return importJson(JSON.stringify(await fetchBundledDatabase()))
 }
 
 async function importFile(file: File): Promise<string> {

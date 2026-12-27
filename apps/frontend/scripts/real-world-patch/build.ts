@@ -15,6 +15,8 @@ import { withMarketValue } from '../../../../packages/simulation-engine/src/tran
 import { SeededRandom } from '../../../../packages/simulation-engine/src/utils/rng'
 import { COPA_DO_BRASIL, withClubState } from '../../../../packages/database-schema/src/seeds/brazil-cup-clubs'
 import { LEAGUES, SERIE_B } from './clubs'
+import faces from './faces.json'
+import reputations from './reputations.json'
 
 const START = '2026-01-04T00:00:00.000Z'
 const SEASON = '2025'
@@ -329,14 +331,16 @@ export async function build(dataDir: string, output: string) {
 
   const eurosByClub = new Map<string, number>()
   for (const s of sources.values()) eurosByClub.set(s.clubId, (eurosByClub.get(s.clubId) ?? 0) + s.euros)
-  const players = [...sources.values()].map(createPlayer)
+  // Whoever has a photo in the FM numbering takes that id, which the game and face packs look for
+  const fmIds = faces as Record<string, string>
+  const players = [...sources.values()].map(createPlayer).map((player) => {
+    const fmId = fmIds[player.id]
+    return fmId ? { ...player, id: `fm_${fmId}` } : player
+  })
   const playerIds = new Map<string, string[]>()
   for (const p of players) playerIds.set(p.clubId!, [...(playerIds.get(p.clubId!) ?? []), p.id])
 
-  const old = JSON.parse(readFileSync('public/databases/eleven-real-world-2026.json', 'utf8')) as {
-    clubs: { id: string; reputation: number }[]
-  }
-  const tradition = new Map(old.clubs.map((club) => [club.id, club.reputation]))
+  const tradition = new Map(Object.entries(reputations as Record<string, number>))
   const crests = new Map<string, string>()
 
   const buildClub = (
@@ -385,7 +389,7 @@ export async function build(dataDir: string, output: string) {
     database: {
       // Same id as the bundled base, which it replaces: the browser has no room for both.
       id: 'real-world-2026',
-      name: 'Mundo Real 2026 Completo',
+      name: 'Mundo Real 2026',
       description: `${clubs.length} clubes e ${players.length} jogadores em ${LEAGUES.length} ligas completas`,
       startDate: START,
       leagues: LEAGUES.map(({ id, name, country, tier }) => ({
@@ -403,7 +407,7 @@ export async function build(dataDir: string, output: string) {
   zip.file('patch.json', JSON.stringify({
     version: '1.0.0', name: database.database.name, author: 'Eleven Simulation',
     description:
-      'Squads and values: transfermarkt-datasets (CC0, July 2026). Série B squads: Wikipedia (CC BY-SA 4.0) and Wikidata (CC0), December 2026. Attributes estimated by Eleven Simulation.',
+      'Squads and values: transfermarkt-datasets (CC0, July 2026). Série B squads: Wikipedia (CC BY-SA 4.0) and Wikidata (CC0), December 2026. Attributes estimated by Eleven Simulation. Photos from Wikimedia Commons: face-credits.json.',
   }, null, 2))
   zip.file('database.json', JSON.stringify(database))
   const withoutCrest: string[] = []
@@ -411,7 +415,20 @@ export async function build(dataDir: string, output: string) {
     if (existsSync(file)) zip.file(`graphics/clubs/${id}.png`, readFileSync(file))
     else withoutCrest.push(id)
   }
+  let photos = 0
+  for (const { id } of players) {
+    const file = id.startsWith('fm_') ? `face_${id.slice(3)}.png` : `${id}.jpg`
+    if (!existsSync(`public/faces/${file}`)) continue
+    zip.file(`graphics/faces/${file}`, readFileSync(`public/faces/${file}`))
+    photos++
+  }
+  if (existsSync('public/faces/CREDITS.json')) {
+    zip.file('face-credits.json', readFileSync('public/faces/CREDITS.json'))
+  }
+  console.log('photos', photos, 'of', players.length)
   writeFileSync(output, await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }))
+  // The same base, without images, is the one new careers start with
+  writeFileSync('public/databases/eleven-real-world-2026.json', JSON.stringify(database))
 
   const ability = new Map(players.map((p) => [p.id, calculateAbility(p)]))
   const top = (list: Player[], n: number) =>

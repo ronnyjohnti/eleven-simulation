@@ -11,12 +11,17 @@ export interface StoredCustomDatabase {
   competitions: Competition[]
 }
 
+/** Earlier editions of the real world base, which the bundled one has replaced. */
+const isReplacedBase = (definition: DatabaseDefinition) =>
+  definition.id === 'real-world-2026' && /DadosFutebol|Completo$/.test(definition.name)
+
 export function listCustomDatabaseDefinitions(): DatabaseDefinition[] {
   try {
     const raw = localStorage.getItem(CUSTOM_DB_INDEX_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as DatabaseDefinition[]) : []
+    if (!Array.isArray(parsed)) return []
+    return (parsed as DatabaseDefinition[]).filter((definition) => !isReplacedBase(definition))
   } catch {
     return []
   }
@@ -46,7 +51,6 @@ export function saveCustomDatabaseFromImport(payload: ImportPayload): DatabaseDe
   const definition: DatabaseDefinition = payload.database
   const existing = listCustomDatabaseDefinitions().filter((d) => d.id !== definition.id)
   existing.push(definition)
-  localStorage.setItem(CUSTOM_DB_INDEX_KEY, JSON.stringify(existing))
   localStorage.setItem(
     `${CUSTOM_DB_PAYLOAD_PREFIX}${definition.id}`,
     JSON.stringify({
@@ -55,5 +59,7 @@ export function saveCustomDatabaseFromImport(payload: ImportPayload): DatabaseDe
       competitions: payload.competitions ?? [],
     }),
   )
+  // Listed only after the payload has fit in the storage
+  localStorage.setItem(CUSTOM_DB_INDEX_KEY, JSON.stringify(existing))
   return definition
 }

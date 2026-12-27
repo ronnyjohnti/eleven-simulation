@@ -151,7 +151,7 @@ function updateMaxAge(val: number): void {
 }
 
 function updateMinOverall(val: number): void {
-  const safeVal = isNaN(val) ? 40 : Math.min(Math.max(40, val), 99)
+  const safeVal = isNaN(val) ? 0 : Math.min(Math.max(0, val), 99)
   emit('update:modelValue', { ...props.modelValue, minOverall: safeVal })
 }
 

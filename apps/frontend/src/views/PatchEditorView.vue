@@ -120,6 +120,7 @@ import EditorCompetitionsSection from '@/components/patch-editor/EditorCompetiti
 import EditorClubsSection from '@/components/patch-editor/EditorClubsSection.vue'
 import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
 import EditorGraphicsSection from '@/components/patch-editor/EditorGraphicsSection.vue'
+import { fetchBundledDatabase } from '@/services/bundled-database'
 import { createElevenPatch } from '@/services/eleven-patch'
 import { errorText } from '@/utils/gameText'
 
@@ -173,9 +174,8 @@ function goBack() {
 async function loadRealWorldPatch() {
   try {
     statusMessage.value = null
-    const res = await fetch('/databases/eleven-real-world-2026.json')
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data: ImportPayload = await res.json()
+    // A copy, because the editor changes it
+    const data = structuredClone(await fetchBundledDatabase())
 
     payload.version = data.version
     if (data.database) {

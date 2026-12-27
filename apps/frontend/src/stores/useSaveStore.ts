@@ -33,7 +33,7 @@ import { createFirstCup, missingCupWorld, updateCupWorld } from '@/services/cup-
 import { importSaveFile } from '@/services/save-file'
 import { stampArrival } from '@/db/repositories/inboxRepo'
 import savesRepo from '@/db/applicationRepos/savesRepo'
-import { getCustomDatabase } from '@/services/custom-databases'
+import { findDatabase } from '@/services/bundled-database'
 
 const BRAZIL_FOREIGN_PLAYER_LIMIT = 7
 
@@ -213,7 +213,7 @@ export const useSaveStore = defineStore('save', () => {
       }
       worldPlayers = ALL_SEED_PLAYERS
     } else {
-      const custom = getCustomDatabase(databaseId)
+      const custom = await findDatabase(databaseId)
       if (!custom) {
         throw new Error(`Unsupported database or league: ${databaseId}/${leagueId}`)
       }

@@ -216,7 +216,12 @@ import {
   type ClubSeed,
   type DatabaseDefinition,
 } from '@eleven/database-schema'
-import { getCustomDatabase, listCustomDatabaseDefinitions } from '@/services/custom-databases'
+import {
+  BUNDLED_DATABASE_ID,
+  fetchBundledDatabase,
+  findDatabase,
+} from '@/services/bundled-database'
+import { listCustomDatabaseDefinitions } from '@/services/custom-databases'
 import { generateUuid } from '@/utils/uuid'
 
 const { t } = useI18n()
@@ -258,8 +263,18 @@ const isStepValid = computed(() => {
   return false
 })
 
-onMounted(() => {
-  // nothing to do; databases are static for now
+onMounted(async () => {
+  try {
+    if (!databases.value.some((db) => db.id === BUNDLED_DATABASE_ID)) {
+      const { database } = await fetchBundledDatabase()
+      if (database) databases.value = [database, ...databases.value]
+    }
+    // The real world is the default, unless something was chosen while it loaded
+    selectedDatabaseId.value ||= BUNDLED_DATABASE_ID
+  } catch {
+    // Offline: the generated bases remain available
+    selectedDatabaseId.value ||= DATABASES[0]?.id ?? ''
+  }
 })
 
 watch(selectedDatabaseId, (newId) => {
@@ -271,7 +286,7 @@ watch(selectedDatabaseId, (newId) => {
   leagues.value = db ? db.leagues : []
 })
 
-watch(selectedLeagueId, () => {
+watch(selectedLeagueId, async (leagueId) => {
   selectedClubId.value = ''
   const league = leagues.value.find((l) => l.id === selectedLeagueId.value)
   if (!league) {
@@ -287,7 +302,8 @@ watch(selectedLeagueId, () => {
     ]
     clubs.value = allBuiltIn.filter((c) => set.has(c.id))
   } else {
-    const custom = getCustomDatabase(selectedDatabaseId.value)
+    const custom = await findDatabase(selectedDatabaseId.value)
+    if (leagueId !== selectedLeagueId.value) return
     clubs.value = custom
       ? (custom.clubs.filter((c) => set.has(c.id)) as unknown as ClubSeed[])
       : []
