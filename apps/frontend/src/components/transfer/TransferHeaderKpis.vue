@@ -125,11 +125,11 @@ const { t } = useI18n()
 const daysRemaining = computed(() => {
   if (!props.currentDate) return 21
   const d = new Date(props.currentDate)
-  const month = d.getMonth()
+  const month = d.getUTCMonth()
   // European window approximations
-  if (month === 0) return Math.max(1, 31 - d.getDate())
-  if (month === 6) return Math.max(1, 31 - d.getDate() + 31)
-  if (month === 7) return Math.max(1, 31 - d.getDate())
+  if (month === 0) return Math.max(1, 31 - d.getUTCDate())
+  if (month === 6) return Math.max(1, 31 - d.getUTCDate() + 31)
+  if (month === 7) return Math.max(1, 31 - d.getUTCDate())
   return 15
 })
 

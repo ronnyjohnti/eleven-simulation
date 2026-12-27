@@ -184,6 +184,6 @@ function actionLabel(msg: InboxMessage): string {
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10)
-  return d.toLocaleDateString(locale.value, { day: '2-digit', month: 'short' })
+  return d.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', timeZone: 'UTC' })
 }
 </script>

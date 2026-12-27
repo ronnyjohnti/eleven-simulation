@@ -246,6 +246,7 @@ const kickoffLabel = computed(() => {
   const d = new Date(props.match.date)
   if (Number.isNaN(d.getTime())) return props.match.date
   return d.toLocaleDateString(locale.value, {
+    timeZone: 'UTC',
     weekday: 'short',
     day: '2-digit',
     month: 'short',

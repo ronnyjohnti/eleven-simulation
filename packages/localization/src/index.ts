@@ -26,14 +26,17 @@ export const messages = {
   'es-ES': esES,
 }
 
+// Career dates are stored in UTC: reading them locally could show the previous day
 export const datetimeFormats = {
   'pt-BR': {
     short: {
+      timeZone: 'UTC' as const,
       year: 'numeric' as const,
       month: 'short' as const,
       day: 'numeric' as const,
     },
     long: {
+      timeZone: 'UTC' as const,
       year: 'numeric' as const,
       month: 'long' as const,
       day: 'numeric' as const,
@@ -42,11 +45,13 @@ export const datetimeFormats = {
   },
   'en-US': {
     short: {
+      timeZone: 'UTC' as const,
       year: 'numeric' as const,
       month: 'short' as const,
       day: 'numeric' as const,
     },
     long: {
+      timeZone: 'UTC' as const,
       year: 'numeric' as const,
       month: 'long' as const,
       day: 'numeric' as const,
@@ -55,11 +60,13 @@ export const datetimeFormats = {
   },
   'es-ES': {
     short: {
+      timeZone: 'UTC' as const,
       year: 'numeric' as const,
       month: 'short' as const,
       day: 'numeric' as const,
     },
     long: {
+      timeZone: 'UTC' as const,
       year: 'numeric' as const,
       month: 'long' as const,
       day: 'numeric' as const,

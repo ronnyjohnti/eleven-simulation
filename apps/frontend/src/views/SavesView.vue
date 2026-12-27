@@ -9,7 +9,7 @@
         <article v-for="save in saveStore.saves" :key="save.id" class="save-row">
           <div class="stack">
             <strong class="name">{{ save.name }}</strong>
-            <span class="muted">{{ t('saves.currentDate', { date: save.currentDate }) }}</span>
+            <span class="muted">{{ t('saves.currentDate', { date: d(new Date(save.currentDate), 'short') }) }}</span>
           </div>
           <div class="actions">
             <BaseButton variant="primary" radius="control" @click="handleLoadSave(save.id)">
@@ -74,7 +74,7 @@ import { SAVE_FILE_EXTENSION } from '@/services/save-file'
 import { onMounted, ref } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 
-const { t } = useI18n()
+const { t, d } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
 const { isBusy, message, exportSave, importSave } = useSaveFile()

@@ -81,21 +81,9 @@
               </span>
             </template>
 
-            <!-- Substitution -->
+            <!-- Substitution: relatedPlayerId goes off, playerId comes on -->
             <template v-else-if="ev.type === 'substitution'">
               <span class="text-error font-medium">🔴</span>
-              <RouterLink
-                v-if="ev.playerId"
-                :to="{ name: 'player', params: { id: ev.playerId } }"
-                class="font-headline text-xs font-semibold text-on-surface hover:text-primary hover:underline transition-colors"
-              >
-                {{ playerName(ev.playerId) }}
-              </RouterLink>
-              <span v-else class="text-on-surface">{{ playerName(ev.playerId) }}</span>
-
-              <span class="text-outline text-xs">➔</span>
-
-              <span class="text-primary font-medium">🟢</span>
               <RouterLink
                 v-if="ev.relatedPlayerId"
                 :to="{ name: 'player', params: { id: ev.relatedPlayerId } }"
@@ -104,6 +92,18 @@
                 {{ playerName(ev.relatedPlayerId) }}
               </RouterLink>
               <span v-else class="text-on-surface">{{ playerName(ev.relatedPlayerId) }}</span>
+
+              <span class="text-outline text-xs">➔</span>
+
+              <span class="text-primary font-medium">🟢</span>
+              <RouterLink
+                v-if="ev.playerId"
+                :to="{ name: 'player', params: { id: ev.playerId } }"
+                class="font-headline text-xs font-semibold text-on-surface hover:text-primary hover:underline transition-colors"
+              >
+                {{ playerName(ev.playerId) }}
+              </RouterLink>
+              <span v-else class="text-on-surface">{{ playerName(ev.playerId) }}</span>
             </template>
 
             <!-- Injury -->

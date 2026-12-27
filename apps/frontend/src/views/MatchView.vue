@@ -23,7 +23,7 @@
     <template v-else>
       <div
         class="grid grid-cols-1 gap-5 items-stretch"
-        :class="matchFinished ? 'lg:grid-cols-12' : 'grid-cols-1'"
+        :class="matchFinished ? 'xl:grid-cols-12' : 'grid-cols-1'"
       >
         <MatchScoreboardHeader
           :home-club-id="match.homeClubId"

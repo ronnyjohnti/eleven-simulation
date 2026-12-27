@@ -386,7 +386,7 @@ function formatCleanDate(iso?: string): string {
   try {
     const dt = new Date(iso)
     if (isNaN(dt.getTime())) return iso.slice(0, 10)
-    return dt.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
+    return dt.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
   } catch {
     return iso ? iso.slice(0, 10) : ''
   }

@@ -1,7 +1,7 @@
 <template>
   <section
     class="relative overflow-hidden rounded-2xl bg-surface-container-low border border-outline-variant/15 p-5 lg:p-6 shadow-xl flex flex-col justify-between"
-    :class="matchFinished ? 'lg:col-span-7' : 'w-full'"
+    :class="matchFinished ? 'xl:col-span-7' : 'w-full'"
   >
     <div
       class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none"
@@ -13,16 +13,19 @@
     <!-- Linha Superior do Placar: Clubes, Placar e Cronômetro -->
     <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
       <!-- CLUBE MANDANTE -->
-      <div class="flex items-center gap-3.5 w-full sm:w-1/3 justify-start min-w-0">
+      <div
+        class="flex items-center gap-3.5 w-full sm:flex-1 sm:basis-0 justify-start min-w-0"
+        :class="{ 'xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center': matchFinished }"
+      >
         <div
           class="w-14 h-14 rounded-2xl bg-surface-container-high border border-outline-variant/20 flex items-center justify-center shadow-md shrink-0 p-1.5"
         >
           <ClubCrest :club-id="homeClubId" :size="42" />
         </div>
         <div class="flex flex-col min-w-0">
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-col items-start gap-1">
             <span
-              class="font-headline text-base lg:text-lg font-bold text-on-surface tracking-wide truncate"
+              class="font-headline text-base lg:text-lg font-bold text-on-surface leading-tight line-clamp-3"
             >
               {{ homeClubName }}
             </span>
@@ -51,7 +54,7 @@
 
       <!-- PLACAR CENTRAL & CRONÔMETRO -->
       <div
-        class="flex flex-col items-center justify-center px-6 sm:px-8 py-2 rounded-2xl bg-surface-container-lowest/80 backdrop-blur-md border border-outline-variant/20 shadow-2xl shrink-0"
+        class="flex flex-col items-center justify-center px-5 py-2 rounded-2xl bg-surface-container-lowest/80 backdrop-blur-md border border-outline-variant/20 shadow-2xl shrink-0"
       >
         <div class="flex items-center gap-2 mb-0.5">
           <span
@@ -88,16 +91,19 @@
       </div>
 
       <!-- CLUBE VISITANTE -->
-      <div class="flex items-center gap-3.5 w-full sm:w-1/3 justify-end text-right min-w-0">
+      <div
+        class="flex items-center gap-3.5 w-full sm:flex-1 sm:basis-0 justify-end text-right min-w-0"
+        :class="{ 'xl:flex-col-reverse xl:items-end 2xl:flex-row 2xl:items-center': matchFinished }"
+      >
         <div class="flex flex-col items-end min-w-0">
-          <div class="flex items-center gap-1.5 justify-end">
+          <div class="flex flex-col-reverse items-end gap-1">
             <span
               class="px-1.5 py-0.2 rounded bg-primary/20 text-primary font-data text-[9px] uppercase font-bold"
             >
               {{ t('match.awayBadge') }}
             </span>
             <span
-              class="font-headline text-base lg:text-lg font-bold text-on-surface tracking-wide truncate"
+              class="font-headline text-base lg:text-lg font-bold text-on-surface leading-tight line-clamp-3"
             >
               {{ awayClubName }}
             </span>

@@ -202,14 +202,14 @@ const formattedDate = computed(() => {
   if (!props.currentDate) return '—'
   const d = new Date(props.currentDate)
   if (Number.isNaN(d.getTime())) return props.currentDate
-  return d.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 })
 
 const weekdayLabel = computed(() => {
   if (!props.currentDate) return ''
   const d = new Date(props.currentDate)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString(locale.value, { weekday: 'long' })
+  return d.toLocaleDateString(locale.value, { weekday: 'long', timeZone: 'UTC' })
 })
 
 function formatCompactCurrency(value: number): string {

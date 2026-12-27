@@ -1,6 +1,6 @@
 <template>
   <section
-    class="lg:col-span-5 rounded-2xl bg-surface-container-low border border-outline-variant/15 p-5 shadow-xl flex flex-col justify-between gap-3"
+    class="xl:col-span-5 rounded-2xl bg-surface-container-low border border-outline-variant/15 p-5 shadow-xl flex flex-col justify-between gap-3"
   >
     <div class="flex flex-col gap-2.5">
       <div class="flex items-center justify-between pb-2 border-b border-outline-variant/15">
