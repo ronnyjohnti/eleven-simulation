@@ -1,6 +1,6 @@
 import type { MatchEvent, Player } from '@eleven/shared-types'
 import type { EffectiveStrength } from './strength'
-import type { TacticalModifiers } from './tactics'
+import { bestPosition, type TacticalModifiers } from './tactics'
 import type { SeededRandom } from '../utils/rng'
 
 export interface TeamMatchState {
@@ -10,6 +10,8 @@ export interface TeamMatchState {
   activePlayers: Player[]
   /** Strength each active player adds to the team, by player id. */
   contributions: Map<string, EffectiveStrength>
+  /** Players who already have a yellow card in this match. */
+  bookedPlayerIds: Set<string>
 }
 
 export interface MinuteStatsUpdate {
@@ -57,12 +59,60 @@ function getWeightedPlayer(
 
 // Calibrated on real leagues for about 2.7 goals and 25 shots per match between balanced
 // teams. `match-calibration.test.ts` guards these numbers.
-const BASE_SHOT_CHANCE = 0.17
+const BASE_SHOT_CHANCE = 0.165
 const MAX_SHOT_CHANCE = 0.4
 const MIN_SHOT_XG = 0.03
 const SHOT_XG_RANGE = 0.15
 const SHOT_ON_TARGET_CHANCE = 0.35
 const ASSIST_CHANCE = 0.65
+/** Shots created at home, and conceded away, relative to a neutral pitch. */
+const HOME_ADVANTAGE = 1.13
+
+// About 24 fouls, 4 yellow cards and 0.2 red cards per match
+const FOUL_CHANCE = 0.135
+const YELLOW_CARD_CHANCE = 0.18
+const STRAIGHT_RED_CHANCE = 0.004
+/** Booked players hold back, so a second yellow is rarer than the first. */
+const BOOKED_CAUTION = 0.4
+const GOALKEEPER_FOUL_WEIGHT = 0.05
+
+/** One minute of a team defending: the cards shown if it commits a foul, or null. */
+function simulateFoul(
+  minute: number,
+  team: TeamMatchState,
+  rng: SeededRandom,
+): MatchEvent[] | null {
+  if (rng.next() >= FOUL_CHANCE * team.modifiers.pressingIntensity) return null
+
+  const offender = getWeightedPlayer(
+    team.activePlayers,
+    (player) => {
+      const strength = team.contributions.get(player.id)
+      const involvement = (strength?.defense ?? 0) + (strength?.possession ?? 0)
+      return bestPosition(player) === 'GK' ? involvement * GOALKEEPER_FOUL_WEIGHT : involvement
+    },
+    rng,
+  )
+  if (!offender) return []
+
+  const card = (type: 'yellow_card' | 'red_card', description: string): MatchEvent => ({
+    minute,
+    type,
+    playerId: offender.id,
+    clubId: team.clubId,
+    description,
+  })
+  if (rng.next() < STRAIGHT_RED_CHANCE) {
+    return [card('red_card', `${offender.name} is sent off with a straight red card!`)]
+  }
+  const isBooked = team.bookedPlayerIds.has(offender.id)
+  if (rng.next() >= YELLOW_CARD_CHANCE * (isBooked ? BOOKED_CAUTION : 1)) return []
+
+  const yellow = card('yellow_card', `${offender.name} receives a yellow card for a bad foul.`)
+  return isBooked
+    ? [yellow, card('red_card', `${offender.name} is sent off after a second yellow card!`)]
+    : [yellow]
+}
 
 /** One minute of a team attacking: at most one shot, whose chance of a goal equals its xG. */
 function simulateAttack(
@@ -74,7 +124,8 @@ function simulateAttack(
 ): { xG: number; onTarget: boolean; goal?: MatchEvent } | null {
   // The team strengths already include the tactical attack and defense bonuses
   const advantage = team.strength.attack / (opponent.strength.defense || 1)
-  const shotChance = Math.min(MAX_SHOT_CHANCE, BASE_SHOT_CHANCE * advantage)
+  const venue = side === 'home' ? HOME_ADVANTAGE : 1 / HOME_ADVANTAGE
+  const shotChance = Math.min(MAX_SHOT_CHANCE, BASE_SHOT_CHANCE * advantage * venue)
   if (rng.next() >= shotChance) return null
 
   const xG = MIN_SHOT_XG + rng.next() * SHOT_XG_RANGE
@@ -162,57 +213,20 @@ export function simulateMinute(
   }
 
   // 2. Fouls and Cards
-  const homeFoulChance = 0.02 * home.modifiers.pressingIntensity
-  const awayFoulChance = 0.02 * away.modifiers.pressingIntensity
-
-  if (rng.next() < homeFoulChance) {
+  const homeFoul = simulateFoul(minute, home, rng)
+  if (homeFoul) {
     stats.homeFouls++
-    const offender = getRandomPlayer(home.activePlayers, rng)
-
-    if (rng.next() < 0.15) {
-      stats.homeYellowCards++
-      events.push({
-        minute,
-        type: 'yellow_card',
-        playerId: offender?.id,
-        clubId: home.clubId,
-        description: `${offender?.name || 'A player'} receives a yellow card for a bad foul.`,
-      })
-    } else if (rng.next() < 0.005) {
-      stats.homeRedCards++
-      events.push({
-        minute,
-        type: 'red_card',
-        playerId: offender?.id,
-        clubId: home.clubId,
-        description: `${offender?.name || 'A player'} is sent off with a straight red card!`,
-      })
-    }
+    stats.homeYellowCards += homeFoul.filter((event) => event.type === 'yellow_card').length
+    stats.homeRedCards += homeFoul.filter((event) => event.type === 'red_card').length
+    events.push(...homeFoul)
   }
 
-  if (rng.next() < awayFoulChance) {
+  const awayFoul = simulateFoul(minute, away, rng)
+  if (awayFoul) {
     stats.awayFouls++
-    const offender = getRandomPlayer(away.activePlayers, rng)
-
-    if (rng.next() < 0.15) {
-      stats.awayYellowCards++
-      events.push({
-        minute,
-        type: 'yellow_card',
-        playerId: offender?.id,
-        clubId: away.clubId,
-        description: `${offender?.name || 'A player'} receives a yellow card for a bad foul.`,
-      })
-    } else if (rng.next() < 0.005) {
-      stats.awayRedCards++
-      events.push({
-        minute,
-        type: 'red_card',
-        playerId: offender?.id,
-        clubId: away.clubId,
-        description: `${offender?.name || 'A player'} is sent off with a straight red card!`,
-      })
-    }
+    stats.awayYellowCards += awayFoul.filter((event) => event.type === 'yellow_card').length
+    stats.awayRedCards += awayFoul.filter((event) => event.type === 'red_card').length
+    events.push(...awayFoul)
   }
 
   // 3. Injuries

@@ -211,8 +211,14 @@ export function useMatchLive() {
     return perf ? performanceRating(perf) : 7.0
   }
 
+  const sentOffIds = computed(
+    () => new Set(allEvents.value.filter((e) => e.type === 'red_card').map((e) => e.playerId)),
+  )
+
   const managedLineupIds = computed(() =>
-    (managedTactics.value?.lineup ?? []).flatMap((entry) => (entry.playerId ? [entry.playerId] : [])),
+    (managedTactics.value?.lineup ?? []).flatMap((entry) =>
+      entry.playerId && !sentOffIds.value.has(entry.playerId) ? [entry.playerId] : [],
+    ),
   )
 
   const managedBenchIds = computed(() =>
@@ -293,7 +299,7 @@ export function useMatchLive() {
     const placement = placeOnFormation(lineup.map((entry) => entry.position), formation)
 
     return lineup.slice(0, slots.length).flatMap((entry, index) => {
-      if (!entry.playerId) return []
+      if (!entry.playerId || sentOffIds.value.has(entry.playerId)) return []
       const point = slots[placement[index] ?? index] || { x: 50, y: 50 }
       const player = playerDirectory.value.get(entry.playerId)
       const rating = getPlayerLiveRating(entry.playerId)
@@ -325,7 +331,7 @@ export function useMatchLive() {
     const placement = placeOnFormation(lineup.map((entry) => entry.position), formation)
 
     return lineup.slice(0, slots.length).flatMap((entry, index) => {
-      if (!entry.playerId) return []
+      if (!entry.playerId || sentOffIds.value.has(entry.playerId)) return []
       const point = slots[placement[index] ?? index] || { x: 50, y: 50 }
       const player = playerDirectory.value.get(entry.playerId)
       return {

@@ -185,7 +185,8 @@ describe('simulator', () => {
     const session = createMatchSession(home, away, 2026)
     for (let minute = 0; minute < 23; minute++) session.advanceMinute()
     session.updateTactics('home', { style: 'defensive' })
-    session.substitute('home', 'home-start-5', 'home-sub1')
+    // An early injury may already have used the first substitute
+    session.substitute('home', 'home-start-5', session.tactics.home.substitutes[0] as string)
 
     const restored = createMatchSession(home, away, 2026, session.snapshot())
     while (!session.finished) session.advanceMinute()

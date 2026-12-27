@@ -17,6 +17,7 @@ export function processSubstitutions(
   teamState: TeamSubState,
   playersMap: Map<string, Player>,
   injuredPlayerIds: Set<string>,
+  sentOffPlayerIds: Set<string>,
 ): MatchEvent[] {
   const events: MatchEvent[] = []
 
@@ -41,7 +42,8 @@ export function processSubstitutions(
 
     const playerId = (entry as { playerId?: string }).playerId ?? entry.player?.id
     const player = (playerId ? playersMap.get(playerId) : undefined) ?? entry.player
-    if (!player) continue
+    // A sent-off player cannot be replaced: the team stays one short
+    if (!player || sentOffPlayerIds.has(player.id)) continue
 
     if (injuredPlayerIds.has(player.id)) {
       candidates.push({
@@ -112,10 +114,11 @@ export function processSubstitutions(
 
       // Perform substitution
       teamState.lineup[candidate.lineupIndex] = {
-        player: subIn,
+        ...candidate.entry,
+        // A copy, so the lineup does not follow the live player's fitness
+        player: { ...subIn },
         playerId: subIn.id,
-        position: candidate.entry.position,
-      } as unknown as LineupEntry
+      }
 
       // Remove from bench
       teamState.bench.splice(bestSubIndex, 1)

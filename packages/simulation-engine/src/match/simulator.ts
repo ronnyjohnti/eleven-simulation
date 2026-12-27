@@ -265,6 +265,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
             state: this.homeSubState,
             players: this.homePlayersMap,
             injured: this.homeInjured,
+            sentOff: this.homeRedCarded,
           }
         : clubId === this.away.clubId
           ? {
@@ -272,6 +273,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
               state: this.awaySubState,
               players: this.awayPlayersMap,
               injured: this.awayInjured,
+              sentOff: this.awayRedCarded,
             }
           : undefined
 
@@ -280,6 +282,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
 
     const lineupIndex = team.state.lineup.findIndex((entry) => entry.playerId === outgoingPlayerId)
     if (lineupIndex < 0) throw new Error(`Player ${outgoingPlayerId} is not in the lineup`)
+    if (team.sentOff.has(outgoingPlayerId))
+      throw new Error('A sent-off player cannot be replaced')
     const benchIndex = team.state.bench.indexOf(incomingPlayerId)
     if (benchIndex < 0)
       throw new Error(`Player ${incomingPlayerId} is not on the substitutes bench`)
@@ -374,17 +378,24 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     const totalPossession = homeTeam.strength.possession + awayTeam.strength.possession || 1
     this.homePossessionTotal += homeTeam.strength.possession / totalPossession
 
+    const bookedPlayerIds = new Set(
+      this.allEvents.flatMap((event) =>
+        event.type === 'yellow_card' && event.playerId ? [event.playerId] : [],
+      ),
+    )
     const homeMatchState: TeamMatchState = {
       clubId: this.home.clubId,
       ...homeTeam,
       modifiers: homeModifiers,
       activePlayers: homeActive,
+      bookedPlayerIds,
     }
     const awayMatchState: TeamMatchState = {
       clubId: this.away.clubId,
       ...awayTeam,
       modifiers: awayModifiers,
       activePlayers: awayActive,
+      bookedPlayerIds,
     }
 
     const minuteResult = simulateMinute(minute, homeMatchState, awayMatchState, this.rng)
@@ -424,6 +435,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       this.homeSubState,
       this.homePlayersMap,
       this.homeInjured,
+      this.homeRedCarded,
     )
     const awaySubEvents = processSubstitutions(
       minute,
@@ -431,6 +443,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       this.awaySubState,
       this.awayPlayersMap,
       this.awayInjured,
+      this.awayRedCarded,
     )
     this.allEvents.push(...homeSubEvents, ...awaySubEvents)
     minuteEvents.push(...homeSubEvents, ...awaySubEvents)
