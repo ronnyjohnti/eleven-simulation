@@ -9,8 +9,7 @@ export interface DatabaseLeagueDefinition {
   name: string
   country: string
   tier: number // Obrigatório ter tier por país
-  type?: 'league' | 'cup' | 'continental'
-  format?: 'round_robin' | 'knockout' | 'groups_knockout' | 'two_legged_knockout'
+  turns?: 1 | 2 // Sem ele, o jogo decide pelo número de clubes
   relegationSpots?: number
   promotionSpots?: number
   continentalSpots?: number
@@ -20,7 +19,6 @@ export interface DatabaseLeagueDefinition {
   prizes?: {
     champion?: number
     runnerUp?: number
-    semiFinalist?: number
     participation?: number
   }
   clubIds: string[]

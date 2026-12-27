@@ -73,7 +73,7 @@ import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import playersRepo from '@/db/repositories/playersRepo'
-import { DEFAULT_FORMATION, calculateStandings, getCupStage } from '@eleven/simulation-engine'
+import { DEFAULT_FORMATION, calculateStandings } from '@eleven/simulation-engine'
 import type {
   Club,
   Competition,
@@ -85,6 +85,7 @@ import type {
   Standing,
   TacticalSetup,
 } from '@eleven/shared-types'
+import { cupPhaseLabel } from '@/utils/gameText'
 import NextMatchHero from '@/components/dashboard/NextMatchHero.vue'
 import TacticalOverviewCard from '@/components/dashboard/TacticalOverviewCard.vue'
 import UrgentMessagesCard from '@/components/dashboard/UrgentMessagesCard.vue'
@@ -136,7 +137,7 @@ const nextCupPhase = computed(() => {
   const match = nextMatch.value
   const cup = match ? competitionMap.value[match.competitionId] : undefined
   return match && cup?.type === 'cup'
-    ? t(`competitions.stages.${getCupStage(cup, match.round)}`, { n: match.round })
+    ? cupPhaseLabel(cup, match.round, match.matchday)
     : ''
 })
 const nextCompetitionName = computed(() => {

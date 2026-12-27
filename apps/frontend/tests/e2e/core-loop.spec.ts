@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { createSave } from './helpers'
+import { createSave, finishMatch } from './helpers'
 
 const advanceButton = (page: Page) => page.locator('.glow-action-btn')
 
@@ -16,13 +16,6 @@ async function makeSubstitution(page: Page, formation: string) {
 
   // The drawer only closes when the engine accepts the substitution.
   await expect(confirm).toBeHidden()
-}
-
-async function finishMatch(page: Page) {
-  await advanceButton(page).click() // Skip to full time
-  await page.getByRole('button', { name: 'Delegar para o Assistente Técnico' }).click()
-  await advanceButton(page).click()
-  await expect(page).toHaveURL(/#\/game\/inbox$/)
 }
 
 test('core loop: create save, play matches, and persist data', async ({ page }) => {

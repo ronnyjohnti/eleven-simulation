@@ -255,7 +255,7 @@ export const useSaveStore = defineStore('save', () => {
       typeof value === 'number' ? value : fallback
 
     for (const lg of dbDef.leagues) {
-      const calendar = generateLeagueCalendar(lg.clubIds, new Date(startDateStr))
+      const calendar = generateLeagueCalendar(lg.clubIds, new Date(startDateStr), lg.turns)
       const isSerieA = lg.id === 'br-serie-a'
       const isSerieB = lg.id === 'br-serie-b'
       const comp: Competition = {
@@ -282,6 +282,8 @@ export const useSaveStore = defineStore('save', () => {
           relegationSpots: places(lg.relegationSpots, isSerieA || isSerieB ? 4 : 2),
           ...(lg.continentalSpots !== undefined ? { continentalSpots: lg.continentalSpots } : {}),
           pointsForWin: 3,
+          ...(lg.turns ? { turns: lg.turns } : {}),
+          ...(lg.prizes ? { prizes: lg.prizes } : {}),
           discipline: getDisciplineRules(lg.id),
         },
         standings: lg.clubIds.map((clubId) => ({

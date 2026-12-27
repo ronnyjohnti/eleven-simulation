@@ -1,5 +1,12 @@
-import type { Club, Competition, InboxMessage, LocalizedParam, Match } from '@eleven/shared-types'
+import type {
+  Club,
+  Competition,
+  InboxMessage,
+  LocalizedParam,
+  Match,
+} from '@eleven/shared-types'
 import { involvesClub, matchClubIds } from '../calendar/userMatch'
+import { phasePrizes, type PrizePayment } from '../finance/prizes'
 import { hashSeed } from '../transfer/dates'
 import { advanceCupRound, getCupStage } from './cup'
 import { localized } from '../utils/localized'
@@ -25,6 +32,8 @@ export interface CupProgress {
   /** Played matches that gained a penalty shootout result. */
   updatedMatches: Match[]
   newMatches: Match[]
+  /** Money earned in the phase that has just ended. */
+  prizes: PrizePayment[]
   message?: InboxMessage
 }
 
@@ -52,15 +61,31 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
   if (!advance.ready) return null
 
   const updatedMatches = advance.updatedMatches ?? []
+  const endedRound = cup.rounds.at(-1)!.number
+  const prizes = phasePrizes(
+    cup,
+    endedRound,
+    input.matches,
+    localized('finances.entries.phasePrize', { cup: cup.name, phase: cupPhaseText(cup, endedRound) }),
+  )
   const clubNames = new Map(input.clubs.map((club) => [club.id, club.name]))
   const nameOf = (clubId: string) => clubNames.get(clubId) ?? clubId
   const message = { clubId: playerClubId, date, category: 'competition' as const, read: false }
 
   if (advance.finished && advance.championId) {
+    const { champion = 0, runnerUp = 0 } = cup.rules.prizes ?? {}
+    const text = (key: string) => localized(`finances.entries.${key}`, { cup: cup.name })
+    if (champion > 0) {
+      prizes.push({ clubId: advance.championId, amount: champion, text: text('championPrize') })
+    }
+    if (runnerUp > 0 && advance.runnerUpId) {
+      prizes.push({ clubId: advance.runnerUpId, amount: runnerUp, text: text('runnerUpPrize') })
+    }
     return {
       cup: { ...cup, championId: advance.championId },
       updatedMatches,
       newMatches: [],
+      prizes,
       message: {
         ...message,
         id: `inbox_cup_champ_${cup.id}_${cup.seasonId}`,
@@ -79,9 +104,14 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
 
   const newMatches = advance.newMatches
   return {
-    cup: { ...cup, rounds: [...cup.rounds, advance.round] },
+    cup: {
+      ...cup,
+      rounds: [...cup.rounds, advance.round],
+      ...(advance.phaseClubs ? { phaseClubs: advance.phaseClubs } : {}),
+    },
     updatedMatches,
     newMatches,
+    prizes,
     message: {
       ...message,
       id: `inbox_cup_draw_${cup.id}_r${advance.round.number}`,
@@ -91,9 +121,43 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
   }
 }
 
-/** Name of a cup phase, translated only when the text is displayed. */
-export function cupPhaseText(cup: Competition, round: number): LocalizedParam {
-  return { text: localized(`competitions.stages.${getCupStage(cup, round)}`, { n: round }) }
+/** Name of a cup phase, and of its matchday, translated only when the text is displayed. */
+export function cupPhaseText(cup: Competition, round: number, matchday?: number): LocalizedParam {
+  const phase =
+    cup.rules.cupPhases?.[round - 1]?.name ||
+    ({
+      text: localized(`competitions.stages.${getCupStage(cup, round)}`, { n: round }),
+    } satisfies LocalizedParam)
+  return matchday === undefined
+    ? phase
+    : { text: localized('competitions.stages.matchday', { phase, n: matchday }) }
+}
+
+/** Announces the groups, or the opponents of the club in a single table. */
+function describeGroupDraw(
+  matches: Match[],
+  playerClubId: string,
+  phase: { cup: string; phase: LocalizedParam },
+  nameOf: (clubId: string) => string,
+): InboxMessage['text'] {
+  const own = matches.filter((match) => involvesClub(match, playerClubId))
+  const opponents = new Set(
+    own.map(({ homeClubId, awayClubId }) =>
+      nameOf(homeClubId === playerClubId ? awayClubId : homeClubId),
+    ),
+  )
+  return {
+    title: localized('news.cupPhaseDraw.title', phase),
+    subtitle: localized('news.cupGroupDraw.subtitle', { count: matches.length }),
+    body:
+      own.length > 0
+        ? localized('news.cupGroupDraw.body', {
+            ...phase,
+            opponents: [...opponents].join(', '),
+            date: { date: own.map(({ date }) => date).sort()[0]! },
+          })
+        : localized('news.cupPhaseDraw.bodyWithoutTie', phase),
+  }
 }
 
 /** Text and ties of the message that announces a drawn cup phase. */
@@ -104,6 +168,10 @@ export function describeCupDraw(
   playerClubId: string,
   nameOf: (clubId: string) => string,
 ): Pick<InboxMessage, 'text' | 'cupTies'> {
+  if (matches.some(({ matchday }) => matchday !== undefined)) {
+    const phase = { cup: cup.name, phase: cupPhaseText(cup, roundNumber) }
+    return { text: describeGroupDraw(matches, playerClubId, phase, nameOf) }
+  }
   const openings = matches.filter((match) => match.leg !== 2)
   const cupTies = openings.map(matchClubIds)
   const count = openings.length

@@ -46,11 +46,11 @@
         {{ t('patchEditor.tabs.general') }}
       </BaseButton>
       <BaseButton
-        :variant="activeTab === 'cups' ? 'primary' : 'ghost'"
+        :variant="activeTab === 'competitions' ? 'primary' : 'ghost'"
         radius="control"
-        @click="activeTab = 'cups'"
+        @click="activeTab = 'competitions'"
       >
-        {{ t('patchEditor.tabs.cups') }} ({{ payload.database?.cups?.length || 0 }})
+        {{ t('patchEditor.tabs.competitions') }} ({{ competitionCount }})
       </BaseButton>
       <BaseButton
         :variant="activeTab === 'clubs' ? 'primary' : 'ghost'"
@@ -82,10 +82,9 @@
         v-model:database="payload.database"
       />
 
-      <EditorCupsSection
-        v-if="activeTab === 'cups' && payload.database"
-        v-model:cups="payload.database.cups"
-        :leagues="payload.database.leagues"
+      <EditorCompetitionsSection
+        v-if="activeTab === 'competitions' && payload.database"
+        v-model:database="payload.database"
         :clubs="payload.clubs ?? []"
       />
 
@@ -111,13 +110,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { computed, ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { getDatabaseCups, type ImportPayload } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
 import EditorMetaSection from '@/components/patch-editor/EditorMetaSection.vue'
-import EditorCupsSection from '@/components/patch-editor/EditorCupsSection.vue'
+import EditorCompetitionsSection from '@/components/patch-editor/EditorCompetitionsSection.vue'
 import EditorClubsSection from '@/components/patch-editor/EditorClubsSection.vue'
 import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
 import EditorGraphicsSection from '@/components/patch-editor/EditorGraphicsSection.vue'
@@ -127,7 +126,7 @@ import { errorText } from '@/utils/gameText'
 const { t } = useI18n()
 const router = useRouter()
 
-const activeTab = ref<'general' | 'cups' | 'clubs' | 'players' | 'graphics'>('general')
+const activeTab = ref<'general' | 'competitions' | 'clubs' | 'players' | 'graphics'>('general')
 const isExporting = ref(false)
 const statusMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -158,6 +157,10 @@ const payload = reactive<ImportPayload>({
   players: [],
   competitions: [],
 })
+
+const competitionCount = computed(
+  () => (payload.database?.leagues.length ?? 0) + (payload.database?.cups?.length ?? 0),
+)
 
 onMounted(() => {
   // Inicialização padrão

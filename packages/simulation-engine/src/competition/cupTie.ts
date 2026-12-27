@@ -1,6 +1,9 @@
 import type { Match, Player } from '@eleven/shared-types'
 import { simulateShootout } from '../match/shootout'
 
+/** First legs and matches of a group phase may end level. */
+const decidesTie = (match: Match) => match.leg !== 1 && match.matchday === undefined
+
 /** Goals of the whole tie, seen from the sides of its last match. There is no away goals rule. */
 export function aggregateScore(
   match: Match,
@@ -16,7 +19,7 @@ export function aggregateScore(
 /** Club that goes through; null after a first leg, or while penalties are still to be taken. */
 export function tieWinnerId(match: Match, firstLeg?: Match | null): string | null {
   const total = aggregateScore(match, firstLeg)
-  if (!total || match.leg === 1 || match.status !== 'simulated') return null
+  if (!total || !decidesTie(match) || match.status !== 'simulated') return null
   const { penalties } = match.result!
   const balance = total.home - total.away || (penalties ? penalties.home - penalties.away : 0)
   if (balance === 0) return null
@@ -26,7 +29,7 @@ export function tieWinnerId(match: Match, firstLeg?: Match | null): string | nul
 /** A finished cup match, with the penalty shootout when the tie ended level. */
 export function withShootout(match: Match, firstLeg?: Match | null, players?: Player[]): Match {
   const total = aggregateScore(match, firstLeg)
-  if (!total || match.leg === 1 || match.result?.penalties || total.home !== total.away) {
+  if (!total || !decidesTie(match) || match.result?.penalties || total.home !== total.away) {
     return match
   }
   return { ...match, result: { ...match.result!, penalties: simulateShootout(match, players) } }
@@ -34,5 +37,5 @@ export function withShootout(match: Match, firstLeg?: Match | null, players?: Pl
 
 /** The matches that decide each tie: single matches and second legs. */
 export function decidingMatches(matches: Match[]): Match[] {
-  return matches.filter((match) => match.leg !== 1)
+  return matches.filter(decidesTie)
 }

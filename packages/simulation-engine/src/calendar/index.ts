@@ -19,9 +19,14 @@ const MAX_ROUNDS = 50
  *
  * @param clubIds List of club IDs participating in the league
  * @param startDate The starting date of the first round
+ * @param turns How many times everyone meets; twice only when it fits in the year
  * @returns Array of CalendarRound objects containing scheduled matches
  */
-export function generateLeagueCalendar(clubIds: string[], startDate: Date): CalendarRound[] {
+export function generateLeagueCalendar(
+  clubIds: string[],
+  startDate: Date,
+  turns?: 1 | 2,
+): CalendarRound[] {
   if (clubIds.length < 2) {
     return []
   }
@@ -34,7 +39,7 @@ export function generateLeagueCalendar(clubIds: string[], startDate: Date): Cale
 
   const N = teams.length
   const numRounds = N - 1
-  const meetTwice = numRounds * 2 <= MAX_ROUNDS
+  const meetTwice = turns !== 1 && numRounds * 2 <= MAX_ROUNDS
   const firstHalf: { home: string; away: string }[][] = []
 
   // Generate first half using polygon method

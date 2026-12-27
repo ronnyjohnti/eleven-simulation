@@ -1,10 +1,17 @@
 <template>
   <div class="space-y-6">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="font-bold text-on-surface">{{ t('patchEditor.cups.title') }}</h2>
-      <BaseButton variant="primary" radius="control" @click="addCup">
-        + {{ t('patchEditor.cups.add') }}
-      </BaseButton>
+      <div class="flex items-center gap-2">
+        <select v-model="template" class="template-select" :aria-label="t('patchEditor.cups.template')">
+          <option v-for="option in CUP_TEMPLATES" :key="option" :value="option">
+            {{ t(`patchEditor.cups.templates.${option}`) }}
+          </option>
+        </select>
+        <BaseButton variant="primary" radius="control" @click="addCup">
+          + {{ t('patchEditor.cups.add') }}
+        </BaseButton>
+      </div>
     </div>
     <p v-if="!cups?.length" class="text-sm text-on-surface-variant">
       {{ t('patchEditor.cups.empty') }}
@@ -14,12 +21,24 @@
       <div class="flex flex-col gap-5">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <label class="field">
+            {{ t('patchEditor.leagues.type') }}
+            <select value="cup" @change="$emit('to-league', cup.id)">
+              <option value="cup">{{ t('patchEditor.fields.typeCup') }}</option>
+              <option value="league">{{ t('patchEditor.fields.typeLeague') }}</option>
+            </select>
+          </label>
+          <label class="field">
             {{ t('patchEditor.cups.name') }}
             <input v-model="cup.name" type="text" />
           </label>
           <label class="field">
             {{ t('patchEditor.cups.country') }}
-            <input v-model="cup.country" type="text" maxlength="3" />
+            <input
+              v-model="cup.country"
+              type="text"
+              maxlength="3"
+              :placeholder="t('patchEditor.cups.anyCountry')"
+            />
           </label>
           <label class="field">
             {{ t('patchEditor.cups.foreignPlayerLimit') }}
@@ -49,14 +68,35 @@
               @change="setClearedYellows(cup, $event)"
             />
           </label>
+          <label v-for="prize in TITLE_PRIZES" :key="prize" class="field">
+            {{ t(`patchEditor.cups.${prize}Prize`) }}
+            <input
+              :value="cup.prizes?.[prize] ?? ''"
+              type="number"
+              min="0"
+              step="100000"
+              @change="cup.prizes = { ...cup.prizes, [prize]: numberOf($event) ?? 0 }"
+            />
+          </label>
+          <label class="field">
+            {{ t('patchEditor.cups.matchDay') }}
+            <select
+              :value="cup.daysAfterLeague ?? CUP_DAYS[0]"
+              @change="cup.daysAfterLeague = numberOf($event)!"
+            >
+              <option v-for="days in CUP_DAYS" :key="days" :value="days">
+                {{ t('patchEditor.cups.daysAfter', { days }) }}
+              </option>
+            </select>
+          </label>
         </div>
 
         <p
           class="text-sm font-medium"
-          :class="statusOf(cup).isReady ? 'text-primary' : 'text-error'"
+          :class="statuses[index]?.isReady ? 'text-primary' : 'text-error'"
           role="status"
         >
-          {{ statusOf(cup).text }}
+          {{ t(`patchEditor.cups.${statuses[index]?.key}`, statuses[index]?.params ?? {}) }}
         </p>
 
         <EditorCupPhases v-model:phases="cup.phases" :leagues="leagues" :league-size="leagueSize" />
@@ -73,29 +113,35 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, CupDefinition } from '@eleven/shared-types'
 import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
-import {
-  clubsOutsideLeagues,
-  cupLeagueIds,
-  cupPhaseSizes,
-  findCupFormatProblem,
-} from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
+import { cupStatus, leagueClubIds } from '@/utils/cupStatus'
+import { CUP_TEMPLATES, cupTemplatePhases, type CupTemplate } from '@/utils/cupTemplates'
 import EditorCupGuests from './EditorCupGuests.vue'
 import EditorCupPhases from './EditorCupPhases.vue'
 
 const props = defineProps<{ leagues: DatabaseLeagueDefinition[]; clubs: Club[] }>()
+defineEmits<{ 'to-league': [cupId: string] }>()
 const cups = defineModel<CupDefinition[] | undefined>('cups', { required: true })
 
 const { t } = useI18n()
 
-const leagueOf = (club: Club) => (club as Club & { competitionId?: string }).competitionId
-const leagueSize = (id: string) => props.clubs.filter((club) => leagueOf(club) === id).length
+const TITLE_PRIZES = ['champion', 'runnerUp'] as const
+/** Days after the league round, so that a club in two cups does not play both on the same day. */
+const CUP_DAYS = [3, 4, 5]
+
+const template = ref<CupTemplate>('knockout')
+const leagueSize = (id: string) => leagueClubIds(props.leagues, props.clubs, id).length
+const statuses = computed(() =>
+  (cups.value ?? []).map((cup) => cupStatus(cup, props.leagues, props.clubs)),
+)
 
 function addCup() {
+  const usedDays = new Set(cups.value?.map((cup) => cup.daysAfterLeague ?? CUP_DAYS[0]))
   cups.value = [
     ...(cups.value ?? []),
     {
@@ -104,19 +150,16 @@ function addCup() {
       country: props.leagues[0]?.country ?? 'BRA',
       foreignPlayerLimit: null,
       discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 3 },
-      phases: [
-        { weeks: [4, 5], entries: [{ from: 'ranking', clubs: 8 }] },
-        { weeks: [12, 13] },
-        { weeks: [20] },
-      ],
+      daysAfterLeague: CUP_DAYS.find((days) => !usedDays.has(days)) ?? CUP_DAYS[0]!,
+      phases: cupTemplatePhases(template.value),
       guestClubs: [],
     },
   ]
 }
 
 function numberOf(event: Event): number | null {
-  const { value, valueAsNumber } = event.target as HTMLInputElement
-  return value === '' || Number.isNaN(valueAsNumber) ? null : valueAsNumber
+  const { value } = event.target as HTMLInputElement | HTMLSelectElement
+  return value === '' || Number.isNaN(Number(value)) ? null : Number(value)
 }
 
 function setYellowCards(cup: CupDefinition, yellowCards: number | null) {
@@ -140,27 +183,11 @@ function setClearedYellows(cup: CupDefinition, event: Event) {
     clearYellowsAfterRound: rounds,
   }
 }
-
-function statusOf({ phases, country, guestClubs = [] }: CupDefinition) {
-  const sizes = cupPhaseSizes(phases, leagueSize)
-  const found = findCupFormatProblem(phases, leagueSize)
-  if (found) {
-    const { problem, phase } = found
-    const params = { phase, clubs: sizes[phase - 1] ?? 0 }
-    return { isReady: false, text: t(`patchEditor.cups.problems.${problem}`, params) }
-  }
-  const entering = new Set(cupLeagueIds(phases))
-  const inDatabase = new Set(props.clubs.map(({ id }) => id))
-  const available =
-    props.clubs.filter((club) => club.countryCode === country && !entering.has(leagueOf(club) ?? ''))
-      .length + guestClubs.filter(({ id }) => !inDatabase.has(id)).length
-  const count = clubsOutsideLeagues(phases) - available
-  if (count > 0) {
-    return { isReady: false, text: t('patchEditor.cups.problems.missingClubs', { count }) }
-  }
-  const clubs = [...entering].reduce((sum, id) => sum + leagueSize(id), clubsOutsideLeagues(phases))
-  return { isReady: true, text: t('patchEditor.cups.ready', { clubs, phases: phases.length }) }
-}
 </script>
 
 <style scoped src="./cup-fields.css"></style>
+<style scoped>
+.template-select {
+  width: auto;
+}
+</style>

@@ -16,16 +16,27 @@ export function getDatabaseCups({ cups, leagues }: DatabaseDefinition): CupDefin
   return cups ?? (leagues.some(({ id }) => id === 'br-serie-a') ? [COPA_DO_BRASIL] : [])
 }
 
-/** The guest clubs that join a world, in the order of the cup, until it has enough clubs. */
+/**
+ * The guest clubs that join a world: the ones a phase names and then, in the order of the cup, as
+ * many as are missing.
+ */
 export function getMissingCupClubs(
   cup: CupDefinition,
   existingIds: string[],
   missing: number,
 ): CupClubSeed[] {
   const existing = new Set(existingIds)
-  return (cup.guestClubs ?? [])
-    .filter(({ id }) => !existing.has(id))
-    .slice(0, Math.max(0, missing))
+  const named = new Set(
+    cup.phases.flatMap(({ entries = [] }) =>
+      entries.flatMap((entry) => (entry.from === 'clubs' ? entry.clubIds : [])),
+    ),
+  )
+  const guests = (cup.guestClubs ?? []).filter(({ id }) => !existing.has(id))
+  const others = guests.filter(({ id }) => !named.has(id))
+  return [
+    ...guests.filter(({ id }) => named.has(id)),
+    ...others.slice(0, Math.max(0, missing)),
+  ]
     .map((club) => ({
       ...club,
       countryCode: cup.country,

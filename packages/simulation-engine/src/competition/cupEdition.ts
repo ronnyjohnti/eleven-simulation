@@ -1,6 +1,7 @@
-import type { Club, Competition, CupFormat, CupPhase, Match } from '@eleven/shared-types'
+import type { Club, Competition, CupFormat, Match } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
-import { WEEK_MS, generateCupDraw } from './cup'
+import { WEEK_MS, drawCupPhase } from './cup'
+import { clubsOutsideLeagues, findCupFormatProblem } from './cupFormat'
 import { getDisciplineRules } from './discipline'
 
 /** How much luck counts, in reputation points, for who wins a place as a champion. */
@@ -16,68 +17,18 @@ export interface CupEditionInput {
   /** Day of the matches in week 0. */
   startDate: Date
   seed: number
-  /** Clubs that may play in the cup. */
   clubs: Club[]
+  /** Clubs that enter by reputation or as champions, usually the ones of the country. */
+  isEligible?: (club: Club) => boolean
   /** Clubs of a league in this season. */
   leagueClubIds: (leagueId: string) => string[]
+  /** Final table of a league in the season before; without it, reputation decides the places. */
+  leagueTable?: (leagueId: string) => string[]
   /** Only the first edition has the champions named by the database. */
   isFirstSeason: boolean
 }
 
-/** How many clubs play in each phase: the winners of the previous one and who enters. */
-export function cupPhaseSizes(
-  phases: CupPhase[],
-  leagueSize: (leagueId: string) => number,
-): number[] {
-  let winners = 0
-  return phases.map(({ entries = [] }) => {
-    const entering = entries.reduce(
-      (sum, entry) => sum + (entry.from === 'league' ? leagueSize(entry.leagueId) : entry.clubs),
-      0,
-    )
-    const size = winners + entering
-    winners = Math.floor(size / 2)
-    return size
-  })
-}
-
-export type CupFormatProblem = 'noPhases' | 'oddClubs' | 'finalClubs' | 'weeksOrder'
-
-/** What stops a format from being played, with the phase where it happens. */
-export function findCupFormatProblem(
-  phases: CupPhase[],
-  leagueSize: (leagueId: string) => number,
-): { problem: CupFormatProblem; phase: number } | null {
-  if (phases.length === 0) return { problem: 'noPhases', phase: 1 }
-  const sizes = cupPhaseSizes(phases, leagueSize)
-  const odd = sizes.findIndex((size) => size < 2 || size % 2 !== 0)
-  if (odd >= 0) return { problem: 'oddClubs', phase: odd + 1 }
-  if (sizes.at(-1) !== 2) return { problem: 'finalClubs', phase: phases.length }
-  let lastWeek = -1
-  for (const [index, { weeks }] of phases.entries()) {
-    for (const week of weeks) {
-      if (!Number.isInteger(week) || week <= lastWeek) {
-        return { problem: 'weeksOrder', phase: index + 1 }
-      }
-      lastWeek = week
-    }
-  }
-  return null
-}
-
-/** Clubs a format needs besides the ones that enter with their league. */
-export function clubsOutsideLeagues(phases: CupPhase[]): number {
-  return phases
-    .flatMap(({ entries = [] }) => entries)
-    .reduce((sum, entry) => sum + (entry.from === 'league' ? 0 : entry.clubs), 0)
-}
-
-/** The leagues whose clubs all enter the cup. */
-export function cupLeagueIds(phases: CupPhase[]): string[] {
-  return phases
-    .flatMap(({ entries = [] }) => entries)
-    .flatMap((entry) => (entry.from === 'league' ? [entry.leagueId] : []))
-}
+const isEligible = (club: Club, input: CupEditionInput) => input.isEligible?.(club) ?? true
 
 /** The phase each club enters in, or null when the format cannot be played with these clubs. */
 function planEntries(input: CupEditionInput): Record<string, number> | null {
@@ -88,13 +39,38 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
     entries.map((entry) => ({ entry, phase: index + 1 })),
   )
   const plan = new Map<string, number>()
+  const known = new Set(input.clubs.map(({ id }) => id))
+  const enter = (ids: string[], count: number, phase: number) => {
+    const free = ids.filter((id) => known.has(id) && !plan.has(id)).slice(0, count)
+    for (const id of free) plan.set(id, phase)
+    return free.length === count
+  }
+  const tableOf = (leagueId: string) => {
+    const table = input.leagueTable?.(leagueId) ?? []
+    if (table.length > 0) return table
+    const inLeague = new Set(input.leagueClubIds(leagueId))
+    return input.clubs.filter(({ id }) => inLeague.has(id)).map(({ id }) => id)
+  }
+  for (const { entry, phase } of entries) {
+    if (entry.from === 'clubs' && !enter(entry.clubIds, entry.clubIds.length, phase)) return null
+  }
   for (const { entry, phase } of entries) {
     if (entry.from !== 'league') continue
-    for (const id of input.leagueClubIds(entry.leagueId)) plan.set(id, phase)
+    if (entry.places) {
+      const [first, last] = entry.places
+      // A place already taken by another way in goes to the next club of the table
+      const table = tableOf(entry.leagueId).slice(first - 1)
+      if (!enter(table, last - first + 1, phase)) return null
+    } else {
+      const ids = input.leagueClubIds(entry.leagueId)
+      if (!enter(ids, ids.length, phase)) return null
+    }
   }
 
   const needed = clubsOutsideLeagues(phases)
-  const others = input.clubs.filter((club) => !plan.has(club.id)).slice(0, needed)
+  const others = input.clubs
+    .filter((club) => !plan.has(club.id) && isEligible(club, input))
+    .slice(0, needed)
   if (others.length < needed) return null
 
   const rng = new SeededRandom(input.seed)
@@ -105,8 +81,8 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
     .map(({ id }) => id)
   for (const { entry, phase } of entries) {
     if (entry.from !== 'winners') continue
-    const known = input.isFirstSeason ? (entry.clubIds ?? []) : []
-    const free = [...new Set([...known.filter((id) => isOther.has(id)), ...byResult])].filter(
+    const named = input.isFirstSeason ? (entry.clubIds ?? []) : []
+    const free = [...new Set([...named.filter((id) => isOther.has(id)), ...byResult])].filter(
       (id) => !plan.has(id),
     )
     for (const id of free.slice(0, entry.clubs)) plan.set(id, phase)
@@ -121,6 +97,17 @@ function planEntries(input: CupEditionInput): Record<string, number> | null {
   return Object.fromEntries(plan)
 }
 
+const DEFAULT_CUP_DAY = 3
+const LAST_CUP_DAY = 5
+
+/** Day of week 0 of a cup, between two rounds of the leagues. */
+export function cupStartDate(seasonStart: string | Date, format: CupFormat): Date {
+  const date = new Date(seasonStart)
+  const days = format.daysAfterLeague ?? DEFAULT_CUP_DAY
+  date.setUTCDate(date.getUTCDate() + Math.min(LAST_CUP_DAY, Math.max(DEFAULT_CUP_DAY, days)))
+  return date
+}
+
 /** A new edition with its first phase drawn. Without enough clubs it is a plain knockout. */
 export function createCupEdition(
   source: CupEditionInput,
@@ -131,31 +118,26 @@ export function createCupEdition(
   if (clubs.length < 2) return null
   const { id, name, country, format, seasonId, startDate, seed } = source
   const entryPhases = planEntries({ ...source, clubs })
+  // Only a cup of a country can do without its format
+  if (!entryPhases && !country) return null
   const clubIds = clubs
+    .filter((club) => (entryPhases ? entryPhases[club.id] : isEligible(club, source)))
     .map((club) => club.id)
-    .filter((clubId) => !entryPhases || entryPhases[clubId] !== undefined)
-  const [opening] = entryPhases ? format.phases : []
-  const dates = (opening?.weeks ?? [0]).map(
-    (week) => new Date(startDate.getTime() + week * WEEK_MS),
-  )
+  if (clubIds.length < 2) return null
+  const opening = entryPhases ? format.phases[0] : undefined
   const states = new Map(clubs.map((club) => [club.id, club.state]))
-  const draw = generateCupDraw(
+  const draw = drawCupPhase(
+    opening,
     entryPhases ? clubIds.filter((clubId) => entryPhases[clubId] === 1) : clubIds,
-    dates[0]!,
-    seed,
-    1,
-    id,
     {
-      everyonePlays: entryPhases !== null,
-      ...(dates[1] ? { secondLegDate: dates[1] } : {}),
-      ...(opening?.regional
-        ? {
-            region: {
-              stateOf: (clubId: string) => states.get(clubId),
-              avoidSameState: opening.avoidSameState ?? false,
-            },
-          }
-        : {}),
+      dates: (opening?.weeks ?? [0]).map(
+        (week) => new Date(startDate.getTime() + week * WEEK_MS),
+      ),
+      seed,
+      round: 1,
+      competition: { id, clubIds },
+      matches: [],
+      stateOf: (clubId) => states.get(clubId),
     },
   )
 
@@ -179,6 +161,8 @@ export function createCupEdition(
         promotionSpots: 0,
         relegationSpots: 0,
         pointsForWin: 3,
+        ...(format.prizes ? { prizes: format.prizes } : {}),
+        ...(format.daysAfterLeague ? { daysAfterLeague: format.daysAfterLeague } : {}),
         // Without the phases, cards are cleared by the numbering of the shorter cup
         discipline: entryPhases ? discipline : { ...discipline, clearYellowsAfterRound: 2 },
         // A format that could not be played now gets another chance in the next edition
@@ -196,5 +180,7 @@ export function nextCupFormat({ rules }: Competition): CupFormat | null {
     phases: rules.cupPhases,
     ...(rules.discipline ? { discipline: rules.discipline } : {}),
     foreignPlayerLimit: rules.foreignPlayerLimit,
+    ...(rules.prizes ? { prizes: rules.prizes } : {}),
+    ...(rules.daysAfterLeague ? { daysAfterLeague: rules.daysAfterLeague } : {}),
   }
 }

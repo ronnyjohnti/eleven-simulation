@@ -10,6 +10,7 @@ import playersRepo from '@/db/repositories/playersRepo'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { cupRounds } from '@/utils/fixtures'
+import { cupPhaseLabel } from '@/utils/gameText'
 
 export interface StandingZones {
   promotion: number
@@ -88,10 +89,9 @@ export function useCompetitionCenter() {
     competition.value?.type === 'cup' ? cupRounds(competition.value, matches.value) : [],
   )
 
-  function roundLabel(round: number): string {
-    const stage = cupStages.value.find((item) => item.number === round)?.stage
-    return stage
-      ? t(`competitions.stages.${stage}`, { n: round })
+  function roundLabel(round: number, matchday?: number): string {
+    return competition.value?.type === 'cup'
+      ? cupPhaseLabel(competition.value, round, matchday)
       : t('calendar.round', { n: round })
   }
 

@@ -128,18 +128,55 @@ export function monthDays(month: string, firstWeekday: number): CalendarDay[] {
   return days
 }
 
-/** Round being played: the first with a match left, or the last one of a finished competition. */
-export function currentRoundNumber(matches: Match[]): number | null {
-  if (matches.length === 0) return null
-  const pending = matches.filter((match) => match.status !== 'simulated')
-  return pending.length > 0
-    ? Math.min(...pending.map((match) => match.round))
-    : Math.max(...matches.map((match) => match.round))
+export interface MatchStep {
+  key: string
+  round: number
+  /** Only in the phases of a cup that are played in several matchdays. */
+  matchday?: number
+  matches: Match[]
 }
 
-/** Rounds of a knockout already drawn, each named after how many clubs were still in it. */
+/** What is played together: a round of a league, a cup phase or a matchday of a group phase. */
+export function matchSteps(matches: Match[]): MatchStep[] {
+  const steps = new Map<string, MatchStep>()
+  for (const match of matches) {
+    const { round, matchday } = match
+    const key = `${round}-${matchday ?? 0}`
+    const step = steps.get(key)
+    if (step) step.matches.push(match)
+    else {
+      steps.set(key, {
+        key,
+        round,
+        ...(matchday === undefined ? {} : { matchday }),
+        matches: [match],
+      })
+    }
+  }
+  return [...steps.values()].sort(
+    (a, b) => a.round - b.round || (a.matchday ?? 0) - (b.matchday ?? 0),
+  )
+}
+
+/** Index of the first step with a match left, or of the last one when everything was played. */
+export function currentStepIndex(steps: MatchStep[]): number {
+  const pending = steps.findIndex(({ matches }) =>
+    matches.some((match) => match.status !== 'simulated'),
+  )
+  return pending >= 0 ? pending : steps.length - 1
+}
+
+/** Clubs of a group phase that did not qualify, once the next phases are known. */
+function groupLosers(phaseClubs: Record<number, string[]>, round: number, playing: Set<string>) {
+  const qualified = new Set(
+    Object.entries(phaseClubs).flatMap(([phase, ids]) => (Number(phase) > round ? ids : [])),
+  )
+  return [...playing].filter((id) => !qualified.has(id))
+}
+
+/** Phases of a cup already drawn, each named after how many clubs were still in it. */
 export function cupRounds(
-  cup: Pick<Competition, 'clubIds'> & { rules?: Pick<Competition['rules'], 'cupPhases'> },
+  cup: Pick<Competition, 'clubIds' | 'phaseClubs'> & { rules?: Pick<Competition['rules'], 'cupPhases'> },
   matches: Match[],
 ): CupRound[] {
   let alive = [...cup.clubIds]
@@ -159,11 +196,16 @@ export function cupRounds(
       ties,
       byeClubIds: alive.filter((id) => !playing.has(id)),
     }
-    const losers = new Set(
-      ties.flatMap(({ decider, winnerId: winner }) =>
+    const isGroupPhase = played.some(({ matchday }) => matchday !== undefined)
+    const isOver = numbers.some((other) => other > number)
+    const groupsOut =
+      isGroupPhase && isOver ? groupLosers(cup.phaseClubs ?? {}, number, playing) : []
+    const losers = new Set([
+      ...groupsOut,
+      ...ties.flatMap(({ decider, winnerId: winner }) =>
         winner ? [opponentId(decider, winner)] : [],
       ),
-    )
+    ])
     alive = alive.filter((id) => !losers.has(id))
     return round
   })

@@ -4,6 +4,7 @@ export type FinanceCategory =
   | 'sponsorship'
   | 'operating'
   | 'tickets'
+  | 'prize'
   | 'wages'
   | 'staff'
   | 'interest'

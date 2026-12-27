@@ -64,3 +64,24 @@ export function pairByRegion(
   }
   return paired
 }
+
+/**
+ * Pairs the best campaign with the worst one, avoiding clubs that were in the same group. The
+ * better club comes second in each pair.
+ */
+export function pairBySeed(
+  rankedIds: string[],
+  groupOf: (clubId: string) => number | undefined,
+): string[] {
+  const left = [...rankedIds]
+  const paired: string[] = []
+  while (left.length > 1) {
+    const best = left.shift()!
+    const group = groupOf(best)
+    const others = left.filter((id) => group === undefined || groupOf(id) !== group)
+    const worst = (others.at(-1) ?? left.at(-1))!
+    left.splice(left.indexOf(worst), 1)
+    paired.push(worst, best)
+  }
+  return paired
+}

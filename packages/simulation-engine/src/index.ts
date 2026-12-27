@@ -14,15 +14,18 @@ export {
   type CupRoundAdvanceResult,
   type CupStage,
 } from './competition/cup'
+export { createCupEdition, cupStartDate, type CupEditionInput } from './competition/cupEdition'
 export {
   clubsOutsideLeagues,
-  createCupEdition,
-  cupLeagueIds,
+  countFreeClubs,
   cupPhaseSizes,
   findCupFormatProblem,
-  type CupEditionInput,
+  groupMatchdays,
+  phaseKind,
   type CupFormatProblem,
-} from './competition/cupEdition'
+} from './competition/cupFormat'
+export { groupTables, type GroupTable } from './competition/cupGroups'
+export { payPrizes, type PrizePayment } from './finance/prizes'
 export { aggregateScore, decidingMatches, tieWinnerId, withShootout } from './competition/cupTie'
 export { simulateShootout } from './match/shootout'
 export {

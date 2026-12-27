@@ -11,8 +11,8 @@ import {
   createCupEdition,
   cupPhaseSizes,
   findCupFormatProblem,
-  nextCupFormat,
-} from '../src/competition/cupEdition'
+} from '../src/index'
+import { nextCupFormat } from '../src/competition/cupEdition'
 import { stateDistance } from '../src/competition/cupPairing'
 import { tieWinnerId, withShootout } from '../src/competition/cupTie'
 

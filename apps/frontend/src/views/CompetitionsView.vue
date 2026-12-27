@@ -53,6 +53,14 @@
         @select="selectedMatch = $event"
         @open-tab="openTab"
       />
+      <CupTables
+        v-else-if="tab === 'table' && isCup"
+        :competition="competition"
+        :matches="matches"
+        :clubs="clubs"
+        :own-club-id="ownClubId"
+        :round-label="roundLabel"
+      />
       <SectionPanel
         v-else-if="tab === 'table'"
         :title="t('standings.title')"
@@ -69,7 +77,7 @@
       <CompetitionBracket
         v-else-if="tab === 'bracket'"
         :competition="competition"
-        :rounds="cupStages"
+        :rounds="knockoutStages"
         :clubs="clubs"
         :own-club-id="ownClubId"
         :round-label="roundLabel"
@@ -103,7 +111,7 @@
         v-if="selectedMatch"
         :match="selectedMatch"
         :clubs="clubs"
-        :subtitle="`${competition.name} • ${roundLabel(selectedMatch.round)} • ${formatGameDate(selectedMatch.date)}`"
+        :subtitle="`${competition.name} • ${roundLabel(selectedMatch.round, selectedMatch.matchday)} • ${formatGameDate(selectedMatch.date)}`"
         @close="selectedMatch = null"
       />
     </div>
@@ -115,7 +123,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Match } from '@eleven/shared-types'
-import { baseCompetitionId } from '@eleven/simulation-engine'
+import { baseCompetitionId, phaseKind } from '@eleven/simulation-engine'
 import { useCompetitionCenter } from '@/composables/useCompetitionCenter'
 import { competitionFormat, standingsBySide } from '@/utils/competitionStats'
 import { formatGameDate } from '@/utils/gameText'
@@ -130,6 +138,7 @@ import SectionPanel from '@/components/app/SectionPanel.vue'
 import CompetitionPicker from '@/components/competitions/CompetitionPicker.vue'
 import CompetitionStats from '@/components/competitions/CompetitionStats.vue'
 import CompetitionTable from '@/components/competitions/CompetitionTable.vue'
+import CupTables from '@/components/competitions/CupTables.vue'
 import MatchDetailsModal from '@/components/fixtures/MatchDetailsModal.vue'
 
 const TABS = [
@@ -169,8 +178,18 @@ const latestId = computed(() => {
   return competitions.value.find((item) => baseCompetitionId(item.id) === base)?.id ?? ''
 })
 
+const knockoutStages = computed(() => cupStages.value.filter(({ ties }) => ties.length > 0))
+const hiddenTabs = computed<TabId[]>(() => {
+  if (!isCup.value) return ['bracket']
+  const kinds = competition.value?.rules.cupPhases?.map(phaseKind) ?? ['knockout']
+  return [
+    ...(kinds.every((kind) => kind === 'knockout') ? (['table'] as const) : []),
+    ...(kinds.includes('knockout') ? [] : (['bracket'] as const)),
+  ]
+})
+
 const tabs = computed(() =>
-  TABS.filter(({ id }) => id !== (isCup.value ? 'table' : 'bracket')).map((item) => ({
+  TABS.filter(({ id }) => !hiddenTabs.value.includes(id)).map((item) => ({
     ...item,
     label: t(`competitions.tabs.${item.id}`),
   })),

@@ -64,7 +64,7 @@
       </strong>
     </section>
     <p v-else class="w-[220px] shrink-0 p-4 text-xs text-on-surface-variant">
-      {{ t('competitions.nextDraw') }}
+      {{ t(rounds.length > 0 ? 'competitions.nextDraw' : 'competitions.noTies') }}
     </p>
   </div>
 </template>

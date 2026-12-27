@@ -1,14 +1,26 @@
-import type { Competition, Match, MatchStats, Round } from '@eleven/shared-types'
+import type { Competition, CupPhase, Match, MatchStats, Round } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
-import { pairByRegion, type StateOf } from './cupPairing'
+import { phaseKind } from './cupFormat'
+import { drawGroupPhase, groupQualifiers, groupTables, rankGroups } from './cupGroups'
+import { pairByRegion, pairBySeed, type StateOf } from './cupPairing'
 import { decidingMatches, tieWinnerId, withShootout } from './cupTie'
 
-export type CupStage = 'final' | 'semiFinal' | 'quarterFinal' | 'roundOf16' | 'round'
+export type CupStage =
+  | 'final'
+  | 'semiFinal'
+  | 'quarterFinal'
+  | 'roundOf16'
+  | 'round'
+  | 'groups'
+  | 'leaguePhase'
 
 export interface CupRoundAdvanceResult {
   ready: boolean
   finished: boolean
   championId?: string
+  runnerUpId?: string
+  /** Who waits for each of the next phases. */
+  phaseClubs?: Record<number, string[]>
   round?: Round
   newMatches?: Match[]
   updatedMatches?: Match[]
@@ -53,9 +65,13 @@ export function getCupStage(
   cup: Pick<Competition, 'clubIds'> & { rules?: Pick<Competition['rules'], 'cupPhases'> },
   round: number,
 ): CupStage {
-  const phases = cup.rules?.cupPhases?.length ?? Math.ceil(Math.log2(cup.clubIds.length))
+  const phases = cup.rules?.cupPhases
+  const kind = phaseKind(phases?.[round - 1])
+  if (kind !== 'knockout') return kind === 'groups' ? 'groups' : 'leaguePhase'
+  if (phases?.slice(round).some((phase) => phaseKind(phase) !== 'knockout')) return 'round'
+  const total = phases?.length ?? Math.ceil(Math.log2(cup.clubIds.length))
   const stages: CupStage[] = ['final', 'semiFinal', 'quarterFinal', 'roundOf16']
-  return stages[phases - round] ?? 'round'
+  return stages[total - round] ?? 'round'
 }
 
 export interface CupDrawOptions {
@@ -65,6 +81,30 @@ export interface CupDrawOptions {
   secondLegDate?: Date
   /** Pairs clubs that are close to each other. */
   region?: { stateOf: StateOf; avoidSameState?: boolean }
+  /** Pairs by campaign: the clubs come from best to worst, and the best ones decide at home. */
+  seeded?: { groupOf: (clubId: string) => number | undefined }
+}
+
+interface MatchSlot {
+  competitionId: string
+  round: number
+  homeClubId: string
+  awayClubId: string
+  date: Date
+  seed: number
+}
+
+function createCupMatch({ date, seed, ...slot }: MatchSlot): Match {
+  return {
+    id: `${slot.competitionId}_r${slot.round}_${slot.homeClubId}_${slot.awayClubId}`,
+    ...slot,
+    date: date.toISOString(),
+    status: 'scheduled',
+    events: [],
+    tactics: { home: defaultTactics(), away: defaultTactics() },
+    stats: emptyMatchStats(),
+    seed: seed >>> 0,
+  }
 }
 
 /** The return match of a tie, at the other club's ground. */
@@ -100,37 +140,34 @@ export function generateCupDraw(
 
   const prevPowerOf2 = 2 ** Math.floor(Math.log2(clubIds.length))
   const excess = clubIds.length - prevPowerOf2
-  const { region, secondLegDate } = options
+  const { region, secondLegDate, seeded } = options
   const participants =
     !options.everyonePlays && roundNumber === 1 && excess > 0
       ? clubIds.slice(clubIds.length - excess * 2)
       : [...clubIds]
 
   const rng = new SeededRandom(seed + roundNumber * 101)
-  const drawn = region
-    ? pairByRegion(participants, rng, region.stateOf, region.avoidSameState ?? false)
-    : rng.shuffle(participants)
+  let drawn = rng.shuffle(participants)
+  if (seeded) {
+    // The better club decides at home: the second leg, or the only match
+    drawn = pairBySeed(participants, seeded.groupOf)
+    if (!secondLegDate) drawn.reverse()
+  } else if (region) {
+    drawn = pairByRegion(participants, rng, region.stateOf, region.avoidSameState ?? false)
+  }
 
   const matches: Match[] = []
   for (let i = 0; i + 1 < drawn.length; i += 2) {
-    const homeClubId = drawn[i]!
-    const awayClubId = drawn[i + 1]!
     const match: Match = {
-      id: `${competitionId}_r${roundNumber}_${homeClubId}_${awayClubId}`,
-      competitionId,
-      round: roundNumber,
+      ...createCupMatch({
+        competitionId,
+        round: roundNumber,
+        homeClubId: drawn[i]!,
+        awayClubId: drawn[i + 1]!,
+        date: startDate,
+        seed: seed + roundNumber * 997 + i * 31,
+      }),
       ...(secondLegDate ? { leg: 1 as const } : {}),
-      homeClubId,
-      awayClubId,
-      date: startDate.toISOString(),
-      status: 'scheduled',
-      events: [],
-      tactics: {
-        home: defaultTactics(),
-        away: defaultTactics(),
-      },
-      stats: emptyMatchStats(),
-      seed: (seed + roundNumber * 997 + i * 31) >>> 0,
     }
     matches.push(match, ...(secondLegDate ? [secondLegOf(match, secondLegDate)] : []))
   }
@@ -138,7 +175,34 @@ export function generateCupDraw(
   return { round: { number: roundNumber, matchIds: matches.map(({ id }) => id) }, matches }
 }
 
-/** Dates of a phase, never before `earliest`: a late phase moves both legs together. */
+/** Draws the groups, or the opponents in a single table, and schedules every matchday. */
+export function generateGroupDraw(
+  phase: CupPhase,
+  clubIds: string[],
+  dates: Date[],
+  seed: number,
+  roundNumber: number,
+  competitionId: string,
+): { round: Round; matches: Match[] } {
+  const rng = new SeededRandom(seed + roundNumber * 101)
+  const matches = drawGroupPhase(phase, clubIds, rng).map(
+    ({ matchday, group, ...clubs }, index): Match => ({
+      ...createCupMatch({
+        competitionId,
+        round: roundNumber,
+        ...clubs,
+        date: dates[matchday - 1]!,
+        seed: seed + roundNumber * 997 + index * 31,
+      }),
+      matchday,
+      group,
+      ...(matchday === dates.length ? { isLastMatchday: true } : {}),
+    }),
+  )
+  return { round: { number: roundNumber, matchIds: matches.map(({ id }) => id) }, matches }
+}
+
+/** Dates of a phase, never before `earliest`: a late phase moves as a whole. */
 function phaseDates(
   cup: Competition,
   round: number,
@@ -151,7 +215,7 @@ function phaseDates(
   const start = Math.min(...matches.map((match) => Date.parse(match.date)))
   // The first phase may itself start after week 0
   const season = start - (phases?.[0]?.weeks[0] ?? 0) * WEEK_MS
-  const planned = season + phase.weeks[0] * WEEK_MS
+  const planned = season + (phase.weeks[0] ?? 0) * WEEK_MS
   const late = Math.max(0, Math.ceil((earliest.getTime() - planned) / WEEK_MS)) * WEEK_MS
   return phase.weeks.map((week) => new Date(season + week * WEEK_MS + late))
 }
@@ -192,14 +256,37 @@ export function advanceCupRound(
     return { ready: false, finished: false }
   }
 
+  const { cupPhases } = competition.rules
+  const phase = cupPhases?.[latestRound.number - 1]
   const updatedMatches: Match[] = []
-  const roundWinners: string[] = []
-  for (const match of decidingMatches(roundMatches)) {
-    const firstLeg = matchById.get(match.firstLegId ?? '')
-    const decided = withShootout(match, firstLeg)
-    if (decided !== match) updatedMatches.push(decided)
-    const winnerId = tieWinnerId(decided, firstLeg)
-    if (winnerId) roundWinners.push(winnerId)
+  const phaseClubs: Record<number, string[]> = { ...competition.phaseClubs }
+  const send = (target: number, clubIds: string[]) => {
+    phaseClubs[target] = [...(phaseClubs[target] ?? []), ...clubIds]
+  }
+  let final: { championId?: string | undefined; runnerUpId?: string | undefined } = {}
+
+  if (phase && phaseKind(phase) !== 'knockout') {
+    const tables = groupTables(roundMatches, competition.rules.pointsForWin)
+    const [champion, runnerUp] = tables[0]?.rows ?? []
+    final = { championId: champion?.clubId, runnerUpId: runnerUp?.clubId }
+    for (const [target, ids] of groupQualifiers(phase, latestRound.number, tables)) {
+      send(target, ids)
+    }
+  } else {
+    const winners: string[] = []
+    for (const match of decidingMatches(roundMatches)) {
+      const firstLeg = matchById.get(match.firstLegId ?? '')
+      const decided = withShootout(match, firstLeg)
+      if (decided !== match) updatedMatches.push(decided)
+      const winnerId = tieWinnerId(decided, firstLeg)
+      if (!winnerId) continue
+      winners.push(winnerId)
+      final = {
+        championId: winnerId,
+        runnerUpId: winnerId === match.homeClubId ? match.awayClubId : match.homeClubId,
+      }
+    }
+    send(latestRound.number + 1, winners)
   }
 
   const nextRoundNumber = latestRound.number + 1
@@ -209,37 +296,87 @@ export function advanceCupRound(
   const entering = competition.clubIds.filter((id) =>
     entryPhases ? entryPhases[id] === nextRoundNumber : !playedClubIds.has(id),
   )
-  const advancing = [...entering, ...roundWinners]
+  const advancing = [...entering, ...(phaseClubs[nextRoundNumber] ?? [])]
 
-  if (advancing.length === 1) {
-    const championId = advancing[0]
+  if (cupPhases ? latestRound.number >= cupPhases.length : advancing.length === 1) {
     return {
       ready: true,
       finished: true,
-      ...(championId ? { championId } : {}),
+      ...(final.championId ? { championId: final.championId } : {}),
+      ...(final.runnerUpId ? { runnerUpId: final.runnerUpId } : {}),
       updatedMatches,
     }
   }
 
+  const nextPhase = cupPhases?.[nextRoundNumber - 1]
   const isTwoLegged = advancing.length > 2 && advancing.length <= TWO_LEGGED_CLUBS
-  const [firstDate, secondLegDate] =
+  const dates =
     phaseDates(competition, nextRoundNumber, editionMatches, earliestDate) ??
     (isTwoLegged ? [nextDate, new Date(nextDate.getTime() + WEEK_MS)] : [nextDate])
-  const phase = competition.rules.cupPhases?.[nextRoundNumber - 1]
-  const draw = generateCupDraw(advancing, firstDate!, seed, nextRoundNumber, competition.id, {
-    ...(secondLegDate ? { secondLegDate } : {}),
-    ...(phase?.regional
-      ? { region: { stateOf, avoidSameState: phase.avoidSameState ?? false } }
-      : {}),
+  const draw = drawCupPhase(nextPhase, advancing, {
+    dates,
+    seed,
+    round: nextRoundNumber,
+    competition,
+    matches: editionMatches,
+    stateOf,
   })
 
   return {
     ready: true,
     finished: false,
+    phaseClubs,
     round: draw.round,
     newMatches: draw.matches,
     updatedMatches,
   }
+}
+
+export interface PhaseDrawContext {
+  dates: Date[]
+  seed: number
+  round: number
+  competition: Pick<Competition, 'id' | 'clubIds'>
+  /** Matches of the edition so far, which give the campaign of each club. */
+  matches: Match[]
+  stateOf: StateOf
+}
+
+/** Draws any kind of phase. Cups without defined phases pass no phase and get an open draw. */
+export function drawCupPhase(
+  phase: CupPhase | undefined,
+  clubIds: string[],
+  { dates, seed, round, competition, matches, stateOf }: PhaseDrawContext,
+): { round: Round; matches: Match[] } {
+  // By reputation, as the clubs of the edition are kept
+  const strength = new Map(competition.clubIds.map((id, index) => [id, index]))
+  const byStrength = [...clubIds].sort((a, b) => (strength.get(a) ?? 0) - (strength.get(b) ?? 0))
+  if (phase && phaseKind(phase) !== 'knockout') {
+    return generateGroupDraw(phase, byStrength, dates, seed, round, competition.id)
+  }
+
+  const isSeeded = phase?.draw === 'seeded'
+  // The campaign of the latest phase with a table; without one, the reputation
+  const tableRound = Math.max(
+    0,
+    ...matches.filter(({ matchday }) => matchday !== undefined).map((match) => match.round),
+  )
+  const ranked = rankGroups(groupTables(matches.filter((match) => match.round === tableRound)))
+  const campaign = new Map(ranked.map((club, index) => [club.clubId, { ...club, index }]))
+  const rankOf = (id: string) => campaign.get(id)?.index ?? ranked.length
+  const participants = isSeeded ? byStrength.sort((a, b) => rankOf(a) - rankOf(b)) : clubIds
+  const hasGroups = ranked.some(({ group }) => group > 0)
+
+  return generateCupDraw(participants, dates[0]!, seed, round, competition.id, {
+    everyonePlays: phase !== undefined,
+    ...(dates[1] ? { secondLegDate: dates[1] } : {}),
+    ...(isSeeded
+      ? { seeded: { groupOf: (id) => (hasGroups ? campaign.get(id)?.group : undefined) } }
+      : {}),
+    ...(phase?.regional
+      ? { region: { stateOf, avoidSameState: phase.avoidSameState ?? false } }
+      : {}),
+  })
 }
 
 /**

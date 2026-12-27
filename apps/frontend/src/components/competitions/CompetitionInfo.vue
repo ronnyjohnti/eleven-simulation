@@ -62,10 +62,12 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club, Competition } from '@eleven/shared-types'
-import { baseCompetitionId, getDisciplineRules } from '@eleven/simulation-engine'
+import type { Club, Competition, CupPhase } from '@eleven/shared-types'
+import { baseCompetitionId, getDisciplineRules, phaseKind } from '@eleven/simulation-engine'
 import type { StandingZones } from '@/composables/useCompetitionCenter'
 import { competitionFormat } from '@/utils/competitionStats'
+import { formatCurrencyBRL } from '@/utils/formatters'
+import { cupPhaseLabel } from '@/utils/gameText'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 
@@ -102,27 +104,56 @@ const disciplineLines = computed(() => {
   return lines
 })
 
+const phaseLabel = (round: number) => cupPhaseLabel(props.competition, round)
+
+/** How a phase is played: its legs, or its groups and matchdays. */
+function phaseWay({ kind, weeks, groups = 1, regional, draw }: CupPhase): string {
+  if (kind === 'groups') {
+    return t('competitions.info.groupPhase', { groups, matchdays: weeks.length }, groups)
+  }
+  if (kind === 'swiss') return t('competitions.info.singleTable', { matchdays: weeks.length })
+  const legs = t(`competitions.info.${weeks.length === 2 ? 'twoLegs' : 'oneLeg'}`)
+  if (draw === 'seeded') return `${legs}, ${t('competitions.info.seededDraw')}`
+  return regional ? `${legs}, ${t('competitions.info.regionalDraw')}` : legs
+}
+
 const formatLines = computed(() => {
   const phases = props.competition.rules.cupPhases
-  if (!phases) return [t(`competitions.info.${competitionFormat(props.competition)}`)]
-  // Consecutive phases played in the same way share a line; the final has its own
-  const groups: Array<{ first: number; last: number; way: string }> = []
-  phases.forEach(({ weeks, regional }, index) => {
-    const legs = t(`competitions.info.${weeks.length === 2 ? 'twoLegs' : 'oneLeg'}`)
-    const way = regional ? `${legs}, ${t('competitions.info.regionalDraw')}` : legs
-    const previous = groups.at(-1)
-    const isFinal = index === phases.length - 1
-    if (previous?.way === way && !isFinal) previous.last = index + 1
-    else groups.push({ first: index + 1, last: index + 1, way })
+  return phases
+    ? phases.map((phase, index) => `${phaseLabel(index + 1)}: ${phaseWay(phase)}`)
+    : [t(`competitions.info.${competitionFormat(props.competition)}`)]
+})
+
+const qualifyLines = computed(() =>
+  (props.competition.rules.cupPhases ?? []).flatMap((phase, index) =>
+    phaseKind(phase) === 'knockout'
+      ? []
+      : (phase.qualify ?? []).map(({ places, best, phase: target = index + 2 }) => {
+          const [first, last] = places
+          const params = { first, last, count: best ?? 0, phase: phaseLabel(target) }
+          return t(`competitions.info.${best ? 'bestPlacesTo' : 'placesTo'}`, params)
+        }),
+  ),
+)
+
+const prizeLines = computed(() => {
+  const { cupPhases = [], prizes = {} } = props.competition.rules
+  const phaseLines = cupPhases.flatMap(({ prize, winPrize, drawPrize }, index) => {
+    const parts = [
+      ...(prize ? [formatCurrencyBRL(prize)] : []),
+      ...(winPrize ? [t('competitions.info.perWin', { value: formatCurrencyBRL(winPrize) })] : []),
+      ...(drawPrize
+        ? [t('competitions.info.perDraw', { value: formatCurrencyBRL(drawPrize) })]
+        : []),
+    ]
+    return parts.length > 0 ? [`${phaseLabel(index + 1)}: ${parts.join(' + ')}`] : []
   })
-  return groups.map(({ first, last, way }) => {
-    if (last === phases.length) return `${t('competitions.stages.final')}: ${way}`
-    const name =
-      first === last
-        ? t('competitions.stages.round', { n: first })
-        : t('competitions.info.phaseRange', { first, last })
-    return `${name}: ${way}`
-  })
+  const titles = (['participation', 'runnerUp', 'champion'] as const).flatMap((key) =>
+    prizes[key]
+      ? [`${t(`competitions.info.prizeOf.${key}`)}: ${formatCurrencyBRL(prizes[key])}`]
+      : [],
+  )
+  return [...phaseLines, ...titles]
 })
 
 const entryLines = computed(() => {
@@ -132,7 +163,9 @@ const entryLines = computed(() => {
   }
   return [...counts]
     .sort(([a], [b]) => a - b)
-    .map(([phase, count]) => t('competitions.info.entry', { phase, count }, count))
+    .map(([phase, count]) =>
+      t('competitions.info.entry', { phase: phaseLabel(phase), count }, count),
+    )
 })
 
 const rules = computed(() => {
@@ -145,6 +178,8 @@ const rules = computed(() => {
     rule('format', ...formatLines.value),
     rule('clubs', String(clubIds.length)),
     ...(entryLines.value.length > 0 ? [rule('entries', ...entryLines.value)] : []),
+    ...(qualifyLines.value.length > 0 ? [rule('qualification', ...qualifyLines.value)] : []),
+    ...(prizeLines.value.length > 0 ? [rule('prizes', ...prizeLines.value)] : []),
     ...(isCup.value
       ? [rule('tiebreak', t('competitions.info.penalties'))]
       : [

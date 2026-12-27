@@ -56,7 +56,7 @@ export function applyMatchConsequences(
       performance,
       match.round,
       disciplineRules,
-      match.leg !== 1,
+      match.leg !== 1 && (match.matchday === undefined || match.isLastMatchday === true),
     )
     const hasRecord =
       record || discipline.yellowCards > 0 || discipline.suspensionMatchesRemaining > 0

@@ -3,9 +3,10 @@ import type { Match, MatchResult } from '@eleven/shared-types'
 import {
   clubRecord,
   cupRounds,
-  currentRoundNumber,
+  currentStepIndex,
   groupByMonth,
   matchOutcome,
+  matchSteps,
   monthDays,
   recentMatches,
   shiftMonth,
@@ -52,7 +53,8 @@ describe('club fixtures', () => {
       goalsAgainst: 3,
     })
     expect(recentMatches(matches, 'a').map((item) => item.round)).toEqual([1, 2])
-    expect(currentRoundNumber(matches)).toBe(3)
+    const steps = matchSteps(matches)
+    expect(steps[currentStepIndex(steps)]?.round).toBe(3)
   })
 
   it('groups by month and builds whole weeks, in UTC', () => {
@@ -82,6 +84,25 @@ describe('cup rounds', () => {
     ])
     expect(rounds.map((round) => round.stage)).toEqual(['quarterFinal', 'semiFinal', 'final'])
     expect(rounds[0]?.byeClubIds).toEqual(['a', 'b', 'c'])
+    expect(rounds[1]?.byeClubIds).toEqual([])
+  })
+
+  it('separates the matchdays of a group phase and drops who did not qualify', () => {
+    const inGroup = (matchday: number, item: Match): Match => ({ ...item, matchday, group: 0 })
+    const matches = [
+      inGroup(2, match(1, 'c', 'd', score(1, 0))),
+      inGroup(1, match(1, 'a', 'b', score(1, 0))),
+      match(2, 'a', 'c'),
+    ]
+    expect(matchSteps(matches).map(({ key }) => key)).toEqual(['1-1', '1-2', '2-0'])
+    const cup = {
+      clubIds: ['a', 'b', 'c', 'd'],
+      phaseClubs: { 2: ['a', 'c'] },
+      rules: { cupPhases: [{ kind: 'groups' as const, weeks: [0, 1] }, { weeks: [3] }] },
+    }
+    const rounds = cupRounds(cup, matches)
+    expect(rounds.map(({ stage }) => stage)).toEqual(['groups', 'final'])
+    expect(rounds[0]?.ties).toEqual([])
     expect(rounds[1]?.byeClubIds).toEqual([])
   })
 })

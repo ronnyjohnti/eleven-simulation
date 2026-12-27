@@ -69,21 +69,21 @@
         <SectionPanel
           v-for="block in fixtureBlocks"
           :key="block.key"
-          :title="`${t(`competitions.${block.key}`)} • ${roundLabel(block.round)}`"
+          :title="`${t(`competitions.${block.key}`)} • ${roundLabel(block.step.round, block.step.matchday)}`"
           :icon="block.icon"
         >
           <template #action>
             <button
               type="button"
               class="text-xs text-secondary hover:underline cursor-pointer whitespace-nowrap"
-              @click="$emit('open-tab', isCup ? 'bracket' : 'fixtures')"
+              @click="$emit('open-tab', isCup && block.step.matchday === undefined ? 'bracket' : 'fixtures')"
             >
               {{ t('competitions.seeAll') }}
             </button>
           </template>
           <div class="flex flex-col">
             <FixtureRow
-              v-for="match in block.matches"
+              v-for="match in block.step.matches"
               :key="match.id"
               :match="match"
               :clubs="clubs"
@@ -109,7 +109,7 @@ import SectionPanel from '@/components/app/SectionPanel.vue'
 import CompetitionTable from './CompetitionTable.vue'
 import RankingCard from './RankingCard.vue'
 import { competitionTotals, standingsBySide } from '@/utils/competitionStats'
-import { currentRoundNumber } from '@/utils/fixtures'
+import { currentStepIndex, matchSteps } from '@/utils/fixtures'
 
 const props = defineProps<{
   competition: Competition
@@ -120,7 +120,7 @@ const props = defineProps<{
   ownClubId: string
   /** Champion of a finished competition. */
   champion: string | null
-  roundLabel: (round: number) => string
+  roundLabel: (round: number, matchday?: number) => string
 }>()
 
 defineEmits<{ select: [match: Match]; 'open-tab': [tab: 'table' | 'fixtures' | 'bracket'] }>()
@@ -129,7 +129,8 @@ const { t } = useI18n()
 
 const isCup = computed(() => props.competition.type === 'cup')
 const totals = computed(() => competitionTotals(props.matches))
-const currentRound = computed(() => currentRoundNumber(props.matches))
+const steps = computed(() => matchSteps(props.matches))
+const currentStep = computed(() => currentStepIndex(steps.value))
 const leader = computed(() =>
   isCup.value ? undefined : standingsBySide(props.competition, props.matches, 'all')[0],
 )
@@ -137,7 +138,10 @@ const clubName = (id: string) => props.clubs[id]?.name ?? id
 
 const leaderValue = computed(() => {
   if (props.champion) return clubName(props.champion)
-  if (isCup.value) return currentRound.value ? props.roundLabel(currentRound.value) : '—'
+  if (isCup.value) {
+    const step = steps.value[currentStep.value]
+    return step ? props.roundLabel(step.round, step.matchday) : '—'
+  }
   return leader.value?.played ? clubName(leader.value.clubId) : '—'
 })
 const leaderHint = computed(() => {
@@ -149,19 +153,14 @@ const leaderHint = computed(() => {
 
 /** The round being played, and the results of the one before. */
 const fixtureBlocks = computed(() => {
-  const round = currentRound.value
-  if (!round) return []
-  const ofRound = (number: number) => props.matches.filter((match) => match.round === number)
-  const isOver = ofRound(round).every((match) => match.status === 'simulated')
+  const current = steps.value[currentStep.value]
+  if (!current) return []
+  const isOver = current.matches.every((match) => match.status === 'simulated')
+  const latest = isOver ? current : steps.value[currentStep.value - 1]
   return [
-    ...(isOver ? [] : [{ key: 'currentRound', icon: 'event', round, matches: ofRound(round) }]),
-    {
-      key: 'latestResults',
-      icon: 'scoreboard',
-      round: isOver ? round : round - 1,
-      matches: ofRound(isOver ? round : round - 1),
-    },
-  ].filter((block) => block.matches.length > 0)
+    ...(isOver ? [] : [{ key: 'currentRound', icon: 'event', step: current }]),
+    ...(latest ? [{ key: 'latestResults', icon: 'scoreboard', step: latest }] : []),
+  ]
 })
 
 const { playerRankings } = useCompetitionRankings(() => ({

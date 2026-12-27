@@ -12,6 +12,7 @@ import {
   isSeasonComplete,
   localized,
   LocalizedError,
+  payPrizes,
   planSeasonRollover,
   planWeek,
   pressTopicOf,
@@ -22,6 +23,7 @@ import {
   type WeekSnapshot,
 } from '@eleven/simulation-engine'
 import type {
+  Club,
   Competition,
   InboxMessage,
   LocalizedText,
@@ -136,7 +138,7 @@ function matchSubtitle(match: Match, competition: Competition | undefined): Loca
   if (competition?.type !== 'cup') {
     return localized('news.match.subtitle', { competition: name, round: match.round })
   }
-  const params = { competition: name, phase: cupPhaseText(competition, match.round) }
+  const params = { competition: name, phase: cupPhaseText(competition, match.round, match.matchday) }
   const penalties = match.result?.penalties
   return penalties
     ? localized('news.match.cupPenalties', {
@@ -282,6 +284,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     // Precalculate cup progression if this was a cup match
     let updatedCompetition = competition ? { ...competition } : undefined
     const extraCupMatches: Match[] = []
+    let paidClubs: Club[] = []
     if (saveStore.currentSave && competition?.type === 'cup' && !competition.championId) {
       const allCupMatches = await db.matches.where('competitionId').equals(competition.id).toArray()
       const currentCupMatches = [
@@ -300,6 +303,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       if (progress) {
         updatedCompetition = progress.cup
         extraCupMatches.push(...progress.updatedMatches, ...progress.newMatches)
+        paidClubs = payPrizes(allClubs, progress.prizes, receivedDate)
         if (progress.message) inboxItems.push(progress.message)
       }
     } else if (competition?.type === 'league') {
@@ -324,13 +328,14 @@ export const useCalendarStore = defineStore('calendar', () => {
     // Commit everything in a single atomic Dexie transaction
     await db.transaction(
       'rw',
-      [db.matches, db.competitions, db.players, db.inbox_messages],
+      [db.matches, db.competitions, db.players, db.clubs, db.inbox_messages],
       async () => {
         await db.matches.put(completedMatch)
         if (extraCupMatches.length > 0) {
           await db.matches.bulkPut(extraCupMatches)
         }
         await db.players.bulkPut(updatedPlayers)
+        if (paidClubs.length > 0) await db.clubs.bulkPut(paidClubs)
         if (updatedCompetition) {
           await db.competitions.put(updatedCompetition)
         }
@@ -340,7 +345,15 @@ export const useCalendarStore = defineStore('calendar', () => {
       },
     )
 
+    await refreshPlayerClub()
     await loadMatches()
+  }
+
+  /** The club on screen follows what the week, the match or the season changed in it. */
+  async function refreshPlayerClub(): Promise<void> {
+    const clubId = saveStore.currentSave?.playerClubId
+    const club = clubId ? await activeDb.value?.clubs.get(clubId) : undefined
+    if (club) saveStore.playerClub = club
   }
 
   async function advanceWeek(): Promise<string | null> {
@@ -489,6 +502,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       })
       saveStore.updateCurrentSaveDate(patch.nextDate)
 
+      await refreshPlayerClub()
       await loadMatches()
       return patch.userMatchId ?? null
     } finally {
@@ -581,6 +595,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         seasons: updatedSeasons,
       })
       saveStore.updateCurrentSaveDate(patch.nextStartDate, updatedSeasons)
+      await refreshPlayerClub()
       await loadMatches()
       return patch.seasonSnapshot
     } finally {

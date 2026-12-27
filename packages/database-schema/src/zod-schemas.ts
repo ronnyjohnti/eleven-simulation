@@ -35,8 +35,16 @@ export const competitionSchema = z
   })
   .passthrough()
 
+const placesSchema = z.tuple([z.number().int().positive(), z.number().int().positive()])
+const moneySchema = z.number().min(0)
+
 const cupEntrySchema = z.discriminatedUnion('from', [
-  z.object({ from: z.literal('league'), leagueId: z.string() }),
+  z.object({
+    from: z.literal('league'),
+    leagueId: z.string(),
+    places: placesSchema.optional(),
+  }),
+  z.object({ from: z.literal('clubs'), clubIds: z.array(z.string()) }),
   z.object({ from: z.literal('ranking'), clubs: z.number().int().positive() }),
   z.object({
     from: z.literal('winners'),
@@ -52,6 +60,10 @@ export const cupDefinitionSchema = z.object({
   name: z.string(),
   country: z.string(),
   foreignPlayerLimit: z.number().int().min(0).nullable().optional(),
+  daysAfterLeague: z.number().int().min(3).max(5).optional(),
+  prizes: z
+    .object({ champion: moneySchema.optional(), runnerUp: moneySchema.optional() })
+    .optional(),
   discipline: z
     .object({
       yellowCardBans: z.array(
@@ -68,7 +80,24 @@ export const cupDefinitionSchema = z.object({
   phases: z
     .array(
       z.object({
-        weeks: z.union([z.tuple([weekSchema]), z.tuple([weekSchema, weekSchema])]),
+        kind: z.enum(['knockout', 'groups', 'swiss']).optional(),
+        name: z.string().optional(),
+        weeks: z.array(weekSchema).min(1),
+        draw: z.enum(['open', 'seeded']).optional(),
+        groups: z.number().int().positive().optional(),
+        turns: z.union([z.literal(1), z.literal(2)]).optional(),
+        qualify: z
+          .array(
+            z.object({
+              places: placesSchema,
+              best: z.number().int().positive().optional(),
+              phase: z.number().int().positive().optional(),
+            }),
+          )
+          .optional(),
+        prize: moneySchema.optional(),
+        winPrize: moneySchema.optional(),
+        drawPrize: moneySchema.optional(),
         regional: z.boolean().optional(),
         avoidSameState: z.boolean().optional(),
         entries: z.array(cupEntrySchema).optional(),

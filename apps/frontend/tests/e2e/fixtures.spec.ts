@@ -46,7 +46,7 @@ test('calendar and competitions show the match just played, for any club', async
 
   // Competitions: fixtures by round, table and the cup
   await page.goto('/#/game/competitions?tab=fixtures')
-  await expect(page.getByLabel('Selecionar rodada')).toHaveValue('2')
+  await expect(page.getByLabel('Selecionar rodada').locator('option:checked')).toHaveText('Rodada 2')
   await page.getByRole('button', { name: 'Rodada anterior' }).click()
   await expect(page.getByRole('button', { name: score }).first()).toBeVisible()
   await page.getByRole('tab', { name: 'Classificação' }).click()

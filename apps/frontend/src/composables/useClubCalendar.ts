@@ -5,7 +5,8 @@ import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import { useCalendarStore } from '@/stores/useCalendarStore'
-import { cupRounds, sortByDate } from '@/utils/fixtures'
+import { sortByDate } from '@/utils/fixtures'
+import { cupPhaseLabel } from '@/utils/gameText'
 
 /** Matches of any club, in every competition of the chosen season. */
 export function useClubCalendar(clubId: Ref<string>) {
@@ -54,9 +55,8 @@ export function useClubCalendar(clubId: Ref<string>) {
     const cups = allCompetitions.filter((item) => item.type === 'cup' && playedIds.has(item.id))
     const labels: Record<string, string> = {}
     for (const cup of cups) {
-      for (const round of cupRounds(cup, await matchesRepo.getByCompetitionId(cup.id))) {
-        const label = t(`competitions.stages.${round.stage}`, { n: round.number })
-        for (const match of round.matches) labels[match.id] = label
+      for (const match of clubMatches.filter((item) => item.competitionId === cup.id)) {
+        labels[match.id] = cupPhaseLabel(cup, match.round, match.matchday)
       }
     }
     if (requested !== clubId.value) return

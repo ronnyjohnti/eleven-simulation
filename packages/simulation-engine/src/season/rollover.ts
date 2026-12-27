@@ -210,7 +210,11 @@ export function createNextSeasonCompetition(
 ): { competition: Competition; matches: Match[] } {
   const nextSeasonId = String(nextYear)
   const nextCompetitionId = seasonCompetitionId(previousCompetition.id, nextYear)
-  const calendar = generateLeagueCalendar(previousCompetition.clubIds, startDate)
+  const calendar = generateLeagueCalendar(
+    previousCompetition.clubIds,
+    startDate,
+    previousCompetition.rules.turns,
+  )
 
   const matches: Match[] = []
   const rounds = calendar.map((round) => {

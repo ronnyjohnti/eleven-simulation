@@ -12,7 +12,7 @@ export type CompetitionFormat =
 export interface PrizeMoney {
   champion?: number
   runnerUp?: number
-  semiFinalist?: number
+  semiFinalist?: number // Só em bancos antigos; o jogo não paga
   participation?: number
 }
 
@@ -28,18 +28,41 @@ export interface DisciplineRules {
   clearYellowsAfterRound?: number | number[] // Zera os amarelos ao fim destas rodadas/fases
 }
 
-/** Clubes que entram em uma fase da copa, vindos do país dela. */
+/** Clubes que entram em uma fase da copa. */
 export type CupEntry =
-  | { from: 'league'; leagueId: string } // Todos os clubes da liga
-  | { from: 'ranking'; clubs: number } // Por reputação: os melhores entram nas fases mais tardias
+  // Todos os clubes da liga, ou só os destas posições na temporada anterior
+  | { from: 'league'; leagueId: string; places?: [first: number, last: number] }
+  | { from: 'ranking'; clubs: number } // Do país, por reputação: os melhores entram mais tarde
   | { from: 'winners'; clubs: number; clubIds?: string[] } // Campeões; os citados valem na 1ª edição
+  | { from: 'clubs'; clubIds: string[] } // Sempre estes clubes
+
+export type CupPhaseKind =
+  | 'knockout' // Mata-mata
+  | 'groups' // Todos contra todos em cada grupo
+  | 'swiss' // Tabela única, em que cada clube enfrenta só alguns adversários
+
+/** Quem passa de uma fase de grupos ou de tabela única, e para onde vai. */
+export interface CupQualification {
+  places: [first: number, last: number] // Posições no grupo, ou na tabela única
+  best?: number // Só os melhores destas posições, comparando todos os grupos
+  phase?: number // Fase de destino; sem ela, a seguinte
+}
 
 /** Uma fase de copa, com as semanas contadas a partir do início da temporada. */
 export interface CupPhase {
-  weeks: [number] | [number, number] // Jogo único, ou ida e volta
+  kind?: CupPhaseKind // Sem ele, mata-mata
+  name?: string // Sem ele, o jogo dá o nome: oitavas de final, fase de grupos...
+  weeks: number[] // Mata-mata: uma (jogo único) ou duas (ida e volta). Outras: uma por rodada
+  entries?: CupEntry[] // Quem entra nesta fase, além dos classificados das anteriores
+  draw?: 'open' | 'seeded' // Sorteio livre, ou a melhor campanha contra a pior
   regional?: boolean // Sorteio que prefere adversários próximos
   avoidSameState?: boolean
-  entries?: CupEntry[] // Quem entra nesta fase, além dos vencedores da anterior
+  groups?: number // Quantidade de grupos
+  turns?: 1 | 2 // Turnos dentro do grupo
+  qualify?: CupQualification[] // Nas fases de grupos e de tabela única
+  prize?: number // Pago a cada clube que disputa a fase
+  winPrize?: number // Pago por vitória na fase
+  drawPrize?: number
 }
 
 /** O que uma edição de copa segue; fica no banco de dados e é copiado para o save. */
@@ -47,6 +70,8 @@ export interface CupFormat {
   phases: CupPhase[]
   discipline?: DisciplineRules
   foreignPlayerLimit?: number | null
+  prizes?: PrizeMoney
+  daysAfterLeague?: number // Dia dos jogos, contado da rodada da liga: 3 a 5
 }
 
 /** Clube que só existe para a copa; sem jogadores no banco, recebe um elenco gerado. */
@@ -78,6 +103,8 @@ export interface CompetitionRules {
   pointsForWin: number
   prizes?: PrizeMoney // Valores dos prêmios
   discipline?: DisciplineRules // Suspensão por acúmulo de cartões
+  turns?: 1 | 2 // Turnos de uma liga; sem ele, o jogo decide pelo número de clubes
+  daysAfterLeague?: number // Dia dos jogos da copa
   cupPhases?: CupPhase[] // Ausente em copas criadas antes das fases
   nextCupFormat?: CupFormat // Formato que vale a partir da próxima edição
 }
@@ -110,6 +137,7 @@ export interface Competition {
   seasonId: string
   clubIds: string[]
   entryPhases?: Record<string, number> // Fase em que cada clube entra na copa
+  phaseClubs?: Record<number, string[]> // Classificados que já esperam por cada fase
   rounds: Round[]
   standings?: Standing[]
 }

@@ -20,15 +20,13 @@ import {
   seasonCompetitionId,
 } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
-import { createCupEdition, nextCupFormat } from '../competition/cupEdition'
+import { leaguePrizes, payPrizes } from '../finance/prizes'
+import { createCupEdition, cupStartDate, nextCupFormat } from '../competition/cupEdition'
 import { ageAcademy, mostNotable, pickRetirements, renewSquad, retirePlayer } from './squadRenewal'
 import { generateYouthIntake } from '../youth/academy'
 import { hashSeed } from '../transfer/dates'
 import { MAX_YOUTH_PLAYERS } from '../constants'
 import { localized } from '../utils/localized'
-
-/** Cups count their weeks from the midweek after the first league day. */
-const DAYS_UNTIL_CUP = 3
 
 export interface SeasonRolloverSnapshot {
   saveId: string
@@ -333,6 +331,13 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     })
   }
 
+  const prizes = leagues.flatMap((league) =>
+    leaguePrizes(league, standingsByLeague.get(league.id) ?? []),
+  )
+  for (const club of payPrizes([...clubsById.values()], prizes, nextStartDate)) {
+    clubsById.set(club.id, club)
+  }
+
   // Generate next season league competitions and fixtures
   const nextCompetitions: Competition[] = []
   const nextMatches: Match[] = []
@@ -349,23 +354,26 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
 
   // Next edition of each cup, in the format that the save keeps
   for (const cup of competitions.filter((c) => c.type === 'cup')) {
-    const cupStart = new Date(nextStartDate)
-    cupStart.setUTCDate(cupStart.getUTCDate() + DAYS_UNTIL_CUP)
+    const format = nextCupFormat(cup) ?? {
+      phases: [],
+      foreignPlayerLimit: cup.rules.foreignPlayerLimit,
+      ...(cup.rules.discipline ? { discipline: cup.rules.discipline } : {}),
+    }
     const nextCup = createCupEdition({
       id: seasonCompetitionId(cup.id, nextYear),
       name: cup.name,
       country: cup.country ?? '',
-      format: nextCupFormat(cup) ?? {
-        phases: [],
-        foreignPlayerLimit: cup.rules.foreignPlayerLimit,
-        ...(cup.rules.discipline ? { discipline: cup.rules.discipline } : {}),
-      },
+      format,
       seasonId: String(nextYear),
-      startDate: cupStart,
+      startDate: cupStartDate(nextStartDate, format),
       seed: hashSeed(`${snapshot.saveId}:${cup.id}:${nextYear}`),
-      clubs: [...clubsById.values()].filter(
-        (club) => club.countryCode === cup.country || cup.clubIds.includes(club.id),
-      ),
+      clubs: [...clubsById.values()],
+      isEligible: (club) =>
+        !cup.country || club.countryCode === cup.country || cup.clubIds.includes(club.id),
+      leagueTable: (leagueId) => {
+        const league = leagues.find(({ id }) => baseCompetitionId(id) === leagueId)
+        return (standingsByLeague.get(league?.id ?? '') ?? []).map(({ clubId }) => clubId)
+      },
       leagueClubIds: (leagueId) =>
         nextCompetitions.find((c) => c.type === 'league' && baseCompetitionId(c.id) === leagueId)
           ?.clubIds ?? [],

@@ -1,5 +1,5 @@
 import type { Table } from 'dexie'
-import type { Club, Competition, CupDefinition, Match, Player } from '@eleven/shared-types'
+import type { Club, Competition, CupDefinition, CupFormat, Match, Player } from '@eleven/shared-types'
 import {
   COPA_DO_BRASIL,
   generateCupClubPlayers,
@@ -10,8 +10,9 @@ import {
   addMissingSecondLegs,
   baseCompetitionId,
   clubsOutsideLeagues,
+  countFreeClubs,
   createCupEdition,
-  cupLeagueIds,
+  cupStartDate,
   currentSeasonCompetitions,
   withIndividualPotential,
   withMarketValue,
@@ -28,13 +29,15 @@ interface CupTables {
   matches: Table<Match, string>
 }
 
-const DAYS_UNTIL_CUP = 3
-
 const clubIdsOf = (leagues: LeagueInfo[], leagueId: string) =>
   leagues.find(({ id }) => baseCompetitionId(id) === leagueId)?.clubIds ?? []
 
-/** Clubs that may play a cup: the ones of its country, by their own data or by their league. */
+/**
+ * Clubs that may enter a cup by reputation: the ones of its country, by their own data or by their
+ * league. A cup without a country takes them from anywhere.
+ */
 function clubsOfCountry<T extends LeagueClub>(country: string, clubs: T[], leagues: LeagueInfo[]) {
+  if (!country) return clubs
   const inLeagues = new Set(
     leagues.filter((league) => league.country === country).flatMap(({ clubIds }) => clubIds),
   )
@@ -47,14 +50,15 @@ export function missingCupWorld(
   world: { clubs: LeagueClub[]; players: Player[]; leagues: LeagueInfo[] },
   year: number,
 ): { clubs: Array<Club & { competitionId: string }>; players: Player[] } {
-  const entering = new Set(cupLeagueIds(cup.phases).flatMap((id) => clubIdsOf(world.leagues, id)))
-  const others = clubsOfCountry(cup.country, world.clubs, world.leagues).filter(
-    ({ id }) => !entering.has(id),
+  const free = countFreeClubs(
+    cup.phases,
+    clubsOfCountry(cup.country, world.clubs, world.leagues).map(({ id }) => id),
+    (leagueId) => clubIdsOf(world.leagues, leagueId),
   )
   const seeds = getMissingCupClubs(
     cup,
     world.clubs.map(({ id }) => id),
-    clubsOutsideLeagues(cup.phases) - others.length,
+    clubsOutsideLeagues(cup.phases) - free,
   )
   const withSquad = new Set(world.players.map(({ clubId }) => clubId))
   const players = generateCupClubPlayers(
@@ -78,24 +82,35 @@ export function createFirstCup(
   world: { clubs: LeagueClub[]; leagues: LeagueInfo[] },
   season: { id: string; startDate: string; seed: number },
 ) {
-  const startDate = new Date(season.startDate)
-  startDate.setUTCDate(startDate.getUTCDate() + DAYS_UNTIL_CUP)
+  const format = cupFormat(cup)
+  const eligible = new Set(
+    clubsOfCountry(cup.country, world.clubs, world.leagues).map(({ id }) => id),
+  )
   return createCupEdition({
     id: cup.id,
     name: cup.name,
     country: cup.country,
-    format: cupFormat(cup),
+    format,
     seasonId: season.id,
-    startDate,
+    startDate: cupStartDate(season.startDate, format),
     seed: season.seed,
-    clubs: clubsOfCountry(cup.country, world.clubs, world.leagues),
+    clubs: world.clubs,
+    isEligible: ({ id }) => eligible.has(id),
     leagueClubIds: (leagueId) => clubIdsOf(world.leagues, leagueId),
     isFirstSeason: true,
   })
 }
 
-const cupFormat = ({ phases, discipline, foreignPlayerLimit }: CupDefinition) => ({
+const cupFormat = ({
   phases,
+  discipline,
+  foreignPlayerLimit,
+  prizes,
+  daysAfterLeague,
+}: CupDefinition): CupFormat => ({
+  phases,
+  ...(prizes ? { prizes } : {}),
+  ...(daysAfterLeague ? { daysAfterLeague } : {}),
   ...(discipline ? { discipline } : {}),
   foreignPlayerLimit: foreignPlayerLimit ?? null,
 })

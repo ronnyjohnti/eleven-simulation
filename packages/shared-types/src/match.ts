@@ -95,6 +95,9 @@ export interface Match {
   round: number
   leg?: 1 | 2 // Ida ou volta de um mata-mata; ausente em jogo único
   firstLegId?: string // Na volta, a partida de ida
+  matchday?: number // Rodada dentro de uma fase de grupos ou de tabela única
+  group?: number // Grupo da fase, a partir de 0
+  isLastMatchday?: boolean
   homeClubId: string
   awayClubId: string
   homeClub?: Club

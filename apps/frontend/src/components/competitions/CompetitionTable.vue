@@ -39,7 +39,7 @@
             class="border-b border-outline-variant/10 text-on-surface"
             :class="row.clubId === ownClubId ? 'bg-primary/10 font-semibold' : 'hover:bg-surface-container'"
           >
-            <td class="py-2 pl-3 border-l-4" :class="ZONE_COLORS[zoneOf(rank)]">
+            <td class="py-2 pl-3 border-l-4" :class="zoneColor(rank)">
               <span class="inline-flex items-center gap-1 font-data-mono">
                 {{ rank }}
                 <span
@@ -78,7 +78,7 @@
     </div>
 
     <ul
-      v-if="!compact && legend.length > 0"
+      v-if="!compact && !phaseZones && legend.length > 0"
       class="flex flex-wrap gap-4 text-xs text-on-surface-variant"
     >
       <li v-for="zone in legend" :key="zone" class="flex items-center gap-2 border-l-4 pl-2" :class="ZONE_COLORS[zone]">
@@ -96,6 +96,7 @@ import type { Club, Competition, Match, Standing } from '@eleven/shared-types'
 import type { StandingZones } from '@/composables/useCompetitionCenter'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import FormGuide from '@/components/fixtures/FormGuide.vue'
+import type { PhaseZone } from '@/utils/cupTables'
 import { rankChanges, standingsBySide, type StandingsSide } from '@/utils/competitionStats'
 import { isHomeClub, matchOutcome, recentMatches } from '@/utils/fixtures'
 
@@ -125,8 +126,12 @@ const props = defineProps<{
   clubs: Record<string, Club>
   zones: StandingZones
   ownClubId: string
+  /** Places that qualify in a cup, in place of the zones of a league. */
+  phaseZones?: PhaseZone[] | undefined
   /** Short version: the leaders and the managed club, with fewer columns. */
   compact?: boolean
+  /** Keeps every club in the short version. */
+  allRows?: boolean
 }>()
 
 const { t } = useI18n()
@@ -157,7 +162,7 @@ const rows = computed(() =>
   })),
 )
 const visibleRows = computed(() => {
-  if (!props.compact) return rows.value
+  if (!props.compact || props.allRows) return rows.value
   const own = rows.value.find(({ row }) => row.clubId === props.ownClubId)
   const top = rows.value.slice(0, COMPACT_ROWS)
   return own && own.rank > COMPACT_ROWS ? [...top.slice(0, -1), own] : top
@@ -167,6 +172,12 @@ const changes = computed(() => rankChanges(props.competition, props.matches))
 const legend = computed(() =>
   (['promotion', 'continental', 'relegation'] as const).filter((zone) => props.zones[zone] > 0),
 )
+
+function zoneColor(rank: number): string {
+  if (!props.phaseZones) return ZONE_COLORS[zoneOf(rank)]
+  const zone = props.phaseZones.find(({ first, last }) => rank >= first && rank <= last)
+  return zone?.color ?? ZONE_COLORS.none
+}
 
 function zoneOf(rank: number): Zone {
   if (side.value !== 'all') return 'none'

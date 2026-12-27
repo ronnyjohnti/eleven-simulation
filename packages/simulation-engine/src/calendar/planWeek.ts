@@ -40,6 +40,7 @@ import { applyMatchConsequences } from '../match/consequences'
 import { createTeamMatchInput } from '../match/tactics'
 import { progressCup } from '../competition/cupProgress'
 import { withShootout } from '../competition/cupTie'
+import { payPrizes } from '../finance/prizes'
 import { calculateStandings } from '../competition/standings'
 import { planWeekClauses } from './clauses'
 import { generateWeeklyDilemma } from './events'
@@ -595,6 +596,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     }
     competitionById.set(cup.id, progress.cup)
     newMatches.push(...progress.newMatches)
+    for (const club of payPrizes([...currentClubsById.values()], progress.prizes, nextDate)) {
+      currentClubsById.set(club.id, club)
+    }
     if (progress.message) inboxMessages.push(progress.message)
   }
 

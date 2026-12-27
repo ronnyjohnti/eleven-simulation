@@ -1,32 +1,32 @@
 <template>
-  <SectionPanel :title="roundLabel(round)" icon="event">
+  <SectionPanel :title="step ? stepLabel(step) : ''" icon="event">
     <template #action>
       <div class="flex items-center gap-1">
         <button
           type="button"
           class="p-1.5 rounded-lg text-on-surface hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
           :aria-label="t('competitions.previousRound')"
-          :disabled="round <= firstRound"
-          @click="selected = round - 1"
+          :disabled="index <= 0"
+          @click="selected = index - 1"
         >
           <span class="material-symbols-outlined text-[20px]">chevron_left</span>
         </button>
         <select
-          :value="round"
+          :value="index"
           :aria-label="t('competitions.selectRound')"
           class="px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface text-xs"
           @change="selected = Number(($event.target as HTMLSelectElement).value)"
         >
-          <option v-for="number in rounds" :key="number" :value="number">
-            {{ roundLabel(number) }}
+          <option v-for="(item, position) in steps" :key="item.key" :value="position">
+            {{ stepLabel(item) }}
           </option>
         </select>
         <button
           type="button"
           class="p-1.5 rounded-lg text-on-surface hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
           :aria-label="t('competitions.nextRound')"
-          :disabled="round >= lastRound"
-          @click="selected = round + 1"
+          :disabled="index >= steps.length - 1"
+          @click="selected = index + 1"
         >
           <span class="material-symbols-outlined text-[20px]">chevron_right</span>
         </button>
@@ -62,33 +62,31 @@ import { useI18n } from 'vue-i18n'
 import type { Club, Match } from '@eleven/shared-types'
 import FixtureRow from '@/components/fixtures/FixtureRow.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
-import { currentRoundNumber, sortByDate } from '@/utils/fixtures'
+import { currentStepIndex, matchSteps, sortByDate, type MatchStep } from '@/utils/fixtures'
 import { formatDatePart } from '@/utils/formatters'
 
 const props = defineProps<{
   matches: Match[]
   clubs: Record<string, Club>
   ownClubId: string
-  roundLabel: (round: number) => string
+  roundLabel: (round: number, matchday?: number) => string
 }>()
 
 defineEmits<{ select: [match: Match] }>()
 
 const { t, locale } = useI18n()
 
-/** Round picked by the user; until then, the one being played. */
+/** Position of the round picked by the user; until then, the one being played. */
 const selected = ref<number | null>(null)
 
-const rounds = computed(() =>
-  [...new Set(props.matches.map((match) => match.round))].sort((a, b) => a - b),
-)
-const firstRound = computed(() => rounds.value[0] ?? 1)
-const lastRound = computed(() => rounds.value.at(-1) ?? 1)
-const round = computed(() => selected.value ?? currentRoundNumber(props.matches) ?? 1)
+const steps = computed(() => matchSteps(props.matches))
+const index = computed(() => selected.value ?? currentStepIndex(steps.value))
+const step = computed(() => steps.value[index.value])
+const stepLabel = ({ round, matchday }: MatchStep) => props.roundLabel(round, matchday)
 
 const days = computed(() => {
   const byDay = new Map<string, Match[]>()
-  for (const match of sortByDate(props.matches.filter((item) => item.round === round.value))) {
+  for (const match of sortByDate(step.value?.matches ?? [])) {
     const key = match.date.slice(0, 10)
     byDay.set(key, [...(byDay.get(key) ?? []), match])
   }

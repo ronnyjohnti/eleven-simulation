@@ -1,4 +1,5 @@
 import type {
+  Competition,
   FinanceCategory,
   FinanceEntry,
   InboxMessage,
@@ -7,7 +8,7 @@ import type {
   LocalizedText,
   TransferOffer,
 } from '@eleven/shared-types'
-import { LocalizedError } from '@eleven/simulation-engine'
+import { LocalizedError, cupPhaseText } from '@eleven/simulation-engine'
 import { i18n } from '@/i18n'
 import { formatCurrencyBRL } from './formatters'
 
@@ -30,6 +31,11 @@ function formatParam(param: LocalizedParam): string | number {
   if (typeof param !== 'object') return param
   if ('text' in param) return translate(param.text)
   return 'money' in param ? formatCurrencyBRL(param.money) : formatGameDate(param.date)
+}
+
+/** Name of a cup phase, and of its matchday, in the current language. */
+export function cupPhaseLabel(cup: Competition, round: number, matchday?: number): string {
+  return String(formatParam(cupPhaseText(cup, round, matchday)))
 }
 
 /** Text of a saved key in the current language. */

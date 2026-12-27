@@ -1,5 +1,5 @@
 import type { Competition, Match, Player, Standing } from '@eleven/shared-types'
-import { calculateMatchRating, calculateStandings } from '@eleven/simulation-engine'
+import { calculateMatchRating, calculateStandings, phaseKind } from '@eleven/simulation-engine'
 
 export type StandingsSide = 'all' | 'home' | 'away'
 
@@ -187,9 +187,14 @@ export function clubCompetitionStats(matches: Match[], clubIds: string[]): ClubC
 
 /** Key of the text that names the format; large leagues meet only once in the season. */
 export function competitionFormat(
-  competition: Pick<Competition, 'type' | 'clubIds' | 'rounds'>,
-): 'knockout' | 'roundRobin' | 'singleRoundRobin' {
-  if (competition.type === 'cup') return 'knockout'
+  competition: Pick<Competition, 'type' | 'clubIds' | 'rounds'> & {
+    rules?: Pick<Competition['rules'], 'cupPhases'>
+  },
+): 'knockout' | 'groupsKnockout' | 'roundRobin' | 'singleRoundRobin' {
+  if (competition.type === 'cup') {
+    const phases = competition.rules?.cupPhases ?? []
+    return phases.some((phase) => phaseKind(phase) !== 'knockout') ? 'groupsKnockout' : 'knockout'
+  }
   const { clubIds, rounds } = competition
   return rounds.length > 0 && rounds.length <= clubIds.length ? 'singleRoundRobin' : 'roundRobin'
 }
