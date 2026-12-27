@@ -350,7 +350,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       }
 
       // Collect complete snapshot for functional core simulation
-      const [allClubs, allPlayers, allCompetitions, allOffers, allObligations, savedTrainingPlan] =
+      const [allClubs, allPlayers, allCompetitions, allOffers, allObligations, savedTrainingPlan, staff] =
         await Promise.all([
           db.clubs.toArray(),
           db.players.toArray(),
@@ -358,6 +358,7 @@ export const useCalendarStore = defineStore('calendar', () => {
           db.transfer_offers.toArray(),
           db.transfer_obligations.toArray(),
           db.training_plans.get(save.playerClubId),
+          db.staff.where('clubId').equals(save.playerClubId).toArray(),
         ])
 
       const userClubPlayers = allPlayers.filter((p) => p.clubId === save.playerClubId)
@@ -372,6 +373,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         competitions: allCompetitions,
         clubs: allClubs,
         players: allPlayers,
+        staff,
         savedTactics,
         transferOffers: allOffers,
         transferObligations: allObligations,
@@ -404,9 +406,11 @@ export const useCalendarStore = defineStore('calendar', () => {
           db.transfer_offers,
           db.transfer_obligations,
           db.transfers,
+          db.staff,
           db.inbox_messages,
         ],
         async () => {
+          await db.staff.bulkDelete(patch.leavingStaffIds)
           if (patch.completedMatches.length > 0) {
             await db.matches.bulkPut(patch.completedMatches)
           }

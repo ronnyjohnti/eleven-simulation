@@ -71,6 +71,22 @@ function gainInSeason(
 }
 
 describe('training fatigue', () => {
+  it('gains a little from good coaches and tires less with a fitness coach', () => {
+    const player = createPlayer()
+    const coaching = { outfieldGrowth: 1.06, keeperGrowth: 1.5 }
+    const { perYear: alone } = forecastDevelopment(player, club)
+    expect(forecastDevelopment(player, club, coaching).perYear).toBeCloseTo(alone * 1.06)
+    const veteran = createPlayer({ age: 34 })
+    expect(forecastDevelopment(veteran, club, coaching)).toEqual(forecastDevelopment(veteran, club))
+
+    const hard: TrainingSession[] = [{ focus: 'physical', intensity: 100 }]
+    const rest: TrainingSession[] = [{ focus: 'rest', intensity: 20 }]
+    const fitness = (sessions: TrainingSession[], factor: number) =>
+      applyTrainingFatigue([player], sessions, factor)[0]!.fitness
+    expect(fitness(hard, 0.75)).toBeCloseTo(player.fitness - 3)
+    expect(fitness(rest, 0.75)).toBe(fitness(rest, 1))
+  })
+
   it('depends on the session and its intensity', () => {
     const after = (focus: TrainingSession['focus'], intensity: number) =>
       applyTrainingFatigue([createPlayer({ fitness: 60 })], [{ focus, intensity }])[0]!.fitness

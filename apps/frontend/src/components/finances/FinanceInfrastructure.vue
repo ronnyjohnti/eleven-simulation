@@ -15,25 +15,14 @@
     </SectionPanel>
 
     <div class="flex flex-col gap-5">
-      <FacilityPanel
-        :title="t('finances.infrastructure.academy')"
-        icon="school"
-        :level="academyLevel"
-        :facts="academyFacts"
-        :cost="academyCost"
-        :balance="balance"
+      <AcademyPanel
+        :club="club"
         :busy="busy"
         :link="{ route: 'youth', label: t('finances.infrastructure.seeYouth') }"
         @upgrade="$emit('upgradeAcademy')"
       />
-
-      <FacilityPanel
-        :title="t('finances.infrastructure.trainingCenter')"
-        icon="fitness_center"
-        :level="trainingLevel"
-        :facts="trainingFacts"
-        :cost="trainingCost"
-        :balance="balance"
+      <TrainingCenterPanel
+        :club="club"
         :busy="busy"
         :link="{ route: 'training', label: t('finances.infrastructure.seeTraining') }"
         @upgrade="$emit('upgradeTrainingCenter')"
@@ -46,20 +35,14 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
-import {
-  getStadiumUpgradeQuote,
-  getTrainingCenterLevel,
-  getTrainingCenterUpgradeCost,
-  getYouthAcademyQuality,
-  getYouthAcademyUpgradeCost,
-  trainingCenterFactor,
-} from '@eleven/simulation-engine'
+import { getStadiumUpgradeQuote } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
-import FacilityPanel from './FacilityPanel.vue'
+import AcademyPanel from './AcademyPanel.vue'
 import FactList from './FactList.vue'
+import TrainingCenterPanel from './TrainingCenterPanel.vue'
 import { ticketsPerHomeMatch } from '@/utils/finances'
-import { formatCurrencyBRL, formatEffect } from '@/utils/formatters'
+import { formatCurrencyBRL } from '@/utils/formatters'
 
 const SEATS = 5000
 
@@ -71,39 +54,6 @@ const { t, locale } = useI18n()
 
 const number = (value: number) => value.toLocaleString(locale.value)
 const balance = computed(() => props.club.finances.balance)
-const academyLevel = computed(() => props.club.youthAcademy.level)
-const academyCost = computed(() => getYouthAcademyUpgradeCost(props.club))
-const academyFacts = computed(() => {
-  const level = props.club.youthAcademy.level
-  const potential = (at: number) => String(getYouthAcademyQuality(at).maxPotential)
-  const now = {
-    label: t('finances.infrastructure.maxPotential'),
-    value: potential(level),
-  }
-  if (academyCost.value === null) return [now]
-  return [
-    now,
-    {
-      label: t('finances.infrastructure.nextLevel'),
-      value: t('finances.infrastructure.nextLevelGain'),
-    },
-  ]
-})
-const trainingLevel = computed(() => getTrainingCenterLevel(props.club))
-const trainingCost = computed(() => getTrainingCenterUpgradeCost(props.club))
-const trainingFacts = computed(() => {
-  const effect = (level: number) => formatEffect(trainingCenterFactor(level), locale.value)
-  const now = {
-    label: t('finances.infrastructure.developmentEffect'),
-    value: effect(trainingLevel.value),
-  }
-  if (trainingCost.value === null) return [now]
-  const next = {
-    label: t('finances.infrastructure.nextLevel'),
-    value: effect(trainingLevel.value + 1),
-  }
-  return [now, next]
-})
 const quote = computed(() => getStadiumUpgradeQuote(props.club, SEATS))
 
 const ticketsNow = computed(() => ticketsPerHomeMatch(props.club))

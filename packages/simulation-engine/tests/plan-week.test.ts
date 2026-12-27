@@ -6,7 +6,7 @@ import { generateWeeklyDilemma } from '../src/calendar/events'
 import { createLiveMatch, scheduledClubMatchesBefore } from '../src/calendar/userMatch'
 import { progressCup } from '../src/competition/cupProgress'
 import { advanceDateByDaysUtc } from '../src/utils/date'
-import type { Club, Competition, Match, MatchStats, Player, PositionCode } from '@eleven/shared-types'
+import type { Club, Competition, Match, MatchStats, Player, PositionCode, StaffMember } from '@eleven/shared-types'
 import type { SimulationResult } from '../src/match/simulator'
 
 const EMPTY_STATS: MatchStats = {
@@ -105,6 +105,52 @@ describe('planWeek (Functional Core)', () => {
     const startDate = '2026-05-10T12:00:00.000Z'
     const advanced = advanceDateByDaysUtc(startDate, 7)
     expect(advanced).toBe('2026-05-17T12:00:00.000Z')
+  })
+
+  it('charges the staff, uses the doctor and lets go whose contract ended', () => {
+    const doctor: StaffMember = {
+      id: 'doctor',
+      name: 'Ana Lima',
+      role: 'doctor',
+      attributes: {
+        tactical: 1,
+        technical: 1,
+        motivating: 1,
+        physiotherapy: 100,
+        judgingPlayerAbility: 1,
+        judgingPlayerPotential: 1,
+      },
+      salary: 7_000,
+      contractUntil: '2026-05-12',
+    }
+    const injured = Array.from({ length: 40 }, (_, index) => ({
+      ...createMockPlayer(`p${index}`, index < 20 ? 'c1' : 'c2', 'Injured'),
+      injuryMatchesRemaining: 1,
+    }))
+    const week = (staff: StaffMember[]) =>
+      planWeek({
+        saveId: 'save',
+        playerClubId: 'c1',
+        currentDate: '2026-05-10T12:00:00.000Z',
+        matches: [],
+        competitions: [],
+        clubs: [createMockClub('c1', 'Mine'), createMockClub('c2', 'Other')],
+        players: injured,
+        staff,
+        transferOffers: [],
+        transferObligations: [],
+      })
+    const [without, withDoctor] = [week([]), week([doctor])]
+    const balances = (patch: typeof without) => patch.updatedClubs.map((c) => c.finances.balance)
+    expect(balances(without)[0]! - balances(withDoctor)[0]!).toBe(7_000)
+    expect(balances(withDoctor)[1]).toBe(balances(without)[1])
+    expect(withDoctor.leavingStaffIds).toEqual(['doctor'])
+    const stillInjured = (patch: typeof without, clubId: string) =>
+      patch.updatedPlayers.filter((p) => p.clubId === clubId && p.injuryMatchesRemaining).length
+    expect(stillInjured(without, 'c1')).toBe(20)
+    expect(stillInjured(withDoctor, 'c1')).toBeLessThan(20)
+    expect(stillInjured(withDoctor, 'c1')).toBeGreaterThan(0)
+    expect(stillInjured(withDoctor, 'c2')).toBe(20)
   })
 
   it('accumulates player consequences across multiple matches in the same weekly window without overwriting', () => {

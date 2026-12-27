@@ -2,6 +2,7 @@ import type { Club, Player, PlayerAttributes, PositionCode } from '@eleven/share
 import { MAX_FACILITY_LEVEL } from '../constants'
 import { getPlayerForm, ratingAboveUsual } from '../match/form'
 import { calculateAbility, getMainPosition } from '../match/strength'
+import { NO_STAFF_EFFECTS, type StaffEffects } from '../staff'
 import { hashSeed } from '../transfer/dates'
 import { SeededRandom } from '../utils/rng'
 import type { TrainingFocus, TrainingSession } from './index'
@@ -130,14 +131,22 @@ function developmentAge(player: Player): number {
   return getMainPosition(player) === 'GK' ? player.age - KEEPER_YEARS : player.age
 }
 
-/** Where the player is heading, from his age, potential, club, matches and form. */
-export function forecastDevelopment(player: Player, club: Club | undefined): DevelopmentForecast {
+type Coaching = Pick<StaffEffects, 'outfieldGrowth' | 'keeperGrowth'>
+
+/** Where the player is heading, from his age, potential, club, coaches, matches and form. */
+export function forecastDevelopment(
+  player: Player,
+  club: Club | undefined,
+  coaching: Coaching = NO_STAFF_EFFECTS,
+): DevelopmentForecast {
   const factors = developmentFactors(player, club)
   const age = developmentAge(player)
   const form = getPlayerForm(player)
   const rating = ratingAboveUsual(player)
+  const coach =
+    getMainPosition(player) === 'GK' ? coaching.keeperGrowth : coaching.outfieldGrowth
   const surroundings =
-    factors.club * factors.facilities * factors.playing * factors.form * factors.fitness
+    factors.club * factors.facilities * factors.playing * factors.form * factors.fitness * coach
   const isRegular = form.matches >= MIN_MATCHES_FOR_FORM && form.played >= form.matches * 0.7
 
   if (
@@ -211,6 +220,11 @@ function changeAbility(
   return { ...player, attributes }
 }
 
+/** Attributes that a session makes grow more than the others. */
+export function getFocusAttributes(focus: TrainingFocus): (keyof PlayerAttributes)[] {
+  return FOCUS_ATTRIBUTES[focus]
+}
+
 /** How much more than the others the attributes of a session grow: 0.5 is 50% more. */
 export function focusGrowthBonus(intensity: number, sessionCount: number): number {
   return ((intensity / 100) * (sessionCount > 1 ? SHARED_WEEK_RATE : 1)) / UNFOCUSED_SHARE
@@ -240,6 +254,8 @@ export interface DevelopmentContext {
   club: Club | undefined
   /** The manager's plan for the week; the other clubs train in an ordinary way. */
   sessions?: TrainingSession[]
+  /** The coaches of the managed club; the other clubs have ordinary ones. */
+  coaching?: Coaching
 }
 
 /** One week in the evolution of a player. */
@@ -247,7 +263,7 @@ export function developPlayer(player: Player, context: DevelopmentContext): Play
   // Players of imported databases may come incomplete
   const { attributes, hidden, positions } = player as Partial<Player>
   if (!attributes || !hidden || !positions) return player
-  const { perYear, reason } = forecastDevelopment(player, context.club)
+  const { perYear, reason } = forecastDevelopment(player, context.club, context.coaching)
   if (perYear === 0) return player
   const points = (perYear / WEEKS_PER_YEAR) * developmentLuck(player, context.saveId, context.date)
   if (reason === 'decline') return changeAbility(player, points, (key) => AGING[key], () => 1)

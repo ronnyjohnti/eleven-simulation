@@ -8,6 +8,7 @@ export interface FinanceResult {
   balance: number
   breakdown: {
     wages: number
+    staffWages: number
     ticketRevenue: number
     sponsorshipRevenue: number
     operatingRevenue: number
@@ -18,6 +19,7 @@ export interface FinanceResult {
 export interface WeeklyFinanceOptions {
   date?: string
   homeMatch?: boolean
+  staffWages?: number
 }
 
 const STADIUM_OCCUPANCY = 0.6
@@ -57,13 +59,14 @@ export function withOperatingRevenue(
   return { ...club, finances: { ...club.finances, operatingRevenue } }
 }
 
-/** Largest weekly wage bill the club's expected income covers. */
+/** Largest weekly wage bill of players that the club's expected income covers. */
 export function sustainableWeeklyWages(
   club: Club,
   expectedHomeMatchesPerWeek: number,
   date: string,
+  staffWages = 0,
 ): number {
-  const { netChange: incomeBeforeWages } = calculateWeeklyFinances(club, [], { date })
+  const { netChange: incomeBeforeWages } = calculateWeeklyFinances(club, [], { date, staffWages })
   const income = incomeBeforeWages + homeMatchRevenue(club) * expectedHomeMatchesPerWeek
   return Math.max(0, Math.round(income))
 }
@@ -85,7 +88,8 @@ export function calculateWeeklyFinances(
     0,
   )
   const weeklyRevenue = sponsorWeekly + ticketRevenue + operatingRevenue
-  const weeklyExpenses = weeklyWages + debtInterest
+  const staffWages = options.staffWages ?? 0
+  const weeklyExpenses = weeklyWages + staffWages + debtInterest
   const netChange = weeklyRevenue - weeklyExpenses
   const balance = club.finances.balance + netChange
   return {
@@ -96,6 +100,7 @@ export function calculateWeeklyFinances(
     balance,
     breakdown: {
       wages: weeklyWages,
+      staffWages,
       ticketRevenue,
       sponsorshipRevenue: sponsorWeekly,
       operatingRevenue,

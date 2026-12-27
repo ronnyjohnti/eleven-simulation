@@ -1,318 +1,187 @@
 <template>
-  <div class="staff-view">
-    <h1>{{ t('staff.title') }}</h1>
+  <PageShell>
+    <p v-if="loading || !club" class="p-12 text-center text-sm text-on-surface-variant">
+      {{ t('common.loading') }}
+    </p>
+    <div v-else class="flex flex-col gap-5">
+      <PageHeader :title="t('staff.title')" :club="club" />
+      <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
+      <p v-if="feedback" class="text-sm text-primary" role="status">{{ feedback }}</p>
 
-    <button
-      class="btn-hire"
-      @click="showHireModal = true"
-    >
-      {{ t('staff.hire') }}
-    </button>
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <KpiTile
+          :label="t('staff.kpis.filled')"
+          icon="badge"
+          :value="`${filled}/${HIREABLE_ROLES.length}`"
+          :hint="t('staff.kpis.filledHint')"
+        />
+        <KpiTile
+          :label="t('staff.kpis.quality')"
+          icon="star"
+          :value="averageSkill"
+          :hint="t('staff.kpis.qualityHint')"
+        />
+        <KpiTile
+          :label="t('staff.kpis.wages')"
+          icon="payments"
+          :value="formatCurrencyBRL(staffStore.wages)"
+          :hint="t('staff.kpis.wagesHint')"
+        />
+        <KpiTile
+          :label="t('staff.kpis.net')"
+          icon="account_balance"
+          :value="formatSignedBRL(projection?.weeklyNet ?? 0)"
+          :hint="t('staff.kpis.netHint')"
+        />
+      </div>
 
-    <div
-      v-if="staffMembers.length === 0"
-      class="empty-state"
-    >
-      <p>{{ t('staff.noStaff') }}</p>
-    </div>
-
-    <table
-      v-else
-      class="staff-table"
-    >
-      <thead>
-        <tr>
-          <th>{{ t('staff.columns.name') }}</th>
-          <th>{{ t('staff.columns.role') }}</th>
-          <th>{{ t('staff.columns.tactical') }}</th>
-          <th>{{ t('staff.columns.technical') }}</th>
-          <th>{{ t('staff.columns.motivating') }}</th>
-          <th>{{ t('staff.columns.physiotherapy') }}</th>
-          <th>{{ t('staff.columns.judgingAbility') }}</th>
-          <th>{{ t('staff.columns.judgingPotential') }}</th>
-          <th>{{ t('staff.columns.salary') }}</th>
-          <th>{{ t('staff.columns.contract') }}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="member in staffMembers"
-          :key="member.id"
-        >
-          <td>{{ member.name }}</td>
-          <td>{{ t(`staff.roles.${member.role}`) }}</td>
-          <td>{{ member.attributes.tactical }}</td>
-          <td>{{ member.attributes.technical }}</td>
-          <td>{{ member.attributes.motivating }}</td>
-          <td>{{ member.attributes.physiotherapy }}</td>
-          <td>{{ member.attributes.judgingPlayerAbility }}</td>
-          <td>{{ member.attributes.judgingPlayerPotential }}</td>
-          <td>{{ formatCurrency(member.salary) }}</td>
-          <td>{{ formatDate(member.contractUntil) }}</td>
-          <td class="actions-cell">
-            <button
-              class="btn-renew"
-              @click="renewContract(member)"
-            >
-              {{ t('staff.renew') }}
-            </button>
-            <button
-              class="btn-fire"
-              @click="confirmFire(member)"
-            >
-              {{ t('staff.fire') }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <!-- Fire confirmation dialog -->
-    <div
-      v-if="memberToFire"
-      class="modal-overlay"
-      @click.self="memberToFire = null"
-    >
-      <div class="modal">
-        <p>{{ t('staff.fireConfirm', { name: memberToFire.name }) }}</p>
-        <div class="modal-actions">
-          <button
-            class="btn-cancel"
-            @click="memberToFire = null"
-          >
-            {{ t('common.cancel') }}
-          </button>
-          <button
-            class="btn-fire"
-            @click="fireMember(memberToFire)"
-          >
-            {{ t('staff.fire') }}
-          </button>
-        </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <StaffRoleCard
+          v-for="{ role, members } in roles"
+          :key="role"
+          :role="role"
+          :members="members"
+          :date="date"
+          :busy="busy"
+          @search="searching = role === 'head_coach' ? null : role"
+          @renew="renewing = $event"
+          @dismiss="dismissing = $event"
+        />
       </div>
     </div>
 
-    <!-- Hire modal -->
-    <div
-      v-if="showHireModal"
-      class="modal-overlay"
-      @click.self="showHireModal = false"
-    >
-      <div class="modal modal-hire">
-        <h2>{{ t('staff.candidates') }}</h2>
-        <table class="staff-table">
-          <thead>
-            <tr>
-              <th>{{ t('staff.columns.name') }}</th>
-              <th>{{ t('staff.columns.role') }}</th>
-              <th>{{ t('staff.columns.tactical') }}</th>
-              <th>{{ t('staff.columns.technical') }}</th>
-              <th>{{ t('staff.columns.salary') }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="candidate in candidates"
-              :key="candidate.id"
-            >
-              <td>{{ candidate.name }}</td>
-              <td>{{ t(`staff.roles.${candidate.role}`) }}</td>
-              <td>{{ candidate.attributes.tactical }}</td>
-              <td>{{ candidate.attributes.technical }}</td>
-              <td>{{ formatCurrency(candidate.salary) }}</td>
-              <td>
-                <button
-                  class="btn-hire"
-                  @click="hireCandidate(candidate)"
-                >
-                  {{ t('staff.hire') }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <button
-          class="btn-cancel"
-          style="margin-top: 16px"
-          @click="showHireModal = false"
-        >
-          {{ t('common.close') }}
-        </button>
-      </div>
-    </div>
-  </div>
+    <StaffCandidatesModal
+      v-if="searching"
+      :role="searching"
+      :candidates="candidates"
+      :busy="busy"
+      @hire="hire"
+      @close="searching = null"
+    />
+    <ConfirmDialog
+      v-if="renewing"
+      :title="t('staff.renewConfirm.title', { name: renewing.name })"
+      :message="renewalMessage(renewing)"
+      :confirm-label="t('staff.renew')"
+      :busy="busy"
+      @confirm="renew(renewing)"
+      @cancel="renewing = null"
+    />
+    <ConfirmDialog
+      v-if="dismissing"
+      :title="t('staff.fireConfirm.title', { name: dismissing.name })"
+      :message="
+        t('staff.fireConfirm.message', {
+          value: formatCurrencyBRL(getStaffSeverance(dismissing, date)),
+        })
+      "
+      :confirm-label="t('staff.fire')"
+      :busy="busy"
+      @confirm="dismiss(dismissing)"
+      @cancel="dismissing = null"
+    />
+  </PageShell>
 </template>
 
 <script setup lang="ts">
-import { addCareerMonths } from '@eleven/simulation-engine'
-import { ref, onMounted } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSaveStore } from '@/stores/useSaveStore'
-import staffRepo from '@/db/repositories/staffRepo'
 import type { StaffMember, StaffRole } from '@eleven/shared-types'
-
-type StaffRecord = StaffMember & { clubId: string }
+import {
+  generateStaffCandidates,
+  getStaffRenewal,
+  getStaffSeverance,
+  getStaffSkill,
+  HIREABLE_ROLES,
+  type HireableRole,
+} from '@eleven/simulation-engine'
+import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import KpiTile from '@/components/app/KpiTile.vue'
+import PageHeader from '@/components/app/PageHeader.vue'
+import PageShell from '@/components/base/PageShell.vue'
+import StaffCandidatesModal from '@/components/staff/StaffCandidatesModal.vue'
+import StaffRoleCard from '@/components/staff/StaffRoleCard.vue'
+import { useClubFinances } from '@/composables/useClubFinances'
+import { useSaveStore } from '@/stores/useSaveStore'
+import { useStaffStore } from '@/stores/useStaffStore'
+import { formatCurrencyBRL, formatMonthYear, formatSignedBRL } from '@/utils/formatters'
+import { errorText } from '@/utils/gameText'
 
 const { t, locale } = useI18n()
+const staffStore = useStaffStore()
 const saveStore = useSaveStore()
+const { loading, club, date, projection, reload } = useClubFinances()
 
-const staffMembers = ref<StaffRecord[]>([])
-const memberToFire = ref<StaffRecord | null>(null)
-const showHireModal = ref(false)
-const candidates = ref<StaffRecord[]>([])
+const busy = ref(false)
+const error = ref('')
+const feedback = ref('')
+const searching = ref<HireableRole | null>(null)
+const renewing = ref<StaffMember | null>(null)
+const dismissing = ref<StaffMember | null>(null)
 
-const CANDIDATE_NAMES = [
-  'Carlos Mendes', 'Roberto Alves', 'Paulo Souza', 'José Lima', 'André Ferreira',
-  'Lucas Rodrigues', 'Marcos Silva', 'Diego Costa', 'Felipe Santos', 'Bruno Oliveira',
-]
-const ROLES: StaffRole[] = ['head_coach', 'assistant', 'goalkeeper_coach', 'fitness', 'scout', 'doctor']
-
-function generateCandidates(): StaffRecord[] {
-  const clubId = saveStore.currentSave?.playerClubId ?? ''
-  return CANDIDATE_NAMES.slice(0, 6).map((name, i) => ({
-    id: `candidate-${Date.now()}-${i}`,
-    clubId,
-    name,
-    role: ROLES[i % ROLES.length] ?? 'assistant',
-    salary: 3000 + Math.floor(Math.random() * 7000),
-    contractUntil: addCareerMonths(saveStore.currentSave?.currentDate ?? new Date().toISOString(), 24),
-    attributes: {
-      tactical: 40 + Math.floor(Math.random() * 50),
-      technical: 40 + Math.floor(Math.random() * 50),
-      motivating: 40 + Math.floor(Math.random() * 50),
-      physiotherapy: 40 + Math.floor(Math.random() * 50),
-      judgingPlayerAbility: 40 + Math.floor(Math.random() * 50),
-      judgingPlayerPotential: 40 + Math.floor(Math.random() * 50),
-    },
-  }))
-}
-
-onMounted(async () => {
-  const clubId = saveStore.currentSave?.playerClubId
-  if (clubId) {
-    staffMembers.value = (await staffRepo.getByClubId(clubId)) as unknown as StaffRecord[]
-  }
-  candidates.value = generateCandidates()
+const roles = computed(() => {
+  const inRole = (role: StaffRole) => ({
+    role,
+    members: staffStore.staff
+      .filter((member) => member.role === role)
+      .sort((a, b) => getStaffSkill(b) - getStaffSkill(a)),
+  })
+  // Older careers may have hired a head coach, whose job is the manager's
+  const headCoaches = inRole('head_coach')
+  return [
+    ...HIREABLE_ROLES.map((role) => inRole(role)),
+    ...(headCoaches.members.length > 0 ? [headCoaches] : []),
+  ]
 })
+const filled = computed(
+  () => roles.value.filter(({ role, members }) => role !== 'head_coach' && members.length > 0).length,
+)
+const averageSkill = computed(() => {
+  const { staff } = staffStore
+  if (staff.length === 0) return '—'
+  return Math.round(staff.reduce((sum, member) => sum + getStaffSkill(member), 0) / staff.length)
+})
+const candidates = computed(() =>
+  club.value && searching.value
+    ? generateStaffCandidates(
+        club.value,
+        searching.value,
+        saveStore.currentSave?.id ?? '',
+        date.value,
+      )
+    : [],
+)
 
-async function hireCandidate(candidate: StaffRecord) {
-  await staffRepo.add(candidate)
-  staffMembers.value.push(candidate)
-  candidates.value = generateCandidates()
-  showHireModal.value = false
+function renewalMessage(member: StaffMember): string {
+  const { salary, contractUntil } = getStaffRenewal(member)
+  return t('staff.renewConfirm.message', {
+    value: formatCurrencyBRL(salary),
+    date: formatMonthYear(contractUntil, locale.value),
+  })
 }
 
-function confirmFire(member: StaffRecord) {
-  memberToFire.value = member
+async function run(action: () => Promise<void>, message: string) {
+  busy.value = true
+  error.value = ''
+  feedback.value = ''
+  try {
+    await action()
+    await reload()
+    feedback.value = message
+  } catch (cause) {
+    error.value = errorText(cause)
+  } finally {
+    busy.value = false
+    searching.value = null
+    renewing.value = null
+    dismissing.value = null
+  }
 }
 
-async function fireMember(member: StaffRecord) {
-  await staffRepo.remove(member.id)
-  staffMembers.value = staffMembers.value.filter((m: StaffRecord) => m.id !== member.id)
-  memberToFire.value = null
-}
-
-async function renewContract(member: StaffRecord) {
-  const current = new Date(member.contractUntil)
-  current.setFullYear(current.getFullYear() + 1)
-  const raw = current.toISOString().split('T')[0] ?? current.toISOString()
-  const updated: StaffRecord = { ...member, contractUntil: raw }
-  await staffRepo.update(updated.id, updated as unknown as Partial<StaffMember>)
-  const idx = staffMembers.value.findIndex((m: StaffRecord) => m.id === member.id)
-  if (idx !== -1) staffMembers.value[idx] = updated
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(locale.value, { timeZone: 'UTC' })
-}
+const hire = (member: StaffMember) =>
+  run(() => staffStore.hire(member), t('staff.hired', { name: member.name }))
+const renew = (member: StaffMember) =>
+  run(() => staffStore.renew(member), t('staff.renewed', { name: member.name }))
+const dismiss = (member: StaffMember) =>
+  run(() => staffStore.dismiss(member), t('staff.fired', { name: member.name }))
 </script>
-
-<style scoped>
-.staff-view {
-  padding: 20px;
-}
-.btn-hire {
-  margin-bottom: 16px;
-  padding: 8px 16px;
-  background: var(--color-primary);
-  color: var(--color-surface);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.btn-fire {
-  padding: 4px 10px;
-  background: var(--color-danger);
-  color: var(--color-surface);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-left: 4px;
-}
-.btn-renew {
-  padding: 4px 10px;
-  background: var(--color-accent);
-  color: var(--color-surface);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.btn-cancel {
-  padding: 6px 14px;
-  background: var(--color-text-secondary);
-  color: var(--color-surface);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.empty-state {
-  margin-top: 24px;
-  color: var(--color-text-secondary);
-}
-.staff-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 8px;
-}
-.staff-table th,
-.staff-table td {
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-}
-.actions-cell {
-  white-space: nowrap;
-}
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-}
-.modal {
-  background: var(--color-surface);
-  padding: 24px;
-  border-radius: 8px;
-  min-width: 320px;
-}
-.modal-hire {
-  min-width: 700px;
-  max-width: 90vw;
-  overflow-x: auto;
-}
-.modal-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-  justify-content: flex-end;
-}
-</style>

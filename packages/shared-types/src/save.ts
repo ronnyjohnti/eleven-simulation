@@ -11,6 +11,8 @@ export interface SeasonSnapshot {
   seasonId: string
   year: number
   createdAt: string // ISO date
+  /** Club the manager was in charge of; absent in seasons played before it was kept. */
+  managedClubId?: string
   summary: SeasonSummary
 }
 

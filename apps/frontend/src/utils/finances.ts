@@ -135,18 +135,20 @@ export function projectFinances(input: {
   players: Player[]
   matches: Match[]
   obligations: TransferObligation[]
+  staffWages?: number
   date: string
 }): FinanceProjection {
-  const { players, matches, date } = input
+  const { players, matches, date, staffWages = 0 } = input
   const homeMatches = homeMatchesPerWeek(input.club.id, matches, date)
   // Before the first week the fixed income is still to be set; the engine sizes it like this
   const club = withOperatingRevenue(input.club, players, homeMatches)
-  const { breakdown } = calculateWeeklyFinances(club, players, { date })
+  const { breakdown } = calculateWeeklyFinances(club, players, { date, staffWages })
   const lines = [
     { category: 'operating', amount: breakdown.operatingRevenue },
     { category: 'tickets', amount: ticketsPerHomeMatch(club) * homeMatches },
     { category: 'sponsorship', amount: breakdown.sponsorshipRevenue },
     { category: 'wages', amount: -breakdown.wages },
+    { category: 'staff', amount: -breakdown.staffWages },
     { category: 'interest', amount: -breakdown.debtInterest },
   ].filter((line) => Math.round(line.amount) !== 0)
   const weeklyNet = lines.reduce((sum, line) => sum + line.amount, 0)
@@ -172,7 +174,7 @@ export function projectFinances(input: {
     lines,
     weeklyNet,
     weeklyWages: breakdown.wages,
-    wageLimit: sustainableWeeklyWages(club, homeMatches, date),
+    wageLimit: sustainableWeeklyWages(club, homeMatches, date, staffWages),
     weeksLeft,
     installmentsToPay,
     installmentsToReceive,

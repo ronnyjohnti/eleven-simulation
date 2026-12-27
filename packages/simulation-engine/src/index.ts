@@ -44,6 +44,7 @@ export {
   applyTrainingFatigue,
   getTrainingSessions,
   trainingFitnessChange,
+  weeklyTrainingFitness,
   type TrainingPlan,
   type TrainingFocus,
   type TrainingSession,
@@ -52,13 +53,32 @@ export {
   developPlayer,
   focusGrowthBonus,
   forecastDevelopment,
+  getFocusAttributes,
   getTrainingCenterLevel,
   trainingCenterFactor,
   type DevelopmentFactors,
   type DevelopmentForecast,
 } from './training/development'
 export { withIndividualPotential } from './training/potential'
-export { generateScoutReport, type ScoutReport } from './scout/report'
+export { estimatePotential, generateScoutReport, type ScoutReport } from './scout/report'
+export { suggestSignings, type SigningSuggestion } from './scout/suggestions'
+export {
+  HIREABLE_ROLES,
+  NO_STAFF_EFFECTS,
+  canRenewStaff,
+  generateStaffCandidates,
+  getBestInRole,
+  getRoleSkills,
+  getStaffEffects,
+  getStaffRenewal,
+  getStaffSeverance,
+  getStaffSkill,
+  getStaffWages,
+  payStaffSeverance,
+  type HireableRole,
+  type StaffEffects,
+} from './staff'
+export { calculateAbility } from './match/strength'
 export {
   generateYouthIntake,
   getYouthAcademyQuality,

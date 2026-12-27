@@ -54,3 +54,8 @@ export function formatEffect(factor: number, locale: string): string {
     signDisplay: 'exceptZero',
   })
 }
+
+/** A gain or loss of points, always with its sign: "+4", "-1.5". */
+export function formatPoints(value: number, locale: string): string {
+  return value.toLocaleString(locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+}

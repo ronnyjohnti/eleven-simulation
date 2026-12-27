@@ -1,236 +1,93 @@
 <template>
   <PageShell>
-    <h1 class="page-title">{{ t('training.title') }}</h1>
+    <p
+      v-if="loading || !club || !trainingStore.currentPlan"
+      class="p-12 text-center text-sm text-on-surface-variant"
+    >
+      {{ t('common.loading') }}
+    </p>
+    <div v-else class="flex flex-col gap-5">
+      <PageHeader :title="t('training.title')" :club="club" />
+      <p v-if="error || actionError" class="text-sm text-error" role="alert">
+        {{ error || actionError }}
+      </p>
 
-    <div v-if="trainingStore.isLoading" class="muted">{{ t('common.loading') }}</div>
-    <p v-else-if="trainingStore.error" class="error" role="alert">{{ trainingStore.error }}</p>
-
-    <div v-else class="training-content">
-      <div class="sessions-header">
-        <h2>{{ t('training.weekGrid') }}</h2>
-        <p class="subtitle">{{ t('training.weekGridHint') }}</p>
-      </div>
-
-      <div class="weekly-sessions-list">
-        <div
-          v-for="f in foci"
-          :key="f"
-          class="session-row"
-          :class="{ active: isFocusActive(f) }"
-        >
-          <div class="session-info">
-            <label class="session-toggle">
-              <input
-                type="checkbox"
-                :checked="isFocusActive(f)"
-                @change="toggleFocus(f)"
-              />
-              <span class="focus-name">{{ t(`training.foci.${f}`) }}</span>
-            </label>
-            <span class="focus-desc">{{ t(`training.descriptions.${f}`) }}</span>
-            <span class="focus-impact">{{ focusImpact(f, getFocusIntensity(f)) }}</span>
-          </div>
-
-          <div v-if="isFocusActive(f)" class="session-slider-box">
-            <span class="slider-label">{{ t('training.intensity') }}</span>
-            <input
-              type="range"
-              min="10"
-              max="100"
-              step="10"
-              :value="getFocusIntensity(f)"
-              @input="updateFocusIntensity(f, Number(($event.target as HTMLInputElement).value))"
-            />
-            <strong>{{ getFocusIntensity(f) }}%</strong>
-          </div>
+      <TrainingKpis :players="squad" :change="change" :week-matches="weekMatches" />
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <TrainingPlanPanel
+          class="lg:col-span-2"
+          :sessions="sessions"
+          :fatigue-factor="staffStore.effects.trainingFatigue"
+          @change="saveSessions"
+        />
+        <div class="flex flex-col gap-5">
+          <TrainingCenterPanel :club="club" :busy="busy" @upgrade="improveTrainingCenter" />
+          <StaffInfluence :roles="['assistant', 'goalkeeper_coach', 'fitness']" />
         </div>
       </div>
+      <TrainingSquadTable
+        :players="squad"
+        :club="club"
+        :change="change"
+        :effects="staffStore.effects"
+      />
     </div>
   </PageShell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useTrainingStore } from '@/stores/useTrainingStore'
 import {
-  focusGrowthBonus,
-  trainingFitnessChange,
-  type TrainingFocus,
+  addCareerDays,
+  scheduledClubMatchesBefore,
+  weeklyTrainingFitness,
   type TrainingSession,
 } from '@eleven/simulation-engine'
-import { errorText } from '@/utils/gameText'
+import PageHeader from '@/components/app/PageHeader.vue'
 import PageShell from '@/components/base/PageShell.vue'
+import TrainingCenterPanel from '@/components/finances/TrainingCenterPanel.vue'
+import StaffInfluence from '@/components/staff/StaffInfluence.vue'
+import TrainingKpis from '@/components/training/TrainingKpis.vue'
+import TrainingPlanPanel from '@/components/training/TrainingPlanPanel.vue'
+import TrainingSquadTable from '@/components/training/TrainingSquadTable.vue'
+import { useClubFinances } from '@/composables/useClubFinances'
+import { useCalendarStore } from '@/stores/useCalendarStore'
+import { useStaffStore } from '@/stores/useStaffStore'
+import { useTrainingStore } from '@/stores/useTrainingStore'
+import { errorText } from '@/utils/gameText'
 
 const { t } = useI18n()
 const trainingStore = useTrainingStore()
+const staffStore = useStaffStore()
+const calendarStore = useCalendarStore()
+const { loading, busy, actionError, club, clubId, date, squad, improveTrainingCenter } =
+  useClubFinances()
 
-const foci: TrainingFocus[] = ['physical', 'technical', 'tactical', 'rest']
+const error = ref('')
+const sessions = computed<TrainingSession[]>(() => trainingStore.currentPlan?.sessions ?? [])
+const change = computed(() =>
+  weeklyTrainingFitness(sessions.value, staffStore.effects.trainingFatigue),
+)
+const weekMatches = computed(
+  () =>
+    scheduledClubMatchesBefore(
+      calendarStore.upcomingMatches,
+      clubId.value,
+      addCareerDays(date.value, 7),
+    ).length,
+)
 
-const activeSessions = computed<TrainingSession[]>(() => {
-  return trainingStore.currentPlan?.sessions && trainingStore.currentPlan.sessions.length > 0
-    ? trainingStore.currentPlan.sessions
-    : [
-        {
-          focus: trainingStore.currentPlan?.focus ?? 'physical',
-          intensity: trainingStore.currentPlan?.intensity ?? 50,
-        },
-      ]
-})
-
-function isFocusActive(f: TrainingFocus): boolean {
-  return activeSessions.value.some((s) => s.focus === f)
-}
-
-function getFocusIntensity(f: TrainingFocus): number {
-  const session = activeSessions.value.find((s) => s.focus === f)
-  return session?.intensity ?? 50
-}
-
-function focusImpact(focus: TrainingFocus, intensity: number): string {
-  const change = Math.round(trainingFitnessChange({ focus, intensity }))
-  const fitness = `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% ${t('squad.columns.fitness')}`
-  if (focus === 'rest') return fitness
-  const bonus = Math.round(focusGrowthBonus(intensity, activeSessions.value.length) * 100)
-  return `${t('training.focusGrowth', { value: bonus })} · ${fitness}`
-}
-
-async function toggleFocus(f: TrainingFocus): Promise<void> {
-  let updated = [...activeSessions.value]
-  if (isFocusActive(f)) {
-    if (updated.length <= 1) {
-      trainingStore.error = t('errors.noTraining')
-      return
-    }
-    updated = updated.filter((s) => s.focus !== f)
-  } else {
-    updated.push({ focus: f, intensity: 50 })
-  }
+async function run(action: () => Promise<void>) {
+  error.value = ''
   try {
-    await trainingStore.setSessions(updated)
+    await action()
   } catch (cause) {
-    trainingStore.error = errorText(cause)
+    error.value = errorText(cause)
   }
 }
 
-async function updateFocusIntensity(f: TrainingFocus, intensity: number): Promise<void> {
-  const updated = activeSessions.value.map((s) =>
-    s.focus === f ? { ...s, intensity } : s,
-  )
-  try {
-    await trainingStore.setSessions(updated)
-  } catch (cause) {
-    trainingStore.error = errorText(cause)
-  }
-}
+const saveSessions = (plan: TrainingSession[]) => run(() => trainingStore.setSessions(plan))
 
-onMounted(async () => {
-  try {
-    await trainingStore.loadCurrentPlan()
-  } catch (cause) {
-    trainingStore.error = errorText(cause)
-  }
-})
+onMounted(() => run(trainingStore.loadCurrentPlan))
 </script>
-
-<style scoped>
-.page-title {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--color-text);
-  margin: 0;
-}
-.training-content {
-  display: grid;
-  gap: var(--spacing-md);
-}
-.sessions-header h2 {
-  margin: 0;
-  font-size: 16px;
-  color: var(--color-text);
-}
-.subtitle {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-.weekly-sessions-list {
-  display: grid;
-  gap: var(--spacing-sm);
-}
-.session-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  transition: border-color 0.15s ease;
-}
-.session-row.active {
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
-}
-.session-info {
-  display: grid;
-  gap: 4px;
-}
-.session-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-.session-toggle input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-primary);
-}
-.focus-name {
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--color-text);
-}
-.focus-desc {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-.focus-impact {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-primary);
-  font-weight: 600;
-}
-.session-slider-box {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  background: var(--color-bg);
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border);
-}
-.slider-label {
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-.session-slider-box input[type='range'] {
-  width: 140px;
-  accent-color: var(--color-primary);
-}
-.session-slider-box strong {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  min-width: 44px;
-  text-align: right;
-  color: var(--color-text);
-}
-.error {
-  color: var(--color-danger);
-  font-size: 13px;
-}
-</style>

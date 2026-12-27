@@ -8,13 +8,14 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('settings: import the bundled database', async ({ page }) => {
-  await page.getByRole('button', { name: 'Importar Base de Dados ou Patch', exact: true }).click()
+  await page.getByRole('button', { name: 'Importar base Mundo Real 2026' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Importar' }).click()
   await expect(page.getByText('sucesso')).toBeVisible({ timeout: 30_000 })
 })
 
 test('settings: export the theme, edit it and import it back', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Exportar tema JSON' }).click()
+  await page.getByRole('button', { name: 'Exportar tema' }).click()
   const path = await (await downloadPromise).path()
   const theme = JSON.parse(await readFile(path, 'utf8')) as Record<string, string>
   expect(theme['--color-primary']).toBeTruthy()
@@ -28,12 +29,21 @@ test('settings: export the theme, edit it and import it back', async ({ page }) 
     })
 
   await importSkin({ ...theme, '--color-primary': '#123456' })
-  await expect(page.getByText('Tema customizado carregado com sucesso!')).toBeVisible()
-  const applied = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim(),
-  )
-  expect(applied).toBe('#123456')
+  await expect(page.getByText('Tema personalizado aplicado.')).toBeVisible()
+  const primaryColor = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim(),
+    )
+  expect(await primaryColor()).toBe('#123456')
 
   await importSkin({ nothing: 'useful' })
-  await expect(page.getByText('Erro ao ler o arquivo JSON')).toBeVisible()
+  await expect(page.getByText('Não foi possível usar o tema')).toBeVisible()
+  // It stays after a reload, until a theme of the game is chosen
+  await page.reload()
+  await expect(page.getByText('Usando um tema personalizado')).toBeVisible()
+  expect(await primaryColor()).toBe('#123456')
+  await page.getByRole('radio', { name: 'Escuro' }).click()
+  await expect(page.getByText('Usando um tema personalizado')).toBeHidden()
+  expect(await primaryColor()).not.toBe('#123456')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })

@@ -1,5 +1,5 @@
 import type { Club, Player } from '@eleven/shared-types'
-import { MAX_YOUTH_PLAYERS } from '../constants'
+import { LAST_ACADEMY_AGE, MAX_YOUTH_PLAYERS } from '../constants'
 import { getPlayerForm, ratingAboveUsual } from '../match/form'
 import { calculateAbility, getMainPosition } from '../match/strength'
 import { hashSeed } from '../transfer/dates'
@@ -39,7 +39,6 @@ const MIN_LEAVING_AGE = 21
 /** The big clubs attract the best youngsters, which keeps the distance between clubs. */
 const USUAL_REPUTATION = 85
 const LEVELS_PER_REPUTATION = 0.15
-const LAST_ACADEMY_AGE = 19
 const WEEKS_PER_YEAR = 52
 
 /** How likely the player is to stop playing at the end of the season, from 0 to 1. */

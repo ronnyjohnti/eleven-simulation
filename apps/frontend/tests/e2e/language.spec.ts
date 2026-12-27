@@ -9,6 +9,7 @@ const LANGUAGES = [
     close: 'Close',
     welcome: 'Welcome to',
     wages: 'Weekly wage bill',
+    candidates: 'See candidates',
   },
   {
     locale: 'es-ES',
@@ -17,6 +18,7 @@ const LANGUAGES = [
     close: 'Cerrar',
     welcome: 'Bienvenido a',
     wages: 'Masa salarial semanal',
+    candidates: 'Ver candidatos',
   },
 ]
 
@@ -41,7 +43,7 @@ const SCREENS = [
 const PORTUGUESE =
   /(?<!\p{L})(?:não|você|seu|sua|seus|suas|uma|jogos?|jogador(?:es)?|rodada|elenco|proposta|salários?|receitas?|gols|artilharia|assistências|anos de idade|lugares|nível|orçamento|diretoria|patrocínios?|troféus|reputação|temporadas? encerrada|mês|parcelas?|empréstimo|treinos?|finalizações|escanteios|cartões|desarmes|médias?|\p{L}+(?:ção|ções))(?!\p{L})/iu
 const CLUB_NAMES = /Associação/gi
-const RAW_KEY = /\b(?:news|errors|finances|transfers|match|standings|history|clubView)\.\w+\.\w+/
+const RAW_KEY = /\b(?:news|errors|finances|transfers|match|standings|history|clubView|staff|scout|training|youth|settings)\.\w+\.\w+/
 
 async function expectTranslated(page: Page) {
   const texts = await page.evaluate(() => {
@@ -139,7 +141,7 @@ for (const language of LANGUAGES) {
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(300)
       await expectTranslated(page)
-      if (['/competitions', '/club/palmeiras', '/finances'].includes(screen)) {
+      if (['/competitions', '/club/palmeiras', '/finances', '/scout', '/history'].includes(screen)) {
         await page.reload() // Never the tabs of the screen before, still open for a moment
         await expectTabsTranslated(page)
       }
@@ -151,6 +153,11 @@ for (const language of LANGUAGES) {
         // The cup has its own tabs and rules
         await page.getByRole('button', { name: 'Copa do Brasil' }).click()
         await expectTabsTranslated(page)
+      }
+      if (screen === '/staff') {
+        await page.getByRole('button', { name: language.candidates }).first().click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        await expectTranslated(page)
       }
       if (screen === '/calendar') {
         await page.locator('[data-day] button').first().click()

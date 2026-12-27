@@ -90,6 +90,7 @@ describe('weekly finances', () => {
 
     expect(noHomeMatch.breakdown).toEqual({
       wages: 12_000,
+      staffWages: 0,
       ticketRevenue: 0,
       sponsorshipRevenue: 10_000,
       operatingRevenue: 0,

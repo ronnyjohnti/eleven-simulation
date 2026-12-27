@@ -5,6 +5,7 @@ import type { Table } from 'dexie'
 import type { Player, StaffMember } from '@eleven/shared-types'
 import {
   generateScoutReport,
+  getStaffEffects,
   hashSeed,
   localized,
   type ScoutReport,
@@ -71,14 +72,9 @@ export const useScoutStore = defineStore('scout', () => {
     const db = getDb()
     const currentDate = saveStore.currentSave?.currentDate ?? new Date().toISOString()
 
-    const clubStaff = await db.staff.where('clubId').equals(targetClubId).toArray()
-    const bestScout = clubStaff
-      .filter((member) => member.role === 'scout')
-      .sort((a, b) => b.attributes.judgingPlayerAbility - a.attributes.judgingPlayerAbility)[0]
-    const scoutSkill = bestScout ? bestScout.attributes.judgingPlayerAbility : 60
-
+    const staff = await db.staff.where('clubId').equals(targetClubId).toArray()
     const seed = hashSeed(`${targetClubId}:${player.id}:${currentDate}`)
-    const generated = generateScoutReport(player, scoutSkill, seed)
+    const generated = generateScoutReport(player, getStaffEffects(staff), seed)
     const persisted: PersistedScoutReport = {
       ...generated,
       id: `scout_${targetClubId}_${player.id}`,

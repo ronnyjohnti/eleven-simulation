@@ -48,14 +48,24 @@ export function trainingFitnessChange({ focus, intensity }: TrainingSession): nu
   return -FATIGUE[focus] * intensity
 }
 
-/** What the week of training does to the fitness; `developPlayer` takes care of the evolution. */
-export function applyTrainingFatigue(players: Player[], sessions: TrainingSession[]): Player[] {
+/** What the whole week of training does to the fitness; a fitness coach only softens the losses. */
+export function weeklyTrainingFitness(sessions: TrainingSession[], fatigueFactor = 1): number {
+  const change = sessions.reduce((sum, session) => sum + trainingFitnessChange(session), 0)
+  return change < 0 ? change * fatigueFactor : change
+}
+
+/** Applies the week of training to the fitness; `developPlayer` takes care of the evolution. */
+export function applyTrainingFatigue(
+  players: Player[],
+  sessions: TrainingSession[],
+  fatigueFactor = 1,
+): Player[] {
   for (const { intensity } of sessions) {
     if (!Number.isFinite(intensity) || intensity < 0 || intensity > 100) {
       throw new Error('Training intensity must be between 0 and 100')
     }
   }
-  const change = sessions.reduce((sum, session) => sum + trainingFitnessChange(session), 0)
+  const change = weeklyTrainingFitness(sessions, fatigueFactor)
   return players.map((player) => ({
     ...player,
     fitness: Math.max(0, Math.min(100, player.fitness + change)),

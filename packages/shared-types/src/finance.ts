@@ -5,6 +5,7 @@ export type FinanceCategory =
   | 'operating'
   | 'tickets'
   | 'wages'
+  | 'staff'
   | 'interest'
   | 'infrastructure'
   | 'transfer'

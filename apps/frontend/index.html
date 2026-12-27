@@ -16,15 +16,13 @@
       rel="stylesheet"
     />
     <script>
+      // The same choice as useThemeStore, made before the first paint
       try {
-        const t = localStorage.getItem('eleven:theme');
-        const s = localStorage.getItem('eleven:skinId');
-        let theme = t;
-        if (!theme || (theme !== 'light' && theme !== 'dark')) {
-          if (s === 'dark-fm' || s === 'neuform-dark') theme = 'dark';
-          else if (s === 'default' || s === 'neuform-light') theme = 'light';
-          else theme = 'dark';
-        }
+        const skin = JSON.parse(localStorage.getItem('eleven:custom-skin') || 'null');
+        const saved = localStorage.getItem('eleven:theme');
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const theme =
+          (skin && skin.theme) || (saved === 'light' || saved === 'dark' ? saved : system);
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme;
       } catch {}

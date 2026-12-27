@@ -6,6 +6,7 @@ import type {
   InboxMessage,
   Match,
   Player,
+  StaffMember,
   TransferObligation,
   TransferOffer,
   TransferRecord,
@@ -13,6 +14,8 @@ import type {
 } from '@eleven/shared-types'
 import type { TrainingPlan } from '@eleven/simulation-engine'
 import type { TacticsRecord } from './repositories/tacticsRepo'
+
+export type StoredStaffMember = StaffMember & { clubId: string }
 
 export type SaveDatabase = Dexie & {
   clubs: Table<Club, string>
@@ -24,6 +27,7 @@ export type SaveDatabase = Dexie & {
   transfer_obligations: Table<TransferObligation, string>
   transfers: Table<TransferRecord, string>
   transfer_watchlist: Table<TransferWatchlistEntry, string>
+  staff: Table<StoredStaffMember, string>
   youth_players: Table<Player, string>
   inbox_messages: Table<InboxMessage, string>
   tactics: Table<TacticsRecord, string>

@@ -5,6 +5,7 @@ import type {
   Match,
   Player,
   Save,
+  StaffMember,
   TacticalSetup,
   TransferObligation,
   TransferOffer,
@@ -27,6 +28,10 @@ import { buyerAcceptsCounter } from '../transfer/negotiation'
 import { withMarketValue } from '../transfer/valuation'
 import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
+import { getStaffEffects, getStaffWages } from '../staff'
+import { planStaffContracts } from '../staff/contracts'
+import { hashSeed } from '../transfer/dates'
+import { SeededRandom } from '../utils/rng'
 import { isFreeAgent, signFreeAgents } from '../transfer/freeAgents'
 import { generateAIOffers } from '../transfer/ai-market'
 import { simulateMatch, type TeamMatchInput } from '../match/simulator'
@@ -54,6 +59,8 @@ export interface WeekSnapshot {
   clubs: Club[]
   players: Player[]
   trainingPlan?: TrainingPlan
+  /** Staff of the managed club. */
+  staff?: StaffMember[]
   savedTactics?: TacticalSetup | null
   transferOffers: TransferOffer[]
   transferObligations: TransferObligation[]
@@ -72,6 +79,16 @@ export interface WeekPatch {
   transferObligationsToPut: TransferObligation[]
   transfersToPut: TransferRecord[]
   inboxMessages: InboxMessage[]
+  /** Staff whose contract ended. */
+  leavingStaffIds: string[]
+}
+
+/** A good doctor may bring an injured player back a match earlier. */
+function treatInjury(player: Player, chance: number, saveId: string, date: string): Player {
+  const matches = player.injuryMatchesRemaining ?? 0
+  if (matches === 0 || chance === 0) return player
+  const roll = new SeededRandom(hashSeed(`${saveId}:${player.id}:treatment:${date}`)).next()
+  return roll < chance ? { ...player, injuryMatchesRemaining: matches - 1 } : player
 }
 
 function transferOfferSeed(saveId: string, weekDate: string): number {
@@ -106,6 +123,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     weekId: 'recurring',
   }
   const sessions = getTrainingSessions(trainingPlan)
+  const staff = snapshot.staff ?? []
+  const coaching = getStaffEffects(staff)
   const snapshotClubsById = new Map(snapshot.clubs.map((club) => [club.id, club]))
   const recoveredPlayers = applyWeeklyRecovery(
     snapshot.players.filter((player) => !player.retired),
@@ -115,12 +134,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         saveId: snapshot.saveId,
         date: nextDate,
         club: snapshotClubsById.get(player.clubId ?? ''),
-        ...(player.clubId === snapshot.playerClubId ? { sessions } : {}),
+        ...(player.clubId === snapshot.playerClubId ? { sessions, coaching } : {}),
       }),
     ),
   )
   const userClubPlayers = recoveredPlayers.filter((p) => p.clubId === snapshot.playerClubId)
-  const trainedPlayers = applyTrainingFatigue(userClubPlayers, sessions)
+  const trainedPlayers = applyTrainingFatigue(
+    userClubPlayers,
+    sessions,
+    coaching.trainingFatigue,
+  ).map((player) => treatInjury(player, coaching.earlyRecovery, snapshot.saveId, nextDate))
   const trainedMap = new Map(trainedPlayers.map((p) => [p.id, p]))
 
   // Mutable player map for folding match consequences
@@ -157,6 +180,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     const financeResult = calculateWeeklyFinances(club, clubPlayers, {
       date: nextDate,
       homeMatch: homeMatchClubIds.has(club.id),
+      staffWages: club.id === snapshot.playerClubId ? getStaffWages(staff) : 0,
     })
 
     const revenues = [
@@ -201,6 +225,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
               amount: financeResult.breakdown.wages,
               category: 'wages',
               text: localized('finances.entries.wages'),
+              date: nextDate,
+            },
+          ]
+        : []),
+      ...(financeResult.breakdown.staffWages > 0
+        ? [
+            {
+              amount: financeResult.breakdown.staffWages,
+              category: 'staff',
+              text: localized('finances.entries.staffWages'),
               date: nextDate,
             },
           ]
@@ -261,7 +295,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     currentClubsById.set(c.id, c)
   }
 
-  const inboxMessages: InboxMessage[] = []
+  const staffContracts = planStaffContracts(staff, snapshot.playerClubId, nextDate)
+  const inboxMessages: InboxMessage[] = [...staffContracts.messages]
   if (loanResult.returnedLoanIds.length > 0) {
     inboxMessages.push({
       id: `loan_return_${nextDate.slice(0, 10)}_${loanResult.returnedLoanIds.length}`,
@@ -578,5 +613,6 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     transferObligationsToPut: obligationResult.obligations,
     transfersToPut: [...loanResult.records, ...signings.records],
     inboxMessages,
+    leavingStaffIds: staffContracts.leavingIds,
   }
 }

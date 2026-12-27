@@ -158,12 +158,15 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     (m) => m.competitionId === snapshot.activeCompetition.id,
   )
 
-  const seasonSnapshot = buildSeasonSnapshot(
-    snapshot.activeCompetition,
-    compMatches,
-    snapshot.players,
-    snapshot.currentDate,
-  )
+  const seasonSnapshot = {
+    ...buildSeasonSnapshot(
+      snapshot.activeCompetition,
+      compMatches,
+      snapshot.players,
+      snapshot.currentDate,
+    ),
+    managedClubId: snapshot.playerClubId,
+  }
 
   const nextYear = seasonSnapshot.year + 1
   const nextStartDate = new Date(Date.UTC(nextYear, 0, 5)).toISOString()

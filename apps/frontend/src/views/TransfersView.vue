@@ -153,13 +153,14 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Match, Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 import { addCareerMonths, toCareerDateKey, homeMatchesPerWeek, sustainableWeeklyWages } from '@eleven/simulation-engine'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
+import { useStaffStore } from '@/stores/useStaffStore'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTransferStore, type CounterOfferPayload } from '@/stores/useTransferStore'
 import { generateUuid } from '@/utils/uuid'
@@ -182,9 +183,11 @@ import TransferCounterModal from '@/components/transfer/TransferCounterModal.vue
 import { errorText } from '@/utils/gameText'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const transferStore = useTransferStore()
 const saveStore = useSaveStore()
+const staffStore = useStaffStore()
 
 const tabs = [
   { id: 'market', icon: 'storefront' },
@@ -231,6 +234,10 @@ onMounted(async () => {
   allPlayers.value = await playersRepo.getAll()
   allClubs.value = await clubsRepo.getAll()
   matches.value = await matchesRepo.getAll()
+  await staffStore.loadStaff()
+  // The scouts' screen links straight to the negotiation of a player
+  const wanted = allPlayers.value.find((player) => player.id === route.query.player)
+  if (wanted) openNegotiationModal(wanted)
 })
 
 const hasActiveFilters = computed(() => checkActiveFilters(filters.value))
@@ -282,6 +289,7 @@ const weeklyWageLimit = computed(() => {
     currentClub.value,
     homeMatchesPerWeek(currentClub.value.id, matches.value, save.currentDate),
     save.currentDate,
+    staffStore.wages,
   )
 })
 

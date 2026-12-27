@@ -13,13 +13,15 @@ import playersRepo from '@/db/repositories/playersRepo'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useFinanceStore } from '@/stores/useFinanceStore'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { useStaffStore } from '@/stores/useStaffStore'
 import { completeEntries, projectFinances } from '@/utils/finances'
 import { errorText } from '@/utils/gameText'
 
-/** Everything the finance screen shows about the managed club, and what can be done there. */
+/** The managed club, its money and its facilities, and what can be done with them. */
 export function useClubFinances() {
   const financeStore = useFinanceStore()
   const saveStore = useSaveStore()
+  const staffStore = useStaffStore()
   const calendarStore = useCalendarStore()
 
   const loading = ref(true)
@@ -45,6 +47,7 @@ export function useClubFinances() {
           players: squad.value,
           matches: matches.value,
           obligations: financeStore.obligations,
+          staffWages: staffStore.wages,
           date: date.value,
         })
       : null,
@@ -69,6 +72,7 @@ export function useClubFinances() {
       playersRepo.getAll(),
       matchesRepo.getAll(),
       competitionsRepo.getAll(),
+      staffStore.loadStaff(),
     ])
     clubs.value = loadedClubs
     allPlayers.value = loadedPlayers
@@ -103,6 +107,10 @@ export function useClubFinances() {
     busy,
     actionError,
     clubId,
+    clubs,
+    allPlayers,
+    competitions,
+    reload: load,
     date,
     club,
     squad,

@@ -10,17 +10,7 @@
       {{ t('common.loading') }}
     </p>
     <div v-else class="flex flex-col gap-5">
-      <header class="flex items-center gap-4">
-        <ClubCrest :club="club" :club-id="club.id" :size="44" />
-        <div>
-          <h1
-            class="font-headline-lg text-2xl lg:text-3xl text-on-surface tracking-tight font-semibold"
-          >
-            {{ t('finances.title') }}
-          </h1>
-          <p class="text-sm text-on-surface-variant">{{ club.name }}</p>
-        </div>
-      </header>
+      <PageHeader :title="t('finances.title')" :club="club" />
 
       <TabsNav :tabs="tabs" :model-value="tab" @update:model-value="openTab" />
       <p v-if="actionError" class="text-sm text-error" role="alert">{{ actionError }}</p>
@@ -84,7 +74,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { TransferInstallment } from '@eleven/shared-types'
 import PageShell from '@/components/base/PageShell.vue'
-import ClubCrest from '@/components/app/ClubCrest.vue'
+import PageHeader from '@/components/app/PageHeader.vue'
 import TabsNav from '@/components/app/TabsNav.vue'
 import FinanceInfrastructure from '@/components/finances/FinanceInfrastructure.vue'
 import FinanceOverview from '@/components/finances/FinanceOverview.vue'

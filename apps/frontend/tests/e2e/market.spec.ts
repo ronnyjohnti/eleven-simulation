@@ -7,16 +7,21 @@ test.beforeEach(async ({ page }) => {
 
 test('scout: request a report and keep it after a reload', async ({ page }) => {
   await page.goto('/#/game/scout')
-  await page.getByRole('button', { name: 'Solicitar Novo Relatório' }).first().click()
-  await page
-    .locator('.overlay')
-    .getByRole('button', { name: 'Solicitar Novo Relatório' })
-    .first()
-    .click()
-  await expect(page.locator('.report-card')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Procurar jogadores' }).click()
+  const name = await page.getByRole('row').nth(1).getByRole('link').first().innerText()
+  await page.getByRole('button', { name: 'Observar' }).first().click()
+  await expect(page.getByRole('cell', { name: 'Observado' })).toHaveCount(1)
 
+  await page.getByRole('tab', { name: 'Relatórios' }).click()
+  const report = page.getByRole('article')
+  await expect(report).toHaveCount(1)
+  await expect(report).toContainText(name)
   await page.reload()
-  await expect(page.locator('.report-card')).toHaveCount(1)
+  await expect(report).toHaveCount(1)
+
+  await report.getByRole('button', { name: 'Negociar' }).click()
+  await expect(page).toHaveURL(/transfers/)
+  await expect(page.getByRole('button', { name: /Enviar proposta/i })).toBeVisible()
 })
 
 test('transfers: send an offer paid in instalments', async ({ page }) => {

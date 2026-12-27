@@ -1,302 +1,238 @@
 <template>
   <PageShell>
-    <div class="head">
-      <h1 class="page-title">{{ t('nav.history') }}</h1>
-      <BaseButton
-        v-if="calendarStore.isSeasonFinished"
-        variant="accent"
-        radius="control"
-        :disabled="calendarStore.isAdvancing"
-        @click="finishSeason"
-      >
-        {{ t('calendar.finishSeason') }}
-      </BaseButton>
-    </div>
-
-    <div v-if="careerStats.seasonsCount > 0 || jobOffers.length > 0" class="career-summary">
-      <div class="stat">
-        <span class="label">{{ t('history.seasons') }}</span>
-        <strong>{{ careerStats.seasonsCount }}</strong>
-      </div>
-      <div class="stat">
-        <span class="label">{{ t('history.titles') }}</span>
-        <strong>{{ careerStats.titles }}</strong>
-      </div>
-      <div class="stat">
-        <span class="label">{{ t('history.coachReputation') }}</span>
-        <strong>{{ careerStats.reputation }}</strong>
-      </div>
-    </div>
-
-    <section v-if="managerTrophies.length > 0" class="season-card">
-      <header class="season-head">
-        <h2>🏆 {{ t('history.trophyGallery', { count: managerTrophies.length }) }}</h2>
-      </header>
-      <div class="trophies-grid">
-        <div v-for="trophy in managerTrophies" :key="trophy.id" class="trophy-item">
-          <span class="trophy-badge">🏆</span>
-          <div>
-            <strong>{{ trophy.name }}</strong>
-            <p class="muted">{{ t('history.championIn', { year: trophy.year }) }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section v-if="jobOffers.length > 0" class="season-card">
-      <header class="season-head">
-        <h2>{{ t('history.jobOffers') }}</h2>
-      </header>
-      <div class="offers-grid">
-        <div v-for="offer in jobOffers" :key="offer.clubId" class="offer-row">
-          <div>
-            <strong>{{ offer.clubName }}</strong>
-            <p class="muted">{{ t('history.reputation', { value: offer.reputation }) }} • {{ translate(offer.reason) }}</p>
-          </div>
-          <BaseButton
-            variant="primary"
-            radius="control"
-            :disabled="switchingClub"
-            @click="acceptJobOffer(offer.clubId)"
-          >
-            {{ t('history.takeOver') }}
+    <p v-if="loading" class="p-12 text-center text-sm text-on-surface-variant">
+      {{ t('common.loading') }}
+    </p>
+    <div v-else class="flex flex-col gap-5">
+      <PageHeader :title="t('nav.history')" :club="saveStore.playerClub">
+        <template v-if="calendarStore.isSeasonFinished" #action>
+          <BaseButton :disabled="calendarStore.isAdvancing" @click="finishSeason">
+            {{ t('calendar.finishSeason') }}
           </BaseButton>
-        </div>
+        </template>
+      </PageHeader>
+      <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
+      <p v-if="feedback" class="text-sm text-primary" role="status">{{ feedback }}</p>
+
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <KpiTile
+          :label="t('history.seasons')"
+          icon="calendar_month"
+          :value="finished.length"
+          :hint="t('history.kpis.seasonsHint')"
+        />
+        <KpiTile
+          :label="t('history.titles')"
+          icon="trophy"
+          :value="titles.length"
+          :hint="t('history.kpis.titlesHint')"
+        />
+        <KpiTile
+          :label="t('history.kpis.best')"
+          icon="military_tech"
+          :value="bestPosition ? t('history.career.place', { position: bestPosition }) : '—'"
+          :hint="t('history.kpis.bestHint')"
+        />
+        <KpiTile
+          :label="t('history.coachReputation')"
+          icon="workspace_premium"
+          :value="reputation"
+          :hint="t('history.kpis.reputationHint')"
+        />
       </div>
-      <p v-if="careerFeedback" class="muted">{{ careerFeedback }}</p>
-    </section>
 
-    <div v-if="seasons.length === 0" class="empty">
-      <p class="muted">{{ t('common.empty') }}</p>
-    </div>
+      <TabsNav :tabs="tabs" :model-value="tab" @update:model-value="openTab" />
 
-    <div v-else class="season-list">
-      <article v-for="season in seasons" :key="`${season.seasonId}_${season.year}`" class="season-card">
-        <header class="season-head">
-          <h2>{{ season.year }}</h2>
-          <BasePill>{{ clubName(season.summary.championId) }}</BasePill>
-        </header>
-        <div class="season-grid">
-          <div class="stat">
-            <span class="label">{{ t('history.firstPlace') }}</span>
-            <strong>{{ clubName(season.summary.championId) }}</strong>
-          </div>
-          <div v-if="season.summary.topScorerId" class="stat">
-            <span class="label">{{ t('calendar.topScorer') }}</span>
-            <strong>{{ playerName(season.summary.topScorerId) }}</strong>
-          </div>
-          <div v-if="season.summary.topAssistsId" class="stat">
-            <span class="label">{{ t('history.topAssists') }}</span>
-            <strong>{{ playerName(season.summary.topAssistsId) }}</strong>
-          </div>
-          <div v-if="season.summary.mvpId" class="stat">
-            <span class="label">{{ t('history.mvp') }}</span>
-            <strong>{{ playerName(season.summary.mvpId) }}</strong>
-          </div>
-        </div>
-        <p v-if="season.summary.relegatedIds.length > 0" class="muted">
-          {{
-            t('history.relegated', { clubs: season.summary.relegatedIds.map(clubName).join(', ') })
-          }}
+      <template v-if="tab === 'career'">
+        <CareerTable :seasons="seasons" :clubs="clubs" />
+        <SectionPanel :title="t('history.trophies.title')" icon="trophy">
+          <p v-if="titles.length === 0" class="py-4 text-center text-xs text-on-surface-variant">
+            {{ t('history.trophies.empty') }}
+          </p>
+          <ul v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <li
+              v-for="title in titles"
+              :key="`${title.year}_${title.name}`"
+              class="flex items-center gap-3 p-3 rounded-lg bg-surface-container"
+            >
+              <span class="material-symbols-outlined text-3xl text-tertiary">trophy</span>
+              <span class="flex flex-col min-w-0">
+                <strong class="text-sm text-on-surface truncate">{{ title.name }}</strong>
+                <span class="text-xs text-on-surface-variant">
+                  {{ title.year }} • {{ clubs.get(title.clubId)?.name ?? title.clubId }}
+                </span>
+              </span>
+            </li>
+          </ul>
+        </SectionPanel>
+      </template>
+      <template v-else-if="tab === 'seasons'">
+        <p
+          v-if="finished.length === 0"
+          class="bg-surface-container-low rounded-xl border border-outline-variant/15 p-10 text-center text-sm text-on-surface-variant"
+        >
+          {{ t('history.season.empty') }}
         </p>
-      </article>
+        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <SeasonCard
+            v-for="snapshot in finished"
+            :key="snapshot.seasonId"
+            :snapshot="snapshot"
+            :clubs="clubs"
+            :players="players"
+          />
+        </div>
+      </template>
+      <JobOffers
+        v-else
+        :offers="jobOffers"
+        :clubs="clubs"
+        :league-names="leagueNames"
+        :busy="switching"
+        @accept="acceptJobOffer"
+      />
     </div>
   </PageShell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club } from '@eleven/shared-types'
+import type { Club, Competition, Player } from '@eleven/shared-types'
 import {
+  currentSeasonCompetitions,
   generateManagerJobOffers,
   hashSeed,
-  type ManagerJobOffer,
 } from '@eleven/simulation-engine'
-import { useSaveStore } from '@/stores/useSaveStore'
-import { useCalendarStore } from '@/stores/useCalendarStore'
-import clubsRepo from '@/db/repositories/clubsRepo'
-import playersRepo from '@/db/repositories/playersRepo'
-import savesRepo from '@/db/applicationRepos/savesRepo'
-import { translate } from '@/utils/gameText'
-import PageShell from '@/components/base/PageShell.vue'
+import KpiTile from '@/components/app/KpiTile.vue'
+import PageHeader from '@/components/app/PageHeader.vue'
+import SectionPanel from '@/components/app/SectionPanel.vue'
+import TabsNav from '@/components/app/TabsNav.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BasePill from '@/components/base/BasePill.vue'
+import PageShell from '@/components/base/PageShell.vue'
+import CareerTable from '@/components/history/CareerTable.vue'
+import JobOffers from '@/components/history/JobOffers.vue'
+import SeasonCard from '@/components/history/SeasonCard.vue'
+import savesRepo from '@/db/applicationRepos/savesRepo'
+import clubsRepo from '@/db/repositories/clubsRepo'
+import competitionsRepo from '@/db/repositories/competitionsRepo'
+import playersRepo from '@/db/repositories/playersRepo'
+import { useCalendarStore } from '@/stores/useCalendarStore'
+import { useSaveStore } from '@/stores/useSaveStore'
+import { careerSeasons } from '@/utils/careerHistory'
+import { errorText } from '@/utils/gameText'
+
+const REPUTATION_PER_TITLE = 3
+const TABS = [
+  { id: 'career', icon: 'timeline' },
+  { id: 'seasons', icon: 'emoji_events' },
+  { id: 'jobs', icon: 'work' },
+] as const
+type TabId = (typeof TABS)[number]['id']
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const saveStore = useSaveStore()
 const calendarStore = useCalendarStore()
-const clubNames = ref(new Map<string, string>())
-const playerNames = ref(new Map<string, string>())
-const allClubs = ref<Club[]>([])
-const switchingClub = ref(false)
-const careerFeedback = ref('')
 
-const seasons = computed(() => [...(saveStore.currentSave?.seasons ?? [])].reverse())
-const managerTrophies = computed(() => {
-  const clubId = saveStore.currentSave?.playerClubId
-  const club = allClubs.value.find((c) => c.id === clubId)
-  return club?.trophies ?? []
-})
-const careerStats = computed(() => {
-  const clubId = saveStore.currentSave?.playerClubId ?? ''
-  const titles = seasons.value.filter((s) => s.summary.championId === clubId).length
-  const baseRep = saveStore.playerClub?.reputation ?? 65
-  const reputation = Math.min(99, baseRep + titles * 3)
-  return {
-    seasonsCount: seasons.value.length,
-    titles,
-    reputation,
-  }
-})
-const jobOffers = computed<ManagerJobOffer[]>(() => {
-  const save = saveStore.currentSave
-  if (!save || allClubs.value.length === 0) return []
-  const seed = hashSeed(`${save.id}:${save.currentDate}:jobs`)
-  return generateManagerJobOffers(
-    save.playerClubId,
-    careerStats.value.reputation,
-    allClubs.value,
-    seed,
-  )
-})
+const loading = ref(true)
+const switching = ref(false)
+const error = ref('')
+const feedback = ref('')
+const clubs = shallowRef(new Map<string, Club>())
+const players = shallowRef(new Map<string, Player>())
+const competitions = shallowRef<Competition[]>([])
 
-function clubName(id: string): string {
-  return clubNames.value.get(id) ?? id
+const tabs = computed(() => TABS.map((item) => ({ ...item, label: t(`history.tabs.${item.id}`) })))
+const tab = computed<TabId>(() => TABS.find((item) => item.id === route.query.tab)?.id ?? 'career')
+function openTab(id: TabId) {
+  void router.replace({ query: { ...route.query, tab: id } })
 }
 
-function playerName(id: string): string {
-  return playerNames.value.get(id) ?? id
+const clubId = computed(() => saveStore.currentSave?.playerClubId ?? '')
+const finished = computed(() => [...(saveStore.currentSave?.seasons ?? [])].reverse())
+const seasons = computed(() =>
+  careerSeasons(saveStore.currentSave?.seasons ?? [], competitions.value, clubId.value),
+)
+const titles = computed(() =>
+  seasons.value.flatMap((season) =>
+    season.titles.map((name) => ({ name, year: season.year, clubId: season.clubId })),
+  ),
+)
+const bestPosition = computed(() => {
+  const positions = seasons.value.flatMap(({ snapshot, position }) =>
+    snapshot && position ? [position] : [],
+  )
+  return positions.length > 0 ? Math.min(...positions) : null
+})
+const reputation = computed(() =>
+  Math.min(
+    99,
+    (saveStore.playerClub?.reputation ?? 65) + titles.value.length * REPUTATION_PER_TITLE,
+  ),
+)
+
+const leagueNames = computed(
+  () =>
+    new Map(
+      currentSeasonCompetitions(competitions.value)
+        .filter(({ type }) => type === 'league')
+        .flatMap(({ clubIds, name }) => clubIds.map((id) => [id, name] as const)),
+    ),
+)
+const jobOffers = computed(() => {
+  const save = saveStore.currentSave
+  if (!save) return []
+  // The same clubs keep calling for the whole month
+  const seed = hashSeed(`${save.id}:${save.currentDate.slice(0, 7)}:jobs`)
+  return generateManagerJobOffers(clubId.value, reputation.value, [...clubs.value.values()], seed)
+})
+
+async function load() {
+  if (!clubId.value) return // The save is still opening, or was just closed
+  const [allClubs, allPlayers, allCompetitions] = await Promise.all([
+    clubsRepo.getAll(),
+    playersRepo.getAll(),
+    competitionsRepo.getAll(),
+  ])
+  clubs.value = new Map(allClubs.map((club) => [club.id, club]))
+  players.value = new Map(allPlayers.map((player) => [player.id, player]))
+  competitions.value = allCompetitions
+  loading.value = false
 }
 
 async function finishSeason() {
-  await calendarStore.advanceToNextSeason()
+  error.value = ''
+  try {
+    await calendarStore.advanceToNextSeason()
+  } catch (cause) {
+    error.value = errorText(cause)
+  }
 }
 
-async function acceptJobOffer(clubId: string) {
+async function acceptJobOffer(newClubId: string) {
   const save = saveStore.currentSave
   if (!save) return
-  switchingClub.value = true
-  careerFeedback.value = ''
+  switching.value = true
+  error.value = ''
+  feedback.value = ''
   try {
     await savesRepo.update(save.id, {
-      playerClubId: clubId,
+      playerClubId: newClubId,
       updatedAt: new Date().toISOString(),
     })
     await saveStore.loadSave(save.id)
     await calendarStore.loadMatches()
-    careerFeedback.value = t('history.tookOver', { club: clubName(clubId) })
+    feedback.value = t('history.tookOver', { club: clubs.value.get(newClubId)?.name ?? newClubId })
+  } catch (cause) {
+    error.value = errorText(cause)
   } finally {
-    switchingClub.value = false
+    switching.value = false
   }
 }
 
-onMounted(async () => {
-  const [clubs, players] = await Promise.all([clubsRepo.getAll(), playersRepo.getAll()])
-  allClubs.value = clubs
-  clubNames.value = new Map(clubs.map((c) => [c.id, c.name]))
-  playerNames.value = new Map(players.map((p) => [p.id, p.name]))
-})
+// The week or the season can be advanced from the header with this screen open
+watch([clubId, () => calendarStore.upcomingMatches], load, { immediate: true })
 </script>
-
-<style scoped>
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-.career-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-sm);
-}
-.offers-grid {
-  display: grid;
-  gap: 8px;
-}
-.offer-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-.page-title {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--color-text);
-  margin: 0;
-}
-.empty {
-  padding: var(--spacing-lg);
-  text-align: center;
-}
-.muted {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-.trophies-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--spacing-sm);
-  margin-top: 12px;
-}
-.trophy-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-}
-.trophy-badge {
-  font-size: 24px;
-}
-.trophy-item strong {
-  font-size: 13px;
-  color: var(--color-text);
-}
-.season-list {
-  display: grid;
-  gap: var(--spacing-sm);
-}
-.season-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  padding: var(--spacing-md);
-  display: grid;
-  gap: 12px;
-}
-.season-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.season-head h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-}
-.season-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 10px;
-}
-.stat {
-  display: grid;
-  gap: 2px;
-}
-.label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-}
-</style>

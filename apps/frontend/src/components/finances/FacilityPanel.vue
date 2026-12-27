@@ -2,7 +2,7 @@
   <SectionPanel :title="title" :icon="icon">
     <div class="flex items-baseline justify-between text-sm text-on-surface">
       <strong>{{ t('finances.infrastructure.level', { level }) }}</strong>
-      <RouterLink :to="{ name: link.route }" class="text-xs text-secondary hover:underline">
+      <RouterLink v-if="link" :to="{ name: link.route }" class="text-xs text-secondary hover:underline">
         {{ link.label }}
       </RouterLink>
     </div>
@@ -31,6 +31,11 @@ import SectionPanel from '@/components/app/SectionPanel.vue'
 import FactList from './FactList.vue'
 import { formatCurrencyBRL } from '@/utils/formatters'
 
+export interface FacilityLink {
+  route: string
+  label: string
+}
+
 defineProps<{
   title: string
   icon: string
@@ -40,7 +45,7 @@ defineProps<{
   cost: number | null
   balance: number
   busy: boolean
-  link: { route: string; label: string }
+  link?: FacilityLink
 }>()
 
 defineEmits<{ upgrade: [] }>()
