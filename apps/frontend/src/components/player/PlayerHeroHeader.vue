@@ -32,7 +32,7 @@
             />
             <div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container-high text-secondary border border-secondary/30 text-label-xs font-label-xs">
               <ClubCrest :club="club" :club-id="player.clubId ?? ''" :size="16" />
-              <span class="truncate max-w-[160px]">{{ club?.name ?? t('player.freeAgent') }}</span>
+              <span class="truncate max-w-[160px]">{{ club?.name ?? t(player.retired ? 'player.retired' : 'player.freeAgent') }}</span>
             </div>
           </div>
 

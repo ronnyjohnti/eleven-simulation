@@ -85,6 +85,7 @@ export {
   type SeasonRolloverSnapshot,
   type SeasonRolloverPatch,
 } from './season/planSeasonRollover'
+export { getRetirementChance } from './season/squadRenewal'
 export { generateAIOffers } from './transfer/ai-market'
 export { calculateMarketValue, withMarketValue } from './transfer/valuation'
 export {

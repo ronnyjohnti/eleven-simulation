@@ -218,6 +218,40 @@ describe('scout, youth, and season rollover flows', () => {
     expect(await db.table('youth_players').get(targetYouth.id)).toBeUndefined()
     const club = await db.table('clubs').get('c1')
     expect(club?.playerIds).toContain(targetYouth.id)
+
+    // An emptied academy waits for the next season instead of revealing the same players again
+    for (const youth of [...youthStore.youthPlayers]) await youthStore.releaseYouthPlayer(youth.id)
+    await youthStore.loadYouth()
+    expect(youthStore.youthPlayers).toEqual([])
+  })
+
+  it('retires a veteran at the end of the season and closes his negotiations', async () => {
+    const { db, p1 } = await setupWorld()
+    const squad = Array.from({ length: 20 }, (_, index) => ({ ...p1, id: `mate_${index}` }))
+    const veteran = { ...p1, id: 'veteran', name: 'Old Veteran', age: 45 }
+    await db.table('players').bulkPut([...squad, veteran])
+    await db.table('youth_players').bulkPut([
+      { ...p1, id: 'youth_a', age: 16 },
+      { ...p1, id: 'youth_b', name: 'Late Youth', age: 19 },
+    ])
+    const offer = { fromClubId: 'c2', toClubId: 'c1', type: 'permanent', fee: 1, salary: 1 }
+    await db.table('transfer_offers').bulkPut([
+      { ...offer, id: 'o1', playerId: 'veteran', status: 'pending', date: '2025-11-01' },
+      { ...offer, id: 'o2', playerId: 'mate_1', status: 'pending', date: '2025-11-01' },
+    ])
+
+    await useCalendarStore().loadMatches()
+    await useCalendarStore().advanceToNextSeason()
+
+    expect(await db.table('players').get('veteran')).toMatchObject({ clubId: null, retired: true })
+    expect((await db.table('transfer_offers').get('o1')).status).toBe('rejected')
+    expect((await db.table('transfer_offers').get('o2')).status).toBe('pending')
+    expect((await db.table('youth_players').get('youth_a')).age).toBe(17)
+    expect(await db.table('youth_players').get('youth_b')).toBeUndefined()
+    const news = JSON.stringify(await db.table('inbox_messages').toArray())
+    expect(news).toContain('Old Veteran')
+    expect(news).toContain('Late Youth')
+    expect(await db.table('players').where('clubId').equals('c2').count()).toBeGreaterThan(1)
   })
 
   it('closes a finished season, saves snapshot, ages players, and generates next season', async () => {

@@ -492,13 +492,21 @@ export const useCalendarStore = defineStore('calendar', () => {
         clubs: allClubs,
         players: allPlayers,
         matches: allMatches,
-        existingYouthCount: youthPlayers.length,
+        youthPlayers,
       })
 
       // Single atomic transaction for next season rollover
       await db.transaction(
         'rw',
-        [db.players, db.clubs, db.competitions, db.matches, db.youth_players, db.inbox_messages],
+        [
+          db.players,
+          db.clubs,
+          db.competitions,
+          db.matches,
+          db.youth_players,
+          db.transfer_offers,
+          db.inbox_messages,
+        ],
         async () => {
           await db.players.bulkPut(patch.rolledPlayers)
           if (patch.updatedClubs.length > 0) {
@@ -506,9 +514,18 @@ export const useCalendarStore = defineStore('calendar', () => {
           }
           await db.competitions.bulkPut(patch.nextCompetitions)
           await db.matches.bulkPut(patch.nextMatches)
-          if (patch.newYouth.length > 0) {
-            await db.youth_players.bulkPut(patch.newYouth)
-          }
+          await db.youth_players.bulkDelete(patch.leavingYouthIds)
+          await db.youth_players.bulkPut(patch.youthPlayers)
+          // Nobody negotiates a player who stopped playing
+          const retiredIds = new Set(patch.retiredIds)
+          await db.transfer_offers
+            .where('status')
+            .anyOf('pending', 'countered')
+            .filter((offer) => retiredIds.has(offer.playerId))
+            .modify({
+              status: 'rejected',
+              responseText: localized('transfers.reasons.retired'),
+            })
           if (patch.seasonInbox.length > 0 && db.inbox_messages) {
             await db.inbox_messages.bulkPut(patch.seasonInbox)
           }

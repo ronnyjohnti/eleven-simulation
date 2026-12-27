@@ -1199,6 +1199,7 @@ const esES: TranslationSchema = {
     banActive:
       'Transfer Ban activo: tu club no puede inscribir nuevos jugadores hasta regularizar la deuda vencida.',
     reasons: {
+      retired: 'El jugador se ha retirado',
       expired:
         'Oferta cancelada: el club comprador perdió la paciencia por la demora en responder.',
       counterAccepted: '¡{club} aceptó tu contraoferta de {fee}!',
@@ -1536,7 +1537,14 @@ const esES: TranslationSchema = {
     recentForm: 'Jugó {played} de los últimos {matches} partidos del club, nota media {rating}',
     recentFormNone: 'No jugó ninguno de los últimos {matches} partidos del club',
     formEffect: 'Efecto del momento en el valor: {value}',
+    retired: 'Retirado',
     development: {
+      retirement: 'Retirada al final de la temporada',
+      retirements: {
+        likely: 'Probable',
+        possible: 'Posible',
+        unlikely: 'Improbable',
+      },
       title: 'Evolución',
       potential: 'Margen hasta el potencial',
       age: 'Edad',
@@ -1803,6 +1811,16 @@ const esES: TranslationSchema = {
   },
 
   news: {
+    retirements: {
+      title: 'Retiradas en la plantilla',
+      subtitle: 'Terminaron su carrera: {players}',
+      body:
+        'Terminaron su carrera en tu club: {players}.\n\nOtros que dejaron el fútbol: {others}.',
+    },
+    youthLeft: {
+      title: 'Fin de ciclo en la cantera',
+      subtitle: 'Cumplieron 20 años sin ser promovidos y se marcharon: {players}',
+    },
     press: {
       title: 'Rueda de prensa: expectativas para la jornada',
       subtitle: 'Los periodistas preguntan por la ambición del equipo',

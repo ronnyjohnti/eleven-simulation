@@ -255,7 +255,7 @@ const watchlistedPlayers = computed(() => {
   const byId = new Map(allPlayers.value.map((player) => [player.id, player]))
   return transferStore.watchlist
     .map((entry) => byId.get(entry.playerId))
-    .filter((player): player is Player => Boolean(player))
+    .filter((player): player is Player => Boolean(player && !player.retired))
 })
 
 const incomingOffers = computed(() => {

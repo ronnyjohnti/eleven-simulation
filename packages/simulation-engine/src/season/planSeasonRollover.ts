@@ -21,6 +21,7 @@ import {
 } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
 import { generateCupDraw } from '../competition/cup'
+import { ageAcademy, mostNotable, pickRetirements, renewSquad, retirePlayer } from './squadRenewal'
 import { generateYouthIntake } from '../youth/academy'
 import { hashSeed } from '../transfer/dates'
 import { MAX_YOUTH_PLAYERS } from '../constants'
@@ -36,7 +37,7 @@ export interface SeasonRolloverSnapshot {
   clubs: Club[]
   players: Player[]
   matches: Match[]
-  existingYouthCount: number
+  youthPlayers: Player[]
 }
 
 export interface SeasonRolloverPatch {
@@ -47,7 +48,11 @@ export interface SeasonRolloverPatch {
   updatedClubs: Club[]
   nextCompetitions: Competition[]
   nextMatches: Match[]
-  newYouth: Player[]
+  /** Players of the managed club's academy in the new season. */
+  youthPlayers: Player[]
+  /** Who got too old for the academy without being promoted. */
+  leavingYouthIds: string[]
+  retiredIds: string[]
   seasonInbox: InboxMessage[]
 }
 
@@ -97,6 +102,48 @@ function planLeagueMoves(
   })
 }
 
+interface RenewedSquads {
+  rolledPlayers: Player[]
+  clubs: Club[]
+  /** Everyone who stopped playing, as they were in their last club. */
+  retired: Player[]
+}
+
+/** Takes who retired out of the squads and brings newcomers to the clubs of the computer. */
+function renewSquads(
+  { clubs, saveId, playerClubId }: SeasonRolloverSnapshot,
+  players: Player[],
+  retiring: Set<string>,
+  year: number,
+): RenewedSquads {
+  const retired = players.filter((player) => retiring.has(player.id))
+  const gone = new Set(retiring)
+  const newcomers: Player[] = []
+  const renewedClubs = clubs.map((club) => {
+    const ownRetired = retired.filter((player) => player.clubId === club.id)
+    const joined: string[] = []
+    if (club.id !== playerClubId) {
+      const squad = players.filter((player) => player.clubId === club.id && !gone.has(player.id))
+      const renewal = renewSquad(club, squad, ownRetired, saveId, year)
+      renewal.leavers.forEach((player) => gone.add(player.id))
+      newcomers.push(...renewal.newcomers)
+      joined.push(...renewal.newcomers.map((player) => player.id))
+    }
+    return {
+      ...club,
+      playerIds: [...club.playerIds.filter((id) => !gone.has(id)), ...joined],
+    }
+  })
+  return {
+    rolledPlayers: [
+      ...players.map((player) => (gone.has(player.id) ? retirePlayer(player) : player)),
+      ...newcomers,
+    ],
+    clubs: renewedClubs,
+    retired,
+  }
+}
+
 /**
  * Pure season rollover planner (Functional Core).
  * Computes snapshot stats, promotion/relegation, player rollover, youth intake,
@@ -117,15 +164,19 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   const nextYear = seasonSnapshot.year + 1
   const nextStartDate = new Date(Date.UTC(nextYear, 0, 5)).toISOString()
 
-  const rolledPlayers = rolloverPlayersForNewSeason(
-    snapshot.players,
+  const activePlayers = snapshot.players.filter((player) => !player.retired)
+  const retiring = pickRetirements(activePlayers, snapshot.saveId, nextYear)
+  const agedPlayers = rolloverPlayersForNewSeason(
+    activePlayers,
     compMatches,
     snapshot.activeCompetition.seasonId,
     nextStartDate,
   )
+  const renewal = renewSquads(snapshot, agedPlayers, retiring, nextYear)
+  const { rolledPlayers } = renewal
+  const goneIds = new Set(rolledPlayers.flatMap(({ id, retired }) => (retired ? [id] : [])))
 
-  const clubsById = new Map(snapshot.clubs.map((c) => [c.id, { ...c }]))
-  const updatedClubsList: Club[] = []
+  const clubsById = new Map(renewal.clubs.map((c) => [c.id, c]))
   const clubIdsOverride = new Map<string, string[]>()
   const seasonInbox: InboxMessage[] = []
 
@@ -164,7 +215,6 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       if (!club) continue
       const movedClub: Club = { ...club, competitionId: baseCompetitionId(league.id) }
       clubsById.set(clubId, movedClub)
-      updatedClubsList.push(movedClub)
     }
   }
 
@@ -210,8 +260,7 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
 
     // Award trophies ensuring promoted clubs retain their updated competitionId
     const awardTrophy = (clubId: string, compId: string, compTitle: string) => {
-      const existingIdx = updatedClubsList.findIndex((c) => c.id === clubId)
-      const baseClub = existingIdx >= 0 ? updatedClubsList[existingIdx]! : clubsById.get(clubId)
+      const baseClub = clubsById.get(clubId)
       if (!baseClub) return
 
       const currentTrophies = baseClub.trophies ? [...baseClub.trophies] : []
@@ -223,11 +272,6 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       })
       const updatedClub: Club = { ...baseClub, trophies: currentTrophies }
       clubsById.set(clubId, updatedClub)
-      if (existingIdx >= 0) {
-        updatedClubsList[existingIdx] = updatedClub
-      } else {
-        updatedClubsList.push(updatedClub)
-      }
     }
 
     for (const league of leagues) {
@@ -327,27 +371,60 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     nextMatches.push(...cupDraw.matches)
   }
 
-  // Generate youth intake
+  // The managed club's academy: a year older, plus the new intake
   const playerClub = clubsById.get(snapshot.playerClubId)
-  const slots = Math.max(0, MAX_YOUTH_PLAYERS - snapshot.existingYouthCount)
-  const newYouth =
-    slots > 0
-      ? generateYouthIntake(
-          snapshot.playerClubId,
-          playerClub?.youthAcademy.level ?? 1,
-          hashSeed(`${snapshot.saveId}:${snapshot.playerClubId}:youth:${nextYear}`),
-        ).slice(0, slots)
-      : []
+  const academy = playerClub
+    ? ageAcademy(snapshot.youthPlayers, playerClub, snapshot.saveId, nextYear)
+    : { staying: snapshot.youthPlayers, leaving: [] }
+  const slots = Math.max(0, MAX_YOUTH_PLAYERS - academy.staying.length)
+  const newYouth = generateYouthIntake(
+    snapshot.playerClubId,
+    playerClub?.youthAcademy.level ?? 1,
+    hashSeed(`${snapshot.saveId}:${snapshot.playerClubId}:youth:${nextYear}`),
+    playerClub?.countryCode,
+  ).slice(0, slots)
+
+  const names = (players: Player[]) => players.map((player) => player.name).join(', ')
+  const farewell = (key: 'retirements' | 'youthLeft', own: Player[], others: Player[] = []) => {
+    if (own.length === 0) return
+    seasonInbox.push({
+      id: `inbox_${key}_${nextYear}`,
+      clubId: snapshot.playerClubId,
+      date: nextStartDate,
+      category: key === 'youthLeft' ? 'youth' : 'locker_room',
+      text: {
+        title: localized(`news.${key}.title`),
+        subtitle: localized(`news.${key}.subtitle`, { players: names(own) }),
+        ...(others.length > 0
+          ? { body: localized(`news.${key}.body`, { players: names(own), others: names(others) }) }
+          : {}),
+      },
+      read: false,
+      actionRoute: key === 'youthLeft' ? '/game/youth' : '/game/squad',
+    })
+  }
+  const isOwn = (player: Player) => player.clubId === snapshot.playerClubId
+  farewell(
+    'retirements',
+    renewal.retired.filter(isOwn),
+    mostNotable(
+      renewal.retired.filter((player) => !isOwn(player)),
+      5,
+    ),
+  )
+  farewell('youthLeft', academy.leaving)
 
   return {
     nextYear,
     nextStartDate,
     seasonSnapshot,
     rolledPlayers,
-    updatedClubs: updatedClubsList,
+    updatedClubs: [...clubsById.values()],
     nextCompetitions,
     nextMatches,
-    newYouth,
+    youthPlayers: [...academy.staying, ...newYouth],
+    leavingYouthIds: academy.leaving.map((player) => player.id),
+    retiredIds: snapshot.players.flatMap(({ id }) => (goneIds.has(id) ? [id] : [])),
     seasonInbox,
   }
 }

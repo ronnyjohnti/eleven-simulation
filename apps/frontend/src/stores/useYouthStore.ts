@@ -42,12 +42,21 @@ export const useYouthStore = defineStore('youth', () => {
       ])
       academyLevel.value = club?.youthAcademy.level ?? 1
 
-      if (existing.length === 0) {
+      if (existing.length === 0 && club && !club.youthAcademy.opened) {
         const seed = hashSeed(`${save?.id ?? 'save'}:${targetClubId}:youth:initial`)
-        const initialIntake = generateYouthIntake(targetClubId, academyLevel.value, seed)
-        if (initialIntake.length > 0) {
+        const intake = generateYouthIntake(
+          targetClubId,
+          academyLevel.value,
+          seed,
+          club.countryCode,
+        )
+        // In older careers some of them may have been promoted already
+        const promoted = await db.players.bulkGet(intake.map((player) => player.id))
+        const initialIntake = intake.filter((_, index) => !promoted[index])
+        await db.transaction('rw', [db.youth_players, db.clubs], async () => {
           await db.youth_players.bulkPut(initialIntake)
-        }
+          await db.clubs.update(targetClubId, { 'youthAcademy.opened': true })
+        })
         youthPlayers.value = initialIntake
       } else {
         youthPlayers.value = existing
@@ -75,7 +84,10 @@ export const useYouthStore = defineStore('youth', () => {
     const seed = hashSeed(
       `${save?.id ?? 'save'}:${targetClubId}:youth:${tag ?? save?.currentDate ?? Date.now()}`,
     )
-    const intake = generateYouthIntake(targetClubId, level, seed).slice(0, slotsAvailable)
+    const intake = generateYouthIntake(targetClubId, level, seed, club?.countryCode).slice(
+      0,
+      slotsAvailable,
+    )
     if (intake.length > 0) {
       await db.youth_players.bulkPut(intake)
       youthPlayers.value = [...youthPlayers.value, ...intake]

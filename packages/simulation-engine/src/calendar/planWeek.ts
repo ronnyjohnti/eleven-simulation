@@ -106,7 +106,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
   const sessions = getTrainingSessions(trainingPlan)
   const snapshotClubsById = new Map(snapshot.clubs.map((club) => [club.id, club]))
-  const recoveredPlayers = applyWeeklyRecovery(snapshot.players).map((player) =>
+  const recoveredPlayers = applyWeeklyRecovery(
+    snapshot.players.filter((player) => !player.retired),
+  ).map((player) =>
     withMarketValue(
       developPlayer(player, {
         saveId: snapshot.saveId,

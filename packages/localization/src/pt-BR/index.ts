@@ -1226,6 +1226,7 @@ const ptBR = {
     banActive:
       'Transfer Ban ativo: seu clube está impedido de registrar novos jogadores até regularizar a dívida em atraso.',
     reasons: {
+      retired: 'O jogador encerrou a carreira',
       expired:
         'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
       counterAccepted: 'O {club} aceitou sua contraproposta de {fee}!',
@@ -1577,7 +1578,14 @@ const ptBR = {
     recentForm: 'Jogou {played} dos últimos {matches} jogos do clube, nota média {rating}',
     recentFormNone: 'Não jogou nenhum dos últimos {matches} jogos do clube',
     formEffect: 'Efeito da fase no valor: {value}',
+    retired: 'Aposentado',
     development: {
+      retirement: 'Aposentadoria no fim da temporada',
+      retirements: {
+        likely: 'Provável',
+        possible: 'Possível',
+        unlikely: 'Improvável',
+      },
       title: 'Evolução',
       potential: 'Espaço até o potencial',
       age: 'Idade',
@@ -1847,6 +1855,16 @@ const ptBR = {
   },
 
   news: {
+    retirements: {
+      title: 'Aposentadorias no elenco',
+      subtitle: 'Encerraram a carreira: {players}',
+      body:
+        'Encerraram a carreira no seu clube: {players}.\n\nOutros nomes que pararam: {others}.',
+    },
+    youthLeft: {
+      title: 'Fim do ciclo na base',
+      subtitle: 'Completaram 20 anos sem ser promovidos e saíram: {players}',
+    },
     press: {
       title: 'Coletiva de Imprensa: Expectativas para a rodada',
       subtitle: 'Jornalistas questionam sobre a ambição da equipe',

@@ -18,6 +18,7 @@ export interface KitSponsorships {
 
 export interface YouthAcademy {
   level: number // 1-20
+  opened?: boolean // Os primeiros jovens da carreira já foram revelados
 }
 
 export interface TrainingCenter {

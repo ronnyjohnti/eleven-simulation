@@ -133,6 +133,8 @@ interface SeasonReport {
   clubsInDebt: number
   champion: string
   nextMatchIds: string[]
+  smallestSquad: number
+  youngPlayers: number
 }
 
 class World {
@@ -268,7 +270,7 @@ function playCareer(): SeasonReport[] {
       clubs: world.list(world.clubs),
       players: world.list(world.players),
       matches: world.list(world.matches),
-      existingYouthCount: 0,
+      youthPlayers: [],
     })
     const currentIds = new Set(current.map((c) => c.id))
     reports.push({
@@ -279,6 +281,12 @@ function playCareer(): SeasonReport[] {
       clubsInDebt: world.list(world.clubs).filter((c) => c.finances.balance < 0).length,
       champion: String(patch.seasonInbox[0]?.text?.title.params?.club ?? ''),
       nextMatchIds: patch.nextMatches.map((m) => m.id),
+      smallestSquad: Math.min(
+        ...patch.updatedClubs.map(
+          (club) => patch.rolledPlayers.filter((p) => p.clubId === club.id).length,
+        ),
+      ),
+      youngPlayers: patch.rolledPlayers.filter((p) => p.clubId && p.age <= 17).length,
     })
     world.put(world.players, patch.rolledPlayers)
     world.put(world.clubs, patch.updatedClubs)
@@ -297,6 +305,13 @@ describe('long career', () => {
 
   it('keeps starters fit enough to compete all season', () => {
     for (const season of seasons) expect(season.minStarterFitness).toBeGreaterThan(70)
+  })
+
+  it('renews the squads of the computer every season', () => {
+    for (const season of seasons) {
+      expect(season.smallestSquad).toBeGreaterThanOrEqual(18)
+      expect(season.youngPlayers).toBeGreaterThanOrEqual(19 * 2)
+    }
   })
 
   it('does not bankrupt clubs that just run their initial squad', () => {

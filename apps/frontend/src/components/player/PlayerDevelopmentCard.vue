@@ -11,7 +11,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Player } from '@eleven/shared-types'
-import { forecastDevelopment } from '@eleven/simulation-engine'
+import { forecastDevelopment, getRetirementChance } from '@eleven/simulation-engine'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import FactList from '@/components/finances/FactList.vue'
 import { formatEffect } from '@/utils/formatters'
@@ -30,6 +30,17 @@ const ageLevel = computed(() => {
   const { age } = forecast.value.factors
   return age >= 0.2 ? 'fast' : age > 0 ? 'slow' : 'late'
 })
+const retirement = computed(() => {
+  const chance = getRetirementChance(props.player)
+  if (chance === 0) return []
+  const level = chance >= 0.5 ? 'likely' : chance >= 0.15 ? 'possible' : 'unlikely'
+  return [
+    {
+      label: t('player.development.retirement'),
+      value: t(`player.development.retirements.${level}`),
+    },
+  ]
+})
 const facts = computed(() => {
   const { club, facilities, playing, form, fitness } = forecast.value.factors
   const effect = (factor: number) => formatEffect(factor, locale.value)
@@ -43,6 +54,7 @@ const facts = computed(() => {
     { label: t('player.development.playing'), value: effect(playing) },
     { label: t('player.development.form'), value: effect(form) },
     { label: t('player.development.fitness'), value: effect(fitness) },
+    ...retirement.value,
   ]
 })
 </script>
