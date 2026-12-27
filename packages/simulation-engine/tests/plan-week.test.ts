@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { planWeek, type WeekSnapshot } from '../src/calendar/planWeek'
 import { applyMatchConsequences } from '../src/match/consequences'
 import { generateWeeklyDilemma } from '../src/calendar/events'
+import { createLiveMatch, scheduledClubMatchesBefore } from '../src/calendar/userMatch'
+import { progressCup } from '../src/competition/cupProgress'
 import { advanceDateByDaysUtc } from '../src/utils/date'
 import type { Club, Competition, Match, MatchStats, Player, PositionCode } from '@eleven/shared-types'
 import type { SimulationResult } from '../src/match/simulator'
@@ -286,5 +288,136 @@ describe('planWeek (Functional Core)', () => {
     expect(patch.liveMatch?.status).toBe('live')
     expect(patch.updatedClubs.length).toBe(2)
     expect(patch.updatedPlayers.length).toBe(squadUser.length + squadOpponent.length)
+  })
+
+  describe('two club matches in the same week', () => {
+    const cup: Competition = {
+      id: 'cup-1',
+      name: 'Copa',
+      type: 'cup',
+      seasonId: '2026',
+      gender: 'male',
+      country: 'BRA',
+      clubIds: ['club-user', 'club-opp', 'club-c', 'club-d'],
+      rounds: [{ number: 1, matchIds: ['cup-user', 'cup-other'] }],
+      rules: { teamCount: 4, foreignPlayerLimit: null, transferWindows: [], pointsForWin: 3, promotionSpots: 0, relegationSpots: 0 },
+      standings: [],
+    }
+    const league: Competition = { ...cup, id: 'league-1', name: 'Liga', type: 'league', rounds: [] }
+    const makeMatch = (id: string, competitionId: string, home: string, away: string, date: string): Match => ({
+      id,
+      competitionId,
+      round: 1,
+      homeClubId: home,
+      awayClubId: away,
+      date,
+      status: 'scheduled',
+      events: [],
+      tactics: {
+        home: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
+        away: { formation: '4-3-3', style: 'balanced', instructions: [], lineup: [], substitutes: [] },
+      },
+      stats: EMPTY_STATS,
+      seed: 42,
+    })
+    const clubs = cup.clubIds.map((id) => createMockClub(id, `Nome ${id}`))
+    const snapshot: WeekSnapshot = {
+      saveId: 'save-double',
+      playerClubId: 'club-user',
+      currentDate: '2026-01-05T00:00:00.000Z',
+      matches: [
+        makeMatch('cup-user', 'cup-1', 'club-opp', 'club-user', '2026-01-10T16:00:00.000Z'),
+        makeMatch('cup-other', 'cup-1', 'club-c', 'club-d', '2026-01-10T16:00:00.000Z'),
+        makeMatch('league-user', 'league-1', 'club-user', 'club-c', '2026-01-07T16:00:00.000Z'),
+      ],
+      competitions: [cup, league],
+      clubs,
+      players: cup.clubIds.flatMap((id) => createMockSquad(id)),
+      transferOffers: [],
+      transferObligations: [],
+    }
+
+    it('opens the first one and keeps the other scheduled for the manager', () => {
+      const patch = planWeek(snapshot)
+      expect(patch.userMatchId).toBe('league-user')
+      expect(patch.completedMatches.map((match) => match.id)).toEqual(['cup-other'])
+      expect(patch.newMatches).toEqual([])
+
+      const played = new Set([...patch.completedMatches, patch.liveMatch!].map((m) => m.id))
+      const pending = scheduledClubMatchesBefore(
+        snapshot.matches.filter((match) => !played.has(match.id)),
+        'club-user',
+        patch.nextDate,
+      )
+      expect(pending.map((match) => match.id)).toEqual(['cup-user'])
+
+      const live = createLiveMatch(pending[0]!, patch.updatedPlayers, 'club-user')
+      expect(live.status).toBe('live')
+      expect(live.tactics.home.lineup).toHaveLength(11)
+      expect(live.tactics.away.lineup).toHaveLength(11)
+    })
+
+    it('draws the next cup round, with penalties and a message, after the last result', () => {
+      const [cupUser, cupOther] = snapshot.matches as [Match, Match]
+      const input = {
+        saveId: snapshot.saveId,
+        playerClubId: 'club-user',
+        date: '2026-01-12T00:00:00.000Z',
+        cup,
+        clubs,
+      }
+      const other: Match = { ...cupOther, status: 'simulated', result: { homeGoals: 2, awayGoals: 0 } }
+      expect(progressCup({ ...input, matches: [cupUser, other] })).toBeNull()
+
+      const drawn: Match = { ...cupUser, status: 'simulated', result: { homeGoals: 1, awayGoals: 1 } }
+      const progress = progressCup({ ...input, matches: [drawn, other] })
+      expect(progress?.updatedMatches[0]?.result?.penalties).toBeDefined()
+      expect(progress?.newMatches).toHaveLength(1)
+      expect(progress?.cup.rounds).toHaveLength(2)
+      expect(progress?.message?.id).toBe('inbox_cup_draw_cup-1_r2')
+    })
+  })
+
+  it('hands an accepted counter-offer back to the manager with a message', () => {
+    const buyer = createMockClub('club-opp', 'Flamengo')
+    buyer.finances = { ...buyer.finances, balance: 50_000_000, transferBudget: 50_000_000 }
+    const squad = createMockSquad('club-user')
+    const player = squad[0]!
+    const answer = (fee: number) =>
+      planWeek({
+        saveId: 'save-counter',
+        playerClubId: 'club-user',
+        currentDate: '2026-01-05T00:00:00.000Z',
+        matches: [],
+        competitions: [],
+        clubs: [createMockClub('club-user', 'Palmeiras'), buyer],
+        players: squad,
+        transferOffers: [
+          {
+            id: 'offer-1',
+            playerId: player.id,
+            fromClubId: 'club-opp',
+            toClubId: 'club-user',
+            type: 'permanent',
+            fee,
+            salary: 1000,
+            contractYears: 3,
+            status: 'countered',
+            date: '2026-01-05T00:00:00.000Z',
+            responseScheduledDate: '2026-01-07T00:00:00.000Z',
+          },
+        ],
+        transferObligations: [],
+      })
+
+    const accepted = answer(player.value)
+    const offer = accepted.transferOffersToPut.find((item) => item.id === 'offer-1')
+    expect(offer?.status).toBe('pending')
+    expect(Date.parse(offer!.responseDeadline!)).toBeGreaterThan(Date.parse(accepted.nextDate))
+    expect(accepted.inboxMessages.some((m) => m.id === 'inbox_offer_offer-1')).toBe(true)
+
+    const refused = answer(player.value * 3)
+    expect(refused.transferOffersToPut.find((item) => item.id === 'offer-1')?.status).toBe('rejected')
+    expect(refused.inboxMessages.some((m) => m.id === 'inbox_counter_res_offer-1')).toBe(true)
   })
 })

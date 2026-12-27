@@ -16,11 +16,10 @@
       :league-rank="leagueRank"
       :next-opponent-short="nextOpponentShort"
       :unread-count="unreadCount"
-      :advancing="
-        calendarStore.isAdvancing ||
-        calendarStore.upcomingMatches.some((match) => match.status === 'live')
-      "
+      :advancing="calendarStore.isAdvancing || isSavingResult"
+      :has-live-match="Boolean(ongoingMatch) && !isSavingResult"
       :is-season-finished="calendarStore.isSeasonFinished"
+      :has-pending-match="calendarStore.pendingWeekMatches.length > 0"
       @toggle-sidebar="mobileSidebarOpen = !mobileSidebarOpen"
       @advance="advanceWeek"
     />
@@ -70,6 +69,19 @@ const nextOpponentShort = ref('')
 const playerClub = computed(() => saveStore.playerClub)
 const currentDate = computed(() => saveStore.currentSave?.currentDate)
 const managerName = computed(() => saveStore.currentSave?.name || t('sidebar.manager'))
+
+const ongoingMatch = computed(() =>
+  calendarStore.upcomingMatches.find((match) => match.status === 'live'),
+)
+
+/** The final whistle was blown, but the result is still being written to the save. */
+const isSavingResult = computed(
+  () =>
+    Boolean(ongoingMatch.value) &&
+    liveMatch.finished &&
+    !liveMatch.error &&
+    liveMatch.activeMatchId === ongoingMatch.value?.id,
+)
 
 const matchday = computed(
   () =>
@@ -131,7 +143,7 @@ onMounted(() => {
   void loadHeaderMeta()
 })
 
-watch(() => saveStore.currentSave?.currentDate, () => {
+watch([() => saveStore.currentSave?.currentDate, () => calendarStore.upcomingMatches], () => {
   void loadHeaderMeta()
 })
 
@@ -153,6 +165,12 @@ async function advanceWeek() {
         return
       }
       await router.push({ name: 'inbox' })
+      return
+    }
+
+    if (isSavingResult.value) return
+    if (ongoingMatch.value) {
+      await router.push({ name: 'match', params: { id: ongoingMatch.value.id } })
       return
     }
 

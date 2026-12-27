@@ -124,13 +124,15 @@
             {{
               isMatchRoute
                 ? liveMatch.finished
-                  ? 'Finalizar Jogo'
-                  : 'Pular para o Fim'
+                  ? t('topHeader.finishMatch')
+                  : t('topHeader.skipToEnd')
                 : advancing
                   ? t('topHeader.simulating')
-                  : isSeasonFinished
-                    ? t('topHeader.newSeason')
-                    : t('topHeader.advance')
+                  : hasLiveMatch
+                    ? t('topHeader.returnToMatch')
+                    : isSeasonFinished
+                      ? t('topHeader.newSeason')
+                      : t('topHeader.advance')
             }}
           </span>
           <span class="hidden sm:block text-[9px] font-medium opacity-80 mt-0.5">
@@ -138,12 +140,16 @@
               isMatchRoute
                 ? liveMatch.finished
                   ? liveMatch.pressResolved
-                    ? 'Continuar'
-                    : 'Coletiva Obrigatória'
-                  : 'Avançar Partida'
-                : isSeasonFinished
+                    ? t('topHeader.continue')
+                    : t('topHeader.pressRequired')
+                  : t('topHeader.advanceMatch')
+                : hasLiveMatch
+                  ? t('topHeader.matchInProgress')
+                  : isSeasonFinished
                   ? t('topHeader.endSeason')
-                  : t('topHeader.simulateWeek')
+                  : hasPendingMatch
+                    ? t('topHeader.nextWeekMatch')
+                    : t('topHeader.simulateWeek')
             }}
           </span>
         </div>
@@ -170,6 +176,10 @@ interface Props {
   unreadCount?: number
   advancing?: boolean
   isSeasonFinished?: boolean
+  /** The club still has a match to play in the current week. */
+  hasPendingMatch?: boolean
+  /** The manager left a match that is still being played. */
+  hasLiveMatch?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {

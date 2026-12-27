@@ -117,6 +117,8 @@ export {
   type WeekSnapshot,
   type WeekPatch,
 } from './calendar/planWeek'
+export { createLiveMatch, scheduledClubMatchesBefore } from './calendar/userMatch'
+export { progressCup, type CupProgress, type CupProgressInput } from './competition/cupProgress'
 export { generateWeeklyDilemma } from './calendar/events'
 export { advanceDateByDaysUtc } from './utils/date'
 export {

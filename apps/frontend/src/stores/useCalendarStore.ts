@@ -2,15 +2,17 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
   DEFAULT_FORMATION,
-  advanceCupRound,
+  advanceDateByDaysUtc,
   applyMatchConsequences,
   calculateStandings,
+  createLiveMatch,
   getDisciplineRules,
   getMatchSuspensions,
-  hashSeed,
   isSeasonComplete,
   planSeasonRollover,
   planWeek,
+  progressCup,
+  scheduledClubMatchesBefore,
   type SimulationResult,
   type WeekSnapshot,
 } from '@eleven/simulation-engine'
@@ -138,6 +140,22 @@ export const useCalendarStore = defineStore('calendar', () => {
     return isSeasonComplete(activeLeagueMatches)
   })
 
+  /** Club matches still to be played this week, after the first one was commanded. */
+  const pendingWeekMatches = computed(() => {
+    const save = saveStore.currentSave
+    if (!save) return []
+    return scheduledClubMatchesBefore(upcomingMatches.value, save.playerClubId, save.currentDate)
+  })
+
+  /** True when the club plays twice or more in the coming week (or still has a match left from this one). */
+  const hasDoubleMatchWeek = computed(() => {
+    const save = saveStore.currentSave
+    if (!save) return false
+    if (pendingWeekMatches.value.length > 0) return true
+    const weekEnd = advanceDateByDaysUtc(save.currentDate, 7)
+    return scheduledClubMatchesBefore(upcomingMatches.value, save.playerClubId, weekEnd).length > 1
+  })
+
   async function loadMatches(): Promise<void> {
     if (!activeDb.value) return
     const matches = await activeDb.value.matches.toArray()
@@ -231,34 +249,18 @@ export const useCalendarStore = defineStore('calendar', () => {
         completedMatch,
       ]
 
-      const nextCupDate = new Date(saveStore.currentSave.currentDate)
-      nextCupDate.setUTCDate(nextCupDate.getUTCDate() + 14)
-
-      const adv = advanceCupRound(
-        competition,
-        currentCupMatches,
-        nextCupDate,
-        hashSeed(`${saveStore.currentSave.id}:${competition.id}:${competition.rounds.length}`),
-      )
-
-      if (adv.ready) {
-        if (adv.finished && adv.championId) {
-          updatedCompetition = { ...competition, championId: adv.championId }
-          const champName = clubsById.get(adv.championId)?.name ?? adv.championId
-          inboxItems.push({
-            id: `inbox_cup_champ_${competition.id}_${competition.seasonId}`,
-            clubId: playerClubId ?? '',
-            date: saveStore.currentSave.currentDate,
-            category: 'competition',
-            title: `${competition.name}: ${champName} é campeão!`,
-            subtitle: `Temporada ${competition.seasonId} encerrada`,
-            read: false,
-            actionRoute: GAME_ROUTES.COMPETITIONS,
-          })
-        } else if (adv.round && adv.newMatches) {
-          updatedCompetition = { ...competition, rounds: [...competition.rounds, adv.round] }
-          extraCupMatches.push(...adv.newMatches)
-        }
+      const progress = progressCup({
+        saveId: saveStore.currentSave.id,
+        playerClubId: saveStore.currentSave.playerClubId,
+        date: saveStore.currentSave.currentDate,
+        cup: competition,
+        matches: currentCupMatches,
+        clubs: allClubs,
+      })
+      if (progress) {
+        updatedCompetition = progress.cup
+        extraCupMatches.push(...progress.updatedMatches, ...progress.newMatches)
+        if (progress.message) inboxItems.push(progress.message)
       }
     } else if (competition?.type === 'league') {
       const allLeagueMatches = await db.matches
@@ -312,6 +314,25 @@ export const useCalendarStore = defineStore('calendar', () => {
       const currentMatches = await db.matches.toArray()
       if (currentMatches.some((match) => match.status === 'live')) {
         throw new Error('Finish the current match before advancing the week')
+      }
+
+      // Another club match from the week already simulated: play it before moving to the next week
+      const pendingMatch = scheduledClubMatchesBefore(
+        currentMatches,
+        save.playerClubId,
+        save.currentDate,
+      )[0]
+      if (pendingMatch) {
+        const { homeClubId, awayClubId } = pendingMatch
+        const players = await db.players.where('clubId').anyOf([homeClubId, awayClubId]).toArray()
+        const savedTactics = await getSavedTactics(
+          db,
+          save.playerClubId,
+          players.filter((player) => player.clubId === save.playerClubId),
+        )
+        await db.matches.put(createLiveMatch(pendingMatch, players, save.playerClubId, savedTactics))
+        await loadMatches()
+        return pendingMatch.id
       }
 
       // Collect complete snapshot for functional core simulation
@@ -500,6 +521,8 @@ export const useCalendarStore = defineStore('calendar', () => {
     completedMatches,
     isAdvancing,
     isSeasonFinished,
+    pendingWeekMatches,
+    hasDoubleMatchWeek,
     loadMatches,
     advanceWeek,
     advanceToNextSeason,

@@ -68,10 +68,10 @@
           {{ t('squad.nextMatchPill') }}
           <strong class="text-on-surface font-data-mono">{{ nextOpponentClub.name }} {{ nextMatchIsAway ? t('squad.nextMatchAway') : t('squad.nextMatchHome') }}</strong>
         </span>
-        <span>•</span>
-        <span class="text-secondary font-label-xs">
-          {{ t('squad.doubleMatchWeek') }}
-        </span>
+        <template v-if="calendarStore.hasDoubleMatchWeek">
+          <span>•</span>
+          <span class="text-secondary font-label-xs">{{ t('squad.doubleMatchWeek') }}</span>
+        </template>
       </div>
     </div>
 
@@ -622,6 +622,7 @@
 
 <script setup lang="ts">
 import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
+import { useCalendarStore } from '@/stores/useCalendarStore'
 import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -649,6 +650,7 @@ const emit = defineEmits<{
   (e: 'assign-numbers'): void
 }>()
 
+const calendarStore = useCalendarStore()
 const { t } = useI18n()
 const router = useRouter()
 const { suspensionOf, isAtRisk } = useNextMatchDiscipline()

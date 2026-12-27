@@ -33,10 +33,17 @@ test('core loop: create save, play matches, and persist data', async ({ page }) 
   await page.getByRole('button', { name: '3-5-2', exact: true }).click()
 
   const weeks = 3
-  for (let week = 1; week <= weeks; week++) {
+  let started = 0
+  for (let match = 1; ; match++) {
+    await expect(advanceButton(page)).toBeEnabled({ timeout: 30_000 })
+    // A cup tie may fall in the same week as the league match: the manager commands both
+    const hasPendingMatch = await advanceButton(page).getByText('Próximo jogo da semana').isVisible()
+    if (!hasPendingMatch && started === weeks) break
+    if (!hasPendingMatch) started++
+
     await advanceButton(page).click()
     await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
-    if (week === 1) await makeSubstitution(page, '3-5-2')
+    if (match === 1) await makeSubstitution(page, '3-5-2')
     await finishMatch(page)
   }
 

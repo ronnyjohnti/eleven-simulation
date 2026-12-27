@@ -3,7 +3,6 @@ import type {
   Competition,
   InboxMessage,
   Match,
-  MatchStats,
   Player,
   Save,
   TacticalSetup,
@@ -24,12 +23,15 @@ import { simulateMatch, type TeamMatchInput } from '../match/simulator'
 import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
 import { applyMatchConsequences } from '../match/consequences'
 import { createTeamMatchInput } from '../match/tactics'
-import { advanceCupRound } from '../competition/cup'
+import { progressCup } from '../competition/cupProgress'
 import { calculateStandings } from '../competition/standings'
 import { generateWeeklyDilemma } from './events'
+import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
 import { advanceDateByDaysUtc } from '../utils/date'
-import { hashSeed } from '../transfer/dates'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
+
+/** The buyer waits this long for the manager to close a sale whose terms were accepted. */
+const DAYS_TO_CLOSE_ACCEPTED_COUNTER = 14
 
 export interface WeekSnapshot {
   saveId: string
@@ -59,25 +61,6 @@ export interface WeekPatch {
   transferObligationsToPut: TransferObligation[]
   transfersToPut: TransferRecord[]
   inboxMessages: InboxMessage[]
-}
-
-function emptyMatchStats(): MatchStats {
-  return {
-    homePossession: 50,
-    awayPossession: 50,
-    homeShots: 0,
-    awayShots: 0,
-    homeShotsOnTarget: 0,
-    awayShotsOnTarget: 0,
-    homeFouls: 0,
-    awayFouls: 0,
-    homeYellowCards: 0,
-    awayYellowCards: 0,
-    homeRedCards: 0,
-    awayRedCards: 0,
-    homexG: 0,
-    awayxG: 0,
-  }
 }
 
 function transferOfferSeed(saveId: string, weekDate: string): number {
@@ -304,14 +287,35 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       if (player && buyer && offer.status === 'countered') {
         const maxBudget = Math.min(buyer.finances.balance, buyer.finances.transferBudget)
         const accepted = offer.fee <= maxBudget && offer.fee <= player.value * 1.6
+        // An accepted counter-offer goes back to the manager, who closes the sale
         const updated: TransferOffer = {
           ...offer,
-          status: accepted ? 'accepted' : 'rejected',
+          status: accepted ? 'pending' : 'rejected',
           responseReason: accepted
             ? `O ${buyer.name} aceitou sua contraproposta de R$ ${(offer.fee / 1_000_000).toFixed(1)}M!`
             : `O ${buyer.name} considerou os termos da contraproposta incompatíveis com seu orçamento.`,
+          ...(accepted
+            ? {
+                patienceDays: DAYS_TO_CLOSE_ACCEPTED_COUNTER,
+                responseDeadline: advanceDateByDaysUtc(nextDate, DAYS_TO_CLOSE_ACCEPTED_COUNTER),
+              }
+            : {}),
         }
         delete updated.responseScheduledDate
+        const playerName = player.displayName ?? player.name
+        inboxMessages.push({
+          id: accepted ? `inbox_offer_${offer.id}` : `inbox_counter_res_${offer.id}`,
+          clubId: snapshot.playerClubId,
+          date: nextDate,
+          category: 'transfer',
+          title: accepted
+            ? `Contraproposta aceita: ${playerName}`
+            : `Negociação encerrada: ${playerName}`,
+          subtitle: `${buyer.name} • R$ ${(offer.fee / 1_000_000).toFixed(1)}M`,
+          body: updated.responseReason,
+          read: false,
+          actionRoute: '/game/transfers',
+        })
         transferOffersToPut.push(updated)
       }
     }
@@ -349,16 +353,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   // 8. Match Simulation & Consequences Fold
-  const userMatch = matchesToSimulate
-    .filter((m) => {
-      const hId = m.homeClubId ?? m.homeClub?.id
-      const aId = m.awayClubId ?? m.awayClub?.id
-      return hId === snapshot.playerClubId || aId === snapshot.playerClubId
-    })
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0]
+  // The manager commands every match of the club: the first one now, and any other of the same
+  // week stays scheduled until `scheduledClubMatchesBefore` brings it up on the next advance.
+  const userMatch = scheduledClubMatchesBefore(
+    snapshot.matches,
+    snapshot.playerClubId,
+    nextDate,
+  )[0]
 
   const matchesToSimulateInBackground = matchesToSimulate
-    .filter((m) => m.id !== userMatch?.id)
+    .filter((match) => !involvesClub(match, snapshot.playerClubId))
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
   const completedMatches: Match[] = []
@@ -420,42 +424,14 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   // 9. Prepare User Live Match if present
-  let liveMatch: Match | undefined
-  if (userMatch) {
-    const homeClubId = userMatch.homeClubId ?? userMatch.homeClub?.id ?? ''
-    const awayClubId = userMatch.awayClubId ?? userMatch.awayClub?.id ?? ''
-    const homeRoster = Array.from(currentPlayersById.values()).filter(
-      (p) => p.clubId === homeClubId,
-    )
-    const awayRoster = Array.from(currentPlayersById.values()).filter(
-      (p) => p.clubId === awayClubId,
-    )
-
-    const homeInput = createTeamMatchInput(
-      homeClubId,
-      homeRoster,
-      userMatch.competitionId,
-      homeClubId === snapshot.playerClubId ? (snapshot.savedTactics ?? undefined) : undefined,
-    )
-    const awayInput = createTeamMatchInput(
-      awayClubId,
-      awayRoster,
-      userMatch.competitionId,
-      awayClubId === snapshot.playerClubId ? (snapshot.savedTactics ?? undefined) : undefined,
-    )
-
-    const scheduledMatch = { ...userMatch }
-    delete scheduledMatch.result
-    liveMatch = {
-      ...scheduledMatch,
-      homeClubId,
-      awayClubId,
-      status: 'live',
-      events: [],
-      tactics: { home: homeInput.tactics, away: awayInput.tactics },
-      stats: emptyMatchStats(),
-    }
-  }
+  const liveMatch = userMatch
+    ? createLiveMatch(
+        userMatch,
+        Array.from(currentPlayersById.values()),
+        snapshot.playerClubId,
+        snapshot.savedTactics,
+      )
+    : undefined
 
   // 10. Cup Competitions Progression
   const newMatches: Match[] = []
@@ -472,107 +448,24 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
 
   for (const cup of cupCompetitions) {
     const cupMatches = allMatchesByComp.get(cup.id) ?? []
-    const nextCupDate = new Date(nextDate)
-    nextCupDate.setUTCDate(nextCupDate.getUTCDate() + 14)
-
-    const adv = advanceCupRound(
+    const progress = progressCup({
+      saveId: snapshot.saveId,
+      playerClubId: snapshot.playerClubId,
+      date: nextDate,
       cup,
-      cupMatches,
-      nextCupDate,
-      hashSeed(`${snapshot.saveId}:${cup.id}:${cup.rounds.length}`),
-    )
+      matches: cupMatches,
+      clubs: Array.from(currentClubsById.values()),
+    })
+    if (!progress) continue
 
-    if (!adv.ready) continue
-
-    if (adv.updatedMatches && adv.updatedMatches.length > 0) {
-      for (const m of adv.updatedMatches) {
-        const idx = completedMatches.findIndex((cm) => cm.id === m.id)
-        if (idx >= 0) completedMatches[idx] = m
-        else completedMatches.push(m)
-      }
+    for (const match of progress.updatedMatches) {
+      const index = completedMatches.findIndex((completed) => completed.id === match.id)
+      if (index >= 0) completedMatches[index] = match
+      else completedMatches.push(match)
     }
-
-    if (adv.finished && adv.championId) {
-      const updatedCup = { ...cup, championId: adv.championId }
-      competitionById.set(cup.id, updatedCup)
-      const champName = currentClubsById.get(adv.championId)?.name ?? adv.championId
-      inboxMessages.push({
-        id: `inbox_cup_champ_${cup.id}_${cup.seasonId}`,
-        clubId: snapshot.playerClubId,
-        date: nextDate,
-        category: 'competition',
-        title: `${cup.name}: ${champName} é campeão!`,
-        subtitle: `Temporada ${cup.seasonId} encerrada`,
-        read: false,
-        actionRoute: '/game/competitions',
-      })
-    } else if (adv.round && adv.newMatches) {
-      const updatedCup = { ...cup, rounds: [...cup.rounds, adv.round] }
-      competitionById.set(cup.id, updatedCup)
-      newMatches.push(...adv.newMatches)
-
-      const userTie = adv.newMatches.find((m) => {
-        const h = m.homeClubId ?? m.homeClub?.id
-        const a = m.awayClubId ?? m.awayClub?.id
-        return h === snapshot.playerClubId || a === snapshot.playerClubId
-      })
-      const userTieHome = userTie?.homeClubId ?? userTie?.homeClub?.id
-      const userTieAway = userTie?.awayClubId ?? userTie?.awayClub?.id
-      const opponentId = userTie
-        ? userTieHome === snapshot.playerClubId
-          ? userTieAway
-          : userTieHome
-        : null
-      const opponentName = opponentId
-        ? (currentClubsById.get(opponentId)?.name ?? opponentId)
-        : null
-      const isHome = userTieHome === snapshot.playerClubId
-      const playerClubName =
-        currentClubsById.get(snapshot.playerClubId)?.name ?? snapshot.playerClubId
-      const formattedDate = new Date(userTie?.date ?? nextDate).toLocaleDateString([], {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      })
-
-      const matchupsList = adv.newMatches
-        .map((m) => {
-          const hId = m.homeClubId ?? m.homeClub?.id ?? ''
-          const aId = m.awayClubId ?? m.awayClub?.id ?? ''
-          const h = currentClubsById.get(hId)?.name ?? hId
-          const a = currentClubsById.get(aId)?.name ?? aId
-          const isUserMatch = hId === snapshot.playerClubId || aId === snapshot.playerClubId
-          return `${isUserMatch ? '⭐ ' : '• '}${h} vs ${a}`
-        })
-        .join('\n')
-
-      const bodyText = [
-        `A diretoria de competições oficializou o sorteio dos confrontos da Fase ${adv.round.number} da ${cup.name}.`,
-        '',
-        userTie
-          ? `CONFRONTO DO SEU CLUBE:\n${playerClubName} vs ${opponentName}\nMando: ${isHome ? 'Em casa (Mandante)' : 'Fora de casa (Visitante)'} • Data: ${formattedDate}`
-          : 'Seu clube não disputa partidas nesta fase ou já está classificado para a etapa seguinte.',
-        '',
-        `TODOS OS CONFRONTOS SORTEADOS (${adv.newMatches.length} jogos):`,
-        matchupsList,
-        '',
-        'Acesse a tela de Competições para conferir o chaveamento completo do torneio.',
-      ].join('\n')
-
-      inboxMessages.push({
-        id: `inbox_cup_draw_${cup.id}_r${adv.round.number}`,
-        clubId: snapshot.playerClubId,
-        date: nextDate,
-        category: 'competition',
-        title: `${cup.name}: Fase ${adv.round.number} sorteada`,
-        subtitle: opponentName
-          ? `Seu confronto: vs ${opponentName} (${adv.newMatches.length} jogos)`
-          : `${adv.newMatches.length} confrontos definidos no mata-mata`,
-        body: bodyText,
-        read: false,
-        actionRoute: '/game/competitions',
-      })
-    }
+    competitionById.set(cup.id, progress.cup)
+    newMatches.push(...progress.newMatches)
+    if (progress.message) inboxMessages.push(progress.message)
   }
 
   // 11. Standings Recalculation for leagues with completed matches

@@ -5,6 +5,7 @@ import {
   applyMatchConsequences,
   baseCompetitionId,
   calculateStandings,
+  createLiveMatch,
   createNextSeasonCompetition,
   createTeamMatchInput,
   buildTactics,
@@ -13,6 +14,7 @@ import {
   isSeasonComplete,
   planSeasonRollover,
   planWeek,
+  scheduledClubMatchesBefore,
   simulateMatch,
 } from '../src'
 
@@ -214,8 +216,9 @@ function playCareer(): SeasonReport[] {
       world.put(world.competitions, patch.updatedCompetitions)
       currentDate = patch.nextDate
 
-      if (patch.liveMatch) {
-        const live = patch.liveMatch
+      let next = patch.liveMatch
+      while (next) {
+        const live: Match = next
         const { home, away } = live.tactics
         const result = simulateMatch(
           { clubId: live.homeClubId, tactics: home, players: home.players ?? [] },
@@ -236,6 +239,12 @@ function playCareer(): SeasonReport[] {
           ),
         )
         world.put(world.matches, [{ ...live, status: 'simulated', ...result }])
+        const pending = scheduledClubMatchesBefore(
+          world.list(world.matches),
+          USER_CLUB,
+          currentDate,
+        )[0]
+        next = pending && createLiveMatch(pending, world.list(world.players), USER_CLUB)
       }
 
       for (const clubId of world.clubs.keys()) {
