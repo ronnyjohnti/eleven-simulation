@@ -352,32 +352,37 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       let attack = 0
       let defense = 0
       let possession = 0
+      const contributions: TeamMatchState['contributions'] = new Map()
       for (const player of active) {
         player.fitness = Math.max(0, player.fitness - modifiers.fatigueRate * 0.1)
         const lineupEntry = state.lineup.find((entry) => entry.playerId === player.id)
         const position = (lineupEntry ? lineupEntry.position : 'CM') as PositionCode
         const strength = calculateEffectiveStrength(player, position, modifiers)
+        contributions.set(player.id, strength)
         attack += strength.attack
         defense += strength.defense
         possession += strength.possession
       }
-      return { attack, defense, possession, overall: attack + defense + possession }
+      return {
+        strength: { attack, defense, possession, overall: attack + defense + possession },
+        contributions,
+      }
     }
 
-    const homeStrength = getTeamStrength(homeActive, this.homeSubState, homeModifiers)
-    const awayStrength = getTeamStrength(awayActive, this.awaySubState, awayModifiers)
-    const totalPossession = homeStrength.possession + awayStrength.possession || 1
-    this.homePossessionTotal += homeStrength.possession / totalPossession
+    const homeTeam = getTeamStrength(homeActive, this.homeSubState, homeModifiers)
+    const awayTeam = getTeamStrength(awayActive, this.awaySubState, awayModifiers)
+    const totalPossession = homeTeam.strength.possession + awayTeam.strength.possession || 1
+    this.homePossessionTotal += homeTeam.strength.possession / totalPossession
 
     const homeMatchState: TeamMatchState = {
       clubId: this.home.clubId,
-      strength: homeStrength,
+      ...homeTeam,
       modifiers: homeModifiers,
       activePlayers: homeActive,
     }
     const awayMatchState: TeamMatchState = {
       clubId: this.away.clubId,
-      strength: awayStrength,
+      ...awayTeam,
       modifiers: awayModifiers,
       activePlayers: awayActive,
     }

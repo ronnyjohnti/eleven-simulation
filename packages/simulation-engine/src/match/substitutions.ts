@@ -88,7 +88,10 @@ export function processSubstitutions(
 
       // Find familiarity with candidate's position
       const posFam = subPlayer.positions.find((p) => p.code === candidate.entry.position)
-      const familiarity = posFam ? posFam.familiarity : 10 // Baseline penalty for wrong position
+      // Baseline penalty for wrong position; goalkeepers and outfielders only swap as a last resort
+      const crossesGoalLine =
+        subPlayer.positions.some((p) => p.code === 'GK') !== (candidate.entry.position === 'GK')
+      const familiarity = posFam ? posFam.familiarity : crossesGoalLine ? 1 : 10
 
       // Combine familiarity and fitness to get a score
       const score = familiarity * (subPlayer.fitness / 100)

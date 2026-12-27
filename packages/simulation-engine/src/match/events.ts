@@ -8,6 +8,8 @@ export interface TeamMatchState {
   strength: EffectiveStrength
   modifiers: TacticalModifiers
   activePlayers: Player[]
+  /** Strength each active player adds to the team, by player id. */
+  contributions: Map<string, EffectiveStrength>
 }
 
 export interface MinuteStatsUpdate {
@@ -35,6 +37,76 @@ export interface MinuteResult {
 function getRandomPlayer(players: Player[], rng: SeededRandom): Player | undefined {
   if (players.length === 0) return undefined
   return players[rng.nextInt(0, players.length - 1)]
+}
+
+/** Picks a player with probability proportional to their weight. */
+function getWeightedPlayer(
+  players: Player[],
+  weightOf: (player: Player) => number,
+  rng: SeededRandom,
+): Player | undefined {
+  const total = players.reduce((sum, player) => sum + weightOf(player), 0)
+  if (total <= 0) return getRandomPlayer(players, rng)
+  let remaining = rng.next() * total
+  for (const player of players) {
+    remaining -= weightOf(player)
+    if (remaining < 0) return player
+  }
+  return players.at(-1)
+}
+
+// Calibrated on real leagues for about 2.7 goals and 25 shots per match between balanced
+// teams. `match-calibration.test.ts` guards these numbers.
+const BASE_SHOT_CHANCE = 0.17
+const MAX_SHOT_CHANCE = 0.4
+const MIN_SHOT_XG = 0.03
+const SHOT_XG_RANGE = 0.15
+const SHOT_ON_TARGET_CHANCE = 0.35
+const ASSIST_CHANCE = 0.65
+
+/** One minute of a team attacking: at most one shot, whose chance of a goal equals its xG. */
+function simulateAttack(
+  minute: number,
+  team: TeamMatchState,
+  opponent: TeamMatchState,
+  side: 'home' | 'away',
+  rng: SeededRandom,
+): { xG: number; onTarget: boolean; goal?: MatchEvent } | null {
+  // The team strengths already include the tactical attack and defense bonuses
+  const advantage = team.strength.attack / (opponent.strength.defense || 1)
+  const shotChance = Math.min(MAX_SHOT_CHANCE, BASE_SHOT_CHANCE * advantage)
+  if (rng.next() >= shotChance) return null
+
+  const xG = MIN_SHOT_XG + rng.next() * SHOT_XG_RANGE
+  if (rng.next() >= SHOT_ON_TARGET_CHANCE) return { xG, onTarget: false }
+  if (rng.next() >= xG / SHOT_ON_TARGET_CHANCE) return { xG, onTarget: true }
+
+  const scorer = getWeightedPlayer(
+    team.activePlayers,
+    (player) => team.contributions.get(player.id)?.attack ?? 0,
+    rng,
+  )
+  const assister =
+    rng.next() < ASSIST_CHANCE
+      ? getWeightedPlayer(
+          team.activePlayers.filter((player) => player.id !== scorer?.id),
+          (player) => team.contributions.get(player.id)?.possession ?? 0,
+          rng,
+        )
+      : undefined
+  const scored = `Goal! ${scorer?.name || 'A player'} scores for the ${side} team`
+  return {
+    xG,
+    onTarget: true,
+    goal: {
+      minute,
+      type: 'goal',
+      playerId: scorer?.id,
+      relatedPlayerId: assister?.id,
+      clubId: team.clubId,
+      description: assister ? `${scored} (Assist: ${assister.name}).` : `${scored}.`,
+    },
+  }
 }
 
 /**
@@ -67,68 +139,25 @@ export function simulateMinute(
   const events: MatchEvent[] = []
 
   // 1. Attacks, Chances, and Goals
-  const homeAttAdvantage = home.strength.attack / (away.strength.defense || 1)
-  const awayAttAdvantage = away.strength.attack / (home.strength.defense || 1)
-
-  // Base chance per minute for a shot is ~3% scaled by advantage and tactical bonuses
-  const homeShotChance = 0.03 * homeAttAdvantage * home.modifiers.attackBonus
-  const awayShotChance = 0.03 * awayAttAdvantage * away.modifiers.attackBonus
-
-  // Home attack
-  if (rng.next() < homeShotChance) {
+  const homeAttack = simulateAttack(minute, home, away, 'home', rng)
+  if (homeAttack) {
     stats.homeShots++
-    const xG = rng.next() * 0.2 + 0.05 // Random xG between 0.05 and 0.25
-    stats.homexG += xG
-
-    if (rng.next() < 0.4) {
-      // 40% chance of a shot being on target
-      stats.homeShotsOnTarget++
-
-      // Goal probability correlates with xG
-      if (rng.next() < xG * 2.5) {
-        stats.homeGoals++
-        const scorer = getRandomPlayer(home.activePlayers, rng)
-        const candidates = home.activePlayers.filter((p) => p.id !== scorer?.id)
-        const assister = candidates.length > 0 && rng.next() < 0.65 ? getRandomPlayer(candidates, rng) : undefined
-        events.push({
-          minute,
-          type: 'goal',
-          playerId: scorer?.id,
-          relatedPlayerId: assister?.id,
-          clubId: home.clubId,
-          description: assister
-            ? `Goal! ${scorer?.name || 'A player'} scores for the home team (Assist: ${assister.name}).`
-            : `Goal! ${scorer?.name || 'A player'} scores for the home team.`,
-        })
-      }
+    stats.homexG += homeAttack.xG
+    if (homeAttack.onTarget) stats.homeShotsOnTarget++
+    if (homeAttack.goal) {
+      stats.homeGoals++
+      events.push(homeAttack.goal)
     }
   }
 
-  // Away attack
-  if (rng.next() < awayShotChance) {
+  const awayAttack = simulateAttack(minute, away, home, 'away', rng)
+  if (awayAttack) {
     stats.awayShots++
-    const xG = rng.next() * 0.2 + 0.05
-    stats.awayxG += xG
-
-    if (rng.next() < 0.4) {
-      stats.awayShotsOnTarget++
-
-      if (rng.next() < xG * 2.5) {
-        stats.awayGoals++
-        const scorer = getRandomPlayer(away.activePlayers, rng)
-        const candidates = away.activePlayers.filter((p) => p.id !== scorer?.id)
-        const assister = candidates.length > 0 && rng.next() < 0.65 ? getRandomPlayer(candidates, rng) : undefined
-        events.push({
-          minute,
-          type: 'goal',
-          playerId: scorer?.id,
-          relatedPlayerId: assister?.id,
-          clubId: away.clubId,
-          description: assister
-            ? `Goal! ${scorer?.name || 'A player'} scores for the away team (Assist: ${assister.name}).`
-            : `Goal! ${scorer?.name || 'A player'} scores for the away team.`,
-        })
-      }
+    stats.awayxG += awayAttack.xG
+    if (awayAttack.onTarget) stats.awayShotsOnTarget++
+    if (awayAttack.goal) {
+      stats.awayGoals++
+      events.push(awayAttack.goal)
     }
   }
 
