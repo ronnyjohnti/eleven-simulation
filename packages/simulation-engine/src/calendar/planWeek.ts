@@ -21,6 +21,7 @@ import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
 import { generateAIOffers } from '../transfer/ai-market'
 import { simulateMatch, type TeamMatchInput } from '../match/simulator'
+import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
 import { applyMatchConsequences } from '../match/consequences'
 import { createTeamMatchInput } from '../match/tactics'
 import { advanceCupRound } from '../competition/cup'
@@ -374,25 +375,45 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       (p) => p.clubId === awayClubId,
     )
 
-    const homeInput: TeamMatchInput = createTeamMatchInput(homeClubId, homeRoster)
-    const awayInput: TeamMatchInput = createTeamMatchInput(awayClubId, awayRoster)
+    const homeInput: TeamMatchInput = createTeamMatchInput(
+      homeClubId,
+      homeRoster,
+      match.competitionId,
+    )
+    const awayInput: TeamMatchInput = createTeamMatchInput(
+      awayClubId,
+      awayRoster,
+      match.competitionId,
+    )
 
     const result = simulateMatch(homeInput, awayInput, match.seed)
+    const competition = competitionById.get(match.competitionId)
     const completedMatch: Match = {
       ...match,
       homeClubId,
       awayClubId,
       status: 'simulated',
       ...result,
+      suspensions: getMatchSuspensions(
+        { ...match, events: result.events },
+        result.playerPerformances,
+        [...homeRoster, ...awayRoster],
+        getDisciplineRules(match.competitionId, competition),
+      ),
     }
     delete completedMatch.liveState
     completedMatches.push(completedMatch)
 
     // FOLD consequences into currentPlayersById so next matches see updated fitness/history
-    const competition = competitionById.get(match.competitionId)
     const seasonId = competition?.seasonId ?? new Date(match.date).getUTCFullYear().toString()
     const matchPlayers = [...homeRoster, ...awayRoster]
-    const updatedMatchPlayers = applyMatchConsequences(match, result, matchPlayers, seasonId)
+    const updatedMatchPlayers = applyMatchConsequences(
+      match,
+      result,
+      matchPlayers,
+      seasonId,
+      competition,
+    )
     for (const player of updatedMatchPlayers) {
       currentPlayersById.set(player.id, player)
     }
@@ -413,11 +434,13 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     const homeInput = createTeamMatchInput(
       homeClubId,
       homeRoster,
+      userMatch.competitionId,
       homeClubId === snapshot.playerClubId ? (snapshot.savedTactics ?? undefined) : undefined,
     )
     const awayInput = createTeamMatchInput(
       awayClubId,
       awayRoster,
+      userMatch.competitionId,
       awayClubId === snapshot.playerClubId ? (snapshot.savedTactics ?? undefined) : undefined,
     )
 

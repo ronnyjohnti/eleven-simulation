@@ -247,7 +247,7 @@ describe('calendar save flow', () => {
     const affectedPlayerAfterMatch = await playersTable.get(affectedPlayer.id)
     expect(affectedPlayerAfterMatch?.fitness).toBe(72)
     expect(affectedPlayerAfterMatch?.injuryMatchesRemaining).toBe(1)
-    expect(affectedPlayerAfterMatch?.suspensionMatchesRemaining).toBe(1)
+    expect(affectedPlayerAfterMatch?.discipline?.['br-serie-a']?.suspensionMatchesRemaining).toBe(1)
     expect(affectedPlayerAfterMatch?.history[0]).toMatchObject({
       appearances: 1,
       goals: 1,

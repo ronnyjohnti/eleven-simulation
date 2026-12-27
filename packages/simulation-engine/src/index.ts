@@ -125,6 +125,12 @@ export {
 } from './match/substitutionImpact'
 export { applyMatchConsequences } from './match/consequences'
 export {
+  getDisciplineRules,
+  getMatchSuspensions,
+  getSuspension,
+  isOneYellowFromBan,
+} from './competition/discipline'
+export {
   buildTactics,
   createTeamMatchInput,
   replaceUnavailablePlayers,

@@ -306,6 +306,7 @@
                     >
                       {{ t('squad.statusBadges.rested') }}
                     </span>
+                    <DisciplineBadge :suspension="suspensionOf(player)" :at-risk="isAtRisk(player)" />
                   </div>
                   <span class="font-label-xs text-[11px] text-on-surface-variant">
                     {{ t('squad.kpi.ageYears', { age: player.age }) }} • {{ formatFoot(player.dominantFoot) }}
@@ -491,6 +492,13 @@
                   {{ t('squad.statusBadges.injured') }}
                 </span>
                 <span
+                  v-else-if="suspensionOf(player) > 0"
+                  class="inline-flex items-center gap-1 text-error font-label-xs text-xs font-semibold"
+                >
+                  <span class="material-symbols-outlined text-[14px]">block</span>
+                  {{ t('squad.statusBadges.suspended') }}
+                </span>
+                <span
                   v-else-if="player.fitness < 70"
                   class="inline-flex items-center gap-1 text-tertiary-container font-label-xs text-xs font-semibold"
                 >
@@ -613,6 +621,8 @@
 </template>
 
 <script setup lang="ts">
+import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
+import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -641,6 +651,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const router = useRouter()
+const { suspensionOf, isAtRisk } = useNextMatchDiscipline()
 
 const searchQuery = ref('')
 const selectedSector = ref<'all' | 'gk' | 'def' | 'mid' | 'att'>('all')

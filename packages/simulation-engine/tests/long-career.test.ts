@@ -225,7 +225,16 @@ function playCareer(): SeasonReport[] {
         const involved = world
           .list(world.players)
           .filter((p) => p.clubId === live.homeClubId || p.clubId === live.awayClubId)
-        world.put(world.players, applyMatchConsequences(live, result, involved, String(year)))
+        world.put(
+          world.players,
+          applyMatchConsequences(
+            live,
+            result,
+            involved,
+            String(year),
+            world.competitions.get(live.competitionId),
+          ),
+        )
         world.put(world.matches, [{ ...live, status: 'simulated', ...result }])
       }
 
@@ -343,15 +352,19 @@ describe('saved lineup revalidation', () => {
   const squad = makeSquad(club, new SeededRandom(3))
   const saved = buildTactics(squad)
 
-  it.each(['suspensionMatchesRemaining', 'injuryMatchesRemaining'] as const)(
+  const suspended = { yellowCards: 3, suspensionMatchesRemaining: 1 }
+  it.each<[string, Partial<Player>]>([
+    ['a suspension', { discipline: { 'br-serie-a': suspended } }],
+    ['an injury', { injuryMatchesRemaining: 1 }],
+  ])(
     'replaces starters and substitutes with %s',
-    (field) => {
+    (_, unavailable) => {
       const keeperId = saved.lineup[0]!.playerId!
       const benched = saved.substitutes[0] as Player
       const roster = squad.map((player) =>
-        player.id === keeperId || player.id === benched.id ? { ...player, [field]: 1 } : player,
+        player.id === keeperId || player.id === benched.id ? { ...player, ...unavailable } : player,
       )
-      const { tactics } = createTeamMatchInput(club.id, roster, saved)
+      const { tactics } = createTeamMatchInput(club.id, roster, 'br-serie-a', saved)
       const ids = tactics.lineup.map((entry) => entry.playerId)
 
       expect(new Set(ids).size).toBe(11)
@@ -363,8 +376,15 @@ describe('saved lineup revalidation', () => {
     },
   )
 
+  it('fields a player who is suspended in another competition only', () => {
+    const roster = squad.map((player) => ({ ...player, discipline: { 'br-copa': suspended } }))
+    const { tactics } = createTeamMatchInput(club.id, roster, 'br-serie-a', saved)
+    expect(tactics.lineup.map((e) => e.playerId)).toEqual(saved.lineup.map((e) => e.playerId))
+    expect(() => createTeamMatchInput(club.id, roster, 'br-copa', saved)).toThrow('fewer than 11')
+  })
+
   it('keeps a fully available lineup unchanged', () => {
-    const { tactics } = createTeamMatchInput(club.id, squad, saved)
+    const { tactics } = createTeamMatchInput(club.id, squad, 'br-serie-a', saved)
     expect(tactics.lineup).toEqual(saved.lineup)
     expect(tactics.substitutes).toEqual(saved.substitutes)
   })

@@ -5,6 +5,8 @@ import {
   advanceCupRound,
   applyMatchConsequences,
   calculateStandings,
+  getDisciplineRules,
+  getMatchSuspensions,
   hashSeed,
   isSeasonComplete,
   planSeasonRollover,
@@ -162,13 +164,25 @@ export const useCalendarStore = defineStore('calendar', () => {
     const competition = await db.competitions.get(match.competitionId)
     const seasonId = competition?.seasonId ?? new Date(match.date).getUTCFullYear().toString()
 
-    const updatedPlayers = applyMatchConsequences(match, result, matchPlayers, seasonId)
+    const updatedPlayers = applyMatchConsequences(
+      match,
+      result,
+      matchPlayers,
+      seasonId,
+      competition,
+    )
     const completedMatch: Match = {
       ...match,
       homeClubId,
       awayClubId,
       status: 'simulated',
       ...result,
+      suspensions: getMatchSuspensions(
+        { ...match, events: result.events },
+        result.playerPerformances,
+        matchPlayers,
+        getDisciplineRules(match.competitionId, competition),
+      ),
     }
     delete completedMatch.liveState
 

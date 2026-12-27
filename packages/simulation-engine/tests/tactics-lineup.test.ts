@@ -60,7 +60,7 @@ describe('automatic lineup', () => {
   })
 
   it('keeps the chosen formation and style when no lineup was saved', () => {
-    const { tactics } = createTeamMatchInput('club', squad, {
+    const { tactics } = createTeamMatchInput('club', squad, 'br-serie-a', {
       formation: '3-5-2',
       style: 'offensive',
       instructions: ['high_press'],

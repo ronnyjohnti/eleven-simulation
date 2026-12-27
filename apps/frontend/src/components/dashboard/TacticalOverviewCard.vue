@@ -117,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -172,6 +173,8 @@ const POSITION_COORDS: Record<PositionCode, { x: number; y: number }> = {
   ST: { x: 88, y: 50 },
 }
 
+const { isUnavailable } = useNextMatchDiscipline()
+
 const playerMap = computed(() => new Map(props.squad.map((p) => [p.id, p])))
 
 const starters = computed(() => {
@@ -185,9 +188,7 @@ const starters = computed(() => {
       .slice(0, 11)
   }
   // Without a saved lineup, show the same team the engine will field
-  const available = props.squad.filter(
-    (player) => !player.injuryMatchesRemaining && !player.suspensionMatchesRemaining,
-  )
+  const available = props.squad.filter((player) => !isUnavailable(player))
   if (available.length < 11) return []
   return buildTactics(available, props.tactics.formation).lineup.flatMap((entry) =>
     entry.player ? [{ player: entry.player, pos: entry.position as PositionCode }] : [],

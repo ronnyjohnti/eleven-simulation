@@ -9,6 +9,7 @@ import {
   TACTICAL_ZONE_LAYOUT_VERSION,
 } from '@eleven/shared-types'
 import type { Formation, LineupEntry, Player, PositionCode } from '@eleven/shared-types'
+import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
 import playersRepo from '@/db/repositories/playersRepo'
 import type { PitchPlayer, PitchZone } from '@/components/app/FootballPitch.vue'
 import type { TacticsContextMenu } from '@/components/tactics/TacticsContextMenus.vue'
@@ -43,6 +44,7 @@ export function useTacticsLineup() {
   const { t } = useI18n()
   const saveStore = useSaveStore()
   const tacticsStore = useTacticsStore()
+  const { isUnavailable } = useNextMatchDiscipline()
 
   const players = ref<Player[]>([])
   const selectedPlayerId = ref('')
@@ -272,7 +274,12 @@ export function useTacticsLineup() {
   function autoPickSquad(): void {
     const setup = tacticsStore.currentSetup
     if (!setup) return
-    const next = buildAutoPickSetup(setup, players.value, currentFormation.value)
+    const next = buildAutoPickSetup(
+      setup,
+      players.value,
+      currentFormation.value,
+      isUnavailable,
+    )
     if (!next) {
       statusMessage.value = t('tacticsView.gkRequired')
       return

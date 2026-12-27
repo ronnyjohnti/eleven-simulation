@@ -59,13 +59,21 @@
           </div>
 
           <!-- Availability badges -->
-          <div v-if="availabilityLabels.length" class="flex flex-wrap gap-2 mt-1" role="status">
+          <div v-if="availabilityLabels.length || atRiskLabels.length" class="flex flex-wrap gap-2 mt-1" role="status">
             <span
               v-for="label in availabilityLabels"
               :key="label"
               class="px-2 py-0.5 rounded bg-error-container/30 border border-error/50 text-error text-label-xs font-label-xs font-semibold flex items-center gap-1"
             >
               <span class="material-symbols-outlined text-[14px]">warning</span>
+              {{ label }}
+            </span>
+            <span
+              v-for="label in atRiskLabels"
+              :key="label"
+              class="px-2 py-0.5 rounded bg-tertiary-container/15 border border-tertiary-container/50 text-tertiary-container text-label-xs font-label-xs font-semibold flex items-center gap-1"
+            >
+              <span class="material-symbols-outlined text-[14px]">style</span>
               {{ label }}
             </span>
           </div>
@@ -151,9 +159,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Player, Club } from '@eleven/shared-types'
+import type { Club, Competition, Player } from '@eleven/shared-types'
+import { getDisciplineRules, getSuspension, isOneYellowFromBan } from '@eleven/simulation-engine'
+import competitionsRepo from '@/db/repositories/competitionsRepo'
+import { useCalendarStore } from '@/stores/useCalendarStore'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
@@ -166,6 +177,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const calendarStore = useCalendarStore()
 
 const shirtNumberText = computed(() =>
   props.player.shirtNumber != null ? `#${props.player.shirtNumber}` : '—',
@@ -191,13 +203,36 @@ const footText = computed(() => {
   }
 })
 
+const competitions = ref<Competition[]>([])
+onMounted(async () => {
+  competitions.value = await competitionsRepo.getCurrentSeason()
+})
+
+const atRiskLabels = computed(() =>
+  competitions.value.flatMap((competition) => {
+    const nextMatch = calendarStore.upcomingMatches.find(
+      (match) =>
+        match.competitionId === competition.id &&
+        (match.homeClubId === props.player.clubId || match.awayClubId === props.player.clubId),
+    )
+    if (!nextMatch) return []
+    const rules = getDisciplineRules(competition.id, competition)
+    if (!isOneYellowFromBan(props.player, competition.id, nextMatch.round, rules)) return []
+    const count = props.player.discipline?.[competition.id]?.yellowCards ?? 0
+    return [t('squad.oneYellowFromBanInCompetition', { competition: competition.name, count })]
+  }),
+)
+
 const availabilityLabels = computed(() => {
   const labels: string[] = []
   if (props.player.injuryMatchesRemaining) {
     labels.push(t('squad.injuredForMatches', { count: props.player.injuryMatchesRemaining }))
   }
-  if (props.player.suspensionMatchesRemaining) {
-    labels.push(t('squad.suspendedForMatches', { count: props.player.suspensionMatchesRemaining }))
+  for (const competition of competitions.value) {
+    const count = getSuspension(props.player, competition.id)
+    if (count > 0) {
+      labels.push(t('squad.suspendedInCompetition', { competition: competition.name, count }))
+    }
   }
   return labels
 })

@@ -51,6 +51,12 @@ export interface PlayerLoan {
   wageSharePercentage?: number // 0-100
 }
 
+/** Cartões e suspensão de um jogador em uma competição */
+export interface PlayerDiscipline {
+  yellowCards: number
+  suspensionMatchesRemaining: number
+}
+
 export interface Player {
   id: string
   name: string
@@ -72,7 +78,7 @@ export interface Player {
   morale: number // 0-100
   fitness: number // 0-100
   injuryMatchesRemaining?: number
-  suspensionMatchesRemaining?: number
+  discipline?: Record<string, PlayerDiscipline> // Por id da competição
   contractUntil: string // ISO date
   salary: number
   value: number

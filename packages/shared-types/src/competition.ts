@@ -16,6 +16,18 @@ export interface PrizeMoney {
   participation?: number
 }
 
+export interface YellowCardBan {
+  yellowCards: number // Total de amarelos na competição que gera a suspensão
+  matches: number // Partidas de suspensão
+  untilRound?: number // Só vale se o cartão sair até esta rodada
+}
+
+export interface DisciplineRules {
+  yellowCardBans: YellowCardBan[] // Em ordem crescente de amarelos
+  repeatEvery?: number // Após o último degrau, suspende 1 partida a cada N amarelos
+  clearYellowsAfterRound?: number // Zera os amarelos ao fim desta rodada/fase
+}
+
 export interface CompetitionRules {
   teamCount: number
   format?: CompetitionFormat
@@ -28,6 +40,7 @@ export interface CompetitionRules {
   continentalSpots?: number // Quantidade de classificados para continentais
   pointsForWin: number
   prizes?: PrizeMoney // Valores dos prêmios
+  discipline?: DisciplineRules // Suspensão por acúmulo de cartões
 }
 
 export interface Round {

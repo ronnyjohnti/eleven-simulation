@@ -1,3 +1,4 @@
+import { getSuspension } from '../competition/discipline'
 import { DEFAULT_FORMATION } from '../constants'
 import { calculateFamiliarityMultiplier } from './strength'
 import type {
@@ -296,13 +297,14 @@ function resolveTactics(players: Player[], saved?: TacticalSetup | null): Tactic
 export function createTeamMatchInput(
   clubId: string,
   roster: Player[],
+  competitionId: string,
   tacticsOverride?: TacticalSetup | null,
 ): { clubId: string; tactics: TacticalSetup; players: Player[] } {
   const availablePlayers = roster.filter(
     (player) =>
       player.clubId === clubId &&
       !player.injuryMatchesRemaining &&
-      !player.suspensionMatchesRemaining,
+      getSuspension(player, competitionId) === 0,
   )
   if (availablePlayers.length < 11) {
     throw new Error(`Club "${clubId}" has fewer than 11 available players`)

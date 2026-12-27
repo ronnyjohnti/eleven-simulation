@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -166,6 +167,8 @@ const props = defineProps<Props>()
 const { t } = useI18n()
 
 const CIRCUMFERENCE = 2 * Math.PI * 22 // ~138.23
+
+const { suspensionOf, yellowCardsOf, isAtRisk, isUnavailable } = useNextMatchDiscipline()
 
 const avgFitness = computed(() => {
   if (props.squad.length === 0) return 0
@@ -195,17 +198,15 @@ const moraleStatus = computed(() => {
 })
 
 const unavailableCount = computed(
-  () =>
-    props.squad.filter(
-      (p) => (p.injuryMatchesRemaining ?? 0) > 0 || (p.suspensionMatchesRemaining ?? 0) > 0,
-    ).length,
+  () => props.squad.filter(isUnavailable).length,
 )
 
 const highlightedPlayers = computed(() => {
   // Prioritize injured, suspended, then most fatigued (lowest fitness)
   const scored = props.squad.map((p) => {
     const injured = p.injuryMatchesRemaining ?? 0
-    const suspended = p.suspensionMatchesRemaining ?? 0
+    const suspended = suspensionOf(p)
+    const atRisk = isAtRisk(p)
     const fitness = Math.round(p.fitness ?? 80)
     const ovr = calculatePlayerOverall(p)
     const pos = primaryPosition(p)
@@ -214,6 +215,7 @@ const highlightedPlayers = computed(() => {
     let priority = (100 - fitness) * 2
     if (injured > 0) priority += 500
     if (suspended > 0) priority += 400
+    else if (atRisk) priority += 300
     if (fitness < 75) priority += 200
 
     let subtitle = `${pos} • ${fitness < 75 ? t('dashboard.squadReadiness.fatigueAlert', { pos }) : t('dashboard.squadReadiness.stableFitness')}`
@@ -234,6 +236,11 @@ const highlightedPlayers = computed(() => {
       badgeColor = 'text-error bg-error/20 border border-error/40'
       statusTag = t('dashboard.squadReadiness.suspTag')
       statusTagClass = 'bg-error/25 border border-error text-error'
+    } else if (atRisk) {
+      subtitle = t('dashboard.squadReadiness.oneYellowFromBanLabel', { count: yellowCardsOf(p) })
+      subColor = 'text-tertiary-container'
+      statusTag = t('dashboard.squadReadiness.oneYellowFromBanTag')
+      statusTagClass = 'bg-tertiary-container/25 border border-tertiary-container text-tertiary-container'
     } else if (fitness < 75) {
       subtitle = t('dashboard.squadReadiness.fatigueAlert', { pos })
       subColor = 'text-tertiary-container'

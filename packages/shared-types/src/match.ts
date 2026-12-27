@@ -71,6 +71,13 @@ export interface MatchStats {
   awayxG: number
 }
 
+export interface MatchSuspension {
+  playerId: string
+  clubId: string
+  matches: number
+  reason: 'red_card' | 'yellow_cards'
+}
+
 export interface Match {
   id: string
   competitionId: string
@@ -92,6 +99,7 @@ export interface Match {
   seed: number
   liveState?: MatchSimulationSnapshot
   playerPerformances?: PlayerMatchPerformance[]
+  suspensions?: MatchSuspension[] // Suspensões geradas nesta partida
 }
 
 export function getMatchHomeClubId(match: Match): string {

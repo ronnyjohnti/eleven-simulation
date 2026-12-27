@@ -2,6 +2,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type {
+  Competition,
   Club,
   Formation,
   Match,
@@ -11,7 +12,13 @@ import type {
   PlayerMatchPerformance,
   PositionCode,
 } from '@eleven/shared-types'
-import { DEFAULT_FORMATION, projectSubstitutionImpact } from '@eleven/simulation-engine'
+import {
+  DEFAULT_FORMATION,
+  getDisciplineRules,
+  getMatchSuspensions,
+  projectSubstitutionImpact,
+} from '@eleven/simulation-engine'
+import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
@@ -70,6 +77,7 @@ export function useMatchLive() {
   const teamActionError = ref('')
   const selectedOutgoingId = ref('')
   const selectedIncomingId = ref('')
+  const competition = ref<Competition>()
   const playerDirectory = ref(new Map<string, Player>())
   const homeClub = ref<Club | null>(null)
   const awayClub = ref<Club | null>(null)
@@ -421,43 +429,33 @@ export function useMatchLive() {
   })
 
   const matchSuspendedPlayers = computed(() => {
-    const suspended: Array<{
-      playerId: string
-      player?: Player | undefined
-      clubId: string
-      reason: string
-    }> = []
-
-    for (const perf of matchPerformances.value) {
-      if (perf.redCards > 0 || perf.yellowCards >= 2) {
-        const player = playerDirectory.value.get(perf.playerId)
-        const clubId =
-          player?.clubId ??
-          (allEvents.value.find((e) => e.playerId === perf.playerId)?.clubId || '')
-        suspended.push({
-          playerId: perf.playerId,
-          player,
-          clubId,
-          reason:
-            perf.redCards > 0
-              ? t('match.postMatch.actionRedCard')
-              : t('match.postMatch.suspensionNotice'),
-        })
-      }
-    }
-
-    for (const ev of allEvents.value) {
-      if (ev.type === 'red_card' && ev.playerId && !suspended.some((s) => s.playerId === ev.playerId)) {
-        suspended.push({
-          playerId: ev.playerId,
-          player: playerDirectory.value.get(ev.playerId),
-          clubId: ev.clubId,
-          reason: t('match.postMatch.actionRedCard'),
-        })
-      }
-    }
-
-    return suspended
+    const current = match.value
+    if (!current) return []
+    // Records already include a finished match, so only its sendings-off can be recovered
+    const playersBefore =
+      current.status === 'simulated' ? [] : [...playerDirectory.value.values()]
+    const suspensions =
+      current.suspensions ??
+      getMatchSuspensions(
+        { ...current, events: allEvents.value },
+        matchPerformances.value,
+        playersBefore,
+        getDisciplineRules(current.competitionId, competition.value),
+      )
+    return suspensions.map(({ playerId, clubId, matches, reason }) => ({
+      playerId,
+      player: playerDirectory.value.get(playerId),
+      clubId,
+      isRedCard: reason === 'red_card',
+      reason: t('match.postMatch.suspensionLength', {
+        reason: t(
+          reason === 'red_card'
+            ? 'match.postMatch.actionRedCard'
+            : 'match.postMatch.yellowAccumulation',
+        ),
+        count: matches,
+      }),
+    }))
   })
 
   const matchInjuredPlayers = computed(() => {
@@ -672,12 +670,14 @@ export function useMatchLive() {
       }
       match.value = m
 
-      const [hClub, aClub, hPlayers, aPlayers] = await Promise.all([
+      const [hClub, aClub, hPlayers, aPlayers, matchCompetition] = await Promise.all([
         clubsRepo.getById(m.homeClubId),
         clubsRepo.getById(m.awayClubId),
         playersRepo.getByClubId(m.homeClubId),
         playersRepo.getByClubId(m.awayClubId),
+        competitionsRepo.getById(m.competitionId),
       ])
+      competition.value = matchCompetition
       homeClub.value = hClub ?? null
       awayClub.value = aClub ?? null
       const directory = new Map<string, Player>()

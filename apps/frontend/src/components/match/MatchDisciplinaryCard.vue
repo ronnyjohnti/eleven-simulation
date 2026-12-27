@@ -61,7 +61,7 @@
                   {{ s.player?.displayName || s.player?.name || s.playerId }}
                 </RouterLink>
                 <div class="flex items-center gap-1 text-[11px] text-error font-medium">
-                  <span>🟥</span>
+                  <span>{{ s.isRedCard ? '🟥' : '🟨' }}</span>
                   <span>{{ s.reason }}</span>
                 </div>
               </div>
@@ -152,6 +152,7 @@ const props = defineProps<{
     playerId: string
     player?: Player | undefined
     clubId: string
+    isRedCard: boolean
     reason: string
   }>
   injuredPlayers: Array<{

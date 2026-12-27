@@ -195,7 +195,7 @@ export function rolloverPlayersForNewSeason(
       fitness: 95,
       morale: Math.max(60, player.morale),
       injuryMatchesRemaining: 0,
-      suspensionMatchesRemaining: 0,
+      discipline: {},
       contractUntil: contractExpired ? fallbackContract : player.contractUntil,
       history: nextHistory,
     }

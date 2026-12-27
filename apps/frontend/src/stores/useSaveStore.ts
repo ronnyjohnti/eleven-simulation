@@ -16,6 +16,7 @@ import {
   calculateStandings,
   currentSeasonCompetitions,
   generateCupDraw,
+  getDisciplineRules,
   generateLeagueCalendar,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
@@ -266,6 +267,7 @@ export const useSaveStore = defineStore('save', () => {
           promotionSpots: isSerieB ? 4 : 0,
           relegationSpots: isSerieA ? 4 : isSerieB ? 4 : 2,
           pointsForWin: 3,
+          discipline: getDisciplineRules(lg.id),
         },
         standings: lg.clubIds.map((clubId) => ({
           clubId,
@@ -343,6 +345,7 @@ export const useSaveStore = defineStore('save', () => {
           promotionSpots: 0,
           relegationSpots: 0,
           pointsForWin: 3,
+          discipline: getDisciplineRules('br-copa'),
         },
       }
       competitions.push(cupComp)

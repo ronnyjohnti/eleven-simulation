@@ -193,6 +193,7 @@
 </template>
 
 <script setup lang="ts">
+import { getDisciplineRules, getMatchSuspensions } from '@eleven/simulation-engine'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -372,35 +373,31 @@ const realKeyActions = computed(() => {
 })
 
 const suspendedList = computed(() => {
-  if (!matchData.value) return []
-  const list: Array<{ playerId: string; playerName: string; reason: string }> = []
-  const perfs = matchData.value.playerPerformances ?? []
-
-  for (const p of perfs) {
-    if (p.redCards > 0 || p.yellowCards >= 2) {
-      const pl = playersMap.value.get(p.playerId)
-      list.push({
-        playerId: p.playerId,
-        playerName: pl?.displayName || pl?.name || p.playerId,
-        reason: p.redCards > 0 ? t('match.postMatch.actionRedCard') : t('match.postMatch.suspensionNotice'),
-      })
+  const match = matchData.value
+  if (!match) return []
+  const suspensions =
+    match.suspensions ??
+    getMatchSuspensions(
+      match,
+      match.playerPerformances ?? [],
+      [],
+      getDisciplineRules(match.competitionId),
+    )
+  return suspensions.map(({ playerId, matches, reason }) => {
+    const player = playersMap.value.get(playerId)
+    return {
+      playerId,
+      playerName: player?.displayName || player?.name || playerId,
+      reason: t('match.postMatch.suspensionLength', {
+        reason: t(
+          reason === 'red_card'
+            ? 'match.postMatch.actionRedCard'
+            : 'match.postMatch.yellowAccumulation',
+        ),
+        count: matches,
+      }),
     }
-  }
-
-  for (const ev of matchData.value.events ?? []) {
-    if (ev.type === 'red_card' && ev.playerId) {
-      if (!list.some((item) => item.playerId === ev.playerId)) {
-        const pl = playersMap.value.get(ev.playerId)
-        list.push({
-          playerId: ev.playerId,
-          playerName: pl?.displayName || pl?.name || ev.playerId,
-          reason: t('match.postMatch.actionRedCard'),
-        })
-      }
-    }
-  }
-
-  return list
+  })
 })
 
 const injuredList = computed(() => {

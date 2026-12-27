@@ -69,6 +69,7 @@
                   :title="t('tacticsView.starterBadge')"
                 />
                 <span class="truncate">{{ player.displayName || player.name }}</span>
+                <DisciplineBadge :suspension="suspensionOf(player)" :at-risk="isAtRisk(player)" />
               </div>
             </td>
             <td class="py-2 px-1.5 text-center">
@@ -108,6 +109,8 @@
 </template>
 
 <script setup lang="ts">
+import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
+import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Player, PositionCode } from '@eleven/shared-types'
@@ -143,6 +146,7 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { suspensionOf, isAtRisk, isUnavailable } = useNextMatchDiscipline()
 
 const columns = computed<Array<{ key: RosterSortKey; label: string; align?: 'left' | 'center' | 'right' }>>(() => [
   { key: 'name', label: t('tacticsView.rosterColumns.name'), align: 'left' },
@@ -156,10 +160,6 @@ const columns = computed<Array<{ key: RosterSortKey; label: string; align?: 'lef
 ])
 
 const startersCount = computed(() => Object.keys(props.lineupPositionMap).length)
-
-function isUnavailable(player: Player): boolean {
-  return (player.injuryMatchesRemaining ?? 0) > 0 || (player.suspensionMatchesRemaining ?? 0) > 0
-}
 
 function onDragStart(event: DragEvent, playerId: string) {
   event.dataTransfer?.setData('text/plain', playerId)

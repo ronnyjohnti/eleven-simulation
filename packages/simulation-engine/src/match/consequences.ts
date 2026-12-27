@@ -1,4 +1,5 @@
-import type { Match, Player } from '@eleven/shared-types'
+import type { Competition, Match, Player } from '@eleven/shared-types'
+import { getDisciplineRules, updateDiscipline } from '../competition/discipline'
 import type { SimulationResult } from './simulator'
 
 /**
@@ -13,7 +14,9 @@ export function applyMatchConsequences(
   result: SimulationResult,
   players: Player[],
   seasonId: string,
+  competition?: Competition,
 ): Player[] {
+  const disciplineRules = getDisciplineRules(match.competitionId, competition)
   const homeClubId = match.homeClubId ?? match.homeClub?.id ?? ''
   const awayClubId = match.awayClubId ?? match.awayClub?.id ?? ''
 
@@ -45,7 +48,10 @@ export function applyMatchConsequences(
     const performance = performanceByPlayer.get(player.id)
     const events = playerEvents.get(player.id) ?? []
     const injuryMatchesRemaining = Math.max(0, (player.injuryMatchesRemaining ?? 0) - 1)
-    const suspensionMatchesRemaining = Math.max(0, (player.suspensionMatchesRemaining ?? 0) - 1)
+    const record = player.discipline?.[match.competitionId]
+    const discipline = updateDiscipline(record, performance, match.round, disciplineRules)
+    const hasRecord =
+      record || discipline.yellowCards > 0 || discipline.suspensionMatchesRemaining > 0
     const clubOutcome = outcomeByClub.get(player.clubId ?? '') ?? 0
     const played = (performance?.minutesPlayed ?? 0) > 0
     const goals = performance?.goals ?? 0
@@ -62,8 +68,9 @@ export function applyMatchConsequences(
       injuryMatchesRemaining: injured
         ? Math.max(injuryMatchesRemaining, 1)
         : injuryMatchesRemaining,
-      suspensionMatchesRemaining:
-        redCards > 0 ? Math.max(suspensionMatchesRemaining, 1) : suspensionMatchesRemaining,
+      ...(hasRecord
+        ? { discipline: { ...player.discipline, [match.competitionId]: discipline } }
+        : {}),
     }
 
     if (performance) {

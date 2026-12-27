@@ -240,12 +240,10 @@ export function buildAutoPickSetup(
   setup: TacticalSetup,
   players: Player[],
   formation: Formation,
+  isUnavailable: (player: Player) => boolean,
 ): TacticalSetup | null {
-  const available = [...players]
-    .filter(
-      (p) =>
-        (p.injuryMatchesRemaining ?? 0) === 0 && (p.suspensionMatchesRemaining ?? 0) === 0,
-    )
+  const available = players
+    .filter((p) => !isUnavailable(p))
     .sort((a, b) => {
       const scoreA = overallRating(a) * ((a.fitness ?? 100) / 100)
       const scoreB = overallRating(b) * ((b.fitness ?? 100) / 100)
