@@ -54,7 +54,7 @@ export function upgradeStadium(club: Club, seatsToAdd: number, currentDate: stri
         ...club.finances.expenses,
         {
           amount: quote.cost,
-          category: 'infrastructure',
+          category: 'Infraestrutura',
           description: `Ampliação do estádio (+${quote.seatsToAdd} lugares)`,
           date: dateKey,
         },
@@ -91,7 +91,7 @@ export function upgradeYouthAcademy(club: Club, currentDate: string): Club {
         ...club.finances.expenses,
         {
           amount: cost,
-          category: 'infrastructure',
+          category: 'Infraestrutura',
           description: `Upgrade da Academia de Base (Nível ${nextLevel})`,
           date: dateKey,
         },
@@ -140,7 +140,7 @@ export function signSponsorDeal(club: Club, offer: Sponsorship, currentDate: str
         ...club.finances.revenues,
         {
           amount: signingBonus,
-          category: 'sponsorship',
+          category: 'Patrocínio',
           description: `Bônus de assinatura: ${offer.sponsorName} (${offer.type})`,
           date: dateKey,
         },

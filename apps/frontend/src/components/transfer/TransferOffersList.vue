@@ -116,7 +116,8 @@ import { useI18n } from 'vue-i18n'
 import type { TransferOffer } from '@eleven/shared-types'
 import { formatCompactNumber } from '@/utils/formatters'
 
-defineProps<{
+const props = defineProps<{
+  currentDate: string
   offers: TransferOffer[]
   isIncoming: boolean
   getPlayerName: (id: string) => string
@@ -134,7 +135,7 @@ const { t } = useI18n()
 
 function calculateRemainingDays(offer: TransferOffer): number {
   if (offer.responseDeadline) {
-    const diff = new Date(offer.responseDeadline).getTime() - Date.now()
+    const diff = new Date(offer.responseDeadline).getTime() - new Date(props.currentDate).getTime()
     return Math.max(1, Math.ceil(diff / (24 * 3600 * 1000)))
   }
   return offer.patienceDays ?? 7

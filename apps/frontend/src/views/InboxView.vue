@@ -186,14 +186,22 @@ async function handleSelectOption(opt: InboxOption): Promise<void> {
   }
 }
 
+const { activeDb } = useActiveDb()
+
 async function handleAcceptProposal(msg: InboxMessage): Promise<void> {
   try {
     if (msg.id.startsWith('inbox_offer_')) {
       const offerId = msg.id.replace('inbox_offer_', '')
       await transferStore.acceptOffer(offerId)
+      // The player may refuse the move: the offer is then rejected instead of completed
+      const offer = await activeDb.value?.transfer_offers.get(offerId)
+      if (offer?.status === 'rejected') throw new Error(offer.responseReason)
     }
   } catch (err) {
-    console.warn('Accept offer error or fallback:', err)
+    const reason = err instanceof Error ? err.message : ''
+    window.alert(`${t('transfers.actionFailed')}\n${reason}`)
+    await loadInboxData()
+    return
   }
   msg.selectedOptionId = 'accepted'
   msg.read = true
@@ -229,7 +237,6 @@ async function handleRejectProposal(msg: InboxMessage): Promise<void> {
 async function handleNegotiateProposal(msg: InboxMessage): Promise<void> {
   modalError.value = ''
   actionBusy.value = false
-  const { activeDb } = useActiveDb()
   const db = activeDb.value
 
   let offer: TransferOffer | undefined

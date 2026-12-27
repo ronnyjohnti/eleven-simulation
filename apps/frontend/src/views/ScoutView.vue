@@ -24,7 +24,7 @@
           </span>
           <div class="attrs">
             <span v-for="(val, attr) in r.knownAttributes" :key="attr" class="attr">
-              <span class="attr-label">{{ attr }}</span>
+              <span class="attr-label">{{ t(`squad.columns.${attr}`) }}</span>
               <span class="attr-val">{{ val }}</span>
             </span>
           </div>

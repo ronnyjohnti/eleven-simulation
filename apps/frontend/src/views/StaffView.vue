@@ -146,6 +146,7 @@
 </template>
 
 <script setup lang="ts">
+import { addCareerMonths } from '@eleven/simulation-engine'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -154,7 +155,7 @@ import type { StaffMember, StaffRole } from '@eleven/shared-types'
 
 type StaffRecord = StaffMember & { clubId: string }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const saveStore = useSaveStore()
 
 const staffMembers = ref<StaffRecord[]>([])
@@ -176,7 +177,7 @@ function generateCandidates(): StaffRecord[] {
     name,
     role: ROLES[i % ROLES.length] ?? 'assistant',
     salary: 3000 + Math.floor(Math.random() * 7000),
-    contractUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000 * 2).toISOString().split('T')[0] ?? new Date().toISOString(),
+    contractUntil: addCareerMonths(saveStore.currentSave?.currentDate ?? new Date().toISOString(), 24),
     attributes: {
       tactical: 40 + Math.floor(Math.random() * 50),
       technical: 40 + Math.floor(Math.random() * 50),
@@ -228,7 +229,7 @@ function formatCurrency(value: number) {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-BR')
+  return new Date(iso).toLocaleDateString(locale.value, { timeZone: 'UTC' })
 }
 </script>
 

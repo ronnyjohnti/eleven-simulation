@@ -126,7 +126,7 @@
         </div>
 
         <!-- Dispatched Confirmation Card -->
-        <div v-if="dispatchedFeedback" class="p-6 rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center text-center gap-4">
+        <div v-if="dispatchedFeedback && !modalError" class="p-6 rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center text-center gap-4">
           <div class="w-14 h-14 rounded-full bg-primary/15 text-primary flex items-center justify-center">
             <span class="material-symbols-outlined text-[32px]">schedule_send</span>
           </div>
@@ -182,7 +182,7 @@
               :max="Math.round((incomingOffer?.fee ?? player.value) * 2.2)"
               :step="100000"
               class="w-full accent-secondary cursor-pointer"
-              @input="adjustDownpayment"
+              @input="plan.useDefaultDownpayment"
             />
             <div class="flex justify-between text-[11px] font-data-mono text-outline">
               <span>{{ formatCurrency((incomingOffer?.fee ?? player.value) * 0.8) }}</span>
@@ -199,8 +199,9 @@
               <div class="flex items-center gap-1.5">
                 <span class="font-data-mono text-outline">R$</span>
                 <input
-                  v-model.number="downpayment"
+                  :value="downpayment"
                   type="number"
+                  @change="plan.setDownpayment(Number(($event.target as HTMLInputElement).value))"
                   min="0"
                   step="500000"
                   class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-secondary focus:outline-none"
@@ -217,7 +218,7 @@
                 <button
                   type="button"
                   class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container border border-outline-variant text-[11px] text-on-surface cursor-pointer"
-                  @click="addInstallmentRow"
+                  @click="plan.addRow"
                 >
                   + {{ t('transfers.schedule.addInstallment') }}
                 </button>
@@ -229,6 +230,9 @@
           <!-- Installments Table if active -->
           <div v-if="scheduleRows.length > 0" class="p-3 rounded-lg bg-surface-container border border-outline-variant space-y-2">
             <span class="text-label-xs uppercase text-outline block">{{ t('transfers.schedule.title') }}</span>
+            <p v-if="!plan.isBalanced.value" class="text-error text-body-sm" role="alert">
+              {{ t('transfers.schedule.mismatch', { value: formatCurrency(installmentRemainder) }) }}
+            </p>
             <div
               v-for="(inst, idx) in scheduleRows"
               :key="inst.id"
@@ -249,7 +253,7 @@
               <button
                 type="button"
                 class="p-1 rounded text-outline hover:text-error cursor-pointer"
-                @click="scheduleRows.splice(idx, 1)"
+                @click="plan.removeRow(idx)"
               >
                 <span class="material-symbols-outlined text-[18px]">delete</span>
               </button>
@@ -300,7 +304,7 @@
             <button
               type="button"
               class="px-6 py-2.5 rounded bg-secondary text-on-secondary hover:bg-secondary-container font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2"
-              :disabled="actionBusy"
+              :disabled="actionBusy || !plan.isBalanced.value"
               @click="handleSendCounterOffer"
             >
               <span class="material-symbols-outlined text-[18px]">swap_horiz</span>
@@ -376,7 +380,7 @@
                   :max="Math.round(player.value * 1.8)"
                   :step="100000"
                   class="w-full accent-primary cursor-pointer"
-                  @input="adjustDownpayment"
+                  @input="plan.useDefaultDownpayment"
                 />
                 <div class="flex justify-between text-[11px] font-data-mono text-outline">
                   <span>{{ formatCurrency(player.value * 0.5) }}</span>
@@ -393,8 +397,9 @@
                   <div class="flex items-center gap-1.5">
                     <span class="font-data-mono text-outline">R$</span>
                     <input
-                      v-model.number="downpayment"
+                      :value="downpayment"
                       type="number"
+                      @change="plan.setDownpayment(Number(($event.target as HTMLInputElement).value))"
                       min="0"
                       step="500000"
                       class="w-full bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-md font-data-mono text-on-surface focus:border-primary focus:outline-none"
@@ -411,7 +416,7 @@
                     <button
                       type="button"
                       class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container border border-outline-variant text-[11px] text-on-surface cursor-pointer"
-                      @click="addInstallmentRow"
+                      @click="plan.addRow"
                     >
                       + {{ t('transfers.schedule.addInstallment') }}
                     </button>
@@ -423,6 +428,9 @@
               <!-- Installments Table if active -->
               <div v-if="scheduleRows.length > 0" class="p-3 rounded-lg bg-surface-container border border-outline-variant space-y-2">
                 <span class="text-label-xs uppercase text-outline block">{{ t('transfers.schedule.title') }}</span>
+            <p v-if="!plan.isBalanced.value" class="text-error text-body-sm" role="alert">
+              {{ t('transfers.schedule.mismatch', { value: formatCurrency(installmentRemainder) }) }}
+            </p>
                 <div
                   v-for="(inst, idx) in scheduleRows"
                   :key="inst.id"
@@ -443,7 +451,7 @@
                   <button
                     type="button"
                     class="p-1 rounded text-outline hover:text-error cursor-pointer"
-                    @click="scheduleRows.splice(idx, 1)"
+                    @click="plan.removeRow(idx)"
                   >
                     <span class="material-symbols-outlined text-[18px]">delete</span>
                   </button>
@@ -497,7 +505,7 @@
               <button
                 type="button"
                 class="px-5 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer"
-                :disabled="actionBusy"
+                :disabled="actionBusy || (offerType === 'permanent' && !plan.isBalanced.value)"
                 @click="handleSendOfferToClub"
               >
                 <span>{{ t('transfers.sendOfferToClub') }}</span>
@@ -643,6 +651,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { usePaymentPlan } from '@/composables/usePaymentPlan'
 import { useI18n } from 'vue-i18n'
 import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 import { evaluatePlayerInterest } from '@eleven/simulation-engine'
@@ -726,10 +735,10 @@ const initialFee = props.mode === 'counter'
 
 const offerType = ref<'permanent' | 'loan'>('permanent')
 const offerFee = ref<number>(initialFee)
-const downpayment = ref<number>(Math.round(initialFee * 0.6))
+const plan = usePaymentPlan(offerFee, () => props.currentDate)
+const { downpayment, rows: scheduleRows, remainder: installmentRemainder } = plan
 const loanMonths = ref<6 | 12>(12)
 const salaryShare = ref<number>(1.0)
-const scheduleRows = ref<TransferInstallment[]>([])
 const sellOnPercent = ref<number>(15)
 const bonuses = ref({
   championsLeague: false,
@@ -748,10 +757,6 @@ const displaySellerClub = computed(() => {
   return props.mode === 'counter' ? props.sellerClub : props.sellerClub
 })
 
-const installmentRemainder = computed(() => {
-  return Math.max(0, offerFee.value - downpayment.value)
-})
-
 const remainingPatienceDays = computed(() => {
   if (props.incomingOffer?.responseDeadline && props.currentDate) {
     const diff = new Date(props.incomingOffer.responseDeadline).getTime() - new Date(props.currentDate).getTime()
@@ -766,20 +771,6 @@ const counterDiffPercent = computed(() => {
   const diff = Math.round(((offerFee.value - base) / base) * 100)
   return diff >= 0 ? `+${diff}%` : `${diff}%`
 })
-
-function adjustDownpayment(): void {
-  downpayment.value = Math.min(offerFee.value, Math.round(offerFee.value * 0.6))
-}
-
-function addInstallmentRow(): void {
-  const due = addCareerMonths(props.currentDate, (scheduleRows.value.length + 1) * 6)
-  const equalPart = Math.round(installmentRemainder.value / Math.max(1, scheduleRows.value.length + 1))
-  scheduleRows.value.push({
-    id: `inst_${generateUuid()}`,
-    amount: equalPart,
-    dueDate: due,
-  })
-}
 
 const acceptanceProbabilityText = computed(() => {
   if (!props.player.value) return 'Alta'
@@ -815,10 +806,7 @@ function handleSendOfferToClub(): void {
   const delayHours = Math.floor(Math.random() * 71) + 1
   const responseScheduledDate = new Date(new Date(props.currentDate).getTime() + delayHours * 3600 * 1000).toISOString()
 
-  let finalSchedule: TransferInstallment[] = []
-  if (offerType.value === 'permanent' && scheduleRows.value.length > 0) {
-    finalSchedule = [...scheduleRows.value]
-  }
+  const finalSchedule = offerType.value === 'permanent' ? plan.toSchedule() : []
 
   dispatchedFeedback.value = {
     type: 'offer',
@@ -856,7 +844,7 @@ function handleSendCounterOffer(): void {
     offerId: props.incomingOffer.id,
     fee: offerFee.value,
     downpayment: downpayment.value,
-    schedule: scheduleRows.value,
+    schedule: plan.toSchedule(),
     bonuses: {
       championsLeague: bonuses.value.championsLeague,
       goals15: bonuses.value.goals20,
@@ -874,10 +862,7 @@ const playerInterestAssessment = computed(() => {
 
 function handleSubmitFinal(): void {
   const weeklyOfferedSalary = Math.round(playerMonthlySalary.value / 4)
-  let finalSchedule: TransferInstallment[] = []
-  if (offerType.value === 'permanent' && scheduleRows.value.length > 0) {
-    finalSchedule = [...scheduleRows.value]
-  }
+  const finalSchedule = offerType.value === 'permanent' ? plan.toSchedule() : []
 
   emit('submit', {
     type: offerType.value,

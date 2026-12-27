@@ -100,6 +100,7 @@
         <TransferOffersList
           :offers="filteredOffers"
           :is-incoming="currentTab === 'incoming'"
+          :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
           :get-player-name="getPlayerName"
           :get-club-name="getClubName"
           @accept="handleOffer($event, 'accept')"
