@@ -1500,7 +1500,7 @@ const ptBR = {
     focus: 'Foco do Treinamento',
     impact: 'Impacto Estimado',
     intensity: 'Intensidade semanal',
-    attributePoints: 'pontos de atributo',
+    developmentLimit: 'até +{value} pontos por ano',
     foci: {
       physical: 'Físico',
       technical: 'Técnico',
@@ -1515,7 +1515,7 @@ const ptBR = {
     },
     weekGrid: 'Grade de Treinos da Semana',
     weekGridHint:
-      'Selecione vários treinos durante a semana e ajuste a intensidade de cada um individualmente.',
+      'Selecione vários treinos durante a semana e ajuste a intensidade de cada um. Quem mais evolui são os jovens longe do seu potencial; a partir dos 29 anos o treino só mexe na condição física.',
   },
 
   // ── Scout ───────────────────────────────────────────────────────
@@ -1570,6 +1570,9 @@ const ptBR = {
     overallRating: 'Rating Geral (OVR)',
     financialAndContract: 'Financeiro & Contrato',
     marketValue: 'Valor de Mercado',
+    recentForm: 'Jogou {played} dos últimos {matches} jogos do clube, nota média {rating}',
+    recentFormNone: 'Não jogou nenhum dos últimos {matches} jogos do clube',
+    formEffect: 'Efeito da fase no valor: {value}',
     monthlySalary: 'Salário Mensal',
     contractTerm: 'Vencimento do Contrato',
     clauseRelease: 'Multa Rescisória',

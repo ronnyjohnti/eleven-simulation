@@ -1463,7 +1463,7 @@ const enUS: TranslationSchema = {
     focus: 'Training Focus',
     impact: 'Estimated Impact',
     intensity: 'Weekly intensity',
-    attributePoints: 'attribute points',
+    developmentLimit: 'up to +{value} points a year',
     foci: {
       physical: 'Physical',
       technical: 'Technical',
@@ -1478,7 +1478,7 @@ const enUS: TranslationSchema = {
     },
     weekGrid: 'Weekly Training Schedule',
     weekGridHint:
-      'Select several training sessions for the week and set the intensity of each one.',
+      'Select several training sessions for the week and set the intensity of each one. Young players far from their potential improve the most; from the age of 29 training only affects fitness.',
   },
   scout: {
     title: 'Scouting Center',
@@ -1528,6 +1528,9 @@ const enUS: TranslationSchema = {
     overallRating: 'Overall Rating (OVR)',
     financialAndContract: 'Financial & Contract',
     marketValue: 'Market Value',
+    recentForm: 'Played {played} of the club’s last {matches} matches, average rating {rating}',
+    recentFormNone: 'Played none of the club’s last {matches} matches',
+    formEffect: 'Effect of form on the value: {value}',
     monthlySalary: 'Monthly Wage',
     contractTerm: 'Contract Expiry',
     clauseRelease: 'Release Clause',

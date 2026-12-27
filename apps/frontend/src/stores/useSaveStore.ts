@@ -9,8 +9,7 @@ import {
   BRAZIL_SERIE_B_CLUBS,
   DATABASES,
   FOREIGN_CLUBS,
-  getRealTransferBudget,
-  resolveTransferBudget,
+  withRealTransferBudget,
   type ClubSeed,
 } from '@eleven/database-schema'
 import {
@@ -62,7 +61,7 @@ function buildClubEntity(
     finances: {
       balance: club.reputation * 100_000,
       weeklyWage: 0,
-      transferBudget: getRealTransferBudget(club.id) ?? club.reputation * 10_000,
+      transferBudget: club.reputation * 10_000,
       revenues: [],
       expenses: [],
       sponsors: [],
@@ -89,22 +88,6 @@ function buildClubEntity(
   }
 }
 
-/** Databases and saves from before each club had its own transfer budget. */
-function withRealTransferBudget<T extends Club>(club: T): T {
-  const { transferBudget } = club.finances
-  return {
-    ...club,
-    finances: {
-      ...club.finances,
-      transferBudget: resolveTransferBudget({
-        id: club.id,
-        reputation: club.reputation,
-        transferBudget,
-      }),
-    },
-  }
-}
-
 function createSeedClubs(leagueId: string): Array<Club & { competitionId: string }> {
   const countryCode = DATABASES.flatMap((database) => database.leagues).find(
     (league) => league.id === leagueId,
@@ -119,7 +102,9 @@ function createSeedClubs(leagueId: string): Array<Club & { competitionId: string
   const clubSet = new Set(league.clubIds)
   return allSeeds
     .filter((club) => clubSet.has(club.id))
-    .map((club) => buildClubEntity(club, leagueId, countryCode, ALL_SEED_PLAYERS))
+    .map((club) =>
+      withRealTransferBudget(buildClubEntity(club, leagueId, countryCode, ALL_SEED_PLAYERS)),
+    )
 }
 
 function createMatchStats(): Match['stats'] {

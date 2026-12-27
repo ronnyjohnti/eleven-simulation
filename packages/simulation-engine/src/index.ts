@@ -42,6 +42,7 @@ export {
 export {
   applyWeeklyRecovery,
   applyWeeklyTraining,
+  maxWeeklyDevelopment,
   type TrainingPlan,
   type TrainingFocus,
   type TrainingSession,
@@ -148,6 +149,7 @@ export {
   type SubstitutionImpact,
 } from './match/substitutionImpact'
 export { applyMatchConsequences } from './match/consequences'
+export { calculateMatchRating, getPlayerForm, type PlayerForm } from './match/form'
 export {
   getDisciplineRules,
   getMatchSuspensions,

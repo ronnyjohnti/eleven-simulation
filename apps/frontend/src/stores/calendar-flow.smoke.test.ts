@@ -82,7 +82,7 @@ describe('calendar save flow', () => {
     await saveStore.loadSave(save.id)
     expect((await oldPlayers.get(newPlayer.id)).value).toBe(newPlayer.value)
     realBudgets.push(saveStore.playerClub!.finances.transferBudget)
-    expect(realBudgets).toEqual([5_700_000, 5_700_000])
+    expect(realBudgets).toEqual([20_000_000, 20_000_000])
 
     const matchesTable = activeDb.value!.table('matches') as Dexie.Table<Match, string>
     // A match that goes live while the career is still opening is not put back as scheduled

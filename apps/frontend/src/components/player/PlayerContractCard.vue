@@ -24,6 +24,10 @@
           {{ formatCurrency(player.value) }}
         </span>
       </div>
+      <template v-if="form.matches > 0">
+        <span class="text-body-sm text-on-surface-variant mt-1">{{ formText }}</span>
+        <span class="text-label-xs font-label-xs text-outline">{{ formEffect }}</span>
+      </template>
     </div>
 
     <!-- Contract Terms Grid -->
@@ -150,8 +154,10 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
+import { getPlayerForm } from '@eleven/simulation-engine'
 import { formatCompactNumber, formatMonthYear } from '@/utils/formatters'
 
 const props = defineProps<{
@@ -178,6 +184,22 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+
+const form = computed(() => getPlayerForm(props.player))
+const formText = computed(() => {
+  const { matches, played, averageRating } = form.value
+  if (averageRating === null) return t('player.recentFormNone', { matches })
+  const rating = averageRating.toLocaleString(locale.value, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
+  return t('player.recentForm', { matches, played, rating })
+})
+const formEffect = computed(() => {
+  const percent = Math.round((form.value.valueFactor - 1) * 100)
+  const sign = percent > 0 ? '+' : percent < 0 ? '−' : ''
+  return t('player.formEffect', { value: `${sign}${Math.abs(percent)}%` })
+})
 
 function formatCurrency(value: number): string {
   if (value >= 1_000_000) {

@@ -135,35 +135,67 @@ const OTHER_IDS: Record<string, string> = {
 }
 
 /**
- * Players cost 1 to 9 million in the game, while real clubs spend from 150 thousand to more than
- * 3 billion reais. The curve keeps the real order of the clubs and shortens the distances, so that
- * the richest do not buy everyone and the poorest still take part in the market.
+ * A year of signings pays for about five starters at Flamengo's level, eight at Liverpool's and
+ * two in Série B, as in real life. Real prices rise much faster than the game's from one level to
+ * the next, so the curve converts real spending to the game's prices and keeps the order.
  */
 const REFERENCE_SPENDING = 341.4
-const REFERENCE_BUDGET = 5_700_000
+const REFERENCE_BUDGET = 20_000_000
+/** The reference of the first budgets, which paid for one or two starters. */
+const OLD_REFERENCE_BUDGET = 5_700_000
 const CURVE = 0.4
 const ROUND_TO = 10_000
+/** Millions of reais. Who only signed free agents lately still has room for a modest purchase. */
+const MIN_SPENDING = 2
+
+function realSpending(clubId: string): number | undefined {
+  const spending = CLUB_SPENDING[OTHER_IDS[clubId] ?? clubId]
+  return spending && spending.millions * REAIS_PER_UNIT[spending.currency]
+}
+
+function budgetFor(reais: number, reference: number): number {
+  return Math.round((reference * (reais / REFERENCE_SPENDING) ** CURVE) / ROUND_TO) * ROUND_TO
+}
 
 /** What the club may spend on signings each year, or nothing when its real spending is unknown. */
 export function getRealTransferBudget(clubId: string): number | undefined {
-  const spending = CLUB_SPENDING[OTHER_IDS[clubId] ?? clubId]
-  if (!spending) return undefined
-  const reais = spending.millions * REAIS_PER_UNIT[spending.currency]
-  const budget = REFERENCE_BUDGET * (reais / REFERENCE_SPENDING) ** CURVE
-  return Math.round(budget / ROUND_TO) * ROUND_TO
+  const reais = realSpending(clubId)
+  return reais && budgetFor(Math.max(MIN_SPENDING, reais), REFERENCE_BUDGET)
 }
 
 /** Reais per reputation point in every budget given before clubs had their own. */
 const OLD_BUDGET_RATES = [10_000, 15_000, 25_000]
 
-/** Replaces a budget that only followed the reputation; one that somebody edited is kept. */
-export function resolveTransferBudget(club: {
-  id: string
-  reputation: number
-  transferBudget: number
-}): number {
-  const isOldDefault = OLD_BUDGET_RATES.some(
-    (rate) => club.transferBudget === club.reputation * rate,
+function isOldDefault(club: { id: string; reputation: number }, budget: number): boolean {
+  const reais = realSpending(club.id)
+  return (
+    OLD_BUDGET_RATES.some((rate) => budget === club.reputation * rate) ||
+    (reais !== undefined && budget === budgetFor(reais, OLD_REFERENCE_BUDGET))
   )
-  return (isOldDefault ? getRealTransferBudget(club.id) : undefined) ?? club.transferBudget
+}
+
+/**
+ * Replaces a budget that the game had given by an older rule, and adds the difference to the
+ * balance so that the club has the money to use it. A budget that somebody edited is kept.
+ */
+export function withRealTransferBudget<
+  T extends {
+    id: string
+    reputation: number
+    finances: { balance: number; transferBudget: number }
+  },
+>(club: T): T {
+  const { balance, transferBudget } = club.finances
+  const budget = getRealTransferBudget(club.id)
+  if (budget === undefined || budget === transferBudget || !isOldDefault(club, transferBudget)) {
+    return club
+  }
+  return {
+    ...club,
+    finances: {
+      ...club.finances,
+      transferBudget: budget,
+      balance: balance + Math.max(0, budget - transferBudget),
+    },
+  }
 }

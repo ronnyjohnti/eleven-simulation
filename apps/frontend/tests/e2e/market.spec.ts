@@ -37,11 +37,7 @@ test('transfers: send an offer paid in instalments', async ({ page }) => {
   await expect(send).toBeDisabled()
   await amounts.first().fill(amount)
 
-  // Nor can one above the budget of the year
-  await expect(page.getByText('Reduza a entrada')).toBeVisible()
-  await expect(send).toBeDisabled()
-  await page.locator('input[type="range"]').press('Home')
-
+  await expect(send).toBeEnabled()
   await send.click()
   await expect(send).toBeHidden()
   await expect(page.getByRole('button', { name: /Propostas Enviadas/ })).toContainText('1')

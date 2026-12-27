@@ -1464,7 +1464,7 @@ const esES: TranslationSchema = {
     focus: 'Enfoque del Entrenamiento',
     impact: 'Impacto Estimado',
     intensity: 'Intensidad semanal',
-    attributePoints: 'puntos de atributo',
+    developmentLimit: 'hasta +{value} puntos por año',
     foci: {
       physical: 'Físico',
       technical: 'Técnico',
@@ -1479,7 +1479,7 @@ const esES: TranslationSchema = {
     },
     weekGrid: 'Plan de entrenamiento semanal',
     weekGridHint:
-      'Selecciona varios entrenamientos para la semana y ajusta la intensidad de cada uno.',
+      'Selecciona varios entrenamientos para la semana y ajusta la intensidad de cada uno. Los jóvenes lejos de su potencial son los que más mejoran; a partir de los 29 años el entrenamiento solo afecta a la condición física.',
   },
   scout: {
     title: 'Centro de Ojeadores',
@@ -1529,6 +1529,9 @@ const esES: TranslationSchema = {
     overallRating: 'Valoración General (OVR)',
     financialAndContract: 'Financiero y Contrato',
     marketValue: 'Valor de Mercado',
+    recentForm: 'Jugó {played} de los últimos {matches} partidos del club, nota media {rating}',
+    recentFormNone: 'No jugó ninguno de los últimos {matches} partidos del club',
+    formEffect: 'Efecto del momento en el valor: {value}',
     monthlySalary: 'Salario Mensual',
     contractTerm: 'Vencimiento de Contrato',
     clauseRelease: 'Cláusula de Rescisión',

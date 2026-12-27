@@ -471,6 +471,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private getPlayerPerformances(): PlayerMatchPerformance[] {
     return [...this.homePlayersMap.values(), ...this.awayPlayersMap.values()].map((player) => ({
       playerId: player.id,
+      isHome: this.homePlayersMap.has(player.id),
       minutesPlayed: this.playerMinutes.get(player.id) ?? 0,
       goals: this.allEvents.filter((event) => event.type === 'goal' && event.playerId === player.id)
         .length,

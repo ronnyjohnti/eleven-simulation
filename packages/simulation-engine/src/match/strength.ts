@@ -1,6 +1,15 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
 import type { TacticalModifiers } from './tactics'
 
+const NO_TACTICS: TacticalModifiers = {
+  possessionBonus: 1,
+  attackBonus: 1,
+  defenseBonus: 1,
+  counterAttackProbability: 0,
+  pressingIntensity: 0,
+  fatigueRate: 1,
+}
+
 export interface EffectiveStrength {
   attack: number
   defense: number
@@ -88,4 +97,18 @@ export function calculateEffectiveStrength(
     possession,
     overall,
   }
+}
+
+export function getMainPosition(player: Player): PositionCode {
+  return [...player.positions].sort((a, b) => b.familiarity - a.familiarity)[0]?.code ?? 'CM'
+}
+
+/** What the player offers in his own position when fully fit, as the match simulator sees it. */
+export function calculateAbility(player: Player): number {
+  const code = getMainPosition(player)
+  return calculateEffectiveStrength(
+    { ...player, fitness: 100, morale: 100, positions: [{ code, familiarity: 100 }] },
+    code,
+    NO_TACTICS,
+  ).overall
 }

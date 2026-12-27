@@ -1,5 +1,5 @@
 import type { Competition, Match, Player, Standing } from '@eleven/shared-types'
-import { calculateStandings } from '@eleven/simulation-engine'
+import { calculateMatchRating, calculateStandings } from '@eleven/simulation-engine'
 
 export type StandingsSide = 'all' | 'home' | 'away'
 
@@ -135,14 +135,21 @@ export function playerCompetitionStats(
         ratingSum: 0,
       }
       const assists = item.assists ?? 0
-      const rating =
-        6 + item.goals * 0.8 + assists * 0.4 - item.yellowCards * 0.4 - item.redCards * 2
+      const { homeGoals, awayGoals } = match.result!
+      const isHome = item.isHome ?? player.clubId === match.homeClubId
+      const rating = calculateMatchRating(
+        player,
+        item,
+        isHome
+          ? { scored: homeGoals, conceded: awayGoals }
+          : { scored: awayGoals, conceded: homeGoals },
+      )
       row.appearances += 1
       row.goals += item.goals
       row.assists += assists
       row.yellowCards += item.yellowCards
       row.redCards += item.redCards
-      row.ratingSum += Math.max(4, Math.min(10, rating))
+      row.ratingSum += rating
       row.rating = row.ratingSum / row.appearances
       stats.set(item.playerId, row)
     }

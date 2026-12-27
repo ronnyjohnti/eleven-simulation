@@ -45,6 +45,7 @@ export interface MatchSimulationSnapshot {
 
 export interface PlayerMatchPerformance {
   playerId: string
+  isHome?: boolean // Lado em que jogou; ausente em partidas antigas
   minutesPlayed: number
   goals: number
   assists?: number

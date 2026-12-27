@@ -1,10 +1,12 @@
 import type { Competition, Match, Player } from '@eleven/shared-types'
 import { getDisciplineRules, updateDiscipline } from '../competition/discipline'
+import { withMarketValue } from '../transfer/valuation'
+import { addRecentMatch, calculateMatchRating } from './form'
 import type { SimulationResult } from './simulator'
 
 /**
  * Applies the consequences of a match (minutes, fitness, performance rating, goals,
- * assists, cards, injuries, and morale changes) to the participating and squad players.
+ * assists, cards, injuries, form, market value and morale changes) to the participating and squad players.
  *
  * Designed to be folded across multiple matches in a calendar window so that players
  * involved in multiple fixtures accumulate stats and fitness drain without overwriting.
@@ -80,18 +82,16 @@ export function applyMatchConsequences(
     const currentMorale = player.morale ?? 70
 
     if (played) {
-      const matchRating = Math.max(
-        4,
-        Math.min(
-          10,
-          6 +
-            (clubOutcome > 0 ? 0.2 : clubOutcome < 0 ? -0.2 : 0) +
-            goals * 0.8 +
-            assists * 0.4 -
-            yellowCards * 0.4 -
-            redCards * 2,
-        ),
+      const isHome = player.clubId === homeClubId
+      const { homeGoals, awayGoals } = result.result
+      const matchRating = calculateMatchRating(
+        player,
+        { goals, assists, yellowCards, redCards },
+        isHome
+          ? { scored: homeGoals, conceded: awayGoals }
+          : { scored: awayGoals, conceded: homeGoals },
       )
+      updatedPlayer.recentMatches = addRecentMatch(player, matchRating)
 
       const historyList = [...(player.history ?? [])]
       const existing = historyList.find((entry) => entry.seasonId === seasonId)
@@ -132,9 +132,10 @@ export function applyMatchConsequences(
         ),
       }
     } else {
+      updatedPlayer.recentMatches = addRecentMatch(player, null)
       updatedPlayer.morale = Math.max(0, Math.min(100, currentMorale - (injured ? 2 : 0)))
     }
 
-    return updatedPlayer
+    return withMarketValue(updatedPlayer)
   })
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Club, Player, PositionCode, TransferOffer } from '@eleven/shared-types'
+import { calculateMatchRating } from '../src/match/form'
 import { generateAIOffers } from '../src/transfer/ai-market'
 import { evaluateContractRenewal } from '../src/transfer/contracts'
 import {
@@ -104,7 +105,35 @@ describe('market value', () => {
     expect(valueAt(18, 90)).toBeGreaterThan(1.5 * valueAt(18))
   })
 
-  it('does not depend on form, and keeps the object when nothing changed', () => {
+  it('pays more for goals than for avoiding them', () => {
+    const valueIn = (code: PositionCode) => calculateMarketValue(makePlayer(60, {}, code))
+    expect(valueIn('ST')).toBeGreaterThan(1.2 * valueIn('CM'))
+    expect(valueIn('CM')).toBeGreaterThan(valueIn('CB'))
+  })
+
+  it('follows how often and how well he plays in the recent matches', () => {
+    const valueWith = (recentMatches: (number | null)[]) =>
+      calculateMarketValue(makePlayer(60, { recentMatches }))
+    const always = (rating: number | null, matches = 10) => Array(matches).fill(rating)
+    const neutral = valueWith([])
+    expect(valueWith(always(7))).toBeGreaterThan(1.3 * neutral)
+    expect(valueWith(always(6.05))).toBeGreaterThan(neutral)
+    expect(valueWith(always(5))).toBeLessThan(0.9 * neutral)
+    expect(valueWith(always(null))).toBe(0.75 * neutral)
+    // One bench appearance does not hurt as much as ten
+    expect(valueWith([null])).toBeGreaterThan(0.95 * neutral)
+  })
+
+  it('rates a defender by the goals conceded', () => {
+    const quiet = { goals: 0, yellowCards: 0, redCards: 0 }
+    const rate = (code: PositionCode, conceded: number) =>
+      calculateMatchRating(makePlayer(60, {}, code), quiet, { scored: 4, conceded })
+    expect(rate('CB', 0)).toBeGreaterThan(rate('CB', 1))
+    expect(rate('CB', 1)).toBeGreaterThan(rate('CB', 3))
+    expect(rate('ST', 0)).toBe(rate('ST', 3))
+  })
+
+  it('does not depend on fitness or morale, and keeps the object when nothing changed', () => {
     const player = withMarketValue(makePlayer(60))
     expect(withMarketValue(player)).toBe(player)
     expect(calculateMarketValue({ ...player, fitness: 20, morale: 10 })).toBe(player.value)

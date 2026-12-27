@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { Player } from '@eleven/shared-types'
 import { applyWeeklyTraining } from '../src/training'
 
-function createPlayer(): Player {
+function createPlayer(overrides: Partial<Player> = {}): Player {
   return {
     id: 'player-1',
     name: 'Test Player',
-    age: 24,
+    age: 18,
     gender: 'male',
     nationality: 'BR',
     dominantFoot: 'right',
@@ -20,7 +20,7 @@ function createPlayer(): Player {
       technique: 50,
       reflexes: 50,
     },
-    hidden: { consistency: 10, bigGamePerformance: 10, potential: 15 },
+    hidden: { consistency: 10, bigGamePerformance: 10, potential: 90 },
     morale: 70,
     fitness: 60,
     contractUntil: '2027-01-01',
@@ -28,6 +28,7 @@ function createPlayer(): Player {
     value: 1000000,
     clubId: 'club-1',
     history: [],
+    ...overrides,
   }
 }
 
@@ -39,11 +40,35 @@ describe('weekly training', () => {
       intensity: 80,
     })[0]
 
-    expect(trained?.attributes.physical).toBe(50.8)
-    expect(trained?.attributes.speed).toBe(50.8)
+    expect(trained?.attributes.physical).toBeCloseTo(50.16)
+    expect(trained?.attributes.speed).toBeCloseTo(50.16)
     expect(trained?.fitness).toBeCloseTo(56.8)
     expect(player.attributes.physical).toBe(50)
     expect(player.fitness).toBe(60)
+  })
+
+  it('develops less with age and near the potential', () => {
+    const gain = (age: number, potential = 90) => {
+      const hidden = { consistency: 10, bigGamePerformance: 10, potential }
+      const [trained] = applyWeeklyTraining([createPlayer({ age, hidden })], {
+        focus: 'technical',
+        intensity: 100,
+      })
+      return trained!.attributes.technique - 50
+    }
+    expect(gain(18)).toBeGreaterThan(gain(23))
+    expect(gain(23)).toBeGreaterThan(gain(27))
+    expect(gain(29)).toBe(0)
+    expect(gain(36)).toBe(0)
+    expect(gain(18, 55)).toBeLessThan(gain(18) / 2)
+    expect(gain(18, 45)).toBe(0)
+  })
+
+  it('technical training improves the reflexes of a goalkeeper', () => {
+    const keeper = createPlayer({ positions: [{ code: 'GK', familiarity: 100 }] })
+    const [trained] = applyWeeklyTraining([keeper], { focus: 'technical', intensity: 100 })
+    expect(trained!.attributes.reflexes).toBeGreaterThan(50)
+    expect(trained!.attributes.finishing).toBe(50)
   })
 
   it('rest improves fitness without training attributes', () => {

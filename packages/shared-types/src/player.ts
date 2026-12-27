@@ -85,4 +85,5 @@ export interface Player {
   clubId: string | null // null = sem clube (agente livre)
   loan?: PlayerLoan // Informações de empréstimo (se emprestado)
   history: PlayerHistoryEntry[]
+  recentMatches?: (number | null)[] // Notas nos últimos jogos do clube, do mais antigo ao mais novo; null = não jogou
 }

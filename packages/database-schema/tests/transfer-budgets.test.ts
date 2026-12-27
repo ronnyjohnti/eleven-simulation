@@ -4,7 +4,7 @@ import {
   BRAZIL_SERIE_B_CLUBS,
   FOREIGN_CLUBS,
   getRealTransferBudget,
-  resolveTransferBudget,
+  withRealTransferBudget,
 } from '../src/index'
 
 describe('real transfer budgets', () => {
@@ -21,12 +21,20 @@ describe('real transfer budgets', () => {
     expect(budgets).toEqual([...budgets].sort((a, b) => b - a))
   })
 
-  it('replaces the old default and keeps an edited budget', () => {
-    const club = { id: 'flamengo', reputation: 95 }
-    expect(resolveTransferBudget({ ...club, transferBudget: 950_000 })).toBe(5_700_000)
-    expect(resolveTransferBudget({ ...club, transferBudget: 123_456 })).toBe(123_456)
-    expect(resolveTransferBudget({ id: 'custom', reputation: 50, transferBudget: 500_000 })).toBe(
-      500_000,
-    )
+  it('leaves every club room for more than one signing', () => {
+    expect(getRealTransferBudget('flamengo')).toBe(20_000_000)
+    expect(getRealTransferBudget('chapecoense')).toBeGreaterThan(2_000_000)
+  })
+
+  it('replaces the old defaults, with the money to use the budget, and keeps an edited one', () => {
+    const update = (transferBudget: number, id = 'flamengo') =>
+      withRealTransferBudget({ id, reputation: 95, finances: { balance: 9_000_000, transferBudget } })
+        .finances
+    const updated = { transferBudget: 20_000_000 }
+    expect(update(950_000)).toEqual({ ...updated, balance: 28_050_000 })
+    expect(update(5_700_000)).toEqual({ ...updated, balance: 23_300_000 })
+    expect(update(20_000_000)).toEqual({ ...updated, balance: 9_000_000 })
+    expect(update(123_456)).toEqual({ transferBudget: 123_456, balance: 9_000_000 })
+    expect(update(950_000, 'custom')).toEqual({ transferBudget: 950_000, balance: 9_000_000 })
   })
 })
