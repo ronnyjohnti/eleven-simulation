@@ -14,57 +14,58 @@
       </p>
     </SectionPanel>
 
-    <SectionPanel :title="t('finances.infrastructure.academy')" icon="school">
-      <div class="flex items-baseline justify-between text-sm text-on-surface">
-        <strong>{{ t('finances.infrastructure.level', { level: academyLevel }) }}</strong>
-        <RouterLink :to="{ name: 'youth' }" class="text-xs text-secondary hover:underline">
-          {{ t('finances.infrastructure.seeYouth') }}
-        </RouterLink>
-      </div>
-      <MeterBar :value="academyLevel" :max="20" />
-      <FactList :facts="academyFacts" />
-      <template v-if="academyCost !== null">
-        <BaseButton :disabled="busy || balance < academyCost" @click="$emit('upgradeAcademy')">
-          {{
-            t('finances.infrastructure.upgrade', {
-              level: academyLevel + 1,
-              cost: formatCurrencyBRL(academyCost),
-            })
-          }}
-        </BaseButton>
-        <p v-if="balance < academyCost" class="text-xs text-on-surface-variant text-center">
-          {{
-            t('finances.infrastructure.missing', { value: formatCurrencyBRL(academyCost - balance) })
-          }}
-        </p>
-      </template>
-      <p v-else class="text-sm text-on-surface">{{ t('finances.infrastructure.maxLevel') }}</p>
-    </SectionPanel>
+    <div class="flex flex-col gap-5">
+      <FacilityPanel
+        :title="t('finances.infrastructure.academy')"
+        icon="school"
+        :level="academyLevel"
+        :facts="academyFacts"
+        :cost="academyCost"
+        :balance="balance"
+        :busy="busy"
+        :link="{ route: 'youth', label: t('finances.infrastructure.seeYouth') }"
+        @upgrade="$emit('upgradeAcademy')"
+      />
+
+      <FacilityPanel
+        :title="t('finances.infrastructure.trainingCenter')"
+        icon="fitness_center"
+        :level="trainingLevel"
+        :facts="trainingFacts"
+        :cost="trainingCost"
+        :balance="balance"
+        :busy="busy"
+        :link="{ route: 'training', label: t('finances.infrastructure.seeTraining') }"
+        @upgrade="$emit('upgradeTrainingCenter')"
+      />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import {
   getStadiumUpgradeQuote,
+  getTrainingCenterLevel,
+  getTrainingCenterUpgradeCost,
   getYouthAcademyQuality,
   getYouthAcademyUpgradeCost,
+  trainingCenterFactor,
 } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
-import MeterBar from '@/components/app/MeterBar.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
+import FacilityPanel from './FacilityPanel.vue'
 import FactList from './FactList.vue'
 import { ticketsPerHomeMatch } from '@/utils/finances'
-import { formatCurrencyBRL } from '@/utils/formatters'
+import { formatCurrencyBRL, formatEffect } from '@/utils/formatters'
 
 const SEATS = 5000
 
 const props = defineProps<{ club: Club; busy: boolean }>()
 
-defineEmits<{ expand: [seats: number]; upgradeAcademy: [] }>()
+defineEmits<{ expand: [seats: number]; upgradeAcademy: []; upgradeTrainingCenter: [] }>()
 
 const { t, locale } = useI18n()
 
@@ -87,6 +88,21 @@ const academyFacts = computed(() => {
       value: t('finances.infrastructure.nextLevelGain'),
     },
   ]
+})
+const trainingLevel = computed(() => getTrainingCenterLevel(props.club))
+const trainingCost = computed(() => getTrainingCenterUpgradeCost(props.club))
+const trainingFacts = computed(() => {
+  const effect = (level: number) => formatEffect(trainingCenterFactor(level), locale.value)
+  const now = {
+    label: t('finances.infrastructure.developmentEffect'),
+    value: effect(trainingLevel.value),
+  }
+  if (trainingCost.value === null) return [now]
+  const next = {
+    label: t('finances.infrastructure.nextLevel'),
+    value: effect(trainingLevel.value + 1),
+  }
+  return [now, next]
 })
 const quote = computed(() => getStadiumUpgradeQuote(props.club, SEATS))
 

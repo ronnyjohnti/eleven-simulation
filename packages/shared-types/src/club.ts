@@ -20,6 +20,10 @@ export interface YouthAcademy {
   level: number // 1-20
 }
 
+export interface TrainingCenter {
+  level: number // 1-20
+}
+
 export interface ClubAIProfile {
   type: 'seller' | 'buyer' | 'developer' | 'opportunist' | 'neutral'
   spendingAggression: number
@@ -61,6 +65,7 @@ export interface Club {
   staffIds: string[]
   playerIds: string[]
   youthAcademy: YouthAcademy
+  trainingCenter?: TrainingCenter // Ausente: nível de acordo com a reputação
   trophies?: ClubTrophy[]
   colors?: ClubColors
 }

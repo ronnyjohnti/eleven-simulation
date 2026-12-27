@@ -41,12 +41,23 @@ export {
 } from './finance/calculator'
 export {
   applyWeeklyRecovery,
-  applyWeeklyTraining,
-  maxWeeklyDevelopment,
+  applyTrainingFatigue,
+  getTrainingSessions,
+  trainingFitnessChange,
   type TrainingPlan,
   type TrainingFocus,
   type TrainingSession,
 } from './training'
+export {
+  developPlayer,
+  focusGrowthBonus,
+  forecastDevelopment,
+  getTrainingCenterLevel,
+  trainingCenterFactor,
+  type DevelopmentFactors,
+  type DevelopmentForecast,
+} from './training/development'
+export { withIndividualPotential } from './training/potential'
 export { generateScoutReport, type ScoutReport } from './scout/report'
 export {
   generateYouthIntake,
@@ -132,6 +143,8 @@ export {
   signSponsorDeal,
   upgradeStadium,
   upgradeYouthAcademy,
+  getTrainingCenterUpgradeCost,
+  upgradeTrainingCenter,
   type BoardConfidenceReport,
   type StadiumUpgradeQuote,
 } from './finance/clubManagement'

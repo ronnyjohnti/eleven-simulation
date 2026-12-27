@@ -1,4 +1,6 @@
 import type { Club, LocalizedText, Sponsorship } from '@eleven/shared-types'
+import { MAX_FACILITY_LEVEL } from '../constants'
+import { getTrainingCenterLevel } from '../training/development'
 import { addCareerMonths, toCareerDateKey } from '../transfer/dates'
 import { SeededRandom } from '../utils/rng'
 import { LocalizedError, localized } from '../utils/localized'
@@ -16,7 +18,6 @@ export interface BoardConfidenceReport {
   status: 'secure' | 'warning' | 'critical'
 }
 
-const MAX_ACADEMY_LEVEL = 20
 
 const SPONSOR_BRANDS = [
   'Banco Horizonte',
@@ -66,41 +67,60 @@ export function upgradeStadium(club: Club, seatsToAdd: number, currentDate: stri
   }
 }
 
+/** Takes the cost from the balance and writes it in the books of the club. */
+function payForFacility(club: Club, cost: number, text: LocalizedText, currentDate: string): Club {
+  return {
+    ...club,
+    finances: {
+      ...club.finances,
+      balance: club.finances.balance - cost,
+      expenses: [
+        ...club.finances.expenses,
+        { amount: cost, category: 'infrastructure', text, date: toCareerDateKey(currentDate) },
+      ],
+    },
+  }
+}
+
 export function getYouthAcademyUpgradeCost(club: Club): number | null {
-  if (club.youthAcademy.level >= MAX_ACADEMY_LEVEL) return null
+  if (club.youthAcademy.level >= MAX_FACILITY_LEVEL) return null
   return (club.youthAcademy.level + 1) * 250_000
 }
 
 export function upgradeYouthAcademy(club: Club, currentDate: string): Club {
   const cost = getYouthAcademyUpgradeCost(club)
   if (cost === null) {
-    throw new LocalizedError(localized('errors.academyMaxLevel', { level: MAX_ACADEMY_LEVEL }))
+    throw new LocalizedError(localized('errors.academyMaxLevel', { level: MAX_FACILITY_LEVEL }))
   }
   if (club.finances.balance < cost) {
     throw new LocalizedError(localized('errors.academyBalance'))
   }
-  const dateKey = toCareerDateKey(currentDate)
-  const nextLevel = club.youthAcademy.level + 1
+  const level = club.youthAcademy.level + 1
+  const text = localized('finances.entries.academy', { level })
   return {
-    ...club,
-    youthAcademy: {
-      ...club.youthAcademy,
-      level: nextLevel,
-    },
-    finances: {
-      ...club.finances,
-      balance: club.finances.balance - cost,
-      expenses: [
-        ...club.finances.expenses,
-        {
-          amount: cost,
-          category: 'infrastructure',
-          text: localized('finances.entries.academy', { level: nextLevel }),
-          date: dateKey,
-        },
-      ],
-    },
+    ...payForFacility(club, cost, text, currentDate),
+    youthAcademy: { ...club.youthAcademy, level },
   }
+}
+
+export function getTrainingCenterUpgradeCost(club: Club): number | null {
+  const level = getTrainingCenterLevel(club)
+  return level >= MAX_FACILITY_LEVEL ? null : (level + 1) * 300_000
+}
+
+export function upgradeTrainingCenter(club: Club, currentDate: string): Club {
+  const cost = getTrainingCenterUpgradeCost(club)
+  if (cost === null) {
+    throw new LocalizedError(
+      localized('errors.trainingCenterMaxLevel', { level: MAX_FACILITY_LEVEL }),
+    )
+  }
+  if (club.finances.balance < cost) {
+    throw new LocalizedError(localized('errors.trainingCenterBalance'))
+  }
+  const level = getTrainingCenterLevel(club) + 1
+  const text = localized('finances.entries.trainingCenter', { level })
+  return { ...payForFacility(club, cost, text, currentDate), trainingCenter: { level } }
 }
 
 export function generateSponsorOffers(

@@ -84,7 +84,8 @@ function youthPlayer(
     hidden: {
       consistency: rng.nextInt(30, 80),
       bigGamePerformance: rng.nextInt(20, 80),
-      potential: rng.nextInt(base, maxPotential),
+      // Few get near the best the academy can produce
+      potential: base + Math.floor(Math.max(0, maxPotential - base + 1) * rng.next() ** 2),
     },
     morale: 80,
     fitness: 95,

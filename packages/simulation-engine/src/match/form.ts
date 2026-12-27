@@ -77,6 +77,14 @@ export function addRecentMatch(player: Player, rating: number | null): (number |
   return [...(player.recentMatches ?? []), rating].slice(-FORM_MATCHES)
 }
 
+/** How far the recent ratings are from the usual of the role; 0 for who has not played. */
+export function ratingAboveUsual(player: Player): number {
+  const ratings = (player.recentMatches ?? []).filter((rating) => rating !== null)
+  if (ratings.length === 0) return 0
+  const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
+  return average - USUAL_RATING[ROLE[getMainPosition(player)]]
+}
+
 /** Few matches weigh little, so the value moves gradually from the start of a career. */
 export function getPlayerForm(player: Player): PlayerForm {
   const recent = player.recentMatches ?? []
@@ -89,15 +97,10 @@ export function getPlayerForm(player: Player): PlayerForm {
   const frequencyEffect =
     VALUE_OF_NEVER_PLAYING + playedShare * (VALUE_OF_ALWAYS_PLAYING - VALUE_OF_NEVER_PLAYING)
   const ratingEffect =
-    averageRating === null
-      ? 0
-      : Math.max(
-          -MAX_RATING_EFFECT,
-          Math.min(
-            MAX_RATING_EFFECT,
-            (averageRating - USUAL_RATING[ROLE[getMainPosition(player)]]) * VALUE_PER_RATING_POINT,
-          ),
-        )
+    Math.max(
+      -MAX_RATING_EFFECT,
+      Math.min(MAX_RATING_EFFECT, ratingAboveUsual(player) * VALUE_PER_RATING_POINT),
+    )
   const confidence = recent.length / FORM_MATCHES
   return {
     matches: recent.length,

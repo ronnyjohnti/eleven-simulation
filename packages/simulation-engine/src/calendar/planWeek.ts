@@ -10,7 +10,13 @@ import type {
   TransferOffer,
   TransferRecord,
 } from '@eleven/shared-types'
-import { applyWeeklyRecovery, applyWeeklyTraining, type TrainingPlan } from '../training'
+import {
+  applyTrainingFatigue,
+  applyWeeklyRecovery,
+  getTrainingSessions,
+  type TrainingPlan,
+} from '../training'
+import { developPlayer } from '../training/development'
 import {
   calculateWeeklyFinances,
   homeMatchesPerWeek,
@@ -91,16 +97,27 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     return new Date(match.date).getTime() < nextDateTime
   })
 
-  // 2. Weekly recovery for everyone, then training for the user club
+  // 2. Recovery and evolution of every player, following the training plan in the user club
   const trainingPlan: TrainingPlan = snapshot.trainingPlan ?? {
     focus: 'physical',
     intensity: 50,
     clubId: snapshot.playerClubId,
     weekId: 'recurring',
   }
-  const recoveredPlayers = applyWeeklyRecovery(snapshot.players)
+  const sessions = getTrainingSessions(trainingPlan)
+  const snapshotClubsById = new Map(snapshot.clubs.map((club) => [club.id, club]))
+  const recoveredPlayers = applyWeeklyRecovery(snapshot.players).map((player) =>
+    withMarketValue(
+      developPlayer(player, {
+        saveId: snapshot.saveId,
+        date: nextDate,
+        club: snapshotClubsById.get(player.clubId ?? ''),
+        ...(player.clubId === snapshot.playerClubId ? { sessions } : {}),
+      }),
+    ),
+  )
   const userClubPlayers = recoveredPlayers.filter((p) => p.clubId === snapshot.playerClubId)
-  const trainedPlayers = applyWeeklyTraining(userClubPlayers, trainingPlan).map(withMarketValue)
+  const trainedPlayers = applyTrainingFatigue(userClubPlayers, sessions)
   const trainedMap = new Map(trainedPlayers.map((p) => [p.id, p]))
 
   // Mutable player map for folding match consequences

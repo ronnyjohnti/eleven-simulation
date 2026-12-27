@@ -68,6 +68,7 @@
             @update:renew-salary="renewSalary = $event"
             @update:renew-years="renewYears = $event"
           />
+          <PlayerDevelopmentCard v-if="isOwnPlayer && club" :player="player" :club="club" />
           <PlayerPositionsPitch :positions="player.positions" />
         </div>
       </div>
@@ -90,6 +91,7 @@ import PlayerAttributesRadar from '@/components/player/PlayerAttributesRadar.vue
 import PlayerAttributesMatrix from '@/components/player/PlayerAttributesMatrix.vue'
 import PlayerHistoryTable from '@/components/player/PlayerHistoryTable.vue'
 import PlayerContractCard from '@/components/player/PlayerContractCard.vue'
+import PlayerDevelopmentCard from '@/components/player/PlayerDevelopmentCard.vue'
 import PlayerPositionsPitch from '@/components/player/PlayerPositionsPitch.vue'
 import { formatCompactNumber } from '@/utils/formatters'
 import { errorText } from '@/utils/gameText'

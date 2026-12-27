@@ -54,17 +54,16 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTrainingStore } from '@/stores/useTrainingStore'
 import {
-  maxWeeklyDevelopment,
+  focusGrowthBonus,
+  trainingFitnessChange,
   type TrainingFocus,
   type TrainingSession,
 } from '@eleven/simulation-engine'
 import { errorText } from '@/utils/gameText'
 import PageShell from '@/components/base/PageShell.vue'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const trainingStore = useTrainingStore()
-
-const WEEKS_PER_YEAR = 52
 
 const foci: TrainingFocus[] = ['physical', 'technical', 'tactical', 'rest']
 
@@ -89,13 +88,11 @@ function getFocusIntensity(f: TrainingFocus): number {
 }
 
 function focusImpact(focus: TrainingFocus, intensity: number): string {
-  if (focus === 'rest') return `+${Math.round(intensity * 0.1)}% ${t('squad.columns.fitness')}`
-  const perYear = maxWeeklyDevelopment(intensity, activeSessions.value.length) * WEEKS_PER_YEAR
-  const development = t('training.developmentLimit', {
-    value: perYear.toLocaleString(locale.value, { maximumFractionDigits: 1 }),
-  })
-  if (focus !== 'physical') return development
-  return `${development} · −${Math.round(intensity * 0.04)}% ${t('squad.columns.fitness')}`
+  const change = Math.round(trainingFitnessChange({ focus, intensity }))
+  const fitness = `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}% ${t('squad.columns.fitness')}`
+  if (focus === 'rest') return fitness
+  const bonus = Math.round(focusGrowthBonus(intensity, activeSessions.value.length) * 100)
+  return `${t('training.focusGrowth', { value: bonus })} · ${fitness}`
 }
 
 async function toggleFocus(f: TrainingFocus): Promise<void> {

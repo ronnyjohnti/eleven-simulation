@@ -16,6 +16,7 @@ import {
   getObligationRemainingTotal,
   signSponsorDeal,
   upgradeStadium,
+  upgradeTrainingCenter,
   upgradeYouthAcademy,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
@@ -136,6 +137,12 @@ export const useFinanceStore = defineStore('finance', () => {
     await persistClubUpdate(updated)
   }
 
+  async function improveTrainingCenter(currentDate: string): Promise<void> {
+    if (!club.value) throw new Error('No club loaded')
+    const rawCurrentClub = JSON.parse(JSON.stringify(toRaw(club.value))) as Club
+    await persistClubUpdate(upgradeTrainingCenter(rawCurrentClub, currentDate))
+  }
+
   async function signSponsor(offer: Sponsorship, currentDate: string): Promise<void> {
     if (!club.value) throw new Error('No club loaded')
     const rawCurrentClub = JSON.parse(JSON.stringify(toRaw(club.value))) as Club
@@ -160,6 +167,7 @@ export const useFinanceStore = defineStore('finance', () => {
     loadFinances,
     expandStadium,
     upgradeAcademy,
+    improveTrainingCenter,
     signSponsor,
   }
 })

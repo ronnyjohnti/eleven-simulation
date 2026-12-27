@@ -75,12 +75,15 @@ describe('calendar save flow', () => {
     const oldClub = structuredClone(await clubsTable.get(save.playerClubId))
     oldClub.finances.transferBudget = oldClub.reputation * 10_000
     await clubsTable.put(oldClub)
-    // And players from before the value came from their quality get the current one
+    // And players from before they had their own potential and value get the current ones
     const oldPlayers = activeDb.value!.table('players')
     const newPlayer = await oldPlayers.where('clubId').equals(save.playerClubId).first()
-    await oldPlayers.put({ ...newPlayer, value: 123 })
+    const { consistency, bigGamePerformance } = newPlayer.hidden
+    const oldHidden = { consistency, bigGamePerformance, potential: 99 }
+    await oldPlayers.put({ ...newPlayer, value: 123, hidden: oldHidden })
     await saveStore.loadSave(save.id)
-    expect((await oldPlayers.get(newPlayer.id)).value).toBe(newPlayer.value)
+    expect(await oldPlayers.get(newPlayer.id)).toEqual(newPlayer)
+    expect(newPlayer.hidden.individualPotential).toBe(true)
     realBudgets.push(saveStore.playerClub!.finances.transferBudget)
     expect(realBudgets).toEqual([20_000_000, 20_000_000])
 

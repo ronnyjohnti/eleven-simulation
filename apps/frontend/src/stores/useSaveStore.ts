@@ -21,6 +21,7 @@ import {
   getDisciplineRules,
   generateLeagueCalendar,
   localized,
+  withIndividualPotential,
   withMarketValue,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
@@ -134,11 +135,13 @@ function seedFromMatchId(id: string): number {
   return seed >>> 0
 }
 
-/** Saves from before the market value came from the player's own quality. */
-async function refreshMarketValues(table: Table<Player, string>): Promise<void> {
+/** Players of older databases and saves get their own potential and an up-to-date value. */
+const toCareerPlayer = (player: Player) => withMarketValue(withIndividualPotential(player))
+
+async function refreshPlayers(table: Table<Player, string>): Promise<void> {
   const players = await table.toArray()
   const outdated = players
-    .map(withMarketValue)
+    .map(toCareerPlayer)
     .filter((player, index) => player !== players[index])
   if (outdated.length > 0) await table.bulkPut(outdated)
 }
@@ -155,7 +158,7 @@ function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<voi
 async function updateSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
   await db.clubs.bulkPut((await db.clubs.toArray()).map(withRealTransferBudget))
 
-  await Promise.all([refreshMarketValues(db.players), refreshMarketValues(db.youth_players)])
+  await Promise.all([refreshPlayers(db.players), refreshPlayers(db.youth_players)])
 
   const competitions = await db.competitions.toArray()
   const competition = currentSeasonCompetitions(competitions).find(
@@ -442,7 +445,7 @@ export const useSaveStore = defineStore('save', () => {
     }
 
     await adb.clubs.bulkPut(worldClubs)
-    await adb.players.bulkPut(worldPlayers.map(withMarketValue))
+    await adb.players.bulkPut(worldPlayers.map(toCareerPlayer))
     await adb.competitions.bulkPut(competitions)
     await adb.matches.bulkPut(matches)
     if (adb.inbox_messages) {

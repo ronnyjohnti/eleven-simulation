@@ -45,3 +45,12 @@ export function formatDatePart(
   if (Number.isNaN(date.getTime())) return '—'
   return date.toLocaleDateString(locale, { ...options, timeZone: 'UTC' })
 }
+
+/** A multiplier as the change it makes: 1.045 is "+4.5%". */
+export function formatEffect(factor: number, locale: string): string {
+  return (factor - 1).toLocaleString(locale, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+  })
+}

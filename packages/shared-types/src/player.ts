@@ -34,6 +34,7 @@ export interface PlayerHidden {
   consistency: number
   bigGamePerformance: number
   potential: number
+  individualPotential?: boolean // O potencial já foi calculado para o próprio jogador
 }
 
 export interface PlayerHistoryEntry {

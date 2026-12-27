@@ -93,6 +93,7 @@ export function useClubFinances() {
     run(() => financeStore.signSponsor(offer, date.value))
   const expandStadium = (seats: number) => run(() => financeStore.expandStadium(seats, date.value))
   const upgradeAcademy = () => run(() => financeStore.upgradeAcademy(date.value))
+  const improveTrainingCenter = () => run(() => financeStore.improveTrainingCenter(date.value))
 
   // The week can be advanced from the header with this screen open
   watch([clubId, () => calendarStore.upcomingMatches], load, { immediate: true })
@@ -113,5 +114,6 @@ export function useClubFinances() {
     signSponsor,
     expandStadium,
     upgradeAcademy,
+    improveTrainingCenter,
   }
 }

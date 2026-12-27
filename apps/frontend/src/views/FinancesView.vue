@@ -60,6 +60,7 @@
         :busy="busy"
         @expand="expandStadium"
         @upgrade-academy="upgradeAcademy"
+        @upgrade-training-center="improveTrainingCenter"
       />
       <TransferObligationsPanel
         v-else
@@ -128,6 +129,7 @@ const {
   signSponsor,
   expandStadium,
   upgradeAcademy,
+  improveTrainingCenter,
 } = useClubFinances()
 
 const tabs = computed(() =>
