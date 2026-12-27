@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import type { Save } from '@eleven/shared-types'
+import { acceptReactiveWrites } from '@/db/reactiveWrites'
 
 let savesDb: Dexie | null = null
 
@@ -9,6 +10,7 @@ function getSavesDb(): Dexie {
   savesDb.version(1).stores({
     saves: 'id, updatedAt',
   })
+  acceptReactiveWrites(savesDb)
   return savesDb
 }
 

@@ -161,10 +161,16 @@
                 {{ t('settings.data.exportSaveDesc') }}
               </p>
             </div>
-            <BaseButton variant="accent" radius="control" @click="handleExport">{{
-              t('saves.export')
-            }}</BaseButton>
+            <BaseButton
+              variant="accent"
+              radius="control"
+              :disabled="isExporting || !saveStore.currentSave"
+              @click="handleExport"
+            >
+              {{ t('saves.export') }}
+            </BaseButton>
           </div>
+          <p v-if="exportMessage" class="text-sm" role="status">{{ exportMessage.text }}</p>
 
           <hr :style="{ borderColor: 'var(--color-border)' }" />
 
@@ -246,7 +252,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { exportActiveSave } from '@/services/save-exporter'
+import { useSaveFile } from '@/composables/useSaveFile'
+import { useSaveStore } from '@/stores/useSaveStore'
 import { importDatabase, type ImportProgress } from '@/services/database-importer'
 import { readElevenPatch, installElevenPatch } from '@/services/eleven-patch'
 import { useThemeStore } from '@/stores/useThemeStore'
@@ -258,6 +265,8 @@ import BaseButton from '@/components/base/BaseButton.vue'
 const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 const matchSettings = useMatchSettingsStore()
+const saveStore = useSaveStore()
+const { isBusy: isExporting, message: exportMessage, exportSave } = useSaveFile()
 
 const currentLocale = computed(() => locale.value)
 const availableLanguages: Array<{ code: SupportedLocale; label: string }> = [
@@ -281,11 +290,8 @@ function setMatchDuration(event: Event): void {
 }
 
 async function handleExport() {
-  try {
-    await exportActiveSave()
-  } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : String(e))
-  }
+  const saveId = saveStore.currentSave?.id
+  if (saveId) await exportSave(saveId)
 }
 
 function handleFileChange(e: Event) {

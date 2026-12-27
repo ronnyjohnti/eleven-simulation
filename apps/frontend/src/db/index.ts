@@ -1,12 +1,18 @@
 import Dexie from 'dexie'
 import { bindSchema } from '@eleven/database-schema'
+import { acceptReactiveWrites } from './reactiveWrites'
+
+export function getSaveDbName(saveId: string): string {
+  return `ElevenSimulation__${saveId}`
+}
 
 /**
  * Factory: creates (or opens) an IndexedDB instance for a specific save.
  * Each save uses isolated database: `ElevenSimulation__<saveId>`
  */
 export function createDb(saveId: string): Dexie {
-  const db = new Dexie(`ElevenSimulation__${saveId}`)
+  const db = new Dexie(getSaveDbName(saveId))
+  acceptReactiveWrites(db)
   return bindSchema(db)
 }
 

@@ -7,15 +7,6 @@
           <span v-if="theme.activeTheme === 'dark'">☀️</span>
           <span v-else>🌙</span>
         </button>
-        <template v-if="auth.isAuthenticated">
-          <span class="user-name">{{ auth.user?.name }}</span>
-          <BaseButton variant="ghost" radius="control" @click="syncNow">{{ t('common.syncNow') || 'Sync Now' }}</BaseButton>
-          <BaseButton variant="ghost" radius="control" @click="auth.logout()">{{ t('auth.logout') || 'Logout' }}</BaseButton>
-        </template>
-        <template v-else>
-          <RouterLink to="/login" class="link"><BaseButton variant="ghost" radius="pill"> {{ t('auth.login') }} </BaseButton></RouterLink>
-          <RouterLink to="/register" class="link"><BaseButton variant="ghost" radius="pill"> {{ t('auth.register') }} </BaseButton></RouterLink>
-        </template>
       </div>
     </header>
 
@@ -27,27 +18,19 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '@/stores/useAuthStore'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useThemeStore } from '@/stores/useThemeStore'
-import BaseButton from '@/components/base/BaseButton.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const auth = useAuthStore()
 const saveStore = useSaveStore()
 const theme = useThemeStore()
 
 onMounted(() => {
-  auth.hydrate()
   saveStore.hydrate()
 })
-
-async function syncNow() {
-  alert('Sync disparado (stub).')
-}
 </script>
 
 <style scoped>
@@ -78,10 +61,6 @@ async function syncNow() {
   gap: 8px;
   font-size: 14px;
 }
-.user-name {
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-}
 .theme-toggle {
   width: 36px;
   height: 36px;
@@ -92,9 +71,6 @@ async function syncNow() {
   cursor: pointer;
   display: grid;
   place-items: center;
-}
-.link {
-  text-decoration: none;
 }
 .app-main {
   flex: 1;

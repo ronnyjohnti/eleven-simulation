@@ -1,0 +1,36 @@
+import { test, expect } from '@playwright/test'
+import { createSave } from './helpers'
+
+test('saves: export a career, delete it and bring it back from the file', async ({ page }, info) => {
+  await createSave(page)
+  await page.goto('/')
+
+  const rows = page.locator('.save-row')
+  await expect(rows).toHaveCount(1)
+  const name = await rows.locator('.name').innerText()
+
+  const downloadPromise = page.waitForEvent('download')
+  await rows.getByRole('button', { name: 'Exportar' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/\.elevensave$/)
+  const path = info.outputPath(download.suggestedFilename())
+  await download.saveAs(path)
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await rows.getByRole('button', { name: 'Excluir Save' }).click()
+  await expect(rows).toHaveCount(0)
+
+  const fileInput = page.locator('input[type="file"]')
+  await fileInput.setInputFiles({
+    name: 'broken.elevensave',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('not a save'),
+  })
+  await expect(page.getByText('Este arquivo não é um save válido')).toBeVisible()
+
+  await fileInput.setInputFiles(path)
+  await expect(rows.locator('.name')).toHaveText(name)
+  await rows.getByRole('button', { name: 'Carregar' }).click()
+  await expect(page).toHaveURL(/#\/game$/)
+  await expect(page.getByText('Flamengo').first()).toBeVisible()
+})

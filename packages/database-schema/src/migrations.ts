@@ -1,5 +1,4 @@
 import Dexie from 'dexie'
-import 'fake-indexeddb/auto'
 import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5 } from './schema'
 
 const DB_NAME = 'ElevenSimulation'

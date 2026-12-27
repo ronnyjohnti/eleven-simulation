@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Save, Competition, Match, Club, Player, InboxMessage } from '@eleven/shared-types'
-import type Dexie from 'dexie'
+import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import {
   ALL_SEED_PLAYERS,
@@ -20,6 +20,8 @@ import {
   generateLeagueCalendar,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
+import { getSaveDbName } from '@/db'
+import { importSaveFile } from '@/services/save-file'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 import { getCustomDatabase } from '@/services/custom-databases'
 
@@ -463,29 +465,15 @@ export const useSaveStore = defineStore('save', () => {
       currentSave.value = null
       playerClub.value = null
     }
-
+    if (activeSaveId.value === id) setActiveSaveId(null)
     await listSaves()
+    await Dexie.delete(getSaveDbName(id))
   }
 
-  async function exportSave(id: string): Promise<string> {
-    // Stub logic for export
-    const save = await savesRepo.getById(id)
-    if (!save) {
-      throw new Error(`Save with id ${id} not found`)
-    }
-    return JSON.stringify(save)
-  }
-
-  async function importSave(json: string) {
-    // Stub logic for import
-    try {
-      const parsedSave: Save = JSON.parse(json)
-      await savesRepo.create(parsedSave)
-      await listSaves()
-    } catch (err) {
-      console.error('Failed to import save:', err)
-      throw new Error('Invalid save data', { cause: err })
-    }
+  async function importSave(file: Blob): Promise<Save> {
+    const save = await importSaveFile(await file.arrayBuffer())
+    await listSaves()
+    return save
   }
 
   async function hydrate() {
@@ -523,7 +511,6 @@ export const useSaveStore = defineStore('save', () => {
     loadSave,
     listSaves,
     deleteSave,
-    exportSave,
     importSave,
     hydrate,
     updateCurrentSaveDate,
