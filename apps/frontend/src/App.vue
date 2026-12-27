@@ -11,13 +11,15 @@
     </header>
 
     <main class="app-main">
-      <RouterView />
+      <!-- Opening a career updates its data, so no screen may read or change it before that -->
+      <RouterView v-if="isReady" />
+      <p v-else class="loading">{{ t('common.loading') }}</p>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -28,8 +30,14 @@ const route = useRoute()
 const saveStore = useSaveStore()
 const theme = useThemeStore()
 
-onMounted(() => {
-  saveStore.hydrate()
+const isReady = ref(false)
+
+onMounted(async () => {
+  try {
+    await saveStore.hydrate()
+  } finally {
+    isReady.value = true
+  }
 })
 </script>
 
@@ -71,6 +79,11 @@ onMounted(() => {
   cursor: pointer;
   display: grid;
   place-items: center;
+}
+.loading {
+  padding: 24px;
+  text-align: center;
+  color: var(--color-text-secondary);
 }
 .app-main {
   flex: 1;

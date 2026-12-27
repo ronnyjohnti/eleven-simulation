@@ -75,11 +75,33 @@ describe('calendar save flow', () => {
     const oldClub = structuredClone(await clubsTable.get(save.playerClubId))
     oldClub.finances.transferBudget = oldClub.reputation * 10_000
     await clubsTable.put(oldClub)
+    // And players from before the value came from their quality get the current one
+    const oldPlayers = activeDb.value!.table('players')
+    const newPlayer = await oldPlayers.where('clubId').equals(save.playerClubId).first()
+    await oldPlayers.put({ ...newPlayer, value: 123 })
     await saveStore.loadSave(save.id)
+    expect((await oldPlayers.get(newPlayer.id)).value).toBe(newPlayer.value)
     realBudgets.push(saveStore.playerClub!.finances.transferBudget)
     expect(realBudgets).toEqual([5_700_000, 5_700_000])
 
     const matchesTable = activeDb.value!.table('matches') as Dexie.Table<Match, string>
+    // A match that goes live while the career is still opening is not put back as scheduled
+    const firstMatch = (await matchesTable.where('competitionId').equals('br-serie-a').first())!
+    const matchesRead = new Promise<void>((resolve) => {
+      const onRead = (match: Match) => {
+        matchesTable.hook('reading').unsubscribe(onRead)
+        resolve()
+        return match
+      }
+      matchesTable.hook('reading', onRead)
+    })
+    const opening = saveStore.loadSave(save.id)
+    await matchesRead
+    await matchesTable.update(firstMatch.id, { status: 'live' })
+    await opening
+    expect((await matchesTable.get(firstMatch.id))?.status).toBe('live')
+    await matchesTable.put(firstMatch)
+
     const competitionTable = activeDb.value!.table('competitions') as Dexie.Table<
       Competition,
       string

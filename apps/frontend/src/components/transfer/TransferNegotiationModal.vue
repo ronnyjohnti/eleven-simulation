@@ -167,9 +167,9 @@
                 </span>
                 <span
                   class="px-2 py-0.5 rounded text-label-xs font-bold border"
-                  :class="acceptanceProbabilityClass"
+                  :class="FORECAST_CLASSES[feeForecast]"
                 >
-                  {{ acceptanceProbabilityText }}
+                  {{ t(`transfers.negotiation.forecast.${feeForecast}`) }}
                 </span>
               </div>
             </div>
@@ -178,16 +178,16 @@
             <input
               v-model.number="offerFee"
               type="range"
-              :min="Math.round((incomingOffer?.fee ?? player.value) * 0.8)"
-              :max="Math.round((incomingOffer?.fee ?? player.value) * 2.2)"
-              :step="100000"
+              :min="counterRange.min"
+              :max="counterRange.max"
+              :step="counterRange.step"
               class="w-full accent-secondary cursor-pointer"
               @input="plan.useDefaultDownpayment"
             />
             <div class="flex justify-between text-[11px] font-data-mono text-outline">
-              <span>{{ formatCurrency((incomingOffer?.fee ?? player.value) * 0.8) }}</span>
+              <span>{{ formatCurrency(counterRange.min) }}</span>
               <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.original', { value: formatCurrency(incomingOffer?.fee ?? player.value) }) }}</span>
-              <span>{{ formatCurrency((incomingOffer?.fee ?? player.value) * 2.0) }}</span>
+              <span>{{ formatCurrency(counterRange.max) }}</span>
             </div>
           </div>
 
@@ -365,9 +365,9 @@
                   <div class="text-right">
                     <span
                       class="px-2 py-0.5 rounded text-label-xs font-bold border"
-                      :class="acceptanceProbabilityClass"
+                      :class="FORECAST_CLASSES[feeForecast]"
                     >
-                      {{ acceptanceProbabilityText }}
+                      {{ t(`transfers.negotiation.forecast.${feeForecast}`) }}
                     </span>
                   </div>
                 </div>
@@ -376,16 +376,16 @@
                 <input
                   v-model.number="offerFee"
                   type="range"
-                  :min="Math.round(player.value * 0.4)"
-                  :max="Math.round(player.value * 1.8)"
-                  :step="100000"
+                  :min="outgoingRange.min"
+                  :max="outgoingRange.max"
+                  :step="outgoingRange.step"
                   class="w-full accent-primary cursor-pointer"
                   @input="plan.useDefaultDownpayment"
                 />
                 <div class="flex justify-between text-[11px] font-data-mono text-outline">
-                  <span>{{ formatCurrency(player.value * 0.5) }}</span>
+                  <span>{{ formatCurrency(outgoingRange.min) }}</span>
                   <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.base', { value: formatCurrency(player.value) }) }}</span>
-                  <span>{{ formatCurrency(player.value * 1.5) }}</span>
+                  <span>{{ formatCurrency(outgoingRange.max) }}</span>
                 </div>
               </div>
 
@@ -656,7 +656,14 @@ import { useTransferBudget } from '@/composables/useTransferBudget'
 import TransferBudgetCheck from '@/components/transfer/TransferBudgetCheck.vue'
 import { useI18n } from 'vue-i18n'
 import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { createDefaultPaymentSchedule, evaluatePlayerInterest } from '@eleven/simulation-engine'
+import {
+  buyerAcceptsCounter,
+  createDefaultPaymentSchedule,
+  evaluatePlayerInterest,
+  forecastFeeResponse,
+  type FeeForecast,
+} from '@eleven/simulation-engine'
+import { useTransferStore } from '@/stores/useTransferStore'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
@@ -740,6 +747,7 @@ const offerFee = ref<number>(initialFee)
 const plan = usePaymentPlan(offerFee, () => props.currentDate)
 const { downpayment, rows: scheduleRows, remainder: installmentRemainder } = plan
 const { checkSchedule } = useTransferBudget()
+const transferStore = useTransferStore()
 const budgetYears = computed(() =>
   checkSchedule(
     scheduleRows.value.length > 0
@@ -783,38 +791,38 @@ const counterDiffPercent = computed(() => {
   return diff >= 0 ? `+${diff}%` : `${diff}%`
 })
 
-function probabilityLabel(level: 'veryHigh' | 'high' | 'medium' | 'low', pct: number): string {
-  return t(`transfers.negotiation.probability.${level}`, { pct })
+const feeForecast = computed<FeeForecast>(() => {
+  if (props.mode === 'counter' && props.incomingOffer) {
+    const schedule = plan.toSchedule()
+    const offer: TransferOffer = { ...props.incomingOffer, fee: offerFee.value }
+    delete offer.paymentSchedule
+    if (schedule.length > 0) offer.paymentSchedule = schedule
+    return buyerAcceptsCounter(props.buyerClub, transferStore.obligations, offer, props.player)
+      ? 'accepted'
+      : 'rejected'
+  }
+  return props.sellerClub
+    ? forecastFeeResponse(offerFee.value, props.player, props.sellerClub)
+    : 'accepted'
+})
+
+const FORECAST_CLASSES = {
+  accepted: 'bg-primary/20 text-primary border-primary/30',
+  countered: 'bg-tertiary-container/20 text-tertiary-container border-tertiary-container/30',
+  rejected: 'bg-error-container/20 text-error border-error/30',
+} as const satisfies Record<FeeForecast, string>
+
+/** Slider limits in round steps that fit both a reserve and a star. */
+function feeRange(base: number, from: number, to: number) {
+  const step = Math.max(1, 10 ** (Math.floor(Math.log10(Math.max(1, base))) - 2))
+  const round = (fee: number) => Math.round(fee / step) * step
+  return { min: round(base * from), max: round(base * to), step }
 }
 
-const acceptanceProbabilityText = computed(() => {
-  if (!props.player.value) return probabilityLabel('high', 80)
-  const ratio = offerFee.value / props.player.value
-  if (props.mode === 'counter') {
-    if (ratio <= 1.05) return probabilityLabel('veryHigh', 95)
-    if (ratio <= 1.3) return probabilityLabel('high', 75)
-    if (ratio <= 1.6) return probabilityLabel('medium', 40)
-    return probabilityLabel('low', 15)
-  }
-  if (ratio >= 1.2) return probabilityLabel('veryHigh', 95)
-  if (ratio >= 0.95) return probabilityLabel('high', 80)
-  if (ratio >= 0.75) return probabilityLabel('medium', 50)
-  return probabilityLabel('low', 25)
-})
-
-const acceptanceProbabilityClass = computed(() => {
-  if (!props.player.value) return 'bg-primary/20 text-primary border-primary/30'
-  const ratio = offerFee.value / props.player.value
-  if (props.mode === 'counter') {
-    if (ratio <= 1.05) return 'bg-primary/20 text-primary border-primary/30'
-    if (ratio <= 1.3) return 'bg-primary/20 text-primary border-primary/30'
-    if (ratio <= 1.6) return 'bg-tertiary-container/20 text-tertiary-container border-tertiary-container/30'
-    return 'bg-error-container/20 text-error border-error/30'
-  }
-  if (ratio >= 0.95) return 'bg-primary/20 text-primary border-primary/30'
-  if (ratio >= 0.75) return 'bg-tertiary-container/20 text-tertiary-container border-tertiary-container/30'
-  return 'bg-error-container/20 text-error border-error/30'
-})
+const outgoingRange = computed(() => feeRange(props.player.value, 0.4, 1.8))
+const counterRange = computed(() =>
+  feeRange(props.incomingOffer?.fee ?? props.player.value, 0.8, 2.2),
+)
 
 function handleSendOfferToClub(): void {
   // Delays response between 1 hour and 3 days (1 to 72 hours)

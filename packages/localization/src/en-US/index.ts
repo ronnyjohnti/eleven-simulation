@@ -1246,11 +1246,10 @@ const enUS: TranslationSchema = {
       downpayment: 'Down payment:',
       salary: 'Salary:',
       sellOn: 'Sell-on:',
-      probability: {
-        veryHigh: 'Very High ({pct}%+)',
-        high: 'High ({pct}%)',
-        medium: 'Medium ({pct}%)',
-        low: 'Low (<{pct}%)',
+      forecast: {
+        accepted: 'The club should accept',
+        countered: 'The club should ask for more',
+        rejected: 'The club should refuse',
       },
     },
   },

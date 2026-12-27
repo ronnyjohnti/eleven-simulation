@@ -10,6 +10,9 @@ import type {
 import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
 import { localized } from '../utils/localized'
 
+/** A valued player asks for more, but never above this many times the current salary. */
+const MAX_RENEWAL_RAISE = 1.5
+
 export interface ContractRenewalResult {
   accepted: boolean
   reason?: LocalizedText
@@ -34,7 +37,10 @@ export function evaluateContractRenewal(
     return { accepted: false, reason: localized('transfers.reasons.contractLength', { min: 1, max: 5 }) }
   }
 
-  const baseExpected = Math.max(player.salary, Math.round(player.value * 0.008))
+  const baseExpected = Math.max(
+    player.salary,
+    Math.min(player.salary * MAX_RENEWAL_RAISE, Math.round(player.value * 0.008)),
+  )
   const repDiscount = club.reputation >= 80 ? 0.92 : 1.0
   const moraleFactor = player.morale < 40 ? 1.15 : player.morale >= 80 ? 0.95 : 1.0
   const requestedSalary = Math.max(1000, Math.round(baseExpected * repDiscount * moraleFactor))

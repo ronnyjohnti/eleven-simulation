@@ -26,7 +26,7 @@
           {{ t('squad.kpi.squadValue') }}
         </span>
         <span class="font-headline-md text-xl text-secondary font-bold mt-1">
-          € {{ formatCompactNumber(totalSquadMarketValue) }}
+          R$ {{ formatCompactNumber(totalSquadMarketValue) }}
         </span>
         <span class="font-label-xs text-[11px] text-secondary mt-0.5">
           {{ t('squad.kpi.squadValueRank') }}

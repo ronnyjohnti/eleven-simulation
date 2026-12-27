@@ -393,7 +393,7 @@
 
               <!-- Market Value -->
               <td class="py-3 px-4 text-right font-headline-sm text-xs font-bold text-secondary">
-                € {{ formatCompactNumber(player.value ?? 1000000) }}
+                R$ {{ formatCompactNumber(player.value ?? 1000000) }}
               </td>
             </template>
 
@@ -524,7 +524,7 @@
                 {{ formatContractDate(player.contractUntil) }}
               </td>
               <td class="py-3 px-4 text-right font-headline-sm text-xs font-bold text-secondary">
-                € {{ formatCompactNumber(player.value ?? 1000000) }}
+                R$ {{ formatCompactNumber(player.value ?? 1000000) }}
               </td>
             </template>
 

@@ -10,7 +10,6 @@ import type {
   TransferObligation,
   TransferOffer,
 } from '@eleven/shared-types'
-import { calculateMarketValue } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useCalendarStore } from './useCalendarStore'
 import { useSaveStore } from './useSaveStore'
@@ -277,9 +276,8 @@ describe('transfer career flows', () => {
     const { db, targetPlayer } = await seedCareer('manager', 50_000)
     const transferStore = useTransferStore()
     await transferStore.loadTransferData('buyer')
-    const market = calculateMarketValue(targetPlayer, 75)
-    const first = Math.round(market * 0.35)
-    const second = Math.round(market * 0.35)
+    const first = Math.round(targetPlayer.value * 0.3)
+    const second = Math.round(targetPlayer.value * 0.3)
     await transferStore.sendOffer({
       id: 'low_offer',
       playerId: 'target_1',

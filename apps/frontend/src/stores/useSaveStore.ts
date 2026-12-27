@@ -22,6 +22,7 @@ import {
   getDisciplineRules,
   generateLeagueCalendar,
   localized,
+  withMarketValue,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getSaveDbName } from '@/db'
@@ -41,6 +42,7 @@ type CreateSaveOptions = {
 type SaveDatabase = Dexie & {
   clubs: Table<Club, string>
   players: Table<Player, string>
+  youth_players: Table<Player, string>
   competitions: Table<Competition, string>
   matches: Table<Match, string>
   inbox_messages: Table<InboxMessage, string>
@@ -147,8 +149,28 @@ function seedFromMatchId(id: string): number {
   return seed >>> 0
 }
 
-async function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
+/** Saves from before the market value came from the player's own quality. */
+async function refreshMarketValues(table: Table<Player, string>): Promise<void> {
+  const players = await table.toArray()
+  const outdated = players
+    .map(withMarketValue)
+    .filter((player, index) => player !== players[index])
+  if (outdated.length > 0) await table.bulkPut(outdated)
+}
+
+/** Atomic, so that a week advanced meanwhile is never overwritten with what was read before it. */
+function normalizeSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
+  return db.transaction(
+    'rw',
+    [db.clubs, db.players, db.youth_players, db.competitions, db.matches],
+    () => updateSaveWorld(db, playerClubId),
+  )
+}
+
+async function updateSaveWorld(db: SaveDatabase, playerClubId: string): Promise<void> {
   await db.clubs.bulkPut((await db.clubs.toArray()).map(withRealTransferBudget))
+
+  await Promise.all([refreshMarketValues(db.players), refreshMarketValues(db.youth_players)])
 
   const competitions = await db.competitions.toArray()
   const competition = currentSeasonCompetitions(competitions).find(
@@ -435,7 +457,7 @@ export const useSaveStore = defineStore('save', () => {
     }
 
     await adb.clubs.bulkPut(worldClubs)
-    await adb.players.bulkPut(worldPlayers)
+    await adb.players.bulkPut(worldPlayers.map(withMarketValue))
     await adb.competitions.bulkPut(competitions)
     await adb.matches.bulkPut(matches)
     if (adb.inbox_messages) {

@@ -74,8 +74,15 @@ export {
   type SeasonRolloverPatch,
 } from './season/planSeasonRollover'
 export { generateAIOffers } from './transfer/ai-market'
-export { calculateMarketValue } from './transfer/valuation'
-export { evaluateTransferOffer, evaluatePlayerInterest } from './transfer/negotiation'
+export { calculateMarketValue, withMarketValue } from './transfer/valuation'
+export {
+  buyerAcceptsCounter,
+  evaluatePlayerInterest,
+  evaluateTransferOffer,
+  forecastFeeResponse,
+  getAskingPrice,
+  type FeeForecast,
+} from './transfer/negotiation'
 export {
   evaluateContractRenewal,
   evaluateLoanOffer,

@@ -12,7 +12,7 @@ function createClub(id: string): Club {
     finances: {
       balance: 8_000_000,
       weeklyWage: 0,
-      transferBudget: 800_000,
+      transferBudget: 1_900_000,
       revenues: [],
       expenses: [],
       sponsors: [],

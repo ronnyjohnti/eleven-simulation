@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { calculateMarketValue } from '../src/transfer/valuation'
 import { planWeek, type WeekSnapshot } from '../src/calendar/planWeek'
 import { applyMatchConsequences } from '../src/match/consequences'
 import { generateWeeklyDilemma } from '../src/calendar/events'
@@ -383,6 +384,7 @@ describe('planWeek (Functional Core)', () => {
     buyer.finances = { ...buyer.finances, balance: 50_000_000, transferBudget: 50_000_000 }
     const squad = createMockSquad('club-user')
     const player = squad[0]!
+    const value = calculateMarketValue(player)
     const answer = (fee: number) =>
       planWeek({
         saveId: 'save-counter',
@@ -410,13 +412,13 @@ describe('planWeek (Functional Core)', () => {
         transferObligations: [],
       })
 
-    const accepted = answer(player.value)
+    const accepted = answer(value)
     const offer = accepted.transferOffersToPut.find((item) => item.id === 'offer-1')
     expect(offer?.status).toBe('pending')
     expect(Date.parse(offer!.responseDeadline!)).toBeGreaterThan(Date.parse(accepted.nextDate))
     expect(accepted.inboxMessages.some((m) => m.id === 'inbox_offer_offer-1')).toBe(true)
 
-    const refused = answer(player.value * 3)
+    const refused = answer(value * 3)
     expect(refused.transferOffersToPut.find((item) => item.id === 'offer-1')?.status).toBe('rejected')
     expect(refused.inboxMessages.some((m) => m.id === 'inbox_counter_res_offer-1')).toBe(true)
   })

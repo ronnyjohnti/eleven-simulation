@@ -176,7 +176,7 @@ async function applyMedicalReview(): Promise<void> {
 
 function downloadSquadSummary(): void {
   const content = players.value
-    .map((p) => `${p.shirtNumber ?? '-'}\t${p.name}\t${primaryPosition(p)}\t${p.age}\t${Math.round(p.fitness)}%\t${Math.round(p.morale)}%\t€${Math.round(p.value ?? 0)}`)
+    .map((p) => `${p.shirtNumber ?? '-'}\t${p.name}\t${primaryPosition(p)}\t${p.age}\t${Math.round(p.fitness)}%\t${Math.round(p.morale)}%\tR$ ${Math.round(p.value ?? 0)}`)
     .join('\n')
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)

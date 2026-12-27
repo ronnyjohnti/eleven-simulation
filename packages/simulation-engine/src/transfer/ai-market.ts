@@ -1,12 +1,14 @@
 import type { Player, Club } from '@eleven/shared-types'
 import type { TransferOffer } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
-import { calculateMarketValue } from './valuation'
 
-// STUB: deterministic AI market for build-health.
+/** Buyers offer between 90% and 130% of the market value. */
+const MIN_OFFER_RATIO = 0.9
+const OFFER_RATIO_RANGE = 0.4
 
 /**
- * Generate AI offers deterministically. Clubs with type 'buyer' are more likely to generate offers.
+ * Generate AI offers deterministically. Only clubs with type 'buyer' make offers, and only for
+ * players whose market value they can pay.
  */
 export function generateAIOffers(
   clubs: Club[],
@@ -26,19 +28,24 @@ export function generateAIOffers(
   const targets = managedClubId
     ? sellerPlayers.filter((player) => player.clubId === managedClubId)
     : sellerPlayers
-  const shuffled = rng.shuffle(targets).slice(0, managedClubId ? 1 : 5)
-  for (const player of shuffled) {
-    const seller = clubs.find((club) => club.id === player.clubId)
-    if (!seller) continue
-    const market = calculateMarketValue(player, seller.reputation)
-    const targetFee = Math.round(market * (0.9 + rng.next() * 0.4))
-    const eligibleBuyers = buyers.filter(
+  const buyersFor = (player: Player): Club[] => {
+    const minFee = Math.max(10_000, player.value * MIN_OFFER_RATIO)
+    return buyers.filter(
       (buyer) =>
         buyer.id !== player.clubId &&
-        buyer.finances.balance >= 10_000 &&
-        buyer.finances.transferBudget >= 10_000,
+        buyer.finances.balance >= minFee &&
+        buyer.finances.transferBudget >= minFee,
     )
-    if (eligibleBuyers.length === 0) continue
+  }
+  const wanted = rng
+    .shuffle(targets)
+    .filter((player) => buyersFor(player).length > 0)
+    .slice(0, managedClubId ? 1 : 5)
+  for (const player of wanted) {
+    const seller = clubs.find((club) => club.id === player.clubId)
+    if (!seller) continue
+    const targetFee = Math.round(player.value * (MIN_OFFER_RATIO + rng.next() * OFFER_RATIO_RANGE))
+    const eligibleBuyers = buyersFor(player)
     const buyer = eligibleBuyers[rng.nextInt(0, eligibleBuyers.length - 1)]
     if (!buyer) continue
     const fee = Math.min(targetFee, buyer.finances.balance, buyer.finances.transferBudget)

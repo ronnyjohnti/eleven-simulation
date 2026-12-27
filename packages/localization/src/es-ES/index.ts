@@ -1247,11 +1247,10 @@ const esES: TranslationSchema = {
       downpayment: 'Pago inicial:',
       salary: 'Salario:',
       sellOn: 'Plusvalía:',
-      probability: {
-        veryHigh: 'Muy alta ({pct}%+)',
-        high: 'Alta ({pct}%)',
-        medium: 'Media ({pct}%)',
-        low: 'Baja (<{pct}%)',
+      forecast: {
+        accepted: 'El club debería aceptar',
+        countered: 'El club debería pedir más',
+        rejected: 'El club debería rechazar',
       },
     },
   },

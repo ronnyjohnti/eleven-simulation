@@ -140,11 +140,11 @@ describe('contracts & loans store flows', () => {
     const { db } = await seedSave()
     const transferStore = useTransferStore()
 
-    const res = await transferStore.renewContract('p_own', 18_000, 3, '2026-01-10')
+    const res = await transferStore.renewContract('p_own', 23_000, 3, '2026-01-10')
     expect(res.accepted).toBe(true)
 
     const updated = await db.table<Player>('players').get('p_own')
-    expect(updated?.salary).toBe(18_000)
+    expect(updated?.salary).toBe(23_000)
     expect(updated?.contractUntil).toBe('2029-01-10')
   })
 

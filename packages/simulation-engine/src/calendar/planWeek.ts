@@ -16,7 +16,9 @@ import {
   homeMatchesPerWeek,
   withOperatingRevenue,
 } from '../finance/calculator'
-import { canAffordOffer, getTransferBudgetYear, installmentYear } from '../transfer/budget'
+import { getTransferBudgetYear, installmentYear } from '../transfer/budget'
+import { buyerAcceptsCounter } from '../transfer/negotiation'
+import { withMarketValue } from '../transfer/valuation'
 import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
 import { generateAIOffers } from '../transfer/ai-market'
@@ -98,7 +100,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
   const recoveredPlayers = applyWeeklyRecovery(snapshot.players)
   const userClubPlayers = recoveredPlayers.filter((p) => p.clubId === snapshot.playerClubId)
-  const trainedPlayers = applyWeeklyTraining(userClubPlayers, trainingPlan)
+  const trainedPlayers = applyWeeklyTraining(userClubPlayers, trainingPlan).map(withMarketValue)
   const trainedMap = new Map(trainedPlayers.map((p) => [p.id, p]))
 
   // Mutable player map for folding match consequences
@@ -289,9 +291,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       const player = currentPlayersById.get(offer.playerId)
       const buyer = currentClubsById.get(offer.fromClubId)
       if (player && buyer && offer.status === 'countered') {
-        const accepted =
-          canAffordOffer(buyer, obligationResult.obligations, offer) &&
-          offer.fee <= player.value * 1.6
+        const accepted = buyerAcceptsCounter(buyer, obligationResult.obligations, offer, player)
         const fee = { money: offer.fee }
         const responseText = accepted
           ? localized('transfers.reasons.counterAccepted', { club: buyer.name, fee })

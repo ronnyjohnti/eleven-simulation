@@ -8,6 +8,7 @@ import type {
 import { generateLeagueCalendar } from '../calendar'
 import { seasonCompetitionId } from '../competition/currentSeason'
 import { calculateStandings } from '../competition/standings'
+import { withMarketValue } from '../transfer/valuation'
 
 export function isSeasonComplete(matches: Match[]): boolean {
   return matches.length > 0 && matches.every((match) => match.status === 'simulated' && match.result)
@@ -189,7 +190,7 @@ export function rolloverPlayersForNewSeason(
 
     const contractExpired = Date.parse(player.contractUntil) < Date.parse(nextSeasonStartDate)
 
-    return {
+    return withMarketValue({
       ...player,
       age: player.age + 1,
       fitness: 95,
@@ -198,7 +199,7 @@ export function rolloverPlayersForNewSeason(
       discipline: {},
       contractUntil: contractExpired ? fallbackContract : player.contractUntil,
       history: nextHistory,
-    }
+    })
   })
 }
 

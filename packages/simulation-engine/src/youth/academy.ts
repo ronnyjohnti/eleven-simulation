@@ -1,5 +1,6 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
+import { withMarketValue } from '../transfer/valuation'
 
 const POSITIONS: PositionCode[] = ['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST']
 
@@ -62,7 +63,7 @@ function youthPlayer(
   const name = `${FIRST[rng.nextInt(0, FIRST.length - 1)]} ${LAST[rng.nextInt(0, LAST.length - 1)]}`
   const id = `youth_${clubId}_${seed}_${index}`
 
-  return {
+  return withMarketValue({
     id,
     name: name ?? 'Youth Player',
     displayName: name.split(' ')[0] ?? 'Youth Player',
@@ -89,10 +90,10 @@ function youthPlayer(
     fitness: 95,
     contractUntil: `2028-12-31T00:00:00.000Z`,
     salary: rng.nextInt(2000, 15000),
-    value: rng.nextInt(50000, 500000),
+    value: 0,
     clubId,
     history: [],
-  }
+  })
 }
 
 /** Reveals 3 to 5 young players; the higher the academy level, the better they are. */

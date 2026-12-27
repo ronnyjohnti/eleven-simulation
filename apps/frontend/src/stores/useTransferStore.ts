@@ -16,7 +16,7 @@ import type {
 } from '@eleven/shared-types'
 import {
   buildObligationFromTransfer,
-  canAffordOffer,
+  buyerAcceptsCounter,
   checkScheduleBudget,
   createDefaultPaymentSchedule,
   evaluateContractRenewal,
@@ -459,8 +459,7 @@ export const useTransferStore = defineStore('transfer', () => {
       return
     }
 
-    const isAffordable = canAffordOffer(buyer, buyerObligations, { ...baseOffer, fee: counterFee })
-    if (!isAffordable || counterFee > player.value * 1.5) {
+    if (!buyerAcceptsCounter(buyer, buyerObligations, { ...baseOffer, fee: counterFee }, player)) {
       const rejected = {
         ...withResponse(offer, localized('transfers.reasons.counterTooHigh')),
         status: 'rejected' as const,

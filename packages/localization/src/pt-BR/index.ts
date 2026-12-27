@@ -1275,11 +1275,10 @@ const ptBR = {
       downpayment: 'Entrada:',
       salary: 'Salário:',
       sellOn: 'Mais-valia:',
-      probability: {
-        veryHigh: 'Muito Alta ({pct}%+)',
-        high: 'Alta ({pct}%)',
-        medium: 'Média ({pct}%)',
-        low: 'Baixa (<{pct}%)',
+      forecast: {
+        accepted: 'O clube deve aceitar',
+        countered: 'O clube deve pedir mais',
+        rejected: 'O clube deve recusar',
       },
     },
   },
