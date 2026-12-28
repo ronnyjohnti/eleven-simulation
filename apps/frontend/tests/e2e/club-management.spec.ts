@@ -98,6 +98,9 @@ test('history: a dismissed manager cannot go on until he takes another club', as
   await expect(page.getByRole('alert')).toContainText(/Você foi demitido do .*Flamengo/)
   await shot(page, 'dismissed')
   await page.goto('/#/game')
+  // The screen that is leaving still answers clicks while it fades
+  await expect(page.getByRole('article').filter({ hasText: 'Palmeiras' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Histórico' })).toHaveCount(0)
   await page.getByRole('button', { name: /Avançar/ }).first().click()
   await expect(page).toHaveURL(/history\?tab=jobs/)
 
