@@ -149,6 +149,13 @@ describe('calendar save flow', () => {
       status: 'pending',
       date: '2025-01-08T00:00:00.000Z',
     })
+    /** Matches whose report has who played and the numbers of both teams. */
+    const reportedMatches = async () =>
+      new Set(
+        (await activeDb.value!.match_reports.toArray())
+          .filter(({ home, away, stats }) => home.lineup.length + away.lineup.length === 22 && stats.length)
+          .map(({ id }) => id),
+      )
     let updatedMatches = await matchesTable.toArray()
     const liveMatch = updatedMatches.find((match) => match.status === 'live')
     expect(liveMatch?.id).toBe(liveMatchId)
@@ -156,6 +163,7 @@ describe('calendar save flow', () => {
       (match) => match.status === 'simulated' && match.competitionId === 'br-serie-a',
     )
     expect(completed).toHaveLength(9)
+    let reported = await reportedMatches()
     expect(
       updatedMatches.filter(
         (match) => match.status === 'simulated' && match.competitionId === 'br-serie-b',
@@ -171,12 +179,7 @@ describe('calendar save flow', () => {
     expect(standingsBeforeLiveMatch.filter((standing) => standing.played === 0)).toHaveLength(2)
     expect(
       completed.every(
-        (match) =>
-          match.result &&
-          match.events &&
-          match.stats &&
-          match.playerPerformances &&
-          match.playerPerformances.length > 0,
+        (match) => match.result && !match.events && reported.has(match.id),
       ),
     ).toBe(true)
 
@@ -198,12 +201,12 @@ describe('calendar save flow', () => {
     ])
     const homeInput = {
       clubId: liveMatch.homeClubId,
-      tactics: liveMatch.tactics.home,
+      tactics: liveMatch.tactics!.home,
       players: homePlayers,
     }
     const awayInput = {
       clubId: liveMatch.awayClubId,
-      tactics: liveMatch.tactics.away,
+      tactics: liveMatch.tactics!.away,
       players: awayPlayers,
     }
     useMatchSettingsStore().setDuration('very-fast')
@@ -288,14 +291,10 @@ describe('calendar save flow', () => {
     )
     const standings = (await competitionTable.get('br-serie-a'))?.standings
     expect(completed).toHaveLength(10)
+    reported = await reportedMatches()
     expect(
       completed.every(
-        (match) =>
-          match.result &&
-          match.events &&
-          match.stats &&
-          match.playerPerformances &&
-          match.playerPerformances.length > 0,
+        (match) => match.result && !match.events && reported.has(match.id),
       ),
     ).toBe(true)
     expect(standings?.every((standing) => standing.played === 1)).toBe(true)
@@ -324,8 +323,8 @@ describe('calendar save flow', () => {
     if (!nextLiveMatch) throw new Error('Expected the next managed-club match to be live')
     const managedTactics =
       nextLiveMatch.homeClubId === save.playerClubId
-        ? nextLiveMatch.tactics.home
-        : nextLiveMatch.tactics.away
+        ? nextLiveMatch.tactics!.home
+        : nextLiveMatch.tactics!.away
     expect(managedTactics.lineup.some((entry) => entry.playerId === affectedPlayer.id)).toBe(false)
     expect(managedTactics.substitutes).not.toContain(affectedPlayer.id)
 

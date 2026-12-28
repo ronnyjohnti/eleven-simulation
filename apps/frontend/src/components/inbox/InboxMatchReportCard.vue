@@ -223,16 +223,13 @@ const matchId = computed(() => {
 
 async function loadMatchDetails(): Promise<void> {
   if (!matchId.value) return
-  const m = await matchesRepo.getById(matchId.value)
+  const m = await matchesRepo.getWithDetails(matchId.value)
   if (m) {
     matchData.value = m
-    const [homePlayers, awayPlayers] = await Promise.all([
-      playersRepo.getByClubId(m.homeClubId),
-      playersRepo.getByClubId(m.awayClubId),
-    ])
-    playersMap.value = new Map(
-      [...homePlayers, ...awayPlayers].map((p) => [p.id, p]),
+    const players = await playersRepo.getByIds(
+      (m.playerPerformances ?? []).map(({ playerId }) => playerId),
     )
+    playersMap.value = new Map(players.map((p) => [p.id, p]))
   }
 }
 

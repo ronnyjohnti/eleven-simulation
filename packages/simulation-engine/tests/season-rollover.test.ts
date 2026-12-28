@@ -59,9 +59,20 @@ describe('season rollover', () => {
     },
   }
 
+  const line = (goals: number, assists: number, averageRating: number) => [
+    {
+      seasonId: '2025',
+      clubId: 'c1',
+      competitionId: 'br-serie-a',
+      appearances: 1,
+      goals,
+      assists,
+      averageRating,
+    },
+  ]
   const players = [
-    makePlayer('p1', 'c1', 22),
-    makePlayer('p2', 'c1', 25),
+    { ...makePlayer('p1', 'c1', 22), history: line(2, 0, 8) },
+    { ...makePlayer('p2', 'c1', 25), history: line(1, 2, 7.5) },
     makePlayer('p3', 'c2', 28),
   ]
 
@@ -134,13 +145,12 @@ describe('season rollover', () => {
     expect(snapshot.summary.relegatedIds).toEqual(['c2'])
     expect(snapshot.summary.topScorerId).toBe('p1')
     expect(snapshot.summary.topAssistsId).toBe('p2')
+    expect(snapshot.summary.mvpId).toBe('p1')
   })
 
-  it('ages players, records history, extends expired contracts, and builds next season calendar', () => {
+  it('ages players, keeps their history, extends expired contracts, and builds next season calendar', () => {
     const rolled = rolloverPlayersForNewSeason(
       players,
-      matches,
-      '2025',
       '2026-01-05T00:00:00.000Z',
       ['old-cup'],
     )

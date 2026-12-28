@@ -6,6 +6,7 @@ import type {
   TacticalInstruction,
   Formation,
   Player,
+  PlayerPosition,
   PositionCode,
   TacticalSetup,
 } from '@eleven/shared-types'
@@ -129,7 +130,7 @@ export function getTacticalModifiers(
   return modifiers
 }
 
-const POSITION_CODES: PositionCode[] = [
+const POSITION_CODES = new Set<PositionCode>([
   'GK',
   'CB',
   'LB',
@@ -145,7 +146,7 @@ const POSITION_CODES: PositionCode[] = [
   'RW',
   'CF',
   'ST',
-]
+])
 
 export function playerRating(player: Player): number {
   const attributes = Object.values(player.attributes)
@@ -154,11 +155,13 @@ export function playerRating(player: Player): number {
 }
 
 export function bestPosition(player: Player): PositionCode {
-  return (
-    [...player.positions]
-      .filter((position) => POSITION_CODES.includes(position.code))
-      .sort((a, b) => b.familiarity - a.familiarity)[0]?.code ?? 'CM'
-  )
+  // Asked thousands of times for each match, so it neither copies nor sorts
+  let best: PlayerPosition | undefined
+  for (const position of player.positions) {
+    if (best && position.familiarity <= best.familiarity) continue
+    if (POSITION_CODES.has(position.code)) best = position
+  }
+  return best?.code ?? 'CM'
 }
 
 /** Position of each lineup spot per formation, from the goalkeeper to the attack. */

@@ -17,8 +17,12 @@ const penaltySkill = ({ attributes }: Player) =>
   attributes.finishing * 0.6 + attributes.technique * 0.4
 
 /** Who finished the match, the best takers first and the goalkeeper last. */
-function penaltySquad(tactics: TacticalSetup, players: Map<string, Player>, sentOff: Set<string>) {
-  const onPitch = tactics.lineup.flatMap((entry) => {
+function penaltySquad(
+  tactics: TacticalSetup | undefined,
+  players: Map<string, Player>,
+  sentOff: Set<string>,
+) {
+  const onPitch = (tactics?.lineup ?? []).flatMap((entry) => {
     const id = entry.playerId ?? entry.player?.id
     const player = id ? (players.get(id) ?? entry.player) : undefined
     return player && !sentOff.has(player.id) ? [{ player, isKeeper: entry.position === 'GK' }] : []
@@ -54,10 +58,10 @@ export function simulateShootout(
   const rng = new SeededRandom(match.seed ^ SHOOTOUT_SEED)
   const playersById = new Map(players.map((player) => [player.id, player]))
   const sentOff = new Set(
-    match.events.flatMap(({ type, playerId }) => (type === 'red_card' && playerId ? [playerId] : [])),
+    (match.events ?? []).flatMap(({ type, playerId }) => (type === 'red_card' && playerId ? [playerId] : [])),
   )
-  const home = penaltySquad(match.tactics.home, playersById, sentOff)
-  const away = penaltySquad(match.tactics.away, playersById, sentOff)
+  const home = penaltySquad(match.tactics?.home, playersById, sentOff)
+  const away = penaltySquad(match.tactics?.away, playersById, sentOff)
   const takers = {
     home: takersAgainst(home.takers, away.keeper),
     away: takersAgainst(away.takers, home.keeper),

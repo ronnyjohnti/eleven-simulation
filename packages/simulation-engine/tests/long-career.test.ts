@@ -221,7 +221,7 @@ function playCareer(): SeasonReport[] {
       let next = patch.liveMatch
       while (next) {
         const live: Match = next
-        const { home, away } = live.tactics
+        const { home, away } = live.tactics!
         const result = simulateMatch(
           { clubId: live.homeClubId, tactics: home, players: home.players ?? [] },
           { clubId: live.awayClubId, tactics: away, players: away.players ?? [] },

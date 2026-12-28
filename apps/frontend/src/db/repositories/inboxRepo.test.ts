@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { InboxMessage } from '@eleven/shared-types'
-import { compareMessages, stampArrival } from './inboxRepo'
+import { compareMessages, stampArrival } from '@/utils/inboxOrder'
 
 const message = (id: string, date = '2026-03-08'): InboxMessage => ({
   id,

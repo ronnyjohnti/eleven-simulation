@@ -188,6 +188,8 @@ export function useMatchLive() {
   })
 
   function teamNameForPlayer(playerId: string): string {
+    const isHome = matchPerformances.value.find((p) => p.playerId === playerId)?.isHome
+    if (isHome !== undefined) return isHome ? homeClubName.value : awayClubName.value
     const clubId = playerDirectory.value.get(playerId)?.clubId
     if (clubId === match.value?.homeClubId) return homeClubName.value
     if (clubId === match.value?.awayClubId) return awayClubName.value
@@ -217,6 +219,7 @@ export function useMatchLive() {
   }
 
   function performanceRating(performance: PlayerMatchPerformance): number {
+    if (performance.rating !== undefined) return performance.rating
     const playerClubId = playerDirectory.value.get(performance.playerId)?.clubId
     const isHome = playerClubId === match.value?.homeClubId
     const won = isHome
@@ -698,7 +701,7 @@ export function useMatchLive() {
     try {
       const matchId = route.params.id as string
       if (!matchId) return
-      const m = await matchesRepo.getById(matchId)
+      const m = await matchesRepo.getWithDetails(matchId)
       if (!m) {
         matchError.value = t('match.notFound')
         return
@@ -717,6 +720,11 @@ export function useMatchLive() {
       awayClub.value = aClub ?? null
       const directory = new Map<string, Player>()
       for (const p of [...hPlayers, ...aPlayers]) directory.set(p.id, p)
+      // Who played it and is no longer in these clubs
+      const gone = (m.playerPerformances ?? []).filter(({ playerId }) => !directory.has(playerId))
+      for (const p of await playersRepo.getByIds(gone.map(({ playerId }) => playerId))) {
+        directory.set(p.id, p)
+      }
       playerDirectory.value = directory
 
       if (m.status === 'live') {

@@ -19,7 +19,6 @@ import {
   FIELD_ZONES,
   TACTICAL_FORMATIONS,
   buildAutoPickSetup,
-  buildDefaultLineupSetup,
   buildFormationSetup,
   ensureGoalkeeperInLineupData,
   isGoalkeeper,
@@ -248,11 +247,11 @@ export function useTacticsLineup() {
       }
 
       if (tacticsStore.currentSetup?.lineup.length === 0 && !tacticsStore.currentSetup.lineupCleared) {
-        const defaultSetup = buildDefaultLineupSetup(
-          tacticsStore.currentSetup,
-          players.value,
-          currentFormation.value,
-        )
+        const setupFor = (isOut: (player: Player) => boolean) =>
+          buildAutoPickSetup(tacticsStore.currentSetup!, players.value, currentFormation.value, isOut)
+        // With every goalkeeper out, one of them still has to be chosen
+        const defaultSetup = setupFor(isUnavailable) ?? setupFor(() => false)
+        if (!defaultSetup) throw new LocalizedError(localized('tacticsView.gkRequired'))
         tacticsStore.updateLineup(defaultSetup)
       }
 

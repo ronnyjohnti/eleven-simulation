@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { BroadcastDeal, Club, Competition, Match, Player, Sponsorship, Venue } from '@eleven/shared-types'
+import type { BroadcastDeal, Club, Competition, Player, Sponsorship, Venue } from '@eleven/shared-types'
 import {
   economyContext,
   evaluateBoardConfidence,
@@ -10,7 +10,6 @@ import {
 } from '@eleven/simulation-engine'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
-import matchesRepo from '@/db/repositories/matchesRepo'
 import venuesRepo from '@/db/repositories/venuesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import { useCalendarStore } from '@/stores/useCalendarStore'
@@ -32,7 +31,6 @@ export function useClubFinances() {
   const loading = ref(true)
   const clubs = shallowRef<Club[]>([])
   const allPlayers = shallowRef<Player[]>([])
-  const matches = shallowRef<Match[]>([])
   const competitions = shallowRef<Competition[]>([])
   const venues = shallowRef<Venue[]>([])
   const busy = ref(false)
@@ -51,7 +49,7 @@ export function useClubFinances() {
       ? projectFinances({
           club: club.value,
           players: squad.value,
-          matches: matches.value,
+          matches: calendarStore.upcomingMatches,
           obligations: financeStore.obligations,
           staffWages: staffStore.wages,
           date: date.value,
@@ -87,19 +85,18 @@ export function useClubFinances() {
 
   async function load() {
     if (!clubId.value) return // The save is still opening, or was just closed
-    const [, loadedClubs, loadedPlayers, loadedMatches, loadedCompetitions, loadedVenues] = await Promise.all([
+    const [, loadedClubs, loadedPlayers, loadedCompetitions, loadedVenues] = await Promise.all([
       financeStore.loadFinances(clubId.value),
       clubsRepo.getAll(),
       playersRepo.getAll(),
-      matchesRepo.getAll(),
       competitionsRepo.getAll(),
       venuesRepo.getAll(),
       staffStore.loadStaff(),
+      calendarStore.loadMatches(),
       transferStore.loadTransferData(clubId.value),
     ])
     clubs.value = loadedClubs
     allPlayers.value = loadedPlayers
-    matches.value = loadedMatches
     competitions.value = loadedCompetitions
     venues.value = loadedVenues
     loading.value = false

@@ -132,6 +132,8 @@ export const FIELD_ZONES: FieldZone[] = [
   },
 ]
 
+const SECONDARY_POSITION_WEIGHT = 0.8
+
 export function overallRating(player: Player): number {
   return calculatePlayerOverall(player)
 }
@@ -150,6 +152,14 @@ export function bestPositionAffinity(player: Player, positions: PositionCode[]):
     ...player.positions
       .filter((position) => positions.includes(position.code))
       .map((position) => position.familiarity),
+  )
+}
+
+/** The spot belongs first to who plays in its main position: a centre-back before a holding one. */
+function slotAffinity(player: Player, [main, ...others]: PositionCode[]): number {
+  return Math.max(
+    main ? bestPositionAffinity(player, [main]) : 0,
+    bestPositionAffinity(player, others) * SECONDARY_POSITION_WEIGHT,
   )
 }
 
@@ -195,8 +205,8 @@ function assignPlayersToFormationSlots(
       if (bestIndex < 0) return index
       const bestPlayer = pool[bestIndex]
       if (!bestPlayer) return index
-      const candidateAffinity = bestPositionAffinity(player, target.positions)
-      const bestAffinity = bestPositionAffinity(bestPlayer, target.positions)
+      const candidateAffinity = slotAffinity(player, target.positions)
+      const bestAffinity = slotAffinity(bestPlayer, target.positions)
       return candidateAffinity > bestAffinity ||
         (candidateAffinity === bestAffinity && overallRating(player) > overallRating(bestPlayer))
         ? index
@@ -280,48 +290,6 @@ export function buildAutoPickSetup(
     ...setup,
     lineup,
     substitutes,
-    lineupCleared: false,
-    slotPositions: {},
-    zoneLayoutVersion: TACTICAL_ZONE_LAYOUT_VERSION,
-  }
-}
-
-export function buildDefaultLineupSetup(
-  setup: TacticalSetup,
-  players: Player[],
-  formation: Formation,
-): TacticalSetup {
-  const available = [...players].sort((a, b) => overallRating(b) - overallRating(a))
-  const goalkeeper = available.find(isGoalkeeper)
-  if (!goalkeeper) throw new LocalizedError(localized('tacticsView.gkRequired'))
-  const starters = [
-    goalkeeper,
-    ...available.filter((player) => player.id !== goalkeeper.id),
-  ].slice(0, 11)
-
-  const occupiedZones = new Set<number>()
-  const lineup = starters.map((player, index): LineupEntry => {
-    const templateSlot = formationSlots(formation)[index]
-    const position = templateSlot?.positions[0] ?? player.positions[0]?.code ?? 'CM'
-    const targetZone = findNearestZone(
-      position,
-      templateSlot ?? { x: 50, y: 50, positions: [] },
-      occupiedZones,
-    )
-    if (!targetZone) throw new LocalizedError(localized('errors.lineupZones'))
-    occupiedZones.add(targetZone.slot)
-    return {
-      playerId: player.id,
-      position: targetZone.positions.includes(position)
-        ? position
-        : (targetZone.positions[0] ?? 'CM'),
-      slot: targetZone.slot,
-    }
-  })
-
-  return {
-    ...setup,
-    lineup,
     lineupCleared: false,
     slotPositions: {},
     zoneLayoutVersion: TACTICAL_ZONE_LAYOUT_VERSION,

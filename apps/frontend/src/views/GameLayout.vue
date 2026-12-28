@@ -23,7 +23,17 @@
       @advance="advanceWeek"
     />
 
-    <main class="lg:pl-64 pt-16 min-h-screen">
+    <div
+      v-if="calendarStore.isAdvancing"
+      class="fixed top-16 inset-x-0 lg:left-64 z-30 h-1 overflow-hidden bg-surface-container-highest"
+      role="progressbar"
+      :aria-label="t('topHeader.simulating')"
+    >
+      <div class="week-progress h-full w-1/3 bg-primary"></div>
+    </div>
+
+    <!-- What the manager changed while the week runs would be lost when it is saved -->
+    <main class="lg:pl-64 pt-16 min-h-screen" :inert="calendarStore.isAdvancing">
       <div class="max-w-[1600px] mx-auto p-4 lg:p-6">
         <RouterView v-slot="{ Component }">
           <transition name="fade" mode="out-in">
@@ -92,7 +102,6 @@ const matchday = computed(
         match.homeClubId === saveStore.currentSave?.playerClubId ||
         match.awayClubId === saveStore.currentSave?.playerClubId,
     )?.round ??
-    calendarStore.completedMatches[0]?.round ??
     1,
 )
 
@@ -151,6 +160,7 @@ watch([() => saveStore.currentSave?.currentDate, () => calendarStore.upcomingMat
 })
 
 function goToSaves() {
+  if (calendarStore.isAdvancing) return
   setActiveSaveId(null)
   router.push({ name: 'saves' })
 }
@@ -197,6 +207,17 @@ async function advanceWeek() {
 </script>
 
 <style scoped>
+.week-progress {
+  animation: week-progress 1.2s ease-in-out infinite;
+}
+@keyframes week-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.14s ease;

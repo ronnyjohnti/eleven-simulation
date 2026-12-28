@@ -32,7 +32,7 @@ export function useCompetitionCenter() {
   const editions = ref<Competition[]>([])
   const clubs = ref<Record<string, Club>>({})
   const players = shallowRef(new Map<string, Player>())
-  const matches = ref<Match[]>([])
+  const matches = shallowRef<Match[]>([])
 
   const ownClubId = computed(() => saveStore.currentSave?.playerClubId ?? '')
 
@@ -117,7 +117,7 @@ export function useCompetitionCenter() {
   async function loadMatches() {
     const id = competition.value?.id
     if (!id) return
-    const loaded = await matchesRepo.getByCompetitionId(id)
+    const loaded = await matchesRepo.getByCompetitionIdWithDetails(id)
     if (competition.value?.id !== id) return
     matches.value = loaded
     loading.value = false

@@ -4,11 +4,9 @@ import type {
   Save,
   Competition,
   ExchangeRates,
-  Match,
   Club,
   Player,
   InboxMessage,
-  Venue,
 } from '@eleven/shared-types'
 import Dexie from 'dexie'
 import type { Table } from 'dexie'
@@ -41,7 +39,7 @@ import {
   withVenues,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
-import { getSaveDbName } from '@/db'
+import { createDb, getSaveDbName } from '@/db'
 import { buildClubEntity } from '@/services/club-entity'
 import { BRAZIL_FOREIGN_PLAYER_LIMIT, createCareerWorld } from '@/services/career-competitions'
 import { fetchExchangeRates } from '@/services/exchange-rates'
@@ -49,7 +47,9 @@ import { withTitleType } from '@/utils/titles'
 import { setMoneyContext } from '@/utils/money'
 import { updateCupWorld } from '@/services/cup-world'
 import { importSaveFile } from '@/services/save-file'
-import { stampArrival } from '@/db/repositories/inboxRepo'
+import type { SaveDatabase } from '@/db/saveDatabase'
+import { convertOlderMatches, hasOlderMatches, putMatches } from '@/services/match-storage'
+import { stampArrival } from '@/utils/inboxOrder'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 import { findDatabase } from '@/services/bundled-database'
 
@@ -58,16 +58,6 @@ type CreateSaveOptions = {
   leagueId: string
   clubId: string
   startDate: string
-}
-
-type SaveDatabase = Dexie & {
-  clubs: Table<Club, string>
-  players: Table<Player, string>
-  youth_players: Table<Player, string>
-  competitions: Table<Competition, string>
-  matches: Table<Match, string>
-  inbox_messages: Table<InboxMessage, string>
-  venues: Table<Venue, string>
 }
 
 function createSeedClubs(
@@ -94,25 +84,6 @@ function createSeedClubs(
       const debts = startingDebts(club.id, startDate)
       return { ...full, finances: { ...full.finances, debts } }
     })
-}
-
-function createMatchStats(): Match['stats'] {
-  return {
-    homePossession: 50,
-    awayPossession: 50,
-    homeShots: 0,
-    awayShots: 0,
-    homeShotsOnTarget: 0,
-    awayShotsOnTarget: 0,
-    homeFouls: 0,
-    awayFouls: 0,
-    homeYellowCards: 0,
-    awayYellowCards: 0,
-    homeRedCards: 0,
-    awayRedCards: 0,
-    homexG: 0,
-    awayxG: 0,
-  }
 }
 
 function seedFromMatchId(id: string): number {
@@ -171,13 +142,18 @@ async function updateVenuesAndTitles(db: SaveDatabase): Promise<void> {
 }
 
 /** Atomic, so that a week advanced meanwhile is never overwritten with what was read before it. */
-function normalizeSaveWorld(
-  db: SaveDatabase,
-  save: Save,
-): Promise<void> {
-  return db.transaction(
+async function normalizeSaveWorld(db: SaveDatabase, save: Save): Promise<void> {
+  await convertOlderMatches(db)
+  await db.transaction(
     'rw',
-    [db.clubs, db.players, db.youth_players, db.competitions, db.matches, db.venues],
+    [
+      db.clubs,
+      db.players,
+      db.youth_players,
+      db.competitions,
+      db.matches,
+      db.venues,
+    ],
     () => updateSaveWorld(db, save),
   )
 }
@@ -222,24 +198,6 @@ async function updateSaveWorld(
     ...match,
     round: match.round ?? roundByMatchId.get(match.id) ?? 1,
     status: match.result ? 'simulated' : (match.status ?? 'scheduled'),
-    events: match.events ?? [],
-    tactics: match.tactics ?? {
-      home: {
-        formation: '4-3-3',
-        style: 'balanced',
-        instructions: [],
-        lineup: [],
-        substitutes: [],
-      },
-      away: {
-        formation: '4-3-3',
-        style: 'balanced',
-        instructions: [],
-        lineup: [],
-        substitutes: [],
-      },
-    },
-    stats: match.stats ?? createMatchStats(),
     seed: match.seed ?? seedFromMatchId(match.id),
   }))
 
@@ -256,6 +214,11 @@ async function updateSaveWorld(
   })
 }
 
+/** Asks the browser not to erase the careers when the disk gets full. It may refuse. */
+function keepStoredData(): void {
+  void globalThis.navigator?.storage?.persist?.().catch(() => false)
+}
+
 export const useSaveStore = defineStore('save', () => {
   const currentSave = ref<Save | null>(null)
   const playerClub = ref<Club | null>(null)
@@ -267,6 +230,7 @@ export const useSaveStore = defineStore('save', () => {
   })
 
   async function createSave(newSave: Save, opts?: CreateSaveOptions) {
+    keepStoredData()
     let save = newSave
     setActiveSaveId(save.id)
 
@@ -406,7 +370,7 @@ export const useSaveStore = defineStore('save', () => {
     await adb.venues.bulkPut(world.venues)
     await adb.players.bulkPut(world.players)
     await adb.competitions.bulkPut(competitions)
-    await adb.matches.bulkPut(matches)
+    await putMatches(adb, matches)
     if (adb.inbox_messages) {
       await adb.inbox_messages.bulkPut(stampArrival(initialInbox))
     }
@@ -416,7 +380,18 @@ export const useSaveStore = defineStore('save', () => {
     await listSaves()
   }
 
+  /** Whether opening the career converts it for good, which the manager has to agree with. */
+  async function needsConversion(id: string): Promise<boolean> {
+    const db = createDb(id) as SaveDatabase
+    try {
+      return await hasOlderMatches(db)
+    } finally {
+      db.close()
+    }
+  }
+
   async function loadSave(id: string) {
+    keepStoredData()
     const save = await savesRepo.getById(id)
     if (save) {
       currentSave.value = save
@@ -454,6 +429,8 @@ export const useSaveStore = defineStore('save', () => {
   }
 
   async function hydrate() {
+    // A career still to be converted waits on the first screen for the manager's word
+    if (activeSaveId.value && (await needsConversion(activeSaveId.value))) setActiveSaveId(null)
     if (activeSaveId.value) {
       const save = await savesRepo.getById(activeSaveId.value)
       if (save) {
@@ -486,6 +463,7 @@ export const useSaveStore = defineStore('save', () => {
     saves,
     createSave,
     loadSave,
+    needsConversion,
     listSaves,
     deleteSave,
     importSave,

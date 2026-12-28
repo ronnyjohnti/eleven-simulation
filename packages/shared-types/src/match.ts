@@ -61,7 +61,8 @@ export interface PlayerMatchPerformance {
   yellowCards: number
   redCards: number
   injured: boolean
-  fitness: number
+  fitness?: number // Ausente em partidas lidas do relatório salvo
+  rating?: number // Nota ao fim do jogo; ausente em partidas antigas
 }
 
 export interface MatchStats {
@@ -105,16 +106,46 @@ export interface Match {
   date: string // ISO date
   status: 'scheduled' | 'simulated' | 'live'
   result?: MatchResult
-  events: MatchEvent[]
-  tactics: {
+  // O que aconteceu em campo fica no `MatchReport`: só a partida em andamento o traz consigo
+  events?: MatchEvent[]
+  tactics?: {
     home: TacticalSetup
     away: TacticalSetup
   }
-  stats: MatchStats
+  stats?: MatchStats
   seed: number
   liveState?: MatchSimulationSnapshot
   playerPerformances?: PlayerMatchPerformance[]
   suspensions?: MatchSuspension[] // Suspensões geradas nesta partida
+}
+
+/** Partida com tudo o que aconteceu em campo. */
+export type DetailedMatch = Match & Required<Pick<Match, 'events' | 'tactics' | 'stats'>>
+
+/** Lado de uma partida jogada. */
+export interface MatchReportSide {
+  formation: string
+  lineup: [playerId: string, position: string, slot: number | null, rating: number | null][] // Titulares
+  bench: [playerId: string, rating: number | null][] // Quem entrou durante o jogo
+}
+
+export type MatchReportEvent = [
+  minute: number,
+  type: number, // Índice em `REPORT_EVENTS`
+  side: 0 | 1, // Mandante ou visitante
+  playerId: string,
+  relatedPlayerId?: string,
+]
+
+/** O mínimo para contar como foi uma partida, separado dela para que a semana não precise lê-lo. */
+export interface MatchReport {
+  id: string // O mesmo da partida
+  competitionId: string
+  home: MatchReportSide
+  away: MatchReportSide
+  events: MatchReportEvent[]
+  stats: number[] // Na ordem de `REPORT_STATS`
+  suspensions?: MatchSuspension[]
 }
 
 export function getMatchHomeClubId(match: Match): string {

@@ -4,6 +4,7 @@ import type {
   InboxMessage,
   Match,
   Player,
+  PlayerAward,
   Save,
   SeasonSnapshot,
   Standing,
@@ -24,6 +25,7 @@ import {
   seasonLabel,
   seasonOf,
 } from '../competition/seasonDates'
+import { competitionAwards, withAwards } from './playerRecords'
 import { rankCampaigns } from '../competition/cupRanking'
 import { withTrophy } from '../competition/trophies'
 import { applyPromotionRelegation } from '../competition/season'
@@ -225,16 +227,20 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
   const seasonPlayers = snapshot.players.filter(agesNow)
   const others = snapshot.players.filter((player) => !player.retired && !agesNow(player))
   const retiring = pickRetirements(seasonPlayers, snapshot.saveId, newsYear)
+  const awards = new Map<string, PlayerAward[]>()
+  for (const competition of competitions) {
+    for (const [id, won] of competitionAwards(competition, snapshot.players)) {
+      awards.set(id, [...(awards.get(id) ?? []), ...won])
+    }
+  }
   const agedPlayers = rolloverPlayersForNewSeason(
     seasonPlayers,
-    activeCompetition ? matchesOf(activeCompetition) : [],
-    activeCompetition?.seasonId ?? '',
     date,
     [...renewedIds],
   )
   const renewal = renewSquads(
     snapshot,
-    [...agedPlayers, ...others],
+    [...agedPlayers, ...others].map((player) => withAwards(player, awards.get(player.id))),
     retiring,
     ({ id }) => renewedClubIds.has(id),
     newsYear,

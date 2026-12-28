@@ -12,6 +12,7 @@ import type {
 import { getContinentalSpots } from '../competition/continental'
 import { calculateStandings } from '../competition/standings'
 import { getMainPosition } from '../match/strength'
+import { historyBySeason, sumHistory } from '../season/playerRecords'
 import { rescaleSchedule } from './budget'
 import { addCareerDays, addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
 import { buildObligationFromTransfer } from './obligations'
@@ -42,7 +43,8 @@ const PROVEN_SCORER_CHANCE = 0.6
 type Clauses = Pick<TransferOffer, 'bonuses' | 'sellOnClause'>
 
 function goalsChance(player: Player): number {
-  const best = Math.max(0, ...(player.history ?? []).slice(-2).map((season) => season.goals))
+  const lastSeasons = historyBySeason(player.history).slice(0, 2)
+  const best = Math.max(0, ...lastSeasons.map(({ entries }) => sumHistory(entries).goals))
   if (best >= BONUS_GOALS) return PROVEN_SCORER_CHANCE
   const usual = GOALS_CHANCE[getMainPosition(player)] ?? MIN_GOALS_CHANCE
   return Math.max(usual, (best / BONUS_GOALS) * PROVEN_SCORER_CHANCE)
@@ -79,10 +81,8 @@ export function expectedClauseCost(
 export function goalsBeforeTransfer(
   player: Player,
 ): NonNullable<TransferOffer['goalsBeforeTransfer']> {
-  const last = [...(player.history ?? [])]
-    .sort((a, b) => a.seasonId.localeCompare(b.seasonId))
-    .at(-1)
-  return { seasonId: last?.seasonId ?? '', goals: last?.goals ?? 0 }
+  const [last] = historyBySeason(player.history)
+  return { seasonId: last?.seasonId ?? '', goals: last ? sumHistory(last.entries).goals : 0 }
 }
 
 function bonusObligationId(offerId: string, bonus: TransferBonusId): string {
@@ -160,11 +160,15 @@ export function getActiveClauses(
 function scoredEnough(offer: TransferOffer, player: Player): boolean {
   const saleYear = toCareerDateKey(offer.date).slice(0, 4)
   const before = offer.goalsBeforeTransfer
-  return (player.history ?? []).some(({ clubId, seasonId, goals }) => {
-    if (clubId !== offer.fromClubId) return false
+  return historyBySeason(player.history).some(({ seasonId, entries }) => {
+    const forBuyer = entries.filter(({ clubId }) => clubId === offer.fromClubId)
+    if (forBuyer.length === 0) return false
+    const { goals } = sumHistory(forBuyer)
     // Sales of older saves did not record the goals, so only the next seasons count
     if (!before) return seasonId > saleYear && goals >= BONUS_GOALS
-    const earlier = before.seasonId === seasonId ? before.goals : 0
+    // Lines of older saves mix the goals of every club of the season
+    const isMixed = forBuyer.some(({ competitionId }) => !competitionId)
+    const earlier = isMixed && before.seasonId === seasonId ? before.goals : 0
     return seasonId >= before.seasonId && goals - earlier >= BONUS_GOALS
   })
 }

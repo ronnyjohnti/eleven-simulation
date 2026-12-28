@@ -19,7 +19,17 @@ test('calendar and competitions show the match just played, for any club', async
   const playedDay = page.locator('[data-day="2025-01-01"] button')
   const score = (await playedDay.innerText()).match(/\d+ – \d+/)![0]
   await playedDay.click()
-  await expect(page.getByRole('dialog')).toContainText(score)
+  const details = page.getByRole('dialog')
+  await expect(details).toContainText(score)
+
+  // Who started is there, and leads to the record of the player in that competition
+  const starters = details.locator('li').filter({ has: page.locator('a[href*="/player/"]') })
+  await expect(starters.nth(21)).toBeVisible()
+  await starters.first().getByRole('link').click()
+  await expect(page).toHaveURL(/#\/game\/player\//)
+  await expect(page.getByRole('row').filter({ hasText: 'Série A (Brasil)' }).first()).toBeVisible()
+  await page.goto('/#/game/calendar')
+  await playedDay.click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
 

@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 export const SCHEMA_V1 = {
   // Domain entities
@@ -44,4 +44,12 @@ export const SCHEMA_V5 = {
 export const SCHEMA_V6 = {
   ...SCHEMA_V5,
   venues: 'id',
+} as const
+
+export const SCHEMA_V7 = {
+  ...SCHEMA_V6,
+  // Every player is saved each week, and nobody searches them by age or nationality
+  players: 'id, clubId',
+  match_reports: 'id, competitionId',
+  player_archives: 'id',
 } as const

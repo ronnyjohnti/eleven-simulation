@@ -12,20 +12,24 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import StartHeader from '@/components/start/StartHeader.vue'
 import { useSaveStore } from '@/stores/useSaveStore'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const saveStore = useSaveStore()
 
 const isReady = ref(false)
 
 onMounted(async () => {
   try {
-    await saveStore.hydrate()
+    await Promise.all([saveStore.hydrate(), router.isReady()])
+    if (!saveStore.currentSave && route.path.startsWith('/game')) {
+      await router.replace({ name: 'saves' })
+    }
   } finally {
     isReady.value = true
   }

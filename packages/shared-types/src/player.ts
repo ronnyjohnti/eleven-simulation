@@ -40,10 +40,31 @@ export interface PlayerHidden {
 export interface PlayerHistoryEntry {
   seasonId: string
   clubId: string
+  competitionId?: string // Edição da competição; ausente em linhas antigas, que somam todas
   appearances: number
   goals: number
   assists: number
+  yellowCards?: number
+  redCards?: number
   averageRating: number
+}
+
+export type PlayerAwardType = 'mvp' | 'topScorer' | 'topAssists'
+
+/** Prêmio individual em uma edição de uma competição. */
+export interface PlayerAward {
+  type: PlayerAwardType
+  competitionId: string
+  competitionName: string
+  seasonId: string
+  clubId: string
+  value: number // Gols, assistências ou nota média
+}
+
+/** Temporadas antigas de um jogador, que a semana não precisa ler. */
+export interface PlayerArchive {
+  id: string // O mesmo do jogador
+  history: PlayerHistoryEntry[]
 }
 
 export interface PlayerLoan {
@@ -92,6 +113,7 @@ export interface Player {
   retired?: boolean // Encerrou a carreira; continua salvo por causa do histórico
   listedFor?: PlayerListing[] // Oferecido pelo clube para venda, empréstimo ou ambos
   loan?: PlayerLoan // Informações de empréstimo (se emprestado)
-  history: PlayerHistoryEntry[]
+  history: PlayerHistoryEntry[] // Uma linha por temporada, clube e competição; as antigas vão para o `PlayerArchive`
+  awards?: PlayerAward[]
   recentMatches?: (number | null)[] // Notas nos últimos jogos do clube, do mais antigo ao mais novo; null = não jogou
 }

@@ -10,6 +10,7 @@ import type {
   Match,
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
+import { calculateMatchRating } from './form'
 import { getTacticalModifiers } from './tactics'
 import { calculateCondition, calculateEffectiveStrength } from './strength'
 import { processSubstitutions, type TeamSubState } from './substitutions'
@@ -493,7 +494,10 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   }
 
   private getPlayerPerformances(): PlayerMatchPerformance[] {
-    return [...this.homePlayersMap.values(), ...this.awayPlayersMap.values()].map((player) => ({
+    const performances = [
+      ...this.homePlayersMap.values(),
+      ...this.awayPlayersMap.values(),
+    ].map((player) => ({
       playerId: player.id,
       isHome: this.homePlayersMap.has(player.id),
       minutesPlayed: this.playerMinutes.get(player.id) ?? 0,
@@ -511,6 +515,15 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       injured: this.homeInjured.has(player.id) || this.awayInjured.has(player.id),
       fitness: player.fitness,
     }))
+    return performances.map((performance) => {
+      const { playerId, isHome, minutesPlayed } = performance
+      const player = (isHome ? this.homePlayersMap : this.awayPlayersMap).get(playerId)
+      if (minutesPlayed === 0 || !player) return performance
+      const goals = isHome
+        ? { scored: this.homeGoals, conceded: this.awayGoals }
+        : { scored: this.awayGoals, conceded: this.homeGoals }
+      return { ...performance, rating: calculateMatchRating(player, performance, goals) }
+    })
   }
 
   private assertCanChangeMatch(): void {
@@ -547,25 +560,27 @@ export function createMatchSession(
   }
 
   const match = matchOrHome
+  const { tactics } = match
+  if (!tactics) throw new Error('The match has no tactics to be played with')
   const seed = seedOrAway as number
   const snapshot = snapshotOrSeed as MatchSimulationSnapshot | undefined
   const homeClubId = match.homeClubId ?? match.homeClub?.id ?? ''
   const awayClubId = match.awayClubId ?? match.awayClub?.id ?? ''
   const homeInput: TeamMatchInput = {
     clubId: homeClubId,
-    tactics: match.tactics.home,
+    tactics: tactics.home,
     players:
-      match.tactics.home.players ??
-      match.tactics.home.lineup
+      tactics.home.players ??
+      tactics.home.lineup
         .map((l) => l.player)
         .filter((p): p is Player => p !== undefined),
   }
   const awayInput: TeamMatchInput = {
     clubId: awayClubId,
-    tactics: match.tactics.away,
+    tactics: tactics.away,
     players:
-      match.tactics.away.players ??
-      match.tactics.away.lineup
+      tactics.away.players ??
+      tactics.away.lineup
         .map((l) => l.player)
         .filter((p): p is Player => p !== undefined),
   }

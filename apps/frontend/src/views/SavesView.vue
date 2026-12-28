@@ -84,6 +84,14 @@
       @confirm="remove(removing)"
       @cancel="removing = null"
     />
+
+    <UpdateCareerDialog
+      v-if="updating"
+      :save="updating"
+      :busy="openingId !== null"
+      @confirm="open(updating, true)"
+      @cancel="updating = null"
+    />
   </PageShell>
 </template>
 
@@ -98,6 +106,7 @@ import CareerRow from '@/components/start/CareerRow.vue'
 import ContinueCard from '@/components/start/ContinueCard.vue'
 import MenuCard from '@/components/start/MenuCard.vue'
 import PitchBanner from '@/components/start/PitchBanner.vue'
+import UpdateCareerDialog from '@/components/start/UpdateCareerDialog.vue'
 import { useSaveFile } from '@/composables/useSaveFile'
 import { SAVE_FILE_EXTENSION } from '@/services/save-file'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -113,6 +122,8 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const openingId = ref<string | null>(null)
 const removing = ref<Save | null>(null)
 const isRemoving = ref(false)
+/** Career that waits for the manager to agree with its conversion. */
+const updating = ref<Save | null>(null)
 const failure = ref('')
 
 const careers = computed(() => byLastPlayed(saveStore.saves))
@@ -131,14 +142,19 @@ async function handleImport(event: Event) {
   if (file) await importSave(file)
 }
 
-async function open(save: Save) {
+async function open(save: Save, canConvert = false) {
   if (openingId.value) return
   openingId.value = save.id
   failure.value = ''
   try {
+    if (!canConvert && (await saveStore.needsConversion(save.id))) {
+      updating.value = save
+      return
+    }
     await saveStore.loadSave(save.id)
     await router.push({ name: 'home' })
   } catch (cause) {
+    updating.value = null
     failure.value = t('start.openError', { error: errorText(cause) })
   } finally {
     openingId.value = null

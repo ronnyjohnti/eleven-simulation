@@ -1,18 +1,26 @@
-import type { Match } from '@eleven/shared-types'
+import type { DetailedMatch, Match } from '@eleven/shared-types'
 import { useActiveDb } from '@/composables/useActiveDb'
+import { getCompetitionWithDetails, getMatchWithDetails, putMatches } from '@/services/match-storage'
 
-function table() {
-  const { activeDb } = useActiveDb()
-  const db = activeDb.value
-  if (!db) return null
-  return (db as unknown as { matches: import('dexie').Table<Match, string> }).matches
-}
+const database = () => useActiveDb().activeDb.value
+const table = () => database()?.matches ?? null
 
 const matchesRepo = {
   async getById(id: string): Promise<Match | undefined> {
     const t = table()
     if (!t) return undefined
     return t.get(id)
+  },
+
+  /** With what happened on the pitch, which is saved apart. */
+  async getWithDetails(id: string): Promise<DetailedMatch | undefined> {
+    const db = database()
+    return db ? getMatchWithDetails(db, id) : undefined
+  },
+
+  async getByCompetitionIdWithDetails(competitionId: string): Promise<DetailedMatch[]> {
+    const db = database()
+    return db ? getCompetitionWithDetails(db, competitionId) : []
   },
 
   async getByClubId(clubId: string): Promise<Match[]> {
@@ -29,40 +37,19 @@ const matchesRepo = {
     return t.where('competitionId').equals(competitionId).toArray()
   },
 
-  async getAll(): Promise<Match[]> {
-    const t = table()
-    if (!t) return []
-    return t.toArray()
-  },
-
-  async getUpcoming(): Promise<Match[]> {
-    const t = table()
-    if (!t) return []
-    return t.filter((m: Match) => m.status === 'scheduled').toArray()
-  },
-
-  async getCompleted(): Promise<Match[]> {
-    const t = table()
-    if (!t) return []
-    return t.filter((m: Match) => m.status === 'simulated').toArray()
-  },
-
   async update(id: string, changes: Partial<Match>): Promise<number> {
     const t = table()
     if (!t) return 0
-    return (t as unknown as { update: (id: string, changes: unknown) => Promise<number> }).update(id, changes)
+    return t.update(id, changes)
   },
 
   async bulkPut(matches: Match[]): Promise<void> {
-    const t = table()
-    if (!t) return
-    await t.bulkPut(matches)
+    const db = database()
+    if (db) await putMatches(db, matches)
   },
 
   async put(match: Match): Promise<void> {
-    const t = table()
-    if (!t) return
-    await t.put(match)
+    await matchesRepo.bulkPut([match])
   },
 }
 

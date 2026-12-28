@@ -5,7 +5,9 @@ import type {
   Competition,
   InboxMessage,
   Match,
+  MatchReport,
   Player,
+  PlayerArchive,
   StaffMember,
   TransferObligation,
   TransferOffer,
@@ -23,6 +25,8 @@ export type SaveDatabase = Dexie & {
   players: Table<Player, string>
   competitions: Table<Competition, string>
   matches: Table<Match, string>
+  match_reports: Table<MatchReport, string>
+  player_archives: Table<PlayerArchive, string>
   training_plans: Table<TrainingPlan & { id: string }, string>
   transfer_offers: Table<TransferOffer, string>
   transfer_obligations: Table<TransferObligation, string>

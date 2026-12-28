@@ -64,25 +64,19 @@
             >
               <span class="font-data-mono text-on-surface-variant">{{ event.minute }}'</span>
               <span
-                v-if="event.type === 'goal'"
+                v-if="EVENT_ICONS[event.type]"
                 class="material-symbols-outlined text-[16px]"
                 role="img"
-                :aria-label="t('match.postMatch.actionGoal')"
+                :aria-label="t(EVENT_LABELS[event.type] ?? '')"
               >
-                sports_soccer
+                {{ EVENT_ICONS[event.type] }}
               </span>
               <span
                 v-else
                 class="w-2.5 h-3.5 rounded-[2px]"
                 :class="event.type === 'red_card' ? 'bg-red-600' : 'bg-yellow-400'"
                 role="img"
-                :aria-label="
-                  t(
-                    event.type === 'red_card'
-                      ? 'match.postMatch.actionRedCard'
-                      : 'match.postMatch.actionYellowCard',
-                  )
-                "
+                :aria-label="t(EVENT_LABELS[event.type] ?? '')"
               />
               <RouterLink
                 v-if="event.playerId && playerNames[event.playerId]"
@@ -93,9 +87,23 @@
                 {{ playerNames[event.playerId] }}
               </RouterLink>
               <span v-else>—</span>
+              <span
+                v-if="event.relatedPlayerId && playerNames[event.relatedPlayerId]"
+                class="truncate text-on-surface-variant"
+              >
+                {{ relatedText(event) }}
+              </span>
             </li>
           </ol>
         </section>
+
+        <MatchLineups
+          v-if="details"
+          :match="details"
+          :clubs="clubs"
+          :player-names="playerNames"
+          @leave="$emit('close')"
+        />
 
         <section class="flex flex-col gap-2">
           <h3 class="font-headline-sm text-sm text-on-surface">{{ t('match.matchStats') }}</h3>
@@ -121,12 +129,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club, Match } from '@eleven/shared-types'
+import type { Club, DetailedMatch, Match, MatchEvent } from '@eleven/shared-types'
+import matchesRepo from '@/db/repositories/matchesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import ClubCrest from '@/components/app/ClubCrest.vue'
+import MatchLineups from '@/components/fixtures/MatchLineups.vue'
+
+const EVENT_ICONS: Partial<Record<MatchEvent['type'], string>> = {
+  goal: 'sports_soccer',
+  substitution: 'swap_vert',
+  injury: 'personal_injury',
+}
+const EVENT_LABELS: Partial<Record<MatchEvent['type'], string>> = {
+  goal: 'match.postMatch.actionGoal',
+  yellow_card: 'match.postMatch.actionYellowCard',
+  red_card: 'match.postMatch.actionRedCard',
+  substitution: 'match.postMatch.actionSub',
+  injury: 'match.postMatch.actionInjury',
+}
 
 const props = defineProps<{
   match: Match
@@ -139,6 +162,8 @@ const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const closeButton = ref<HTMLButtonElement>()
+/** What happened on the pitch, saved apart from the match. */
+const details = shallowRef<DetailedMatch>()
 const playerNames = ref<Record<string, string>>({})
 
 const sides = computed(() => [
@@ -147,13 +172,21 @@ const sides = computed(() => [
 ])
 
 const keyEvents = computed(() =>
-  props.match.events
-    .filter((event) => ['goal', 'yellow_card', 'red_card'].includes(event.type))
+  (details.value?.events ?? [])
+    .filter((event) => EVENT_LABELS[event.type])
     .sort((a, b) => a.minute - b.minute),
 )
 
+function relatedText({ type, relatedPlayerId }: MatchEvent): string {
+  const name = playerNames.value[relatedPlayerId ?? ''] ?? ''
+  return type === 'goal'
+    ? `(${t('match.postMatch.assistBy', { name })})`
+    : t('calendar.changedFor', { name })
+}
+
 const statRows = computed(() => {
-  const s = props.match.stats
+  const s = details.value?.stats
+  if (!s) return []
   const row = (
     label: string,
     home: number,
@@ -179,13 +212,21 @@ const statRows = computed(() => {
 })
 
 watch(
-  keyEvents,
-  async (events) => {
-    const ids = [...new Set(events.flatMap((event) => (event.playerId ? [event.playerId] : [])))]
-    const players = await Promise.all(ids.map((id) => playersRepo.getById(id)))
+  () => props.match.id,
+  async (id) => {
+    const match = await matchesRepo.getWithDetails(id)
+    if (id !== props.match.id || !match) return
+    const players = await playersRepo.getByIds([
+      ...new Set(
+        [...(match.playerPerformances ?? []), ...match.events].flatMap(({ playerId }) =>
+          playerId ? [playerId] : [],
+        ),
+      ),
+    ])
     playerNames.value = Object.fromEntries(
-      players.flatMap((player) => (player ? [[player.id, player.displayName || player.name]] : [])),
+      players.map((player) => [player.id, player.displayName || player.name]),
     )
+    details.value = match
   },
   { immediate: true },
 )

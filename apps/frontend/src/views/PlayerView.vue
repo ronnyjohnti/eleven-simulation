@@ -44,7 +44,12 @@
             :is-goalkeeper="player.positions[0]?.code === 'GK'"
           />
           <PlayerAttributesMatrix :attributes="player.attributes" />
-          <PlayerHistoryTable :history="player.history" />
+          <PlayerHistoryTable
+            :history="history"
+            :club-names="clubNames"
+            :competition-names="competitionNames"
+          />
+          <PlayerAwards :awards="player.awards ?? []" :club-names="clubNames" />
         </div>
 
         <!-- Right Column (4 cols): Financial Dock & Pitch Versatility -->
@@ -81,15 +86,17 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Player, Club } from '@eleven/shared-types'
+import type { Club, Player, PlayerHistoryEntry } from '@eleven/shared-types'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
+import competitionsRepo from '@/db/repositories/competitionsRepo'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTransferStore } from '@/stores/useTransferStore'
 import PageShell from '@/components/base/PageShell.vue'
 import PlayerHeroHeader from '@/components/player/PlayerHeroHeader.vue'
 import PlayerAttributesRadar from '@/components/player/PlayerAttributesRadar.vue'
 import PlayerAttributesMatrix from '@/components/player/PlayerAttributesMatrix.vue'
+import PlayerAwards from '@/components/player/PlayerAwards.vue'
 import PlayerHistoryTable from '@/components/player/PlayerHistoryTable.vue'
 import PlayerContractCard from '@/components/player/PlayerContractCard.vue'
 import PlayerListingCard from '@/components/player/PlayerListingCard.vue'
@@ -105,6 +112,9 @@ const transferStore = useTransferStore()
 
 const player = ref<Player | null>(null)
 const club = ref<Club | null>(null)
+const history = ref<PlayerHistoryEntry[]>([])
+const clubNames = ref(new Map<string, string>())
+const competitionNames = ref(new Map<string, string>())
 const loading = ref(true)
 const showRenewForm = ref(false)
 const confirmingRelease = ref(false)
@@ -184,9 +194,16 @@ onMounted(async () => {
   try {
     const p = await playersRepo.getById(id)
     player.value = p ?? null
-    if (p?.clubId) {
-      club.value = (await clubsRepo.getById(p.clubId)) ?? null
-    }
+    if (!p) return
+    const [clubs, competitions, seasons] = await Promise.all([
+      clubsRepo.getAll(),
+      competitionsRepo.getAll(),
+      playersRepo.getWholeHistory(p),
+    ])
+    club.value = clubs.find((item) => item.id === p.clubId) ?? null
+    history.value = seasons
+    clubNames.value = new Map(clubs.map((item) => [item.id, item.name]))
+    competitionNames.value = new Map(competitions.map((item) => [item.id, item.name]))
   } catch (e) {
     console.error(e)
   } finally {

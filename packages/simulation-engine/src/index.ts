@@ -267,6 +267,17 @@ export {
   type SubstitutionImpact,
 } from './match/substitutionImpact'
 export { applyMatchConsequences } from './match/consequences'
+export { createMatchReport, withDetails, withoutDetails } from './match/report'
+export {
+  addToArchive,
+  competitionAwards,
+  historyBySeason,
+  recordMatch,
+  splitOldHistory,
+  sumHistory,
+  withAwards,
+  type PlayerTotals,
+} from './season/playerRecords'
 export { calculateMatchRating, getPlayerForm, type PlayerForm } from './match/form'
 export {
   getDisciplineRules,

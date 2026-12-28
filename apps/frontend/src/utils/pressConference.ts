@@ -91,7 +91,7 @@ export function postMatchPress(
     : score.homeGoals - score.awayGoals
   const balance = isHome ? homeBalance : -homeBalance
   const outcome: PressOutcome = balance > 0 ? 'win' : balance < 0 ? 'loss' : 'draw'
-  const hadRedCard = match.events.some(
+  const hadRedCard = (match.events ?? []).some(
     (event) => event.type === 'red_card' && event.clubId === clubId,
   )
   const questions = possibleQuestions(outcome, scored, conceded, isHome, hadRedCard)

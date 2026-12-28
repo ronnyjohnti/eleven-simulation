@@ -54,7 +54,7 @@ export function competitionTotals(matches: Match[]): CompetitionTotals {
   const goalsOf = (match: Match) => match.result!.homeGoals + match.result!.awayGoals
   const marginOf = (match: Match) => Math.abs(match.result!.homeGoals - match.result!.awayGoals)
   const countEvents = (type: string) =>
-    played.reduce((sum, m) => sum + m.events.filter((event) => event.type === type).length, 0)
+    played.reduce((sum, m) => sum + (m.events ?? []).filter((event) => event.type === type).length, 0)
   const pct = (count: number) => (played.length ? Math.round((count / played.length) * 100) : 0)
 
   const goals = played.reduce((sum, match) => sum + goalsOf(match), 0)
@@ -137,13 +137,15 @@ export function playerCompetitionStats(
       const assists = item.assists ?? 0
       const { homeGoals, awayGoals } = match.result!
       const isHome = item.isHome ?? player.clubId === match.homeClubId
-      const rating = calculateMatchRating(
-        player,
-        item,
-        isHome
-          ? { scored: homeGoals, conceded: awayGoals }
-          : { scored: awayGoals, conceded: homeGoals },
-      )
+      const rating =
+        item.rating ??
+        calculateMatchRating(
+          player,
+          item,
+          isHome
+            ? { scored: homeGoals, conceded: awayGoals }
+            : { scored: awayGoals, conceded: homeGoals },
+        )
       row.appearances += 1
       row.goals += item.goals
       row.assists += assists
@@ -169,7 +171,7 @@ export function clubCompetitionStats(matches: Match[], clubIds: string[]): ClubC
     )
     const cards = (type: string) =>
       own.reduce(
-        (sum, m) => sum + m.events.filter((e) => e.type === type && e.clubId === clubId).length,
+        (sum, m) => sum + (m.events ?? []).filter((e) => e.type === type && e.clubId === clubId).length,
         0,
       )
     const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)

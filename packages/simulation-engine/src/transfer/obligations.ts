@@ -447,7 +447,7 @@ export function processTransferObligationsForDate(
   input: ProcessObligationsInput,
 ): ProcessObligationsResult {
   const currentKey = toCareerDateKey(input.currentDate)
-  const clubMap = new Map(input.clubs.map((club) => [club.id, cloneValue(club)]))
+  const clubMap = new Map(input.clubs.map((club) => [club.id, { ...club }]))
   const updatedObligations: TransferObligation[] = []
   const deliveredNotices: Array<{ obligationId: string; notice: TransferNotice }> = []
   const openedCases: Array<{ obligationId: string; legalCase: TransferLegalCase }> = []

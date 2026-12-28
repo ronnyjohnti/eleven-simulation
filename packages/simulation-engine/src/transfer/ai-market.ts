@@ -36,7 +36,8 @@ export function generateAIOffers(
   const buyers = clubs.filter((c) => c.aiProfile.type === 'buyer')
 
   // pick up to 5 random seller players as targets
-  const sellerPlayers = players.filter((player) => clubs.some((club) => club.id === player.clubId))
+  const clubIds = new Set<string | null>(clubs.map((club) => club.id))
+  const sellerPlayers = players.filter((player) => clubIds.has(player.clubId))
 
   const targets = managedClubId
     ? sellerPlayers.filter((player) => player.clubId === managedClubId)

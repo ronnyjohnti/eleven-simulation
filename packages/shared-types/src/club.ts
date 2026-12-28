@@ -59,11 +59,6 @@ export interface ClubColors {
   secondary: string
 }
 
-export function clubLogoUrl(clubId?: string | null): string {
-  if (!clubId) return ''
-  return `/clubs/${clubId}.png`
-}
-
 export interface Club {
   id: string
   name: string

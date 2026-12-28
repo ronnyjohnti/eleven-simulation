@@ -1,0 +1,202 @@
+import type {
+  DetailedMatch,
+  Match,
+  MatchEvent,
+  MatchReport,
+  MatchReportSide,
+  MatchStats,
+  PlayerMatchPerformance,
+  TacticalSetup,
+} from '@eleven/shared-types'
+import { emptyMatchStats, matchClubIds } from '../calendar/userMatch'
+
+/** Events worth keeping. The order is part of the saved format: add new ones at the end. */
+const REPORT_EVENTS: MatchEvent['type'][] = [
+  'goal',
+  'yellow_card',
+  'red_card',
+  'substitution',
+  'injury',
+]
+/** The order is part of the saved format: add new ones at the end. */
+const REPORT_STATS: (keyof MatchStats)[] = [
+  'homePossession',
+  'awayPossession',
+  'homeShots',
+  'awayShots',
+  'homeShotsOnTarget',
+  'awayShotsOnTarget',
+  'homeFouls',
+  'awayFouls',
+  'homeYellowCards',
+  'awayYellowCards',
+  'homeRedCards',
+  'awayRedCards',
+  'homexG',
+  'awayxG',
+]
+const MATCH_MINUTES = 90
+
+const round = (value: number, digits: number) => Number(value.toFixed(digits))
+
+/** The match without what happened on the pitch, light enough to be read every week. */
+export function withoutDetails(match: Match): Match {
+  const light = { ...match }
+  delete light.events
+  delete light.tactics
+  delete light.stats
+  delete light.playerPerformances
+  delete light.suspensions
+  delete light.liveState
+  delete light.homeClub
+  delete light.awayClub
+  return light
+}
+
+/** A match ends with whoever came on in the lineup, so the changes are undone from the last one. */
+function startersOf(lineup: TacticalSetup['lineup'], events: MatchEvent[]) {
+  const starters = lineup.map(({ playerId, player, position, slot }) => ({
+    id: playerId ?? player?.id ?? '',
+    position,
+    slot: slot ?? null,
+  }))
+  const changes = events.filter(({ type }) => type === 'substitution')
+  for (const { playerId, relatedPlayerId } of [...changes].reverse()) {
+    const entry = starters.find(({ id }) => id === playerId)
+    if (entry && relatedPlayerId) entry.id = relatedPlayerId
+  }
+  return starters.filter(({ id }) => id)
+}
+
+/** What is kept of a played match. */
+export function createMatchReport(match: Match): MatchReport | undefined {
+  const { events = [], tactics, stats, playerPerformances = [], suspensions } = match
+  if (match.status !== 'simulated' || !tactics || !stats) return undefined
+  const { homeClubId } = matchClubIds(match)
+  const ratings = new Map(
+    playerPerformances.map(({ playerId, rating }) => [
+      playerId,
+      rating === undefined ? null : round(rating, 1),
+    ]),
+  )
+  const side = (setup: TacticalSetup, isHome: boolean): MatchReportSide => {
+    const own = events.filter(({ clubId }) => (clubId === homeClubId) === isHome)
+    return {
+      formation: setup.formation,
+      lineup: startersOf(setup.lineup, own).map(({ id, position, slot }) => [
+        id,
+        position,
+        slot,
+        ratings.get(id) ?? null,
+      ]),
+      bench: own.flatMap(({ type, playerId }) =>
+        type === 'substitution' && playerId ? [[playerId, ratings.get(playerId) ?? null]] : [],
+      ),
+    }
+  }
+  return {
+    id: match.id,
+    competitionId: match.competitionId,
+    home: side(tactics.home, true),
+    away: side(tactics.away, false),
+    events: events.flatMap(({ type, minute, clubId, playerId = '', relatedPlayerId }) => {
+      const index = REPORT_EVENTS.indexOf(type)
+      if (index < 0) return []
+      const team = clubId === homeClubId ? 0 : 1
+      return [
+        relatedPlayerId
+          ? [minute, index, team, playerId, relatedPlayerId]
+          : [minute, index, team, playerId],
+      ]
+    }),
+    stats: REPORT_STATS.map((key) => round(stats[key] ?? 0, 2)),
+    ...(suspensions?.length ? { suspensions } : {}),
+  }
+}
+
+const emptySetup = (): TacticalSetup => ({
+  formation: '4-3-3',
+  style: 'balanced',
+  instructions: [],
+  lineup: [],
+  substitutes: [],
+})
+
+function performancesOf(
+  { lineup, bench }: MatchReportSide,
+  isHome: boolean,
+  events: MatchEvent[],
+): PlayerMatchPerformance[] {
+  const played = [
+    ...lineup.map(([id, , , rating]) => ({ id, rating })),
+    ...bench.map(([id, rating]) => ({ id, rating })),
+  ]
+  return played.map(({ id, rating }) => {
+    const own = events.filter(({ playerId }) => playerId === id)
+    const count = (type: MatchEvent['type']) => own.filter((event) => event.type === type).length
+    const came = own.find(({ type }) => type === 'substitution')?.minute ?? 0
+    const left =
+      events.find(({ type, relatedPlayerId }) => type === 'substitution' && relatedPlayerId === id)
+        ?.minute ??
+      own.find(({ type }) => type === 'red_card')?.minute ??
+      MATCH_MINUTES
+    return {
+      playerId: id,
+      isHome,
+      minutesPlayed: Math.max(1, left - came),
+      goals: count('goal'),
+      assists: events.filter(({ type, relatedPlayerId }) => type === 'goal' && relatedPlayerId === id)
+        .length,
+      yellowCards: count('yellow_card'),
+      redCards: count('red_card'),
+      injured: count('injury') > 0,
+      ...(rating === null ? {} : { rating }),
+    }
+  })
+}
+
+/** Puts a saved match and its report together again. */
+export function withDetails(match: Match, report?: MatchReport): DetailedMatch {
+  if (!report) {
+    return {
+      ...match,
+      events: match.events ?? [],
+      tactics: match.tactics ?? { home: emptySetup(), away: emptySetup() },
+      stats: match.stats ?? emptyMatchStats(),
+    }
+  }
+  const { homeClubId, awayClubId } = matchClubIds(match)
+  const events = report.events.map(
+    ([minute, type, side, playerId, relatedPlayerId]): MatchEvent => ({
+      minute,
+      type: REPORT_EVENTS[type]!,
+      clubId: side === 0 ? homeClubId : awayClubId,
+      description: '',
+      ...(playerId ? { playerId } : {}),
+      ...(relatedPlayerId ? { relatedPlayerId } : {}),
+    }),
+  )
+  const setup = ({ formation, lineup, bench }: MatchReportSide): TacticalSetup => ({
+    ...emptySetup(),
+    formation,
+    lineup: lineup.map(([playerId, position, slot]) => ({
+      playerId,
+      position,
+      ...(slot === null ? {} : { slot }),
+    })),
+    substitutes: bench.map(([playerId]) => playerId),
+  })
+  return {
+    ...match,
+    events,
+    tactics: { home: setup(report.home), away: setup(report.away) },
+    stats: Object.fromEntries(
+      REPORT_STATS.map((key, index) => [key, report.stats[index] ?? 0]),
+    ) as unknown as MatchStats,
+    playerPerformances: [
+      ...performancesOf(report.home, true, events),
+      ...performancesOf(report.away, false, events),
+    ],
+    suspensions: report.suspensions ?? [],
+  }
+}

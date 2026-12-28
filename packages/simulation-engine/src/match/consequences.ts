@@ -1,5 +1,6 @@
-import type { Competition, Match, Player } from '@eleven/shared-types'
+import type { Competition, Match, MatchEvent, Player } from '@eleven/shared-types'
 import { getDisciplineRules, updateDiscipline } from '../competition/discipline'
+import { recordMatch } from '../season/playerRecords'
 import { withMarketValue } from '../transfer/valuation'
 import { addRecentMatch, calculateMatchRating } from './form'
 import type { SimulationResult } from './simulator'
@@ -38,7 +39,7 @@ export function applyMatchConsequences(
     outcomeByClub.set(awayClubId, 0)
   }
 
-  const playerEvents = new Map<string, Match['events']>()
+  const playerEvents = new Map<string, MatchEvent[]>()
   for (const event of result.events) {
     if (!event.playerId) continue
     const list = playerEvents.get(event.playerId) ?? []
@@ -81,7 +82,7 @@ export function applyMatchConsequences(
         : {}),
     }
 
-    if (performance) {
+    if (performance?.fitness !== undefined) {
       updatedPlayer.fitness = performance.fitness
     }
 
@@ -99,31 +100,20 @@ export function applyMatchConsequences(
       )
       updatedPlayer.recentMatches = addRecentMatch(player, matchRating)
 
-      const historyList = [...(player.history ?? [])]
-      const existing = historyList.find((entry) => entry.seasonId === seasonId)
-      const otherHistory = historyList.filter((entry) => entry.seasonId !== seasonId)
-
-      const newAppearances = (existing?.appearances ?? 0) + 1
-      const newGoals = (existing?.goals ?? 0) + goals
-      const newAssists = ((existing?.assists ?? 0)) + assists
-      const prevRating = existing?.averageRating ?? matchRating
-      const prevAppearances = existing?.appearances ?? 0
-      const newAverageRating = Number.isFinite(prevRating)
-        ? (prevRating * prevAppearances + matchRating) / newAppearances
-        : matchRating
-
-      otherHistory.push({
+      const history = recordMatch(player.history ?? [], {
         seasonId,
         clubId: player.clubId ?? homeClubId,
-        appearances: newAppearances,
-        goals: newGoals,
-        assists: newAssists,
-        averageRating: Math.round(newAverageRating * 10) / 10,
+        competitionId: match.competitionId,
+        goals,
+        assists,
+        yellowCards,
+        redCards,
+        rating: matchRating,
       })
 
       updatedPlayer = {
         ...updatedPlayer,
-        history: otherHistory,
+        history,
         morale: Math.max(
           0,
           Math.min(

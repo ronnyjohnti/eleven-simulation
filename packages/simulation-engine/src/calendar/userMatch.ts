@@ -1,7 +1,7 @@
 import type { Match, MatchStats, Player, TacticalSetup } from '@eleven/shared-types'
 import { createTeamMatchInput } from '../match/tactics'
 
-function emptyMatchStats(): MatchStats {
+export function emptyMatchStats(): MatchStats {
   return {
     homePossession: 50,
     awayPossession: 50,

@@ -141,7 +141,7 @@ export function getMatchSuspensions(
       {
         playerId,
         clubId:
-          player?.clubId ?? match.events.find((event) => event.playerId === playerId)?.clubId ?? '',
+          player?.clubId ?? match.events?.find((event) => event.playerId === playerId)?.clubId ?? '',
         matches: sendingOff + accumulation,
         reason: sendingOff > 0 ? ('red_card' as const) : ('yellow_cards' as const),
       },

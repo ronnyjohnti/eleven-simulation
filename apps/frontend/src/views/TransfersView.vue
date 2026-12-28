@@ -157,9 +157,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Match, Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import type { Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
 import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, negotiationCurrency, sustainableWeeklyWages } from '@eleven/simulation-engine'
-import matchesRepo from '@/db/repositories/matchesRepo'
+import { useCalendarStore } from '@/stores/useCalendarStore'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import { useStaffStore } from '@/stores/useStaffStore'
@@ -202,9 +202,9 @@ const tabs = [
 
 const currentTab = ref('market')
 const filters = ref<TransferMarketFilters>(createDefaultMarketFilters())
+const calendarStore = useCalendarStore()
 const allPlayers = ref<Player[]>([])
 const allClubs = ref<Club[]>([])
-const matches = ref<Match[]>([])
 const currentClub = ref<Club | null>(null)
 
 const negotiatingPlayer = ref<Player | null>(null)
@@ -235,7 +235,7 @@ onMounted(async () => {
   }
   allPlayers.value = await playersRepo.getAll()
   allClubs.value = await clubsRepo.getAll()
-  matches.value = await matchesRepo.getAll()
+  await calendarStore.loadMatches()
   await staffStore.loadStaff()
   // The messages about clauses open the tab of the debts
   const wantedTab = tabs.find(({ id }) => id === route.query.tab)
@@ -292,7 +292,7 @@ const weeklyWageLimit = computed(() => {
   if (!currentClub.value || !save) return 0
   return sustainableWeeklyWages(
     currentClub.value,
-    homeMatchesPerWeek(currentClub.value.id, matches.value, save.currentDate),
+    homeMatchesPerWeek(currentClub.value.id, calendarStore.upcomingMatches, save.currentDate),
     save.currentDate,
     staffStore.wages,
   )

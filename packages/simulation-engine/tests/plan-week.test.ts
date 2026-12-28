@@ -1,3 +1,4 @@
+import { sumHistory } from '../src/season/playerRecords'
 import { describe, it, expect } from 'vitest'
 import { calculateMarketValue } from '../src/transfer/valuation'
 import { planWeek, type WeekSnapshot } from '../src/calendar/planWeek'
@@ -6,7 +7,7 @@ import { generateWeeklyDilemma } from '../src/calendar/events'
 import { createLiveMatch, scheduledClubMatchesBefore } from '../src/calendar/userMatch'
 import { progressCup } from '../src/competition/cupProgress'
 import { advanceDateByDaysUtc } from '../src/utils/date'
-import type { Club, Competition, Match, MatchStats, Player, PositionCode, StaffMember } from '@eleven/shared-types'
+import type { Club, Competition, Match, MatchStats, Player, PositionCode, StaffMember, DetailedMatch } from '@eleven/shared-types'
 import type { SimulationResult } from '../src/match/simulator'
 
 const EMPTY_STATS: MatchStats = {
@@ -161,7 +162,7 @@ describe('planWeek (Functional Core)', () => {
     striker.morale = 75
     striker.history = []
 
-    const dummyMatch1: Match = {
+    const dummyMatch1: DetailedMatch = {
       id: 'm1',
       competitionId: 'comp-1',
       round: 1,
@@ -207,7 +208,7 @@ describe('planWeek (Functional Core)', () => {
     expect(strikerAfterM1.morale).toBeGreaterThan(75)
 
     // Match 2 consequences applied to the ALREADY UPDATED player (fold)
-    const dummyMatch2: Match = {
+    const dummyMatch2: DetailedMatch = {
       id: 'm2',
       competitionId: 'comp-cup',
       round: 1,
@@ -243,9 +244,9 @@ describe('planWeek (Functional Core)', () => {
     const strikerAfterM2 = postMatch2Players.find((p) => p.id === striker.id)!
 
     // Verify consequences accumulated: 2 appearances, 2 goals, fitness further reduced, no reset!
-    expect(strikerAfterM2.history).toHaveLength(1)
-    expect(strikerAfterM2.history[0]?.appearances).toBe(2)
-    expect(strikerAfterM2.history[0]?.goals).toBe(2)
+    // One line for each competition of the season
+    expect(strikerAfterM2.history).toHaveLength(2)
+    expect(sumHistory(strikerAfterM2.history)).toMatchObject({ appearances: 2, goals: 2 })
     expect(strikerAfterM2.fitness).toBe(72)
   })
 
@@ -400,8 +401,8 @@ describe('planWeek (Functional Core)', () => {
 
       const live = createLiveMatch(pending[0]!, patch.updatedPlayers, 'club-user')
       expect(live.status).toBe('live')
-      expect(live.tactics.home.lineup).toHaveLength(11)
-      expect(live.tactics.away.lineup).toHaveLength(11)
+      expect(live.tactics!.home.lineup).toHaveLength(11)
+      expect(live.tactics!.away.lineup).toHaveLength(11)
     })
 
     it('draws the next cup round, with penalties and a message, after the last result', () => {

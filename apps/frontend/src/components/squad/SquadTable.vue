@@ -632,6 +632,7 @@ import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { sumHistory } from '@eleven/simulation-engine'
 import type { Club, Player } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import { formatMonthYear } from '@/utils/formatters'
@@ -891,20 +892,18 @@ function attributeColorClass(val: number): string {
   return 'text-outline'
 }
 
-function playerStats(player: Player) {
-  const hist = player.history ?? []
-  const apps = hist.reduce((sum, h) => sum + (h.appearances ?? 0), 0)
-  const goals = hist.reduce((sum, h) => sum + (h.goals ?? 0), 0)
-  const assists = hist.reduce((sum, h) => sum + (h.assists ?? 0), 0)
-  const avgRating = hist.length > 0 ? hist.reduce((sum, h) => sum + (h.averageRating ?? 6.5), 0) / hist.length : 0
+/** Season in progress, or the last one until the first match of the next. */
+const lastSeason = computed(() =>
+  props.players.reduce(
+    (last, player) =>
+      (player.history ?? []).reduce((max, { seasonId }) => (seasonId > max ? seasonId : max), last),
+    '',
+  ),
+)
 
-  return {
-    appearances: apps,
-    subs: 0,
-    goals,
-    assists,
-    averageRating: avgRating,
-  }
+function playerStats(player: Player) {
+  const entries = (player.history ?? []).filter((entry) => entry.seasonId === lastSeason.value)
+  return { ...sumHistory(entries), subs: 0 }
 }
 
 function navigateToPlayer(id: string): void {

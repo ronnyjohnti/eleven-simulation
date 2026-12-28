@@ -120,6 +120,15 @@ const ptBR = {
     careers: 'Suas carreiras ({n})',
     deleteTitle: 'Excluir "{name}"?',
     openError: 'Não foi possível abrir a carreira: {error}',
+    update: {
+      title: 'Atualizar "{name}"?',
+      message:
+        'Esta carreira é de uma versão anterior do jogo. Ao abrir, as partidas e as fichas dos jogadores passam para um formato bem menor e mais rápido. Isso não pode ser desfeito, então exporte uma cópia antes.',
+      lost:
+        'Ficam placares, escalações, notas, estatísticas e lances importantes. Saem das partidas antigas os reservas que não entraram, o preparo físico no fim do jogo e as instruções táticas.',
+      export: 'Exportar cópia',
+      confirm: 'Atualizar e abrir',
+    },
   },
   saves: {
     new: 'Nova carreira',
@@ -157,6 +166,8 @@ const ptBR = {
     databaseSize: '{leagues} ligas e {clubs} clubes para escolher',
     builtIn: 'Já vem com o jogo',
     imported: 'Importada por você',
+    crestsHint:
+      'Os escudos dos clubes vêm em um patch (.elevenpatch). Sem ele, aparecem as iniciais de cada clube. Você pode importar o patch agora ou depois, nas Configurações.',
     importHint: 'Quer jogar com outra base ou patch? Importe o arquivo em',
     loadingDatabase: 'Carregando a base de dados...',
     loadError: 'Não foi possível carregar a base: {error}',
@@ -548,8 +559,12 @@ const ptBR = {
     noMatches: 'Nenhuma partida para mostrar.',
     viewMatch: 'Ver detalhes da partida',
     matchDetails: 'Detalhes da partida',
-    keyEvents: 'Gols e cartões',
-    noKeyEvents: 'Partida sem gols nem cartões.',
+    keyEvents: 'Momentos da partida',
+    lineups: 'Escalações e notas',
+    cameOn: 'Entraram',
+    changedFor: 'no lugar de {name}',
+    noLineups: 'Esta partida não tem escalações guardadas.',
+    noKeyEvents: 'Partida sem gols, cartões, trocas ou lesões.',
     venues: { all: 'Casa e fora', home: 'Em casa', away: 'Fora de casa' },
     layouts: { month: 'Mês', list: 'Lista' },
     outcomes: { win: 'Vitória', draw: 'Empate', loss: 'Derrota' },
@@ -1932,6 +1947,21 @@ const ptBR = {
   },
 
   player: {
+    competition: 'Competição',
+    allCompetitions: 'Todas',
+    yellowCards: 'CA',
+    redCards: 'CV',
+    careerTotal: 'Carreira',
+    awards: {
+      title: 'Prêmios Individuais',
+      empty: 'Nenhum prêmio individual até agora.',
+      mvp: 'Melhor jogador',
+      topScorer: 'Artilheiro',
+      topAssists: 'Líder de assistências',
+      goals: '{count} gol | {count} gols',
+      assists: '{count} assistência | {count} assistências',
+      rating: 'Nota média {value}',
+    },
     contractUntil: 'Contrato até',
     renewContract: 'Renovar Contrato',
     releasePlayer: 'Dispensar Jogador',
