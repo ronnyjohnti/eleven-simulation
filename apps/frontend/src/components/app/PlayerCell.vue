@@ -11,7 +11,7 @@
       </RouterLink>
       <span v-else class="font-semibold text-on-surface truncate">{{ player.name }}</span>
       <span class="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-        <PositionBadge :position="primaryPosition(player)" size="xs" />
+        <PositionBadge v-if="showPosition" :position="primaryPosition(player)" size="xs" />
         <CountryFlag :country="player.nationality" />
         <slot />
       </span>
@@ -28,5 +28,8 @@ import PositionBadge from './PositionBadge.vue'
 import { primaryPosition } from '@/utils/playerPositions'
 
 /** Academy players have no page of their own, so their names are not links. */
-withDefaults(defineProps<{ player: Player; linked?: boolean }>(), { linked: true })
+withDefaults(defineProps<{ player: Player; linked?: boolean; showPosition?: boolean }>(), {
+  linked: true,
+  showPosition: true,
+})
 </script>

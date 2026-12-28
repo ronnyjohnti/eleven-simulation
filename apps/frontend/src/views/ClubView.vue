@@ -6,7 +6,7 @@
     <div v-else class="flex flex-col gap-5">
       <ClubHero :club="club" />
       <TabsNav :tabs="tabs" :model-value="tab" @update:model-value="openTab" />
-      <ClubSquadGrid v-if="tab === 'squad'" :players="players" />
+      <ClubSquadTable v-if="tab === 'squad'" :players="players" />
       <ClubCalendar v-else-if="tab === 'calendar'" :key="club.id" :club-id="club.id" />
       <ClubTrophies v-else :trophies="club.trophies ?? []" />
     </div>
@@ -20,12 +20,11 @@ import { useI18n } from 'vue-i18n'
 import type { Club, Player } from '@eleven/shared-types'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
-import { calculatePlayerOverall } from '@/utils/playerPositions'
 import PageShell from '@/components/base/PageShell.vue'
 import TabsNav from '@/components/app/TabsNav.vue'
 import ClubCalendar from '@/components/calendar/ClubCalendar.vue'
 import ClubHero from '@/components/club/ClubHero.vue'
-import ClubSquadGrid from '@/components/club/ClubSquadGrid.vue'
+import ClubSquadTable from '@/components/club/ClubSquadTable.vue'
 import ClubTrophies from '@/components/club/ClubTrophies.vue'
 
 const TABS = [
@@ -62,9 +61,7 @@ watch(
     ])
     if (route.params.id !== clubId) return
     club.value = loadedClub ?? null
-    players.value = clubPlayers.sort(
-      (a, b) => calculatePlayerOverall(b) - calculatePlayerOverall(a),
-    )
+    players.value = clubPlayers
     loading.value = false
   },
   { immediate: true },

@@ -85,37 +85,33 @@
             v-if="currentPerspective === 'overview'"
             class="bg-surface-container-low text-outline font-label-xs text-xs uppercase tracking-wider select-none border-b border-outline-variant/15"
           >
-            <th class="py-3 px-4 text-center w-12 cursor-pointer hover:text-on-surface" @click="sortBy('shirtNumber')">
+            <SortHeader class="py-3 px-4 text-center w-12" column="shirtNumber" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.number') }}
-            </th>
-            <th class="py-3 px-4 min-w-[220px] cursor-pointer hover:text-on-surface" @click="sortBy('name')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[220px]" column="name" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.playerProfile') }}
-              <span v-if="sortKey === 'name'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[130px] cursor-pointer hover:text-on-surface" @click="sortBy('position')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[130px]" column="position" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.rolePositions') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[80px] cursor-pointer hover:text-on-surface" @click="sortBy('overall')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[80px]" column="overall" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.ovr') }}
-              <span v-if="sortKey === 'overall'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[140px] cursor-pointer hover:text-on-surface" @click="sortBy('fitness')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[140px]" column="fitness" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.physicalCondition') }}
-            </th>
-            <th class="py-3 px-4 min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('morale')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[120px]" column="morale" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.morale') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[110px] cursor-pointer hover:text-on-surface" @click="sortBy('appearances')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[110px]" column="appearances" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.matchesGoalsAssists') }}
-            </th>
-            <th class="py-3 px-4 min-w-[140px] cursor-pointer hover:text-on-surface" @click="sortBy('contract')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[140px]" column="contract" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.contractExpiry') }}
-              <span v-if="sortKey === 'contract'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 text-right min-w-[110px] cursor-pointer hover:text-on-surface" @click="sortBy('value')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-right min-w-[110px]" column="value" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.marketValue') }}
-              <span v-if="sortKey === 'value'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
+            </SortHeader>
             <th class="py-3 px-4 text-center w-12">{{ t('squad.headers.actions') }}</th>
           </tr>
 
@@ -124,41 +120,39 @@
             v-else-if="currentPerspective === 'attributes'"
             class="bg-surface-container-low text-outline font-label-xs text-xs uppercase tracking-wider select-none border-b border-outline-variant/15"
           >
-            <th class="py-3 px-4 text-center w-12 cursor-pointer hover:text-on-surface" @click="sortBy('shirtNumber')">
+            <SortHeader class="py-3 px-4 text-center w-12" column="shirtNumber" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.number') }}
-            </th>
-            <th class="py-3 px-4 min-w-[220px] cursor-pointer hover:text-on-surface" @click="sortBy('name')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[220px]" column="name" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.playerProfile') }}
-              <span v-if="sortKey === 'name'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('position')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[120px]" column="position" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.rolePositions') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[65px] cursor-pointer hover:text-on-surface" @click="sortBy('overall')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[65px]" column="overall" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.ovr') }}
-              <span v-if="sortKey === 'overall'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('finishing')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="finishing" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.finishing') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('passing')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="passing" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.passing') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('defending')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="defending" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.defending') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('speed')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="speed" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.speed') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('physical')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="physical" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.physical') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('technique')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="technique" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.technique') }}
-            </th>
-            <th class="py-3 px-3 text-center min-w-[60px] cursor-pointer hover:text-on-surface" @click="sortBy('reflexes')">
+            </SortHeader>
+            <SortHeader class="py-3 px-3 text-center min-w-[60px]" column="reflexes" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.reflexes') }}
-            </th>
+            </SortHeader>
             <th class="py-3 px-4 text-center w-12">{{ t('squad.headers.actions') }}</th>
           </tr>
 
@@ -167,27 +161,24 @@
             v-else-if="currentPerspective === 'fitnessMorale'"
             class="bg-surface-container-low text-outline font-label-xs text-xs uppercase tracking-wider select-none border-b border-outline-variant/15"
           >
-            <th class="py-3 px-4 text-center w-12 cursor-pointer hover:text-on-surface" @click="sortBy('shirtNumber')">
+            <SortHeader class="py-3 px-4 text-center w-12" column="shirtNumber" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.number') }}
-            </th>
-            <th class="py-3 px-4 min-w-[220px] cursor-pointer hover:text-on-surface" @click="sortBy('name')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[220px]" column="name" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.playerProfile') }}
-              <span v-if="sortKey === 'name'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('position')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[120px]" column="position" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.rolePositions') }}
-            </th>
-            <th class="py-3 px-4 min-w-[160px] cursor-pointer hover:text-on-surface" @click="sortBy('fitness')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[160px]" column="fitness" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.physicalCondition') }}
-              <span v-if="sortKey === 'fitness'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
+            </SortHeader>
             <th class="py-3 px-4 min-w-[130px]">
               {{ t('squad.headers.injuryRisk') }}
             </th>
-            <th class="py-3 px-4 min-w-[140px] cursor-pointer hover:text-on-surface" @click="sortBy('morale')">
+            <SortHeader class="py-3 px-4 min-w-[140px]" column="morale" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.morale') }}
-              <span v-if="sortKey === 'morale'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
+            </SortHeader>
             <th class="py-3 px-4 min-w-[130px]">
               {{ t('squad.headers.readiness') }}
             </th>
@@ -199,31 +190,27 @@
             v-else-if="currentPerspective === 'contractsFinances'"
             class="bg-surface-container-low text-outline font-label-xs text-xs uppercase tracking-wider select-none border-b border-outline-variant/15"
           >
-            <th class="py-3 px-4 text-center w-12 cursor-pointer hover:text-on-surface" @click="sortBy('shirtNumber')">
+            <SortHeader class="py-3 px-4 text-center w-12" column="shirtNumber" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.number') }}
-            </th>
-            <th class="py-3 px-4 min-w-[220px] cursor-pointer hover:text-on-surface" @click="sortBy('name')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[220px]" column="name" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.playerProfile') }}
-              <span v-if="sortKey === 'name'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('position')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[120px]" column="position" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.rolePositions') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[80px] cursor-pointer hover:text-on-surface" @click="sortBy('age')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[80px]" column="age" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.age') }}
-            </th>
-            <th class="py-3 px-4 min-w-[140px] cursor-pointer hover:text-on-surface" @click="sortBy('salary')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[140px]" column="salary" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.wages') }}
-              <span v-if="sortKey === 'salary'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[160px] cursor-pointer hover:text-on-surface" @click="sortBy('contract')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[160px]" column="contract" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.contractExpiry') }}
-              <span v-if="sortKey === 'contract'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 text-right min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('value')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-right min-w-[120px]" column="value" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.marketValue') }}
-              <span v-if="sortKey === 'value'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
+            </SortHeader>
             <th class="py-3 px-4 text-center w-12">{{ t('squad.headers.actions') }}</th>
           </tr>
 
@@ -232,28 +219,27 @@
             v-else
             class="bg-surface-container-low text-outline font-label-xs text-xs uppercase tracking-wider select-none border-b border-outline-variant/15"
           >
-            <th class="py-3 px-4 text-center w-12 cursor-pointer hover:text-on-surface" @click="sortBy('shirtNumber')">
+            <SortHeader class="py-3 px-4 text-center w-12" column="shirtNumber" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.number') }}
-            </th>
-            <th class="py-3 px-4 min-w-[220px] cursor-pointer hover:text-on-surface" @click="sortBy('name')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[220px]" column="name" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.playerProfile') }}
-              <span v-if="sortKey === 'name'" class="text-primary text-[10px] ml-1">{{ sortOrder === 'asc' ? '↑' : '↓' }}</span>
-            </th>
-            <th class="py-3 px-4 min-w-[120px] cursor-pointer hover:text-on-surface" @click="sortBy('position')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 min-w-[120px]" column="position" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.rolePositions') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[110px] cursor-pointer hover:text-on-surface" @click="sortBy('appearances')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[110px]" column="appearances" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.matches') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[80px] cursor-pointer hover:text-on-surface" @click="sortBy('goals')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[80px]" column="goals" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.goals') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[80px] cursor-pointer hover:text-on-surface" @click="sortBy('assists')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[80px]" column="assists" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.assists') }}
-            </th>
-            <th class="py-3 px-4 text-center min-w-[90px] cursor-pointer hover:text-on-surface" @click="sortBy('avgRating')">
+            </SortHeader>
+            <SortHeader class="py-3 px-4 text-center min-w-[90px]" column="averageRating" :sort="sort" @toggle="sortBy">
               {{ t('squad.headers.avgRating') }}
-            </th>
+            </SortHeader>
             <th class="py-3 px-4 text-center w-12">{{ t('squad.headers.actions') }}</th>
           </tr>
         </thead>
@@ -261,7 +247,7 @@
         <!-- ── TBODY: Rows ───────────────────────────────────────────── -->
         <tbody class="divide-y divide-outline-variant/10 text-on-surface font-body-sm text-xs">
           <tr
-            v-for="(player, idx) in sortedAndFilteredPlayers"
+            v-for="(player, idx) in filteredPlayers"
             :key="player.id"
             class="transition-colors group cursor-pointer"
             :class="idx % 2 === 0 ? 'bg-surface-container-lowest hover:bg-surface-container' : 'bg-surface-container-low hover:bg-surface-container'"
@@ -375,10 +361,10 @@
               <td class="py-3 px-4 text-center">
                 <div class="flex flex-col items-center">
                   <span class="font-data-mono text-xs text-on-surface font-semibold">
-                    {{ playerStats(player).appearances }} ({{ playerStats(player).subs }})
+                    {{ statsOf(player).appearances }}
                   </span>
                   <span class="font-label-xs text-[10px] text-primary">
-                    {{ playerStats(player).goals }}G • {{ playerStats(player).assists }}A
+                    {{ statsOf(player).goals }}G • {{ statsOf(player).assists }}A
                   </span>
                 </div>
               </td>
@@ -535,16 +521,16 @@
             <!-- ── SEASON STATS SPECIFIC CELLS ── -->
             <template v-else>
               <td class="py-3 px-4 text-center font-data-mono text-xs text-on-surface">
-                {{ playerStats(player).appearances }} ({{ playerStats(player).subs }})
+                {{ statsOf(player).appearances }}
               </td>
               <td class="py-3 px-4 text-center font-data-mono text-xs text-primary font-bold">
-                {{ playerStats(player).goals }}
+                {{ statsOf(player).goals }}
               </td>
               <td class="py-3 px-4 text-center font-data-mono text-xs text-secondary font-bold">
-                {{ playerStats(player).assists }}
+                {{ statsOf(player).assists }}
               </td>
               <td class="py-3 px-4 text-center font-data-mono text-xs font-bold text-on-surface">
-                {{ playerStats(player).appearances ? playerStats(player).averageRating.toFixed(1) : '—' }}
+                {{ statsOf(player).appearances ? statsOf(player).averageRating.toFixed(1) : '—' }}
               </td>
             </template>
 
@@ -638,15 +624,15 @@ import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { sumHistory } from '@eleven/simulation-engine'
 import type { Club, Player, SquadAction } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import { formatMonthYear } from '@/utils/formatters'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
+import SortHeader from '@/components/app/SortHeader.vue'
+import { useSquadSort } from '@/composables/useSquadSort'
 import {
   calculatePlayerOverall,
-  comparePlayerPosition,
   primaryPosition,
 } from '@/utils/playerPositions'
 import { formatMonthlyWage } from '@/utils/gameText'
@@ -674,8 +660,7 @@ const { suspensionOf, isAtRisk } = useNextMatchDiscipline()
 const searchQuery = ref('')
 const selectedSector = ref<'all' | 'gk' | 'def' | 'mid' | 'att'>('all')
 const currentPerspective = ref<'overview' | 'attributes' | 'fitnessMorale' | 'contractsFinances' | 'seasonStats' | 'training'>('overview')
-const sortKey = ref<string>('overall')
-const sortOrder = ref<'asc' | 'desc'>('desc')
+const { sort, sortBy, sorted, statsOf } = useSquadSort(() => props.players)
 
 const perspectiveViews = computed(() => [
   { id: 'overview' as const, label: t('squad.views.overview') },
@@ -708,7 +693,7 @@ function isPlayerInSector(player: Player, sector: 'GK' | 'DEF' | 'MID' | 'ATT'):
 }
 
 const filteredPlayers = computed(() => {
-  let list = props.players
+  let list = sorted.value
   if (selectedSector.value !== 'all') {
     list = list.filter((p) => isPlayerInSector(p, selectedSector.value.toUpperCase() as 'GK' | 'DEF' | 'MID' | 'ATT'))
   }
@@ -723,85 +708,6 @@ const filteredPlayers = computed(() => {
   }
   return list
 })
-
-const sortedAndFilteredPlayers = computed(() => {
-  const dir = sortOrder.value === 'asc' ? 1 : -1
-  return [...filteredPlayers.value].sort((a, b) => {
-    if (sortKey.value === 'name') {
-      return a.name.localeCompare(b.name) * dir
-    }
-    if (sortKey.value === 'position') {
-      return comparePlayerPosition(a, b) * dir
-    }
-    if (sortKey.value === 'fitness') {
-      return (a.fitness - b.fitness) * dir
-    }
-    if (sortKey.value === 'morale') {
-      return (a.morale - b.morale) * dir
-    }
-    if (sortKey.value === 'overall') {
-      return (overall(a) - overall(b)) * dir
-    }
-    if (sortKey.value === 'age') {
-      return (a.age - b.age) * dir
-    }
-    if (sortKey.value === 'value') {
-      return ((a.value ?? 0) - (b.value ?? 0)) * dir
-    }
-    if (sortKey.value === 'salary') {
-      return ((a.salary ?? 0) - (b.salary ?? 0)) * dir
-    }
-    if (sortKey.value === 'contract') {
-      return a.contractUntil.localeCompare(b.contractUntil) * dir
-    }
-    if (sortKey.value === 'shirtNumber') {
-      return ((a.shirtNumber ?? 999) - (b.shirtNumber ?? 999)) * dir
-    }
-    if (sortKey.value === 'finishing') {
-      return (a.attributes.finishing - b.attributes.finishing) * dir
-    }
-    if (sortKey.value === 'passing') {
-      return (a.attributes.passing - b.attributes.passing) * dir
-    }
-    if (sortKey.value === 'defending') {
-      return (a.attributes.defending - b.attributes.defending) * dir
-    }
-    if (sortKey.value === 'speed') {
-      return (a.attributes.speed - b.attributes.speed) * dir
-    }
-    if (sortKey.value === 'physical') {
-      return (a.attributes.physical - b.attributes.physical) * dir
-    }
-    if (sortKey.value === 'technique') {
-      return (a.attributes.technique - b.attributes.technique) * dir
-    }
-    if (sortKey.value === 'reflexes') {
-      return (a.attributes.reflexes - b.attributes.reflexes) * dir
-    }
-    if (sortKey.value === 'appearances') {
-      return (playerStats(a).appearances - playerStats(b).appearances) * dir
-    }
-    if (sortKey.value === 'goals') {
-      return (playerStats(a).goals - playerStats(b).goals) * dir
-    }
-    if (sortKey.value === 'assists') {
-      return (playerStats(a).assists - playerStats(b).assists) * dir
-    }
-    if (sortKey.value === 'avgRating') {
-      return (playerStats(a).averageRating - playerStats(b).averageRating) * dir
-    }
-    return 0
-  })
-})
-
-function sortBy(key: string): void {
-  if (sortKey.value === key) {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-  } else {
-    sortKey.value = key
-    sortOrder.value = 'desc'
-  }
-}
 
 function overall(player: Player): number {
   return Math.round(calculatePlayerOverall(player))
@@ -897,20 +803,6 @@ function attributeColorClass(val: number): string {
   if (val >= 75) return 'text-secondary font-semibold'
   if (val >= 65) return 'text-on-surface'
   return 'text-outline'
-}
-
-/** Season in progress, or the last one until the first match of the next. */
-const lastSeason = computed(() =>
-  props.players.reduce(
-    (last, player) =>
-      (player.history ?? []).reduce((max, { seasonId }) => (seasonId > max ? seasonId : max), last),
-    '',
-  ),
-)
-
-function playerStats(player: Player) {
-  const entries = (player.history ?? []).filter((entry) => entry.seasonId === lastSeason.value)
-  return { ...sumHistory(entries), subs: 0 }
 }
 
 function navigateToPlayer(id: string): void {
