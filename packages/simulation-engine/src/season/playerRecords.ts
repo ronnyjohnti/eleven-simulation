@@ -21,6 +21,8 @@ export interface PlayerMatchNumbers {
   yellowCards: number
   redCards: number
   rating: number
+  /** Whether he came on during the match. */
+  fromBench: boolean
 }
 
 const round = (value: number) => Math.round(value * 100) / 100
@@ -28,7 +30,7 @@ const round = (value: number) => Math.round(value * 100) / 100
 /** Adds a match to the line of the season, club and competition where it was played. */
 export function recordMatch(
   history: PlayerHistoryEntry[],
-  { seasonId, clubId, competitionId, rating, ...numbers }: PlayerMatchNumbers,
+  { seasonId, clubId, competitionId, rating, fromBench, ...numbers }: PlayerMatchNumbers,
 ): PlayerHistoryEntry[] {
   const isSame = (entry: PlayerHistoryEntry) =>
     entry.seasonId === seasonId && entry.clubId === clubId && entry.competitionId === competitionId
@@ -39,6 +41,7 @@ export function recordMatch(
     clubId,
     competitionId,
     appearances,
+    substituteAppearances: (before?.substituteAppearances ?? 0) + Number(fromBench),
     goals: (before?.goals ?? 0) + numbers.goals,
     assists: (before?.assists ?? 0) + numbers.assists,
     yellowCards: (before?.yellowCards ?? 0) + numbers.yellowCards,
@@ -61,6 +64,7 @@ export function sumHistory(entries: PlayerHistoryEntry[]): PlayerTotals {
   const appearances = sum((entry) => entry.appearances)
   return {
     appearances,
+    substituteAppearances: sum((entry) => entry.substituteAppearances ?? 0),
     goals: sum((entry) => entry.goals),
     assists: sum((entry) => entry.assists),
     yellowCards: sum((entry) => entry.yellowCards ?? 0),

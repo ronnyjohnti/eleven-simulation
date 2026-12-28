@@ -361,7 +361,7 @@
               <td class="py-3 px-4 text-center">
                 <div class="flex flex-col items-center">
                   <span class="font-data-mono text-xs text-on-surface font-semibold">
-                    {{ statsOf(player).appearances }}
+                    <AppearancesCell :totals="statsOf(player)" />
                   </span>
                   <span class="font-label-xs text-[10px] text-primary">
                     {{ statsOf(player).goals }}G • {{ statsOf(player).assists }}A
@@ -521,7 +521,7 @@
             <!-- ── SEASON STATS SPECIFIC CELLS ── -->
             <template v-else>
               <td class="py-3 px-4 text-center font-data-mono text-xs text-on-surface">
-                {{ statsOf(player).appearances }}
+                <AppearancesCell :totals="statsOf(player)" />
               </td>
               <td class="py-3 px-4 text-center font-data-mono text-xs text-primary font-bold">
                 {{ statsOf(player).goals }}
@@ -629,6 +629,7 @@ import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import { formatMonthYear } from '@/utils/formatters'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import CountryFlag from '@/components/app/CountryFlag.vue'
+import AppearancesCell from '@/components/app/AppearancesCell.vue'
 import SortHeader from '@/components/app/SortHeader.vue'
 import { useSquadSort } from '@/composables/useSquadSort'
 import {

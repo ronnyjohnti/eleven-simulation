@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Competition, Match, Player } from '@eleven/shared-types'
+import type { Competition, Match, MatchReport, Player } from '@eleven/shared-types'
 import { createDb } from '@/db'
 import type { SaveDatabase } from '@/db/saveDatabase'
 import {
   convertOlderMatches,
+  countOlderBenchEntries,
   getCompetitionWithDetails,
   getMatchWithDetails,
   hasOlderMatches,
@@ -55,6 +56,26 @@ const olderMatch = (id: string, competitionId: string, played: boolean): Match =
 describe('conversion of older saves', () => {
   let db: SaveDatabase
   afterEach(() => db.delete())
+
+  it('counts who came on in the matches from before the history kept it', async () => {
+    db = createDb('bench') as SaveDatabase
+    const line = (clubId: string, competitionId: string | undefined, appearances: number) =>
+      ({ seasonId: '2026', clubId, competitionId, appearances, goals: 0, assists: 0, averageRating: 6 })
+    await db.players.bulkPut([
+      player('p', [line('h', 'liga', 3), line('h', 'copa', 1)] as Player['history']),
+      player('q', [line('v', undefined, 9)] as Player['history']),
+    ])
+    const report = (id: string, rating: number | null) =>
+      ({ id, competitionId: 'liga', home: { bench: [['p', rating]] }, away: { bench: [] } })
+    await db.match_reports.bulkPut(
+      [report('1', 6), report('2', 7), report('3', null)] as unknown as MatchReport[],
+    )
+    await countOlderBenchEntries(db)
+    const counts = async (id: string) =>
+      (await db.players.get(id))!.history.map((item) => item.substituteAppearances)
+    expect(await counts('p')).toEqual([2, 0])
+    expect(await counts('q')).toEqual([undefined])
+  })
 
   it('moves the matches to reports and rebuilds the lines and awards of the players', async () => {
     db = createDb('conversion') as SaveDatabase

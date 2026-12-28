@@ -794,6 +794,7 @@ const ptBR = {
 
   // ── Squad ───────────────────────────────────────────────────────
   squad: {
+    appearances: '{starts} como titular, {bench} saindo do banco',
     mySquad: 'Meu Elenco',
     title: 'Elenco',
     seasonSquadBadge: 'Plantel Temporada {season}',
@@ -864,7 +865,7 @@ const ptBR = {
       age: 'Idade',
       wages: 'Salário/mês',
       avgRating: 'Nota Média',
-      matches: 'Jogos',
+      matches: 'Jogos (Tit/Sub)',
       goals: 'Gols',
       assists: 'Assist.',
       readiness: 'Prontidão',

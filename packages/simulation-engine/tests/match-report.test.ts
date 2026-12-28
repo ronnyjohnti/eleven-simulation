@@ -98,6 +98,7 @@ describe('player records', () => {
     yellowCards: 1,
     redCards: 0,
     rating,
+    fromBench: goals === 0,
   })
   const player = (id: string, history: Player['history']) => ({ id, history }) as Player
 
@@ -108,7 +109,12 @@ describe('player records', () => {
     history = recordMatch(history, played('2026', 'v', 'league', 6))
     expect(history).toHaveLength(3)
     expect(history[0]).toMatchObject({ appearances: 2, goals: 2, yellowCards: 2, averageRating: 7.5 })
-    expect(sumHistory(history)).toMatchObject({ appearances: 4, goals: 2, averageRating: 6.75 })
+    expect(sumHistory(history)).toMatchObject({
+      appearances: 4,
+      substituteAppearances: 2,
+      goals: 2,
+      averageRating: 6.75,
+    })
   })
 
   it('archives all but the last two seasons, and everything of who retired', () => {

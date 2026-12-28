@@ -15,6 +15,7 @@ import { calculateMatchRating } from './form'
 import { getTacticalModifiers, rearrangeLineup } from './tactics'
 import { calculateCondition, calculateEffectiveStrength, dayForm, teamShape } from './strength'
 import { pitchEffects, type PitchEffects } from './pitch'
+import { makeComputerChange, plannedChanges } from './computerSubstitutions'
 import { styleForScore } from './computerTactics'
 import { processSubstitutions, type TeamSubState } from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
@@ -150,6 +151,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private readonly matchStats = createInitialStats()
   private readonly playerMinutes = new Map<string, number>()
   private readonly days = new Map<string, number>()
+  private readonly changeMinutes: { home: number[]; away: number[] }
   private currentMinute = 0
   private homeGoals = 0
   private awayGoals = 0
@@ -161,7 +163,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   constructor(
     home: TeamMatchInput,
     away: TeamMatchInput,
-    seed: number,
+    private readonly seed: number,
     snapshot?: MatchSimulationSnapshot,
     private readonly copy: CopyMode = DEEP_COPY,
     isBigMatch = false,
@@ -185,6 +187,10 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.home = home
     this.away = away
     this.rng = new SeededRandom(seed)
+    this.changeMinutes = {
+      home: plannedChanges(home.clubId, seed),
+      away: plannedChanges(away.clubId, seed),
+    }
     if (snapshot) this.rng.setState(snapshot.rngState)
     this.homePlayersMap = new Map(
       (snapshot?.homeTeam.players ?? home.players).map((player) => [player.id, copy.player(player)]),
@@ -565,6 +571,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       this.awayInjured,
       this.awayRedCarded,
     )
+    homeSubEvents.push(...this.computerChanges(minute, true))
+    awaySubEvents.push(...this.computerChanges(minute, false))
     this.allEvents.push(...homeSubEvents, ...awaySubEvents)
     minuteEvents.push(...homeSubEvents, ...awaySubEvents)
 
@@ -586,6 +594,39 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     }
 
     return this.copy.value(minuteEvents)
+  }
+
+  /** The changes that the coach of a club of the computer planned for this minute. */
+  private computerChanges(minute: number, isHome: boolean): MatchEvent[] {
+    const tactics = isHome ? this.homeTactics : this.awayTactics
+    if (!tactics.computerStyle) return []
+    const { clubId } = isHome ? this.home : this.away
+    const due = this.changeMinutes[isHome ? 'home' : 'away'].filter((planned) => planned === minute)
+    const lead = (this.homeGoals - this.awayGoals) * (isHome ? 1 : -1)
+    // The changes of this minute are not among the events yet
+    const cameOn = new Set<string>()
+    return due.flatMap(() => {
+      const idsOf = (type: MatchEvent['type']) =>
+        this.allEvents.flatMap((event) =>
+          event.type === type && event.playerId ? [event.playerId] : [],
+        )
+      const change = makeComputerChange(isHome ? this.homeSubState : this.awaySubState, {
+        minute,
+        clubId,
+        lead,
+        seed: this.seed,
+        players: isHome ? this.homePlayersMap : this.awayPlayersMap,
+        unavailable: new Set([
+          ...(isHome ? this.homeInjured : this.awayInjured),
+          ...(isHome ? this.homeRedCarded : this.awayRedCarded),
+          ...idsOf('substitution'),
+          ...cameOn,
+        ]),
+        booked: new Set(idsOf('yellow_card')),
+      })
+      if (change?.playerId) cameOn.add(change.playerId)
+      return change ?? []
+    })
   }
 
   private getPlayerPerformances(): PlayerMatchPerformance[] {

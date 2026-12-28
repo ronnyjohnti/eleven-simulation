@@ -114,6 +114,7 @@ export function applyMatchConsequences(
         yellowCards,
         redCards,
         rating: matchRating,
+        fromBench: events.some((event) => event.type === 'substitution'),
       })
 
       updatedPlayer = {

@@ -42,6 +42,7 @@ export interface PlayerHistoryEntry {
   clubId: string
   competitionId?: string // Edição da competição; ausente em linhas antigas, que somam todas
   appearances: number
+  substituteAppearances?: number // Quantos dos jogos começou no banco; ausente em linhas antigas
   goals: number
   assists: number
   yellowCards?: number

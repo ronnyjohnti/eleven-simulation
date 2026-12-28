@@ -45,7 +45,7 @@
           {{ formatMonthlyWage(player.salary) }}
         </td>
         <td class="whitespace-nowrap">{{ formatMonthYear(player.contractUntil, locale) }}</td>
-        <td class="text-center font-data-mono">{{ statsOf(player).appearances }}</td>
+        <td class="text-center font-data-mono"><AppearancesCell :totals="statsOf(player)" /></td>
         <td class="text-center font-data-mono">{{ statsOf(player).goals }}</td>
         <td class="text-center font-data-mono">{{ statsOf(player).assists }}</td>
         <td class="text-center">
@@ -63,6 +63,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
 import BaseTable from '@/components/base/BaseTable.vue'
+import AppearancesCell from '@/components/app/AppearancesCell.vue'
 import PlayerCell from '@/components/app/PlayerCell.vue'
 import PlayerListingBadge from '@/components/app/PlayerListingBadge.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'

@@ -50,7 +50,12 @@ import { setMoneyContext } from '@/utils/money'
 import { updateCupWorld } from '@/services/cup-world'
 import { importSaveFile } from '@/services/save-file'
 import type { SaveDatabase } from '@/db/saveDatabase'
-import { convertOlderMatches, hasOlderMatches, putMatches } from '@/services/match-storage'
+import {
+  convertOlderMatches,
+  countOlderBenchEntries,
+  hasOlderMatches,
+  putMatches,
+} from '@/services/match-storage'
 import { stampArrival } from '@/utils/inboxOrder'
 import { nextBackupReminder } from '@/utils/backup'
 import savesRepo from '@/db/applicationRepos/savesRepo'
@@ -156,8 +161,12 @@ async function normalizeSaveWorld(db: SaveDatabase, save: Save): Promise<void> {
       db.competitions,
       db.matches,
       db.venues,
+      db.match_reports,
     ],
-    () => updateSaveWorld(db, save),
+    async () => {
+      await countOlderBenchEntries(db)
+      await updateSaveWorld(db, save)
+    },
   )
 }
 

@@ -133,6 +133,50 @@ function mergeHistory(
   })
 }
 
+const withoutBenchCount = ({ competitionId, substituteAppearances }: PlayerHistoryEntry) =>
+  competitionId !== undefined && substituteAppearances === undefined
+
+/** Counts, from the reports, who came on in the matches from before the history kept it. */
+export async function countOlderBenchEntries(
+  db: Pick<SaveDatabase, 'players' | 'match_reports'>,
+): Promise<void> {
+  const outdated = (await db.players.toArray()).filter((player) =>
+    player.history?.some(withoutBenchCount),
+  )
+  if (outdated.length === 0) return
+  const competitionIds = new Set(
+    outdated.flatMap(({ history }) =>
+      history.filter(withoutBenchCount).map(({ competitionId }) => competitionId!),
+    ),
+  )
+  const entries = new Map<string, number>()
+  for (const competitionId of competitionIds) {
+    const reports = db.match_reports.where('competitionId').equals(competitionId)
+    await reports.each(({ home, away }) => {
+      for (const [playerId, rating] of [...home.bench, ...away.bench]) {
+        // Without a rating he came on when the match was already over
+        if (rating === null) continue
+        const key = `${competitionId}:${playerId}`
+        entries.set(key, (entries.get(key) ?? 0) + 1)
+      }
+    })
+  }
+  await db.players.bulkPut(
+    outdated.map((player) => {
+      const history = player.history.map((line) => {
+        if (!withoutBenchCount(line)) return line
+        const key = `${line.competitionId}:${player.id}`
+        const left = entries.get(key) ?? 0
+        const substituteAppearances = Math.min(left, line.appearances)
+        // Who changed clubs during the competition has two lines for the same matches
+        entries.set(key, left - substituteAppearances)
+        return { ...line, substituteAppearances }
+      })
+      return { ...player, history }
+    }),
+  )
+}
+
 /** Whether the matches still carry everything that happened in them. */
 export async function hasOlderMatches(db: Pick<SaveDatabase, 'matches'>): Promise<boolean> {
   // The whole save is converted at once, so a few rows are enough to know
@@ -182,6 +226,9 @@ async function convertMatches(db: WorldTables): Promise<void> {
             yellowCards: item.yellowCards,
             redCards: item.redCards,
             rating: item.rating,
+            fromBench: (match.events ?? []).some(
+              ({ type, playerId }) => type === 'substitution' && playerId === player.id,
+            ),
           }),
         )
       }

@@ -773,6 +773,7 @@ const esES: TranslationSchema = {
     },
   },
   squad: {
+    appearances: '{starts} como titular, {bench} desde el banquillo',
     mySquad: 'Mi Plantilla',
     title: 'Plantilla',
     seasonSquadBadge: 'Plantilla Temporada {season}',
@@ -843,7 +844,7 @@ const esES: TranslationSchema = {
       age: 'Edad',
       wages: 'Salario/mes',
       avgRating: 'Nota Media',
-      matches: 'Partidos',
+      matches: 'Partidos (Tit/Sub)',
       goals: 'Goles',
       assists: 'Asist.',
       readiness: 'Disponibilidad',

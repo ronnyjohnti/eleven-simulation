@@ -773,6 +773,7 @@ const enUS: TranslationSchema = {
     },
   },
   squad: {
+    appearances: '{starts} as a starter, {bench} off the bench',
     mySquad: 'My Squad',
     title: 'Squad',
     seasonSquadBadge: 'Season Roster {season}',
@@ -843,7 +844,7 @@ const enUS: TranslationSchema = {
       age: 'Age',
       wages: 'Wage/mo',
       avgRating: 'Avg Rating',
-      matches: 'Matches',
+      matches: 'Matches (St/Sub)',
       goals: 'Goals',
       assists: 'Assists',
       readiness: 'Readiness',
