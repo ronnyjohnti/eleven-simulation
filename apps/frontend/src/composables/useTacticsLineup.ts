@@ -1,4 +1,4 @@
-import { DEFAULT_FORMATION, LocalizedError, localized } from '@eleven/simulation-engine'
+import { DEFAULT_FORMATION, isForeigner, LocalizedError, localized } from '@eleven/simulation-engine'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -44,7 +44,7 @@ export function useTacticsLineup() {
   const { t } = useI18n()
   const saveStore = useSaveStore()
   const tacticsStore = useTacticsStore()
-  const { isUnavailable } = useNextMatchDiscipline()
+  const { isUnavailable, nextForeignerRule } = useNextMatchDiscipline()
 
   const players = ref<Player[]>([])
   const selectedPlayerId = ref('')
@@ -225,6 +225,31 @@ export function useTacticsLineup() {
     ]
   })
 
+  /** The worst foreigners above the limit, whom the automatic lineup leaves out. */
+  const surplusForeignerIds = computed(() => {
+    const rule = nextForeignerRule.value
+    if (!rule) return new Set<string>()
+    const foreignPlayers = players.value
+      .filter((player) => isForeigner(player, rule.countryCode) && !isUnavailable(player))
+      .sort((a, b) => overallRating(b) * b.fitness - overallRating(a) * a.fitness)
+    return new Set(foreignPlayers.slice(rule.limit).map(({ id }) => id))
+  })
+
+  /** Foreigners among who is chosen to play and the bench, against the limit of the next match. */
+  const foreigners = computed(() => {
+    const rule = nextForeignerRule.value
+    const setup = tacticsStore.currentSetup
+    if (!rule || !setup) return null
+    const chosen = new Set([
+      ...setup.lineup.map((entry) => entry.playerId ?? entry.player?.id),
+      ...setup.substitutes.map((item) => (typeof item === 'string' ? item : item.id)),
+    ])
+    const count = players.value.filter(
+      (player) => chosen.has(player.id) && isForeigner(player, rule.countryCode),
+    ).length
+    return { count, limit: rule.limit }
+  })
+
   async function load(): Promise<void> {
     loading.value = true
     try {
@@ -277,7 +302,7 @@ export function useTacticsLineup() {
       setup,
       players.value,
       currentFormation.value,
-      isUnavailable,
+      (player) => isUnavailable(player) || surplusForeignerIds.value.has(player.id),
     )
     if (!next) {
       statusMessage.value = t('tacticsView.gkRequired')
@@ -612,6 +637,7 @@ export function useTacticsLineup() {
     overallRating,
     slotPosition,
     isGoalkeeperById,
+    foreigners,
     autoPickSquad,
     setFormation,
     sortRoster,

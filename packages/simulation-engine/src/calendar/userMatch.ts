@@ -1,5 +1,7 @@
-import type { Club, Match, MatchStats, Player, TacticalSetup } from '@eleven/shared-types'
+import type { Club, Competition, Match, MatchStats, Player, TacticalSetup } from '@eleven/shared-types'
+import { isBigMatch } from '../match/bigMatch'
 import { planComputerTactics } from '../match/computerTactics'
+import { foreignerRule } from '../match/foreigners'
 import { createTeamMatchInput } from '../match/tactics'
 
 export function emptyMatchStats(): MatchStats {
@@ -50,16 +52,22 @@ export function scheduledClubMatchesBefore(
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
 }
 
+export interface LiveMatchContext {
+  clubs?: Club[]
+  competition?: Competition | undefined
+}
+
 /** Turns a scheduled match of the managed club into the live match the manager will command. */
 export function createLiveMatch(
   match: Match,
   players: Player[],
   playerClubId: string,
   savedTactics?: TacticalSetup | null,
-  opponent?: Club,
+  { clubs = [], competition }: LiveMatchContext = {},
 ): Match {
   const { homeClubId, awayClubId } = matchClubIds(match)
   const squadOf = (clubId: string) => players.filter((player) => player.clubId === clubId)
+  const clubOf = (clubId: string) => clubs.find(({ id }) => id === clubId)
   const tacticsOf = (clubId: string) =>
     createTeamMatchInput(
       clubId,
@@ -67,7 +75,8 @@ export function createLiveMatch(
       match.competitionId,
       clubId === playerClubId
         ? savedTactics
-        : planComputerTactics(clubId, squadOf(clubId), squadOf(playerClubId), opponent),
+        : planComputerTactics(clubId, squadOf(clubId), squadOf(playerClubId), clubOf(clubId)),
+      foreignerRule(competition, clubOf(clubId)?.countryCode),
     ).tactics
 
   const scheduledMatch = { ...match }
@@ -80,5 +89,6 @@ export function createLiveMatch(
     events: [],
     tactics: { home: tacticsOf(homeClubId), away: tacticsOf(awayClubId) },
     stats: emptyMatchStats(),
+    ...(isBigMatch(match, competition) ? { isBigMatch: true } : {}),
   }
 }

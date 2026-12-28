@@ -9,6 +9,7 @@
       :avg-overall="avgLineupOverall"
       :avg-fitness="avgLineupFitness"
       :loading="loading"
+      :foreigners="foreigners"
       :status-message="statusMessage"
       @select-formation="setFormation"
       @select-style="(style) => tacticsStore.setStyle(style)"
@@ -132,6 +133,7 @@ const {
   lineupPositionMap,
   avgLineupOverall,
   avgLineupFitness,
+  foreigners,
   inspectedPlayer,
   inspectedOriginalPosition,
   inspectedAssignedPosition,

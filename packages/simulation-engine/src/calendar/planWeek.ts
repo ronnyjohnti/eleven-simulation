@@ -14,8 +14,10 @@ import type {
   TransferRecord,
 } from '@eleven/shared-types'
 import { compareCareerDates } from '../transfer/dates'
+import { foreignerRule } from '../match/foreigners'
 import { planClubMarket } from '../transfer/clubMarket'
 import { describeClubMarket } from '../transfer/marketNews'
+import { leagueOfClub } from '../finance/economy'
 import { planContractExpiries } from '../transfer/expiries'
 import { transferWindowOfClubs } from '../transfer/window'
 import {
@@ -101,11 +103,6 @@ export interface WeekPatch {
 const MORALE_LOST_WITHOUT_WAGES = 3
 /** Weekly cost of a balance below zero for the managed club, about 1% a month. */
 const OVERDRAFT_RATE = 0.0025
-
-function opponentId(match: Match, clubId: string): string {
-  const { homeClubId, awayClubId } = matchClubIds(match)
-  return homeClubId === clubId ? awayClubId : homeClubId
-}
 
 /** A good doctor may bring an injured player back a match earlier. */
 function treatInjury(player: Player, chance: number, saveId: string, date: string): Player {
@@ -546,6 +543,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     players: Array.from(currentPlayersById.values()),
     unavailableIds: new Set([...borrowedIds, ...openOffers.map(({ playerId }) => playerId)]),
     canRegister,
+    foreignerRuleOf: (club) =>
+      foreignerRule(leagueOfClub(club, snapshot.competitions), club.countryCode),
   })
   for (const { player } of market.deals) currentPlayersById.set(player.id, player)
   for (const club of market.clubs) currentClubsById.set(club.id, club)
@@ -596,7 +595,12 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         Array.from(currentPlayersById.values()),
         snapshot.playerClubId,
         snapshot.savedTactics,
-        currentClubsById.get(opponentId(userMatch, snapshot.playerClubId)),
+        {
+          clubs: Object.values(matchClubIds(userMatch)).flatMap(
+            (id) => currentClubsById.get(id) ?? [],
+          ),
+          competition: competitionById.get(userMatch.competitionId),
+        },
       )
     : undefined
 

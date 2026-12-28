@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { bindSchema, createDatabase } from '../src/migrations'
+import { bindSchema, createDatabase, dropInventedLimit } from '../src/migrations'
 import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3 } from '../src/schema'
 import { BRAZIL_SERIE_A_CLUBS } from '../src/seeds/brazil-serie-a'
 import { BRAZIL_SERIE_A_PLAYERS } from '../src/seeds/players-generator'
@@ -63,7 +63,7 @@ describe('database-schema', () => {
 
     const upgradedDb = bindSchema(new Dexie(legacyName))
     await upgradedDb.open()
-    expect(upgradedDb.verno).toBe(7)
+    expect(upgradedDb.verno).toBe(8)
     expect(await upgradedDb.table('clubs').get('flamengo')).toMatchObject({ id: 'flamengo' })
 
     await upgradedDb.table('transfer_watchlist').put({
@@ -104,5 +104,16 @@ describe('database-schema', () => {
     expect(watch?.playerId).toBe('p_1')
     expect(obl?.id).toBe('obl_1')
     await upgradedDb.delete()
+  })
+
+  it('takes away, from version 8 on, only the limit of foreigners that no database asked for', () => {
+    const limitAfter = (country: string, foreignPlayerLimit: number) => {
+      const competition = { country, rules: { foreignPlayerLimit } }
+      dropInventedLimit(competition)
+      return competition.rules.foreignPlayerLimit
+    }
+    expect(limitAfter('ENG', 10)).toBeNull()
+    expect(limitAfter('ENG', 5)).toBe(5)
+    expect(limitAfter('BRA', 10)).toBe(10)
   })
 })

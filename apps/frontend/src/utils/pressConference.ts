@@ -6,6 +6,7 @@ export interface PressAnswer {
   /** Translation key of what the manager says. */
   key: string
   moraleDelta: number
+  boardConfidenceDelta: number
 }
 
 export interface PostMatchPress {
@@ -13,23 +14,23 @@ export interface PostMatchPress {
   answers: PressAnswer[]
 }
 
-/** Each attitude has two ways of being said, so the same words do not come back every match. */
+/** What pleases the squad does not always please the board. Each attitude has two ways of being said, so the same words do not come back every match. */
 const ANSWER_VARIANTS = 2
-const ATTITUDES: Record<PressOutcome, Array<{ id: string; moraleDelta: number }>> = {
+const ATTITUDES: Record<PressOutcome, Array<Omit<PressAnswer, 'key'> & { id: string }>> = {
   win: [
-    { id: 'tactical', moraleDelta: 2 },
-    { id: 'effort', moraleDelta: 3 },
-    { id: 'calm', moraleDelta: 1 },
+    { id: 'tactical', moraleDelta: 2, boardConfidenceDelta: 1 },
+    { id: 'effort', moraleDelta: 3, boardConfidenceDelta: 0 },
+    { id: 'calm', moraleDelta: 1, boardConfidenceDelta: 2 },
   ],
   loss: [
-    { id: 'responsibility', moraleDelta: 3 },
-    { id: 'demanding', moraleDelta: -2 },
-    { id: 'bounce', moraleDelta: 2 },
+    { id: 'responsibility', moraleDelta: 3, boardConfidenceDelta: -1 },
+    { id: 'demanding', moraleDelta: -2, boardConfidenceDelta: 2 },
+    { id: 'bounce', moraleDelta: 2, boardConfidenceDelta: 0 },
   ],
   draw: [
-    { id: 'point', moraleDelta: 2 },
-    { id: 'chances', moraleDelta: 1 },
-    { id: 'demanding', moraleDelta: -1 },
+    { id: 'point', moraleDelta: 2, boardConfidenceDelta: -1 },
+    { id: 'chances', moraleDelta: 1, boardConfidenceDelta: 0 },
+    { id: 'demanding', moraleDelta: -1, boardConfidenceDelta: 2 },
   ],
 }
 
@@ -99,9 +100,9 @@ export function postMatchPress(
 
   return {
     questionKey: questions[week % questions.length]!,
-    answers: ATTITUDES[outcome].map(({ id, moraleDelta }, index) => ({
+    answers: ATTITUDES[outcome].map(({ id, ...effects }, index) => ({
       key: `match.press.${outcome}.answers.${id}${((week + index) % ANSWER_VARIANTS) + 1}`,
-      moraleDelta,
+      ...effects,
     })),
   }
 }

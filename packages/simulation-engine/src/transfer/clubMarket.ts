@@ -1,5 +1,6 @@
 import type { Club, Player, PositionCode, TransferRecord } from '@eleven/shared-types'
 import { calculateAbility, getMainPosition } from '../match/strength'
+import { isForeigner, type ForeignerRule } from '../match/foreigners'
 import { SeededRandom } from '../utils/rng'
 import { installmentYear } from './budget'
 import { addCareerMonths, daysBetweenCareerDates, hashSeed, toCareerDateKey } from './dates'
@@ -74,6 +75,8 @@ export interface ClubMarketInput {
   unavailableIds: Set<string>
   /** Whether the transfer window of the club is open. */
   canRegister: (club: Club) => boolean
+  /** The limit of foreigners of the league of the club, when it has one. */
+  foreignerRuleOf?: (club: Club) => ForeignerRule | undefined
 }
 
 export interface ClubDeal {
@@ -185,12 +188,18 @@ export function planClubMarket(input: ClubMarketInput): ClubMarket {
     const money = Math.min(budget, buyer.finances.balance * CASH_SHARE)
     if (money < MIN_FEE) continue
     const { group, minAbility } = findNeed(squad, rng)
+    const rule = input.foreignerRuleOf?.(buyer)
+    const isFullOfForeigners =
+      rule !== undefined &&
+      squad.players.filter(({ player }) => isForeigner(player, rule.countryCode)).length >=
+        rule.limit
 
     let best: { item: Listed; seller: Club; fee: number; salary: number; score: number } | undefined
     for (const item of market[group]!) {
       const { player, ability } = item
       if (ability < minAbility) break
       if (ability > squad.level + AMBITION_MARGIN || moved.has(player.id)) continue
+      if (isFullOfForeigners && isForeigner(player, rule.countryCode)) continue
       const seller = clubs.get(player.clubId!)
       if (!seller || seller.id === buyer.id) continue
       // Cheaper than the full price of the sale, which needs the squad of the seller

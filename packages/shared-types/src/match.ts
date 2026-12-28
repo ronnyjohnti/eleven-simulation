@@ -80,6 +80,15 @@ export interface MatchStats {
   awayRedCards: number
   homexG: number
   awayxG: number
+  // Ausentes em partidas antigas
+  homeCorners?: number
+  awayCorners?: number
+  homeTackles?: number
+  awayTackles?: number
+  homePasses?: number
+  awayPasses?: number
+  homePassesCompleted?: number
+  awayPassesCompleted?: number
 }
 
 export interface MatchSuspension {
@@ -115,6 +124,7 @@ export interface Match {
   stats?: MatchStats
   seed: number
   liveState?: MatchSimulationSnapshot
+  isBigMatch?: boolean // Na partida ao vivo: pesa quem cresce, ou some, nos jogos decisivos
   playerPerformances?: PlayerMatchPerformance[]
   suspensions?: MatchSuspension[] // Suspensões geradas nesta partida
 }

@@ -105,6 +105,20 @@
         </div>
       </div>
 
+      <span
+        v-if="foreigners"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-xl border font-label-md text-xs"
+        :class="
+          foreigners.count > foreigners.limit
+            ? 'border-error/40 bg-error/10 text-error font-semibold'
+            : 'border-outline-variant/15 bg-surface-container-lowest text-on-surface-variant'
+        "
+        :title="t('tacticsView.foreignersHint', { limit: foreigners.limit })"
+      >
+        <span class="material-symbols-outlined text-[16px]">public</span>
+        {{ t('tacticsView.foreigners', foreigners) }}
+      </span>
+
       <!-- Right: Action Triggers -->
       <div class="flex flex-wrap items-center gap-2">
         <button
@@ -196,6 +210,14 @@
       </div>
     </div>
 
+    <p
+      v-if="foreigners && foreigners.count > foreigners.limit"
+      role="alert"
+      class="mt-3 px-3.5 py-2 rounded-lg bg-error/10 border border-error/25 text-error font-label-md text-xs"
+    >
+      {{ t('tacticsView.foreignersHint', { limit: foreigners.limit }) }}
+    </p>
+
     <div
       v-if="statusMessage"
       role="status"
@@ -219,11 +241,13 @@ interface Props {
   lineupCount: number
   avgOverall: number
   avgFitness: number
+  foreigners?: { count: number; limit: number } | null
   loading?: boolean
   statusMessage?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  foreigners: null,
   loading: false,
   statusMessage: '',
 })

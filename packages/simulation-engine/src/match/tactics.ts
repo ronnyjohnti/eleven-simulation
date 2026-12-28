@@ -1,6 +1,7 @@
 import { getSuspension } from '../competition/discipline'
 import { DEFAULT_FORMATION } from '../constants'
-import { calculateFamiliarityMultiplier } from './strength'
+import { withinForeignerLimit, type ForeignerRule } from './foreigners'
+import { abilityAt, positionDistance } from './strength'
 import type {
   TacticalStyle,
   TacticalInstruction,
@@ -88,7 +89,7 @@ export function getTacticalModifiers(
         break
       case 'counter_attack':
         modifiers.counterAttackProbability += 0.25
-        modifiers.defenseBonus += 0.1
+        modifiers.defenseBonus += 0.06
         modifiers.possessionBonus -= 0.15
         break
       case 'high_defensive_line':
@@ -138,12 +139,6 @@ const POSITION_CODES = new Set<PositionCode>([
   'CF',
   'ST',
 ])
-
-export function playerRating(player: Player): number {
-  const attributes = Object.values(player.attributes)
-  const baseRating = attributes.reduce((total, value) => total + value, 0) / attributes.length
-  return baseRating + (player.fitness - 75) * 0.1 + ((player.morale ?? 70) - 70) * 0.04
-}
 
 export function bestPosition(player: Player): PositionCode {
   // Asked thousands of times for each match, so it neither copies nor sorts
@@ -218,23 +213,84 @@ export function buildTactics(
       const player = starters[slot]
       return player ? [{ player, playerId: player.id, position, slot }] : []
     }),
-    substitutes: players
-      .filter((player) => !usedIds.has(player.id))
-      .sort((a, b) => playerRating(b) - playerRating(a))
-      .slice(0, BENCH_SIZE),
+    substitutes: byAbilityToday(players.filter((player) => !usedIds.has(player.id))).slice(
+      0,
+      BENCH_SIZE,
+    ),
     players,
   }
 }
 
+/** The best of who knows the position and, without any, the best of the others. */
 function pickReplacement(candidates: Player[], position: string): Player | undefined {
-  const score = (player: Player) =>
-    playerRating(player) * calculateFamiliarityMultiplier(familiarityAt(player, position))
+  let best: { player: Player; knows: boolean; ability: number } | undefined
+  for (const player of candidates) {
+    const knows = familiarityAt(player, position) > 0
+    if (best?.knows && !knows) continue
+    const ability = abilityAt(player, position as PositionCode)
+    if (!best || (knows && !best.knows) || ability > best.ability) best = { player, knows, ability }
+  }
+  return best?.player
+}
 
-  return [...candidates].sort(
-    (a, b) =>
-      Number(familiarityAt(b, position) > 0) - Number(familiarityAt(a, position) > 0) ||
-      score(b) - score(a),
-  )[0]
+const byAbilityToday = (players: Player[]): Player[] => {
+  const abilities = new Map(
+    players.map((player) => [player.id, abilityAt(player, bestPosition(player))]),
+  )
+  return [...players].sort((a, b) => abilities.get(b.id)! - abilities.get(a.id)!)
+}
+
+/** How well a position suits a player: what he knows and, without that, how close it is. */
+function suitability(player: Player | undefined, position: PositionCode): number {
+  if (!player) return 0
+  const familiarity = familiarityAt(player, position)
+  return familiarity || -10 * positionDistance(bestPosition(player), position)
+}
+
+/**
+ * The same players in the positions of another formation, each one where he is most used to. The
+ * place that whoever was sent off leaves empty is the one that suits the others least.
+ */
+export function rearrangeLineup(
+  lineup: TacticalSetup['lineup'],
+  players: Map<string, Player>,
+  sentOffIds: Set<string>,
+  formation: Formation,
+): TacticalSetup['lineup'] {
+  const positions = FORMATION_POSITIONS[formation]
+  if (!positions || lineup.length !== positions.length) return lineup
+  const idOf = (entry: TacticalSetup['lineup'][number]) => entry.playerId ?? entry.player?.id ?? ''
+  const isKeeper = (entry: TacticalSetup['lineup'][number]) => entry.position === 'GK'
+  const order = [
+    ...lineup.filter(isKeeper),
+    ...lineup.filter((entry) => !isKeeper(entry)),
+  ]
+  const score = (entry: number, spot: number) => {
+    const { [entry]: item } = order
+    if (!item || sentOffIds.has(idOf(item))) return 0
+    return suitability(players.get(idOf(item)), positions[spot]!)
+  }
+  // Swaps two players while that suits the team better, always leaving the goalkeeper in goal
+  const spots = order.map((_, index) => index)
+  for (let improved = true; improved; ) {
+    improved = false
+    for (let a = 1; a < spots.length; a++) {
+      for (let b = a + 1; b < spots.length; b++) {
+        const now = score(a, spots[a]!) + score(b, spots[b]!)
+        if (score(a, spots[b]!) + score(b, spots[a]!) <= now) continue
+        ;[spots[a], spots[b]] = [spots[b]!, spots[a]!]
+        improved = true
+      }
+    }
+  }
+  return order
+    .map((entry, index) => ({ entry, spot: spots[index]! }))
+    .sort((a, b) => a.spot - b.spot)
+    .map(({ entry, spot }) => {
+      const moved = { ...entry, position: positions[spot]! }
+      delete moved.slot // It pointed to a place of the previous formation
+      return moved
+    })
 }
 
 /**
@@ -275,16 +331,13 @@ export function replaceUnavailablePlayers(
   const isGoalkeeper = (player: Player) => bestPosition(player) === 'GK'
   const backupGoalkeeper = remainingBench.some(isGoalkeeper)
     ? undefined
-    : availablePlayers
-        .filter((player) => !usedIds.has(player.id) && isGoalkeeper(player))
-        .sort((a, b) => playerRating(b) - playerRating(a))[0]
-  const benchFillers = availablePlayers
-    .filter((player) => !usedIds.has(player.id) && !benchIds.has(player.id))
-    .sort(
-      (a, b) =>
-        Number(b === backupGoalkeeper) - Number(a === backupGoalkeeper) ||
-        playerRating(b) - playerRating(a),
-    )
+    : byAbilityToday(
+        availablePlayers.filter((player) => !usedIds.has(player.id) && isGoalkeeper(player)),
+      )[0]
+  const benchFillers = byAbilityToday(
+    availablePlayers.filter((player) => !usedIds.has(player.id) && !benchIds.has(player.id)),
+  )
+    .sort((a, b) => Number(b === backupGoalkeeper) - Number(a === backupGoalkeeper))
     .slice(0, Math.max(0, BENCH_SIZE - remainingBench.length))
 
   return {
@@ -307,11 +360,27 @@ function resolveTactics(players: Player[], saved?: TacticalSetup | null): Tactic
   }
 }
 
+/** Who the manager chose first, then his bench, and then the best of the others. */
+function byPreference(players: Player[], tactics: TacticalSetup | null | undefined): Player[] {
+  const chosen = [
+    ...(tactics?.lineup ?? []).map((entry) => entry.playerId ?? entry.player?.id),
+    ...(tactics?.substitutes ?? []).map((item) => (typeof item === 'string' ? item : item.id)),
+  ]
+  const order = new Map(chosen.map((id, index) => [id, index]))
+  const ranked = byAbilityToday(players)
+  // Without a goalkeeper among those who can always play, the best of the foreign ones comes first
+  const keeper = ranked.find((player) => bestPosition(player) === 'GK')
+  const place = (player: Player) =>
+    order.get(player.id) ?? (player === keeper ? order.size : order.size + 1)
+  return ranked.sort((a, b) => place(a) - place(b))
+}
+
 export function createTeamMatchInput(
   clubId: string,
   roster: Player[],
   competitionId: string,
   tacticsOverride?: TacticalSetup | null,
+  foreigners?: ForeignerRule,
 ): { clubId: string; tactics: TacticalSetup; players: Player[] } {
   const allowed = roster.filter(
     (player) => player.clubId === clubId && getSuspension(player, competitionId) === 0,
@@ -321,7 +390,10 @@ export function createTeamMatchInput(
   const hurt = allowed
     .filter((player) => player.injuryMatchesRemaining)
     .sort((a, b) => a.injuryMatchesRemaining! - b.injuryMatchesRemaining!)
-  const availablePlayers = [...fit, ...hurt.slice(0, Math.max(0, 11 - fit.length))]
+  const able = [...fit, ...hurt.slice(0, Math.max(0, 11 - fit.length))]
+  const availablePlayers = foreigners
+    ? withinForeignerLimit(byPreference(able, tacticsOverride), foreigners)
+    : able
   if (availablePlayers.length < 11) {
     throw new LocalizedError(
       localized('errors.fewPlayers'),

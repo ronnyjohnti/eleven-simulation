@@ -1,4 +1,5 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
+import { calculateAbility } from '@eleven/simulation-engine'
 
 const POSITION_RANK: Record<PositionCode, number> = {
   GK: 0,
@@ -36,12 +37,12 @@ export function primaryPosition(player: Player): PositionCode {
 /** All the positions, from the goal to the attack. */
 export const POSITIONS = Object.keys(POSITION_RANK) as PositionCode[]
 
+/**
+ * How good the player is at his own position, which is what the match looks at: a striker is not
+ * worse for defending badly, nor a defender for not scoring.
+ */
 export function calculatePlayerOverall(player: Player): number {
-  const { finishing, passing, defending, speed, physical, technique, reflexes } = player.attributes
-  if (primaryPosition(player) === 'GK') {
-    return Math.round((reflexes * 2 + defending + physical + technique + passing) / 6)
-  }
-  return Math.round((finishing + passing + defending + speed + physical + technique) / 6)
+  return Math.round(calculateAbility(player))
 }
 
 export function positionSortRank(player: Player): number {

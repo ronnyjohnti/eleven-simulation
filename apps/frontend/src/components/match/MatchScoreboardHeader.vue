@@ -155,7 +155,7 @@
         :key="st.key"
         class="flex items-center justify-between gap-3 text-xs py-0.5"
       >
-        <span class="w-10 text-right font-data text-xs font-bold text-on-surface shrink-0">
+        <span class="w-20 text-right whitespace-nowrap font-data text-xs font-bold text-on-surface shrink-0">
           {{ st.homeDisplay }}
         </span>
 
@@ -185,7 +185,7 @@
           </div>
         </div>
 
-        <span class="w-10 text-left font-data text-xs font-bold text-primary shrink-0">
+        <span class="w-20 text-left whitespace-nowrap font-data text-xs font-bold text-primary shrink-0">
           {{ st.awayDisplay }}
         </span>
       </div>

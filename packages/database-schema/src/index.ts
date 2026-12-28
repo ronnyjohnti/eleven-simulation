@@ -1,5 +1,5 @@
 export { SCHEMA_VERSION, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6 } from './schema'
-export { createDatabase, bindSchema } from './migrations'
+export { dropInventedLimit, createDatabase, bindSchema } from './migrations'
 export * from './import-schema'
 export * from './zod-schemas'
 export { BRAZIL_SERIE_A_CLUBS } from './seeds/brazil-serie-a'

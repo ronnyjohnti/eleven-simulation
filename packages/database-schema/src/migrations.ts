@@ -1,6 +1,23 @@
 import Dexie from 'dexie'
 import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7 } from './schema'
 
+interface StoredCompetition {
+  id?: string
+  country?: string
+  rules?: { foreignPlayerLimit?: number | null }
+}
+const INVENTED_LIMIT = 10
+
+/**
+ * Before version 8, leagues outside Brazil without a limit in the database got one of 10 foreigners
+ * that nothing enforced. Changes the competition in place.
+ */
+export function dropInventedLimit({ country, rules }: StoredCompetition): void {
+  if (country !== 'BRA' && rules?.foreignPlayerLimit === INVENTED_LIMIT) {
+    rules.foreignPlayerLimit = null
+  }
+}
+
 const DB_NAME = 'ElevenSimulation'
 
 const DB_APP_SCHEMA = {
@@ -32,6 +49,13 @@ export function bindSchema(db: Dexie): Dexie {
 
   // Version 7 — What happened in each match apart from it, and the old seasons of the players
   db.version(7).stores(SCHEMA_V7)
+
+  // Version 8 — The limit of foreigners is now enforced, so the one no database asked for goes away
+  db.version(8)
+    .stores(SCHEMA_V7)
+    .upgrade((transaction) =>
+      transaction.table<StoredCompetition>('competitions').toCollection().modify(dropInventedLimit),
+    )
 
   return db
 }

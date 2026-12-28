@@ -57,45 +57,7 @@
       </div>
     </div>
 
-    <!-- TERMÔMETRO DO CLUBE -->
-    <div
-      class="rounded-2xl bg-surface-container-low border border-outline-variant/15 p-5 shadow-xl flex flex-col gap-3"
-    >
-      <span class="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
-        {{ t('match.clubThermometer') }}
-      </span>
-      <div class="space-y-3">
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between font-data text-[11px]">
-            <span class="text-on-surface">{{ t('match.boardTrust') }}</span>
-            <span class="font-bold text-primary">
-              {{ userClubWon ? t('match.mood.excellent', { pct: 92 }) : userClubLost ? t('match.mood.alert', { pct: 65 }) : t('match.mood.stable', { pct: 78 }) }}
-            </span>
-          </div>
-          <div class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden">
-            <div
-              class="h-full bg-primary rounded-full transition-all duration-500"
-              :style="{ width: userClubWon ? '92%' : userClubLost ? '65%' : '78%' }"
-            />
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between font-data text-[11px]">
-            <span class="text-on-surface">{{ t('match.mediaApproval') }}</span>
-            <span class="font-bold text-secondary">
-              {{ userClubWon ? t('match.mood.high', { pct: 85 }) : userClubLost ? t('match.mood.critical', { pct: 46 }) : t('match.mood.neutral', { pct: 68 }) }}
-            </span>
-          </div>
-          <div class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden">
-            <div
-              class="h-full bg-secondary rounded-full transition-all duration-500"
-              :style="{ width: userClubWon ? '85%' : userClubLost ? '46%' : '68%' }"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+    <ClubThermometer />
   </div>
 </template>
 
@@ -103,11 +65,10 @@
 import { useI18n } from 'vue-i18n'
 import type { PlayerMatchPerformance } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
+import ClubThermometer from './ClubThermometer.vue'
 
 defineProps<{
   mvp: { performance: PlayerMatchPerformance; rating: number } | undefined
-  userClubWon: boolean
-  userClubLost: boolean
   playerName: (playerId: string) => string
   teamNameForPlayer: (playerId: string) => string
 }>()

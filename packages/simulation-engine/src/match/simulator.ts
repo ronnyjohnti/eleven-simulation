@@ -11,8 +11,8 @@ import type {
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { calculateMatchRating } from './form'
-import { getTacticalModifiers } from './tactics'
-import { calculateCondition, calculateEffectiveStrength, teamShape } from './strength'
+import { getTacticalModifiers, rearrangeLineup } from './tactics'
+import { calculateCondition, calculateEffectiveStrength, dayForm, teamShape } from './strength'
 import { styleForScore } from './computerTactics'
 import { processSubstitutions, type TeamSubState } from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
@@ -59,6 +59,17 @@ export interface MatchSimulationSession {
 }
 
 const MATCH_MINUTES = 90
+/** Stats that a match resumed from an older version does not have yet. */
+const COUNTED_STATS = [
+  'homeCorners',
+  'awayCorners',
+  'homeTackles',
+  'awayTackles',
+  'homePasses',
+  'awayPasses',
+  'homePassesCompleted',
+  'awayPassesCompleted',
+] as const
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -100,6 +111,14 @@ function createInitialStats(): MatchStats {
     awayRedCards: 0,
     homexG: 0,
     awayxG: 0,
+    homeCorners: 0,
+    awayCorners: 0,
+    homeTackles: 0,
+    awayTackles: 0,
+    homePasses: 0,
+    awayPasses: 0,
+    homePassesCompleted: 0,
+    awayPassesCompleted: 0,
   }
 }
 
@@ -125,6 +144,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private readonly allEvents: MatchEvent[] = []
   private readonly matchStats = createInitialStats()
   private readonly playerMinutes = new Map<string, number>()
+  private readonly days = new Map<string, number>()
   private currentMinute = 0
   private homeGoals = 0
   private awayGoals = 0
@@ -137,6 +157,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     seed: number,
     snapshot?: MatchSimulationSnapshot,
     private readonly copy: CopyMode = DEEP_COPY,
+    isBigMatch = false,
   ) {
     if (
       snapshot &&
@@ -159,6 +180,9 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.awayPlayersMap = new Map(
       (snapshot?.awayTeam.players ?? away.players).map((player) => [player.id, copy.player(player)]),
     )
+    for (const player of [...this.homePlayersMap.values(), ...this.awayPlayersMap.values()]) {
+      this.days.set(player.id, dayForm(player, seed, isBigMatch))
+    }
     this.homeTactics = copy.tactics(snapshot?.homeTeam.tactics ?? home.tactics)
     this.awayTactics = copy.tactics(snapshot?.awayTeam.tactics ?? away.tactics)
     this.homeSubState = {
@@ -272,7 +296,21 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
           : undefined
     if (!tactics) throw new Error(`Unknown club: ${clubId}`)
     if (update.style !== undefined) tactics.style = update.style
-    if (update.formation !== undefined) tactics.formation = update.formation
+    if (update.formation !== undefined && update.formation !== tactics.formation) {
+      const isHome = tactics === this.homeTactics
+      tactics.formation = update.formation
+      // In place: the substitutions work on the same list
+      tactics.lineup.splice(
+        0,
+        tactics.lineup.length,
+        ...rearrangeLineup(
+          tactics.lineup,
+          isHome ? this.homePlayersMap : this.awayPlayersMap,
+          isHome ? this.homeRedCarded : this.awayRedCarded,
+          update.formation,
+        ),
+      )
+    }
     if (update.instructions !== undefined) tactics.instructions = clone(update.instructions)
   }
 
@@ -394,6 +432,10 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
         const lineupEntry = state.lineup.find((entry) => entry.playerId === player.id)
         const position = (lineupEntry ? lineupEntry.position : 'CM') as PositionCode
         const strength = calculateEffectiveStrength(player, position, modifiers)
+        const day = this.days.get(player.id) ?? 1
+        strength.attack *= day
+        strength.defense *= day
+        strength.possession *= day
         contributions.set(player.id, strength)
         attack += strength.attack
         defense += strength.defense
@@ -411,7 +453,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     const homeTeam = getTeamStrength(homeActive, this.homeSubState, homeModifiers)
     const awayTeam = getTeamStrength(awayActive, this.awaySubState, awayModifiers)
     const totalPossession = homeTeam.strength.possession + awayTeam.strength.possession || 1
-    this.homePossessionTotal += homeTeam.strength.possession / totalPossession
+    const homeShare = homeTeam.strength.possession / totalPossession
+    this.homePossessionTotal += homeShare
 
     const bookedPlayerIds = new Set(
       this.allEvents.flatMap((event) =>
@@ -422,6 +465,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       clubId: this.home.clubId,
       ...homeTeam,
       modifiers: homeModifiers,
+      possessionShare: homeShare,
       activePlayers: homeActive,
       bookedPlayerIds,
     }
@@ -429,6 +473,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       clubId: this.away.clubId,
       ...awayTeam,
       modifiers: awayModifiers,
+      possessionShare: 1 - homeShare,
       activePlayers: awayActive,
       bookedPlayerIds,
     }
@@ -450,6 +495,9 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.matchStats.awayRedCards += update.awayRedCards
     this.matchStats.homexG += update.homexG
     this.matchStats.awayxG += update.awayxG
+    for (const key of COUNTED_STATS) {
+      this.matchStats[key] = (this.matchStats[key] ?? 0) + update[key]
+    }
     this.homeGoals += update.homeGoals
     this.awayGoals += update.awayGoals
 
@@ -531,7 +579,10 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       const goals = isHome
         ? { scored: this.homeGoals, conceded: this.awayGoals }
         : { scored: this.awayGoals, conceded: this.homeGoals }
-      return { ...performance, rating: calculateMatchRating(player, performance, goals) }
+      return {
+        ...performance,
+        rating: calculateMatchRating(player, performance, goals, this.days.get(playerId)),
+      }
     })
   }
 
@@ -593,7 +644,14 @@ export function createMatchSession(
         .map((l) => l.player)
         .filter((p): p is Player => p !== undefined),
   }
-  return new MatchSimulationSessionImpl(homeInput, awayInput, seed, snapshot)
+  return new MatchSimulationSessionImpl(
+    homeInput,
+    awayInput,
+    seed,
+    snapshot,
+    DEEP_COPY,
+    match.isBigMatch,
+  )
 }
 
 /**
@@ -603,8 +661,16 @@ export function simulateMatch(
   home: TeamMatchInput,
   away: TeamMatchInput,
   seed: number,
+  isBigMatch = false,
 ): SimulationResult {
-  const session = new MatchSimulationSessionImpl(home, away, seed, undefined, LIGHT_COPY)
+  const session = new MatchSimulationSessionImpl(
+    home,
+    away,
+    seed,
+    undefined,
+    LIGHT_COPY,
+    isBigMatch,
+  )
   while (!session.finished) session.advanceMinute()
   return session.finalResult as SimulationResult
 }

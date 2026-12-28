@@ -51,8 +51,8 @@ describe('transfer market filters & OVR calculation', () => {
         reflexes: 85,
       },
     })
-    // (85*2 + 50 + 70 + 60 + 60) / 6 = 410 / 6 = 68.33 -> 68
-    expect(calculatePlayerOverall(gk)).toBe(68)
+    // Mostly the reflexes, with a little of his strength and of his feet
+    expect(calculatePlayerOverall(gk)).toBe(80)
   })
 
   it('combines name, position, club, age, OVR, and value filters and resets cleanly', () => {

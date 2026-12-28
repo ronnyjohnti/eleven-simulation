@@ -34,6 +34,14 @@ const REPORT_STATS: (keyof MatchStats)[] = [
   'awayRedCards',
   'homexG',
   'awayxG',
+  'homeCorners',
+  'awayCorners',
+  'homeTackles',
+  'awayTackles',
+  'homePasses',
+  'awayPasses',
+  'homePassesCompleted',
+  'awayPassesCompleted',
 ]
 const MATCH_MINUTES = 90
 
@@ -50,6 +58,7 @@ export function withoutDetails(match: Match): Match {
   delete light.liveState
   delete light.homeClub
   delete light.awayClub
+  delete light.isBigMatch
   return light
 }
 
@@ -191,7 +200,8 @@ export function withDetails(match: Match, report?: MatchReport): DetailedMatch {
     events,
     tactics: { home: setup(report.home), away: setup(report.away) },
     stats: Object.fromEntries(
-      REPORT_STATS.map((key, index) => [key, report.stats[index] ?? 0]),
+      // Older reports end before the newer stats
+      REPORT_STATS.slice(0, report.stats.length).map((key, index) => [key, report.stats[index]]),
     ) as unknown as MatchStats,
     playerPerformances: [
       ...performancesOf(report.home, true, events),

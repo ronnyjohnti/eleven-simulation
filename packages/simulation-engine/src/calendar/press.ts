@@ -17,11 +17,11 @@ type MomentTopic =
 
 export type PressTopic = (typeof GENERAL_TOPICS)[number] | MomentTopic
 
-/** What each kind of answer does to the squad. */
+/** What each kind of answer does to the squad and to the board, which likes no boasting. */
 const ANSWERS = [
-  { id: 'bold', moraleDelta: 4 },
-  { id: 'calm', moraleDelta: 2 },
-  { id: 'evasive', moraleDelta: 0 },
+  { id: 'bold', moraleDelta: 4, boardConfidenceDelta: -1 },
+  { id: 'calm', moraleDelta: 2, boardConfidenceDelta: 1 },
+  { id: 'evasive', moraleDelta: 0, boardConfidenceDelta: 0 },
 ] as const
 
 const STREAK_MATCHES = 3
@@ -115,13 +115,14 @@ export function createPressConference(
       body: localized(`${key}.body`, params),
     },
     read: false,
-    options: ANSWERS.map(({ id, moraleDelta }, index) => ({
+    options: ANSWERS.map(({ id, moraleDelta, boardConfidenceDelta }, index) => ({
       id: `opt_${index + 1}`,
       text: {
         label: localized(`${key}.${id}`, params),
         response: localized(`news.press.responses.${id}`, { morale: moraleDelta }),
       },
       moraleDelta,
+      boardConfidenceDelta,
     })),
   }
 }

@@ -465,6 +465,9 @@ const ptBR = {
   tacticsView: {
     primaryTacticActive: 'Tática Primária Ativa',
     xiStrength: 'Força XI',
+    foreigners: 'Estrangeiros {count}/{limit}',
+    foreignersHint:
+      'A próxima partida aceita {limit} estrangeiros entre titulares e reservas. Os que passarem do limite, a começar pelo fim do banco, dão lugar a outros jogadores.',
     startersCount: '{count}/11 Titulares',
     xiEnergy: 'Energia XI',
     fitnessExcellent: 'Excelente',
@@ -966,7 +969,8 @@ const ptBR = {
     matchMinutes: '{minutes} Minutos',
     clubThermometer: 'Termômetro & Repercussão',
     boardTrust: 'Confiança da Diretoria',
-    mediaApproval: 'Aprovação da Mídia',
+    squadMorale: 'Moral do Elenco',
+    managerReputation: 'Sua Reputação',
     subDrawerSubtitle: 'Minuto {minute}\' • {remaining} Substituições Restantes',
     subDrawerHint: 'Clique no jogador titular no campinho para selecionar a saída, depois escolha o reserva no banco.',
     pitchTitulars: 'Campinho Tático (11 Titulares)',
@@ -1059,6 +1063,7 @@ const ptBR = {
       counterAttackThreat: 'O adversário é perigoso no contra-ataque.',
     },
     statLabels: {
+      passes: 'Passes',
       shots: 'Finalizações',
       shotsOnTarget: '(ao Gol)',
       corners: 'Escanteios',
@@ -1073,14 +1078,6 @@ const ptBR = {
       booked: '{player} tem cartão amarelo e risco de expulsão.',
       losing: 'Estamos atrás no placar. Que tal adiantar as linhas para Pressão Total?',
       balanced: 'Equilíbrio tático mantido. Linhas compactas e boa circulação de bola.',
-    },
-    mood: {
-      excellent: '{pct}% (Excelente)',
-      stable: '{pct}% (Estável)',
-      alert: '{pct}% (Alerta)',
-      high: '{pct}% (Alta)',
-      neutral: '{pct}% (Neutra)',
-      critical: '{pct}% (Crítica)',
     },
     commentary: {
       goalAssisted: '{player} marca para {club}! Assistência de {assister}.',
@@ -1105,6 +1102,7 @@ const ptBR = {
     },
     press: {
       impact: '{value} de moral do elenco',
+      boardImpact: '{value} de confiança da diretoria',
       redCard: 'Vocês terminaram com um jogador expulso. Faltou cabeça ou o árbitro exagerou?',
       win: {
         questions: {
@@ -2993,7 +2991,8 @@ const ptBR = {
     },
     window: {
       title: 'FIFA: Janela Internacional de Transferências Aberta',
-      subtitle: 'Mercado global ativo • Limite de {limit} estrangeiros no Brasileirão',
+      subtitle: 'Mercado global ativo',
+      subtitleWithLimit: 'Mercado global ativo • Limite de {limit} estrangeiros por partida na sua liga',
       body:
         'Clubes da Europa e América do Sul estão monitorando atletas brasileiros. Negociações internacionais seguem o regulamento FIFA (TMS e mecanismo de solidariedade).',
     },

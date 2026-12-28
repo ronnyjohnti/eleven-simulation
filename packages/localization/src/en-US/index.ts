@@ -450,6 +450,9 @@ const enUS: TranslationSchema = {
   tacticsView: {
     primaryTacticActive: 'Active Primary Tactic',
     xiStrength: 'XI Strength',
+    foreigners: 'Foreigners {count}/{limit}',
+    foreignersHint:
+      'The next match allows {limit} foreigners among starters and substitutes. Those above the limit, from the end of the bench, give way to other players.',
     startersCount: '{count}/11 Starters',
     xiEnergy: 'XI Energy',
     fitnessExcellent: 'Excellent',
@@ -943,7 +946,8 @@ const enUS: TranslationSchema = {
     matchMinutes: '{minutes} Minutes',
     clubThermometer: 'Club Mood & Repercussions',
     boardTrust: 'Board Confidence',
-    mediaApproval: 'Media Approval',
+    squadMorale: 'Squad Morale',
+    managerReputation: 'Your Reputation',
     subDrawerSubtitle: 'Minute {minute}\' • {remaining} Substitutions Remaining',
     subDrawerHint: 'Click a starter on the pitch to select who leaves, then select a substitute from the bench.',
     pitchTitulars: 'Tactical Pitch (Starting XI)',
@@ -1036,6 +1040,7 @@ const enUS: TranslationSchema = {
       counterAttackThreat: 'The opposition is dangerous on the counter.',
     },
     statLabels: {
+      passes: 'Passes',
       shots: 'Shots',
       shotsOnTarget: '(on Target)',
       corners: 'Corners',
@@ -1050,14 +1055,6 @@ const enUS: TranslationSchema = {
       booked: '{player} has a yellow card and risks being sent off.',
       losing: 'We are behind. How about pushing up for All-Out Pressure?',
       balanced: 'Tactical balance maintained. Compact lines and good ball circulation.',
-    },
-    mood: {
-      excellent: '{pct}% (Excellent)',
-      stable: '{pct}% (Stable)',
-      alert: '{pct}% (Warning)',
-      high: '{pct}% (High)',
-      neutral: '{pct}% (Neutral)',
-      critical: '{pct}% (Critical)',
     },
     commentary: {
       goalAssisted: '{player} scores for {club}! Assisted by {assister}.',
@@ -1082,6 +1079,7 @@ const enUS: TranslationSchema = {
     },
     press: {
       impact: '{value} squad morale',
+      boardImpact: '{value} board confidence',
       redCard: 'You finished with a player sent off. A loss of composure, or a harsh referee?',
       win: {
         questions: {
@@ -2945,7 +2943,8 @@ const enUS: TranslationSchema = {
     },
     window: {
       title: 'FIFA: International Transfer Window Open',
-      subtitle: 'Global market active • Limit of {limit} foreign players in the Brasileirão',
+      subtitle: 'Global market active',
+      subtitleWithLimit: 'Global market active • Limit of {limit} foreigners per match in your league',
       body:
         'Clubs from Europe and South America are watching Brazilian players. International deals follow FIFA regulations (TMS and solidarity mechanism).',
     },

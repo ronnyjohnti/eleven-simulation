@@ -35,7 +35,8 @@ import { withTitleType } from '@/utils/titles'
 import { withCompanyNames } from './career-companies'
 import { createFirstCup, missingCupWorld } from './cup-world'
 
-export const BRAZIL_FOREIGN_PLAYER_LIMIT = 7
+/** Per match, in the competitions of the CBF. Other countries have no such rule by default. */
+const BRAZIL_FOREIGN_PLAYER_LIMIT = 9
 
 type LeagueClub = Club & { competitionId: string }
 
@@ -81,10 +82,12 @@ function describeLeague(league: DatabaseLeagueDefinition, exchange: ExchangeRate
     rules: withExchangeRate(
       {
         teamCount: league.clubIds.length,
-        foreignPlayerLimit: places(
-          league.foreignPlayerLimit,
-          league.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
-        ),
+        foreignPlayerLimit:
+          typeof league.foreignPlayerLimit === 'number'
+            ? league.foreignPlayerLimit
+            : league.country === 'BRA'
+              ? BRAZIL_FOREIGN_PLAYER_LIMIT
+              : null,
         transferWindows: league.transferWindows ?? [],
         promotionSpots: places(league.promotionSpots, isSerieB ? 4 : 0),
         relegationSpots: places(league.relegationSpots, isSerieA || isSerieB ? 4 : 2),

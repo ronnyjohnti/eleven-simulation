@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import type { Competition, Player } from '@eleven/shared-types'
-import { getDisciplineRules, getSuspension, isOneYellowFromBan } from '@eleven/simulation-engine'
+import { foreignerRule, getDisciplineRules, getSuspension, isOneYellowFromBan } from '@eleven/simulation-engine'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -48,5 +48,10 @@ export function useNextMatchDiscipline() {
     return (player.injuryMatchesRemaining ?? 0) > 0 || suspensionOf(player) > 0
   }
 
-  return { suspensionOf, yellowCardsOf, isAtRisk, isUnavailable }
+  /** How many foreigners the club may take to the next match, when there is a limit. */
+  const nextForeignerRule = computed(() =>
+    foreignerRule(competition.value, saveStore.playerClub?.countryCode),
+  )
+
+  return { nextForeignerRule, suspensionOf, yellowCardsOf, isAtRisk, isUnavailable }
 }

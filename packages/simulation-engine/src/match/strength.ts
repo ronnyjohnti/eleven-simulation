@@ -1,4 +1,6 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
+import { hashSeed } from '../transfer/dates'
+import { SeededRandom } from '../utils/rng'
 import type { TacticalModifiers } from './tactics'
 
 const NO_TACTICS: TacticalModifiers = {
@@ -33,6 +35,13 @@ const POSITION_WEIGHTS: Record<PositionCode, { att: number; def: number; pos: nu
   RW: { att: 0.9, def: 0.1, pos: 0.6 },
   CF: { att: 1.0, def: 0.1, pos: 0.4 },
   ST: { att: 1.0, def: 0.1, pos: 0.4 },
+}
+
+/** How different the work of two positions is: 0 for the same, up to about 1.5. */
+export function positionDistance(a: PositionCode, b: PositionCode): number {
+  const from = POSITION_WEIGHTS[a]
+  const to = POSITION_WEIGHTS[b]
+  return Math.abs(from.att - to.att) + Math.abs(from.def - to.def)
 }
 
 /** What the 4-3-3 adds up to, against which the other shapes are compared. */
@@ -130,8 +139,36 @@ export function calculateEffectiveStrength(
   }
 }
 
+const RATING_CONSISTENCY = 60
+const AVERAGE_BIG_GAME = 60
+/** Deviation of the form of the day of a player with no consistency at all. */
+const MAX_DAY_DEVIATION = 0.12
+const BIG_GAME_EFFECT = 0.1
+const MAX_DAY_EFFECT = 0.2
+
+/**
+ * What the day does to the player, 1 being his normal self: who is consistent hardly changes, and
+ * in the matches that decide something some grow and others disappear. The same match always gives
+ * the same day, so a match resumed later goes on as it was.
+ */
+export function dayForm(player: Player, seed: number, isBigMatch: boolean): number {
+  const { consistency = RATING_CONSISTENCY, bigGamePerformance = AVERAGE_BIG_GAME } =
+    player.hidden ?? {}
+  const rng = new SeededRandom(hashSeed(`${seed}:${player.id}:day`))
+  // Three rolls together make extreme days rare
+  const luck = rng.next() + rng.next() + rng.next() - 1.5
+  const deviation = luck * 2 * MAX_DAY_DEVIATION * (1 - consistency / 100)
+  const occasion = isBigMatch ? ((bigGamePerformance - AVERAGE_BIG_GAME) / 100) * BIG_GAME_EFFECT : 0
+  return 1 + Math.max(-MAX_DAY_EFFECT, Math.min(MAX_DAY_EFFECT, deviation + occasion))
+}
+
 export function getMainPosition(player: Player): PositionCode {
   return [...player.positions].sort((a, b) => b.familiarity - a.familiarity)[0]?.code ?? 'CM'
+}
+
+/** What the player gives in a position today, with his fitness and morale. */
+export function abilityAt(player: Player, position: PositionCode): number {
+  return calculateEffectiveStrength(player, position, NO_TACTICS).overall
 }
 
 /** What the player offers in his own position when fully fit, as the match simulator sees it. */

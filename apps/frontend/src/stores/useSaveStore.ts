@@ -43,7 +43,7 @@ import {
 import { useActiveDb } from '@/composables/useActiveDb'
 import { createDb, getSaveDbName } from '@/db'
 import { buildClubEntity } from '@/services/club-entity'
-import { BRAZIL_FOREIGN_PLAYER_LIMIT, createCareerWorld } from '@/services/career-competitions'
+import { createCareerWorld } from '@/services/career-competitions'
 import { fetchExchangeRates } from '@/services/exchange-rates'
 import { withTitleType } from '@/utils/titles'
 import { setMoneyContext } from '@/utils/money'
@@ -308,6 +308,7 @@ export const useSaveStore = defineStore('save', () => {
     }
     worldClubs = world.clubs
     const ownCompetition = competitions.find(({ id }) => id === leagueId)
+    const foreignLimit = ownCompetition?.rules.foreignPlayerLimit
     const seasonId = ownCompetition ? seasonLabel(ownCompetition) : ''
 
     const playerClubObj = worldClubs.find((club) => club.id === save.playerClubId) ?? null
@@ -341,7 +342,10 @@ export const useSaveStore = defineStore('save', () => {
         category: 'fifa',
         text: {
           title: localized('news.window.title'),
-          subtitle: localized('news.window.subtitle', { limit: BRAZIL_FOREIGN_PLAYER_LIMIT }),
+          subtitle:
+            typeof foreignLimit === 'number'
+              ? localized('news.window.subtitleWithLimit', { limit: foreignLimit })
+              : localized('news.window.subtitle'),
           body: localized('news.window.body'),
         },
         read: false,

@@ -2,7 +2,9 @@ import type { Club, Competition, Match, Player, TacticalSetup } from '@eleven/sh
 import { withShootout } from '../competition/cupTie'
 import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
 import { applyMatchConsequences } from '../match/consequences'
+import { isBigMatch } from '../match/bigMatch'
 import { planComputerTactics } from '../match/computerTactics'
+import { foreignerRule } from '../match/foreigners'
 import { simulateMatch } from '../match/simulator'
 import { createTeamMatchInput } from '../match/tactics'
 import { matchClubIds } from './userMatch'
@@ -63,11 +65,13 @@ export function playComputerMatch(
       own,
       match.competitionId,
       planComputerTactics(clubId, own, opponents, clubsById?.get(clubId)),
+      foreignerRule(competition, clubsById?.get(clubId)?.countryCode),
     )
   const result = simulateMatch(
     computerTeam(homeClubId, homeRoster, awayRoster),
     computerTeam(awayClubId, awayRoster, homeRoster),
     match.seed,
+    isBigMatch(match, competition),
   )
   const played: Match = {
     ...match,

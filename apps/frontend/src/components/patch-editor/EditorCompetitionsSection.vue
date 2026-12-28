@@ -88,7 +88,7 @@ function create({ name, country, template, states, clubs: size }: NewCompetition
       relegationSpots: 4,
       promotionSpots: 4,
       continentalSpots: 6,
-      foreignPlayerLimit: 7,
+      foreignPlayerLimit: 9,
       maxRegisteredPlayers: 35,
       squadNumberingRule: 'free',
       prizes: { champion: 10_000_000 },

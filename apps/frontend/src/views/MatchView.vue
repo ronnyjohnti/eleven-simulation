@@ -116,8 +116,6 @@
 
         <MatchPostMatchSidebar
           :mvp="playerOfTheMatch"
-          :user-club-won="userClubWon"
-          :user-club-lost="userClubLost"
           :player-name="playerName"
           :team-name-for-player="teamNameForPlayer"
           @go-to-player="goToPlayer"
@@ -227,8 +225,6 @@ const {
   pitchPlayersVertical,
   substitutionImpact,
   playerOfTheMatch,
-  userClubWon,
-  userClubLost,
   pressQuestionText,
   pressAnswers,
   matchSuspendedPlayers,

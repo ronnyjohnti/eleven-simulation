@@ -60,6 +60,16 @@ export function boardOf(status: ManagerStatus, clubId: string): BoardState {
     : { clubId, confidence: STARTING_CONFIDENCE, weeksCritical: 0, weeksInDebt: 0 }
 }
 
+/** What the manager says in public also reaches the board. */
+export function withBoardOpinion(
+  status: ManagerStatus,
+  clubId: string,
+  delta: number,
+): ManagerStatus {
+  const board = boardOf(status, clubId)
+  return { ...status, board: { ...board, confidence: clamp(board.confidence + delta) } }
+}
+
 export const managerReputationOf = (status: ManagerStatus, club: Club | undefined): number =>
   status.reputation ?? club?.reputation ?? 50
 

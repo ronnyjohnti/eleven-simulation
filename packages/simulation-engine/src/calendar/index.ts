@@ -13,6 +13,12 @@ export interface CalendarRound extends Round {
 /** One round a week: a season with more rounds than this would not end within the year. */
 const MAX_ROUNDS = 50
 
+/** How many rounds a league has: clubs meet twice, unless it is told not to or there is no time. */
+export function leagueRounds(clubCount: number, turns?: 1 | 2): number {
+  const once = clubCount % 2 === 0 ? clubCount - 1 : clubCount
+  return turns !== 1 && once * 2 <= MAX_ROUNDS ? once * 2 : once
+}
+
 /**
  * Generates a league calendar in which everyone meets twice, home and away. Leagues too large
  * for that, such as the 30 clubs of Argentina, meet only once.
@@ -41,7 +47,7 @@ export function generateLeagueCalendar(
 
   const N = teams.length
   const numRounds = N - 1
-  const meetTwice = turns !== 1 && numRounds * 2 <= MAX_ROUNDS
+  const meetTwice = leagueRounds(clubIds.length, turns) > numRounds
   const firstHalf: { home: string; away: string }[][] = []
 
   // Generate first half using polygon method

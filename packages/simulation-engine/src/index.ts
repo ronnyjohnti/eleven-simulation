@@ -120,6 +120,9 @@ export {
   type StaffEffects,
 } from './staff'
 export { calculateAbility } from './match/strength'
+export { isBigMatch } from './match/bigMatch'
+export { foreignerRule, isForeigner, type ForeignerRule } from './match/foreigners'
+export { countryIso2, ISO2_BY_FOOTBALL_CODE } from './utils/countries'
 export {
   generateYouthIntake,
   getYouthAcademyQuality,
@@ -290,7 +293,7 @@ export {
   buildTactics,
   createTeamMatchInput,
   replaceUnavailablePlayers,
-  playerRating,
+  rearrangeLineup,
   bestPosition,
   getTacticalModifiers,
   type TacticalModifiers,
@@ -300,6 +303,7 @@ export {
   STARTING_CONFIDENCE,
   WEEKS_TO_LATE_WAGES,
   boardOf,
+  withBoardOpinion,
   managerReputationOf,
   reviewManagerSeason,
   reviewManagerWeek,

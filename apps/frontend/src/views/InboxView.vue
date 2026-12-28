@@ -81,6 +81,7 @@ import { useSaveStore } from '@/stores/useSaveStore'
 import { useCurrentSeasonLabel } from '@/composables/useCurrentSeasonLabel'
 import { useTransferStore } from '@/stores/useTransferStore'
 import inboxRepo from '@/db/repositories/inboxRepo'
+import { useAnswerEffects } from '@/composables/useAnswerEffects'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import InboxHeader from '@/components/inbox/InboxHeader.vue'
@@ -177,25 +178,15 @@ async function markAllRead(): Promise<void> {
   messages.value = messages.value.map((m) => ({ ...m, read: true }))
 }
 
+const { applyAnswer } = useAnswerEffects()
+
 async function handleSelectOption(opt: InboxOption): Promise<void> {
   if (!activeMessage.value) return
   const msg = activeMessage.value
   msg.selectedOptionId = opt.id
   await inboxRepo.update(msg.id, { selectedOptionId: opt.id, read: true })
 
-  if (opt.playerId) {
-    const p = await playersRepo.getById(opt.playerId)
-    if (p) {
-      const newMorale = Math.max(0, Math.min(100, (p.morale ?? 70) + (opt.moraleDelta ?? 0)))
-      await playersRepo.update(p.id, { morale: newMorale })
-    }
-  } else if (opt.moraleDelta && playerClubId.value) {
-    const clubSquad = await playersRepo.getByClubId(playerClubId.value)
-    for (const p of clubSquad) {
-      const newMorale = Math.max(0, Math.min(100, (p.morale ?? 70) + opt.moraleDelta))
-      await playersRepo.update(p.id, { morale: newMorale })
-    }
-  }
+  await applyAnswer(opt)
   if (playerClubId.value) {
     squad.value = await playersRepo.getByClubId(playerClubId.value)
   }

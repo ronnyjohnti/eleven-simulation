@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import JSZip from 'jszip'
-import { SCHEMA_VERSION } from '@eleven/database-schema'
+import { dropInventedLimit, SCHEMA_VERSION } from '@eleven/database-schema'
 import type { Save } from '@eleven/shared-types'
 import { createDb } from '@/db'
 import savesRepo from '@/db/applicationRepos/savesRepo'
@@ -114,6 +114,11 @@ async function readSaveFile(data: ArrayBuffer | Uint8Array): Promise<SaveFile> {
 export async function importSaveFile(data: ArrayBuffer | Uint8Array): Promise<Save> {
   const file = await readSaveFile(data)
   const save: Save = { ...file.save, id: crypto.randomUUID() }
+
+  // The database is created in its last version, so nothing upgrades the older rows
+  if (file.schemaVersion < 8) {
+    file.tables.competitions?.forEach((row) => dropInventedLimit(row))
+  }
 
   const db = createDb(save.id)
   try {

@@ -207,6 +207,13 @@ const statRows = computed(() => {
     row(t('calendar.stats.shots'), s.homeShots, s.awayShots),
     row(t('calendar.stats.shotsOnTarget'), s.homeShotsOnTarget, s.awayShotsOnTarget),
     row(t('calendar.stats.expectedGoals'), s.homexG, s.awayxG, (v) => v.toFixed(1)),
+    ...(s.homePasses !== undefined && s.awayPasses !== undefined
+      ? [
+          row(t('match.statLabels.passes'), s.homePasses, s.awayPasses),
+          row(t('match.statLabels.corners'), s.homeCorners ?? 0, s.awayCorners ?? 0),
+          row(t('match.statLabels.tackles'), s.homeTackles ?? 0, s.awayTackles ?? 0),
+        ]
+      : []),
     row(t('calendar.stats.fouls'), s.homeFouls, s.awayFouls),
   ]
 })

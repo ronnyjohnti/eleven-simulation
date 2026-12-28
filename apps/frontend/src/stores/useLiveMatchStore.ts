@@ -9,6 +9,7 @@ import {
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useMatchSettingsStore } from '@/stores/useMatchSettingsStore'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { useAnswerEffects } from '@/composables/useAnswerEffects'
 import { useActiveDb } from '@/composables/useActiveDb'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
@@ -265,7 +266,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   }
 
   /** The answer to the press reaches the squad after the match changed its morale. */
-  async function resolvePress(moraleDelta: number): Promise<void> {
+  async function resolvePress(moraleDelta: number, boardDelta = 0): Promise<void> {
     pressResolved.value = true
     const db = activeDb.value as SaveDatabase | null
     const clubId = managedClubId.value
@@ -277,6 +278,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
         .modify((player) => {
           player.morale = Math.max(0, Math.min(100, player.morale + moraleDelta))
         })
+      await useAnswerEffects().reachBoard(boardDelta)
     } catch (cause) {
       error.value = errorText(cause)
     }

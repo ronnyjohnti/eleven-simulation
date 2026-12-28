@@ -13,6 +13,8 @@ export interface TeamMatchState {
   /** Average share of their ability that the active players deliver, from fitness and morale. */
   condition: number
   shape: TeamShape
+  /** Part of the time with the ball in this minute, from 0 to 1. */
+  possessionShare: number
   /** Players who already have a yellow card in this match. */
   bookedPlayerIds: Set<string>
 }
@@ -30,6 +32,14 @@ export interface MinuteStatsUpdate {
   awayRedCards: number
   homexG: number
   awayxG: number
+  homeCorners: number
+  awayCorners: number
+  homeTackles: number
+  awayTackles: number
+  homePasses: number
+  awayPasses: number
+  homePassesCompleted: number
+  awayPassesCompleted: number
   homeGoals: number
   awayGoals: number
 }
@@ -62,7 +72,9 @@ function getWeightedPlayer(
 
 // Calibrated on real leagues for about 2.7 goals and 25 shots per match between balanced
 // teams. `match-calibration.test.ts` guards these numbers.
-const BASE_SHOT_CHANCE = 0.165
+const BASE_SHOT_CHANCE = 0.19
+/** How much having the ball turns into chances: it helps, but who has it is not always better. */
+const POSSESSION_WEIGHT = 0.6
 /**
  * How much the difference in quality between the teams decides a match. Real squads are close in
  * attributes, so with a plain ratio the league tables were little more than luck: calibrated for
@@ -78,6 +90,22 @@ const MIN_SHOT_XG = 0.03
 const SHOT_XG_RANGE = 0.15
 const SHOT_ON_TARGET_CHANCE = 0.35
 const ASSIST_CHANCE = 0.65
+/** How much better the chances of a counter-attack are. */
+const COUNTER_XG = 1.3
+
+// About 10 corners, 34 tackles and 900 passes per match
+const CORNER_CHANCE = 0.42
+const HEADER_CHANCE = 0.25
+const HEADER_XG_RANGE = 0.1
+const HEADERS = 4
+const AERIAL_WEIGHT = 2
+const TACKLE_CHANCE = 0.19
+const PASSES_PER_MINUTE = 10
+const BASE_ACCURACY = 0.8
+const ORDINARY_PASSING = 60
+const ACCURACY_PER_POINT = 0.005
+const ACCURACY_OF_KEEPING = 0.2
+const ACCURACY_LOST_TO_PRESSING = 0.1
 /** Shots created at home, and conceded away, relative to a neutral pitch. */
 const HOME_ADVANTAGE = 1.13
 
@@ -138,28 +166,24 @@ function getAdvantage(team: TeamMatchState, opponent: TeamMatchState): number {
   return EVEN_QUALITY * Math.exp(effect) * circumstances
 }
 
-/** One minute of a team attacking: at most one shot, whose chance of a goal equals its xG. */
-function simulateAttack(
+interface Shot {
+  xG: number
+  onTarget: boolean
+  goal?: MatchEvent
+}
+
+function shoot(
   minute: number,
   team: TeamMatchState,
-  opponent: TeamMatchState,
   side: 'home' | 'away',
+  xG: number,
+  finisherWeight: (player: Player) => number,
   rng: SeededRandom,
-): { xG: number; onTarget: boolean; goal?: MatchEvent } | null {
-  const advantage = getAdvantage(team, opponent)
-  const venue = side === 'home' ? HOME_ADVANTAGE : 1 / HOME_ADVANTAGE
-  const shotChance = Math.min(MAX_SHOT_CHANCE, BASE_SHOT_CHANCE * advantage * venue)
-  if (rng.next() >= shotChance) return null
-
-  const xG = MIN_SHOT_XG + rng.next() * SHOT_XG_RANGE
+): Shot {
   if (rng.next() >= SHOT_ON_TARGET_CHANCE) return { xG, onTarget: false }
   if (rng.next() >= xG / SHOT_ON_TARGET_CHANCE) return { xG, onTarget: true }
 
-  const scorer = getWeightedPlayer(
-    team.activePlayers,
-    (player) => team.contributions.get(player.id)?.attack ?? 0,
-    rng,
-  )
+  const scorer = getWeightedPlayer(team.activePlayers, finisherWeight, rng)
   const assister =
     rng.next() < ASSIST_CHANCE
       ? getWeightedPlayer(
@@ -181,6 +205,91 @@ function simulateAttack(
       description: assister ? `${scored} (Assist: ${assister.name}).` : `${scored}.`,
     },
   }
+}
+
+const isGoalkeeper = (player: Player) => bestPosition(player) === 'GK'
+
+/** Who goes up for a corner: the strong ones, and above all the centre-backs and strikers. */
+function headingWeight(player: Player): number {
+  const position = bestPosition(player)
+  if (position === 'GK') return 0
+  const role = position === 'CB' || position === 'ST' || position === 'CF' ? 3 : 1
+  return role * player.attributes.physical
+}
+
+/** How strong the best headers of a team are. */
+function aerialPower(team: TeamMatchState): number {
+  const strongest = team.activePlayers
+    .map((player) => (isGoalkeeper(player) ? 0 : player.attributes.physical))
+    .sort((a, b) => b - a)
+    .slice(0, HEADERS)
+  return strongest.reduce((sum, value) => sum + value, 0) || 1
+}
+
+interface Attack {
+  shots: Shot[]
+  corners: number
+  isCounter: boolean
+}
+
+/** One minute of a team attacking: it may lose the ball, shoot, and win a corner from the shot. */
+function simulateAttack(
+  minute: number,
+  team: TeamMatchState,
+  opponent: TeamMatchState,
+  side: 'home' | 'away',
+  isTackled: boolean,
+  rng: SeededRandom,
+): Attack | null {
+  const venue = side === 'home' ? HOME_ADVANTAGE : 1 / HOME_ADVANTAGE
+  const possession = (team.possessionShare / 0.5) ** POSSESSION_WEIGHT
+  const shotChance = Math.min(
+    MAX_SHOT_CHANCE,
+    BASE_SHOT_CHANCE * getAdvantage(team, opponent) * venue * possession,
+  )
+  if (rng.next() >= shotChance || isTackled) return null
+
+  // The more the opponent has the ball, the more space it leaves behind
+  const isCounter =
+    rng.next() < team.modifiers.counterAttackProbability * opponent.possessionShare * 2
+  const chance = MIN_SHOT_XG + rng.next() * SHOT_XG_RANGE
+  const shots = [
+    shoot(
+      minute,
+      team,
+      side,
+      isCounter ? chance * COUNTER_XG : chance,
+      (player) => team.contributions.get(player.id)?.attack ?? 0,
+      rng,
+    ),
+  ]
+  if (shots[0]!.goal || rng.next() >= CORNER_CHANCE) return { shots, corners: 0, isCounter }
+  if (rng.next() < HEADER_CHANCE) {
+    const power = (aerialPower(team) / aerialPower(opponent)) ** AERIAL_WEIGHT
+    const xG = (MIN_SHOT_XG + rng.next() * HEADER_XG_RANGE) * Math.min(2, power)
+    shots.push(shoot(minute, team, side, xG, headingWeight, rng))
+  }
+  return { shots, corners: 1, isCounter }
+}
+
+/** Whether a team takes the ball in this minute: pressing does it more, and so does chasing it. */
+function winsTackle(team: TeamMatchState, opponent: TeamMatchState, rng: SeededRandom): boolean {
+  const pressing = Math.sqrt(team.modifiers.pressingIntensity)
+  return rng.next() < TACKLE_CHANCE * pressing * (opponent.possessionShare / 0.5)
+}
+
+function simulatePasses(team: TeamMatchState, opponent: TeamMatchState, rng: SeededRandom) {
+  const passers = team.activePlayers.filter((player) => !isGoalkeeper(player))
+  const level =
+    passers.reduce((sum, player) => sum + player.attributes.passing, 0) / (passers.length || 1)
+  const accuracy =
+    BASE_ACCURACY +
+    (level - ORDINARY_PASSING) * ACCURACY_PER_POINT +
+    (team.modifiers.possessionBonus - 1) * ACCURACY_OF_KEEPING -
+    (opponent.modifiers.pressingIntensity - 1) * ACCURACY_LOST_TO_PRESSING
+  const passes = Math.round(PASSES_PER_MINUTE * team.possessionShare * (0.7 + rng.next() * 0.6))
+  const completed = passes * Math.max(0.5, Math.min(0.94, accuracy)) + rng.next() - 0.5
+  return { passes, completed: Math.max(0, Math.min(passes, Math.round(completed))) }
 }
 
 /**
@@ -206,34 +315,58 @@ export function simulateMinute(
     awayRedCards: 0,
     homexG: 0,
     awayxG: 0,
+    homeCorners: 0,
+    awayCorners: 0,
+    homeTackles: 0,
+    awayTackles: 0,
+    homePasses: 0,
+    awayPasses: 0,
+    homePassesCompleted: 0,
+    awayPassesCompleted: 0,
     homeGoals: 0,
     awayGoals: 0,
   }
 
   const events: MatchEvent[] = []
 
-  // 1. Attacks, Chances, and Goals
-  const homeAttack = simulateAttack(minute, home, away, 'home', rng)
-  if (homeAttack) {
-    stats.homeShots++
-    stats.homexG += homeAttack.xG
-    if (homeAttack.onTarget) stats.homeShotsOnTarget++
-    if (homeAttack.goal) {
-      stats.homeGoals++
-      events.push(homeAttack.goal)
-    }
-  }
+  // 1. Passes, tackles and attacks
+  const isHomeTackling = winsTackle(home, away, rng)
+  const isAwayTackling = winsTackle(away, home, rng)
+  if (isHomeTackling) stats.homeTackles++
+  if (isAwayTackling) stats.awayTackles++
 
-  const awayAttack = simulateAttack(minute, away, home, 'away', rng)
-  if (awayAttack) {
-    stats.awayShots++
-    stats.awayxG += awayAttack.xG
-    if (awayAttack.onTarget) stats.awayShotsOnTarget++
-    if (awayAttack.goal) {
-      stats.awayGoals++
-      events.push(awayAttack.goal)
+  const homePasses = simulatePasses(home, away, rng)
+  const awayPasses = simulatePasses(away, home, rng)
+  stats.homePasses = homePasses.passes
+  stats.homePassesCompleted = homePasses.completed
+  stats.awayPasses = awayPasses.passes
+  stats.awayPassesCompleted = awayPasses.completed
+
+  const attackOf = (side: 'home' | 'away') => {
+    const [team, opponent] = side === 'home' ? [home, away] : [away, home]
+    const isTackled = side === 'home' ? isAwayTackling : isHomeTackling
+    const attack = simulateAttack(minute, team, opponent, side, isTackled, rng)
+    if (!attack) return
+    stats[`${side}Corners`] += attack.corners
+    for (const { xG, onTarget, goal } of attack.shots) {
+      stats[`${side}Shots`]++
+      stats[`${side}xG`] += xG
+      if (onTarget) stats[`${side}ShotsOnTarget`]++
+      if (!goal) continue
+      stats[`${side}Goals`]++
+      events.push(goal)
+    }
+    if (attack.isCounter) {
+      events.push({
+        minute,
+        type: 'tactic_highlight',
+        clubId: team.clubId,
+        description: `The ${side} team launches a dangerous counter-attack!`,
+      })
     }
   }
+  attackOf('home')
+  attackOf('away')
 
   // 2. Fouls and Cards
   const homeFoul = simulateFoul(minute, home, rng)
@@ -273,25 +406,6 @@ export function simulateMinute(
       playerId: injured?.id,
       clubId: away.clubId,
       description: `${injured?.name || 'A player'} goes down injured and might need treatment.`,
-    })
-  }
-
-  // 4. Tactic Highlights
-  if (rng.next() < 0.005 * home.modifiers.counterAttackProbability) {
-    events.push({
-      minute,
-      type: 'tactic_highlight',
-      clubId: home.clubId,
-      description: `The home team launches a dangerous counter-attack!`,
-    })
-  }
-
-  if (rng.next() < 0.005 * away.modifiers.counterAttackProbability) {
-    events.push({
-      minute,
-      type: 'tactic_highlight',
-      clubId: away.clubId,
-      description: `The away team launches a dangerous counter-attack!`,
     })
   }
 

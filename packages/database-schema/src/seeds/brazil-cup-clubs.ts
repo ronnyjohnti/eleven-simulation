@@ -172,7 +172,7 @@ export const COPA_DO_BRASIL: CupDefinition = {
   id: 'br-copa',
   name: 'Copa do Brasil',
   country: 'BRA',
-  foreignPlayerLimit: 7,
+  foreignPlayerLimit: 9,
   // The weeks are the ones of 2026, away from the matches of the Libertadores
   season: { start: '01-01', firstMatch: '02-15' },
   // CBF has not published the prizes of 2027, so these are the ones of 2026. In the first phases,

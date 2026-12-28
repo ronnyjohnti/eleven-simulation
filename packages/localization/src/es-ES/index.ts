@@ -450,6 +450,9 @@ const esES: TranslationSchema = {
   tacticsView: {
     primaryTacticActive: 'Táctica Primaria Activa',
     xiStrength: 'Fuerza Once',
+    foreigners: 'Extranjeros {count}/{limit}',
+    foreignersHint:
+      'El próximo partido admite {limit} extranjeros entre titulares y suplentes. Los que superen el límite, empezando por el final del banquillo, dejan su lugar a otros jugadores.',
     startersCount: '{count}/11 Titulares',
     xiEnergy: 'Energía Once',
     fitnessExcellent: 'Excelente',
@@ -943,7 +946,8 @@ const esES: TranslationSchema = {
     matchMinutes: '{minutes} Minutos',
     clubThermometer: 'Termómetro del Club',
     boardTrust: 'Confianza de la Directiva',
-    mediaApproval: 'Aprobación de la Prensa',
+    squadMorale: 'Moral de la Plantilla',
+    managerReputation: 'Tu Reputación',
     subDrawerSubtitle: 'Minuto {minute}\' • {remaining} Cambios Restantes',
     subDrawerHint: 'Haz clic en el titular del campo para sustituirlo, luego selecciona al suplente del banquillo.',
     pitchTitulars: 'Pizarra Táctica (Once Titular)',
@@ -1036,6 +1040,7 @@ const esES: TranslationSchema = {
       counterAttackThreat: 'El rival es peligroso al contragolpe.',
     },
     statLabels: {
+      passes: 'Pases',
       shots: 'Remates',
       shotsOnTarget: '(a puerta)',
       corners: 'Córneres',
@@ -1050,14 +1055,6 @@ const esES: TranslationSchema = {
       booked: '{player} tiene tarjeta amarilla y corre riesgo de expulsión.',
       losing: 'Vamos por detrás en el marcador. ¿Y si adelantamos las líneas para presión total?',
       balanced: 'Equilibrio táctico mantenido. Líneas compactas y buena circulación del balón.',
-    },
-    mood: {
-      excellent: '{pct}% (Excelente)',
-      stable: '{pct}% (Estable)',
-      alert: '{pct}% (Alerta)',
-      high: '{pct}% (Alta)',
-      neutral: '{pct}% (Neutra)',
-      critical: '{pct}% (Crítica)',
     },
     commentary: {
       goalAssisted: '¡{player} marca para {club}! Asistencia de {assister}.',
@@ -1082,6 +1079,7 @@ const esES: TranslationSchema = {
     },
     press: {
       impact: '{value} de moral de la plantilla',
+      boardImpact: '{value} de confianza de la directiva',
       redCard: 'Terminaron con un expulsado. ¿Faltó cabeza o el árbitro exageró?',
       win: {
         questions: {
@@ -2950,7 +2948,8 @@ const esES: TranslationSchema = {
     },
     window: {
       title: 'FIFA: ventana internacional de fichajes abierta',
-      subtitle: 'Mercado global activo • Límite de {limit} extranjeros en el Brasileirão',
+      subtitle: 'Mercado global activo',
+      subtitleWithLimit: 'Mercado global activo • Límite de {limit} extranjeros por partido en tu liga',
       body:
         'Clubes de Europa y Sudamérica siguen a jugadores brasileños. Las negociaciones internacionales siguen el reglamento de la FIFA (TMS y mecanismo de solidaridad).',
     },

@@ -26,6 +26,9 @@ export interface MatchGoals {
   conceded: number
 }
 
+/** Points of rating between a normal day and one with twice the performance. */
+const DAY_WEIGHT = 7
+
 /** Goals and assists for everyone, and the goals conceded for those who are there to avoid them. */
 export function calculateMatchRating(
   player: Player,
@@ -34,6 +37,7 @@ export function calculateMatchRating(
     'goals' | 'assists' | 'yellowCards' | 'redCards'
   >,
   { scored, conceded }: MatchGoals,
+  day = 1,
 ): number {
   const defending =
     ROLE[getMainPosition(player)] !== 'defense'
@@ -43,6 +47,7 @@ export function calculateMatchRating(
         : -0.2 * Math.min(3, conceded - 1)
   const rating =
     6 +
+    (day - 1) * DAY_WEIGHT +
     Math.sign(scored - conceded) * 0.2 +
     defending +
     performance.goals * 0.8 +

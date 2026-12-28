@@ -28,7 +28,6 @@ import { useSaveStore } from '@/stores/useSaveStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
 import type { PitchPlayer } from '@/components/app/FootballPitch.vue'
-import type { VerticalStatItem } from '@/components/match/MatchScoreboardHeader.vue'
 import type { PitchStarterToken } from '@/components/match/MatchLivePitch.vue'
 import {
   HORIZONTAL_PITCH_SLOTS,
@@ -42,6 +41,7 @@ import {
 } from '@/utils/matchPitchSlots'
 import { errorText } from '@/utils/gameText'
 import { formatPoints } from '@/utils/formatters'
+import { describeMatchStats, statsAtShare } from '@/utils/matchStats'
 import { postMatchPress } from '@/utils/pressConference'
 
 function createEmptyStats(): MatchStats {
@@ -278,46 +278,7 @@ export function useMatchLive() {
     return t('match.advice.balanced')
   })
 
-  const verticalStatsList = computed<VerticalStatItem[]>(() => {
-    const s = currentStats.value
-    const homeCorners = Math.round(s.homeShots * 0.45)
-    const awayCorners = Math.round(s.awayShots * 0.45)
-    const homeTackles = Math.max(
-      0,
-      Math.round(18 + (100 - s.homePossession) * 0.15 + s.homeFouls * 0.5),
-    )
-    const awayTackles = Math.max(
-      0,
-      Math.round(18 + (100 - s.awayPossession) * 0.15 + s.awayFouls * 0.5),
-    )
-    const homeCards = s.homeYellowCards + s.homeRedCards
-    const awayCards = s.awayYellowCards + s.awayRedCards
-
-    const calcBar = (h: number, a: number) => {
-      const total = h + a
-      if (total === 0) return { home: 50, away: 50 }
-      return { home: Math.round((h / total) * 100), away: Math.round((a / total) * 100) }
-    }
-
-    const pShots = calcBar(s.homeShots, s.awayShots)
-    const pTarget = calcBar(s.homeShotsOnTarget, s.awayShotsOnTarget)
-    const pCorners = calcBar(homeCorners, awayCorners)
-    const pFouls = calcBar(s.homeFouls, s.awayFouls)
-    const pTackles = calcBar(homeTackles, awayTackles)
-    const pCards = calcBar(homeCards, awayCards)
-    const pxG = calcBar(s.homexG, s.awayxG)
-
-    return [
-      { key: 'shots', label: t('match.statLabels.shots'), homeDisplay: String(s.homeShots), awayDisplay: String(s.awayShots), barHomePct: pShots.home, barAwayPct: pShots.away },
-      { key: 'shotsOnTarget', label: t('match.statLabels.shotsOnTarget'), homeDisplay: String(s.homeShotsOnTarget), awayDisplay: String(s.awayShotsOnTarget), barHomePct: pTarget.home, barAwayPct: pTarget.away },
-      { key: 'corners', label: t('match.statLabels.corners'), homeDisplay: String(homeCorners), awayDisplay: String(awayCorners), barHomePct: pCorners.home, barAwayPct: pCorners.away },
-      { key: 'fouls', label: t('match.statLabels.fouls'), homeDisplay: String(s.homeFouls), awayDisplay: String(s.awayFouls), barHomePct: pFouls.home, barAwayPct: pFouls.away },
-      { key: 'possession', label: t('match.statLabels.possession'), homeDisplay: `${s.homePossession}%`, awayDisplay: `${s.awayPossession}%`, barHomePct: s.homePossession, barAwayPct: s.awayPossession },
-      { key: 'tackles', label: t('match.statLabels.tackles'), homeDisplay: String(homeTackles), awayDisplay: String(awayTackles), barHomePct: pTackles.home, barAwayPct: pTackles.away },
-      { key: 'cards', label: t('match.statLabels.cards'), homeDisplay: `${s.homeYellowCards}🟨${s.homeRedCards ? ' ' + s.homeRedCards + '🟥' : ''}`, awayDisplay: `${s.awayYellowCards}🟨${s.awayRedCards ? ' ' + s.awayRedCards + '🟥' : ''}`, barHomePct: pCards.home, barAwayPct: pCards.away },
-      { key: 'xg', label: t('match.statLabels.xg'), homeDisplay: s.homexG.toFixed(2), awayDisplay: s.awayxG.toFixed(2), barHomePct: pxG.home, barAwayPct: pxG.away },
-    ]
-  })
+  const verticalStatsList = computed(() => describeMatchStats(currentStats.value, t))
 
   /** The other team in its own formation, on the opposite half. */
   const opponentTokens = computed(() => {
@@ -451,10 +412,16 @@ export function useMatchLive() {
   const pressQuestionText = computed(() => (press.value ? t(press.value.questionKey) : ''))
 
   const pressAnswers = computed(() =>
-    (press.value?.answers ?? []).map(({ key, moraleDelta }) => ({
+    (press.value?.answers ?? []).map(({ key, moraleDelta, boardConfidenceDelta }) => ({
       text: t(key),
-      impact: t('match.press.impact', { value: formatPoints(moraleDelta, locale.value) }),
+      impact: [
+        t('match.press.impact', { value: formatPoints(moraleDelta, locale.value) }),
+        ...(boardConfidenceDelta
+          ? [t('match.press.boardImpact', { value: formatPoints(boardConfidenceDelta, locale.value) })]
+          : []),
+      ].join(' • '),
       moraleDelta,
+      boardConfidenceDelta,
     })),
   )
 
@@ -629,7 +596,7 @@ export function useMatchLive() {
     const answer = pressAnswers.value[index]
     if (liveMatch.pressResolved || !answer) return
     selectedPressIndex.value = index
-    void liveMatch.resolvePress(answer.moraleDelta)
+    void liveMatch.resolvePress(answer.moraleDelta, answer.boardConfidenceDelta)
     pressFeedbackMessage.value = answer.impact
   }
 
@@ -674,22 +641,7 @@ export function useMatchLive() {
     const fs = match.value?.stats
     if (!fs) return
     const f = Math.min(minute / 90, 1)
-    replayStats.value = {
-      homePossession: fs.homePossession || 50,
-      awayPossession: fs.awayPossession || 50,
-      homeShots: Math.floor(fs.homeShots * f),
-      awayShots: Math.floor(fs.awayShots * f),
-      homeShotsOnTarget: Math.floor(fs.homeShotsOnTarget * f),
-      awayShotsOnTarget: Math.floor(fs.awayShotsOnTarget * f),
-      homeFouls: Math.floor(fs.homeFouls * f),
-      awayFouls: Math.floor(fs.awayFouls * f),
-      homeYellowCards: Math.floor(fs.homeYellowCards * f),
-      awayYellowCards: Math.floor(fs.awayYellowCards * f),
-      homeRedCards: Math.floor(fs.homeRedCards * f),
-      awayRedCards: Math.floor(fs.awayRedCards * f),
-      homexG: fs.homexG * f,
-      awayxG: fs.awayxG * f,
-    }
+    replayStats.value = statsAtShare(fs, f)
   }
 
   function startNarration() {
