@@ -131,11 +131,13 @@ export function generateBroadcastOffers(
   // The same offers during the whole year
   const today = toCareerDateKey(date)
   const rng = new SeededRandom(hashSeed(`${saveId}:${club.id}:broadcast:${today.slice(0, 4)}`))
-  const first = rng.nextInt(0, BROADCASTERS.length - 1)
+  const { companyNames } = broadcast
+  const broadcasters = companyNames?.length ? companyNames : BROADCASTERS
+  const first = rng.nextInt(0, broadcasters.length - 1)
   return DEAL_KINDS.map(({ years, value, positionShare }, index) => {
     const variance = 1 + (rng.next() - 0.5) * VALUE_VARIANCE
     return {
-      companyName: BROADCASTERS[(first + index) % BROADCASTERS.length]!,
+      companyName: broadcasters[(first + index) % broadcasters.length]!,
       leagueId: baseCompetitionId(league.id),
       yearlyValue: Math.round((market * value * variance) / 1000) * 1000,
       positionShare,

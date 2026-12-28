@@ -432,6 +432,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         players: allPlayers,
         staff,
         savedTactics,
+        ...(save.companies ? { companies: save.companies } : {}),
         transferOffers: allOffers,
         transferObligations: allObligations,
         recentPressTopics: inbox

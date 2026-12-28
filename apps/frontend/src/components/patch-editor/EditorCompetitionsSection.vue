@@ -46,6 +46,7 @@ import { usePatchEditorContext } from '@/composables/usePatchEditor'
 import { competitionCatalog, noFilters } from '@/utils/competitionCatalog'
 import { leagueClubIds } from '@/utils/cupStatus'
 import { cupTemplatePhases, phasesForClubs } from '@/utils/cupTemplates'
+import { regionalGuests } from '@/utils/regionalCups'
 import CompetitionCatalog from './CompetitionCatalog.vue'
 import EditorCupDetail from './EditorCupDetail.vue'
 import EditorLeagueDetail from './EditorLeagueDetail.vue'
@@ -76,7 +77,7 @@ function freeCupDay(): number {
   return CUP_DAYS.find((days) => !used.has(days)) ?? CUP_DAYS[0]!
 }
 
-function create({ name, country, template }: NewCompetition) {
+function create({ name, country, template, states, clubs: size }: NewCompetition) {
   const id = `${template === 'league' ? 'comp' : 'cup'}-${Date.now()}`
   if (template === 'league') {
     database.value.leagues.push({
@@ -103,8 +104,10 @@ function create({ name, country, template }: NewCompetition) {
         foreignPlayerLimit: null,
         discipline: { yellowCardBans: [{ yellowCards: 3, matches: 1 }], repeatEvery: 3 },
         daysAfterLeague: freeCupDay(),
-        phases: cupTemplatePhases(template),
-        guestClubs: [],
+        phases: cupTemplatePhases(template, size),
+        ...(states.length > 0
+          ? { states, guestClubs: regionalGuests(cups.value, clubs.value, country, states) }
+          : { guestClubs: [] }),
       },
     ]
   }

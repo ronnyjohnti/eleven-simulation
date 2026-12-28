@@ -35,11 +35,12 @@ import {
 import { calculateStandings } from '../competition/standings'
 import { broadcastPrizes } from '../finance/broadcast'
 import { resetEconomy, withOwnerSupport } from '../finance/economy'
-import { leaguePrizes, payPrizes } from '../finance/prizes'
+import { dealPayments, leaguePrizes, payPrizes } from '../finance/prizes'
 import {
   createCupEdition,
   cupStartDate,
   inDrawOrder,
+  isOfStates,
   nextCupFormat,
 } from '../competition/cupEdition'
 import { ageAcademy, mostNotable, pickRetirements, renewSquad, retirePlayer } from './squadRenewal'
@@ -364,7 +365,11 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
 
   const prizes = leagues.flatMap((league) => {
     const table = standingsByLeague.get(league.id) ?? []
-    return [...leaguePrizes(league, table), ...broadcastPrizes(league, table, clubsById, date)]
+    return [
+      ...leaguePrizes(league, table),
+      ...dealPayments(league),
+      ...broadcastPrizes(league, table, clubsById, date),
+    ]
   })
   for (const club of payPrizes([...clubsById.values()], prizes, date)) {
     clubsById.set(club.id, club)
@@ -427,7 +432,8 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       seed: hashSeed(`${snapshot.saveId}:${cup.id}:${year}`),
       clubs: [...clubsById.values()],
       isEligible: (club) =>
-        !cup.country || club.countryCode === cup.country || cup.clubIds.includes(club.id),
+        cup.clubIds.includes(club.id) ||
+        ((!cup.country || club.countryCode === cup.country) && isOfStates(club, format.states)),
       leagueTable: (leagueId) => finalTable(leagueId).map(({ clubId }) => clubId),
       leagueClubIds: (leagueId) => inProgress(leagueId)?.clubIds ?? [],
       cupChampion: (cupId, place) => {

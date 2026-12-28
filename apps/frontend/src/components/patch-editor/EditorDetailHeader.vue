@@ -8,16 +8,24 @@
     >
       arrow_back
     </button>
-    <CountryFlag v-if="country" :country="country" size="normal" />
-    <span v-else class="material-symbols-outlined text-[24px] text-on-surface-variant">public</span>
+    <slot name="icon">
+      <CountryFlag v-if="country" :country="country" size="normal" />
+      <span v-else class="material-symbols-outlined text-[24px] text-on-surface-variant">public</span>
+    </slot>
     <div class="min-w-0 flex-1 basis-52">
       <h2 class="font-headline-sm text-lg text-on-surface truncate">{{ name }}</h2>
       <p class="text-xs font-data-mono text-on-surface-variant truncate">{{ id }}</p>
     </div>
-    <RowButton icon="content_copy" @click="$emit('duplicate')">
+    <RowButton v-if="!once" icon="content_copy" @click="$emit('duplicate')">
       {{ t('patchEditor.catalog.duplicate') }}
     </RowButton>
-    <RowButton icon="delete" tone="danger" @click="$emit('remove')">
+    <RowButton
+      icon="delete"
+      tone="danger"
+      :disabled="Boolean(keepReason)"
+      :title="keepReason"
+      @click="$emit('remove')"
+    >
       {{ t('patchEditor.catalog.remove') }}
     </RowButton>
   </header>
@@ -28,7 +36,15 @@ import { useI18n } from 'vue-i18n'
 import CountryFlag from '@/components/app/CountryFlag.vue'
 import RowButton from '@/components/app/RowButton.vue'
 
-defineProps<{ id: string; name: string; country: string }>()
+defineProps<{
+  id: string
+  name: string
+  country?: string | undefined
+  /** For what makes no sense twice, such as a player. */
+  once?: boolean
+  /** Why it cannot be taken out now. */
+  keepReason?: string | undefined
+}>()
 defineEmits<{ back: []; duplicate: []; remove: [] }>()
 
 const { t } = useI18n()

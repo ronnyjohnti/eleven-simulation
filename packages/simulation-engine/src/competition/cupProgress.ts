@@ -8,7 +8,7 @@ import type {
 import { involvesClub, matchClubIds } from '../calendar/userMatch'
 import { withArrivals, type FindCup } from './cupArrivals'
 import { competitionMoney } from '../finance/currency'
-import { payPrizes, phasePrizes, type PrizePayment } from '../finance/prizes'
+import { dealPayments, payPrizes, phasePrizes, type PrizePayment } from '../finance/prizes'
 import { hashSeed } from '../transfer/dates'
 import { advanceCupRound, getCupStage } from './cup'
 import { withTrophy } from './trophies'
@@ -88,6 +88,7 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
     if (runnerUp > 0 && advance.runnerUpId) {
       prizes.push({ clubId: advance.runnerUpId, amount: competitionMoney(cup.rules, runnerUp), text: text('runnerUpPrize') })
     }
+    prizes.push(...dealPayments(cup))
     return {
       cup: {
         ...cup,

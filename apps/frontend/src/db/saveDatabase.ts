@@ -11,6 +11,7 @@ import type {
   TransferOffer,
   TransferRecord,
   TransferWatchlistEntry,
+  Venue,
 } from '@eleven/shared-types'
 import type { TrainingPlan } from '@eleven/simulation-engine'
 import type { TacticsRecord } from './repositories/tacticsRepo'
@@ -31,4 +32,5 @@ export type SaveDatabase = Dexie & {
   youth_players: Table<Player, string>
   inbox_messages: Table<InboxMessage, string>
   tactics: Table<TacticsRecord, string>
+  venues: Table<Venue, string>
 }

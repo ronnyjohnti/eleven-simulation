@@ -44,6 +44,43 @@ export const competitionSeasonSchema = z.object({
   editionYear: z.number().int().optional(),
 })
 
+const titleTypeSchema = z.enum(['national', 'cup', 'regional', 'continental', 'intercontinental'])
+
+export const venueSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string(),
+    capacity: z.number().min(0),
+    owner: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('club'), clubId: z.string() }),
+      z.object({ type: z.literal('public'), name: z.string().optional() }),
+      z.object({
+        type: z.literal('company'),
+        companyId: z.string().optional(),
+        name: z.string().optional(),
+      }),
+    ]),
+    yearlyRent: z.number().min(0).optional(),
+    isForRent: z.boolean().optional(),
+  })
+  .passthrough()
+
+export const companySchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  type: z.enum(['brand', 'supplier', 'tv', 'investor']),
+  countryCode: z.string().optional(),
+})
+
+const dealsSchema = z.array(
+  z.object({
+    role: z.enum(['title', 'partner', 'tv']),
+    companyId: z.string(),
+    companyName: z.string().optional(),
+    value: z.number().min(0),
+  }),
+)
+
 const placesSchema = z.tuple([z.number().int().positive(), z.number().int().positive()])
 const moneySchema = z.number().min(0)
 
@@ -99,6 +136,9 @@ export const cupDefinitionSchema = z.object({
   season: competitionSeasonSchema.optional(),
   championPhase: z.number().int().positive().optional(),
   currency: currencySchema.optional(),
+  states: z.array(z.string()).optional(),
+  titleType: titleTypeSchema.optional(),
+  deals: dealsSchema.optional(),
   prizes: z
     .object({ champion: moneySchema.optional(), runnerUp: moneySchema.optional() })
     .optional(),
@@ -170,6 +210,8 @@ export const databaseMetaSchema = z.object({
         clubIds: z.array(z.string()),
         season: competitionSeasonSchema.optional(),
         currency: currencySchema.optional(),
+        titleType: titleTypeSchema.optional(),
+        deals: dealsSchema.optional(),
         broadcast: z
           .object({
             model: z.enum(['league', 'individual']),
@@ -177,6 +219,8 @@ export const databaseMetaSchema = z.object({
             equal: moneySchema,
             position: moneySchema,
             audience: moneySchema,
+            companyIds: z.array(z.string()).optional(),
+            companyNames: z.array(z.string()).optional(),
           })
           .optional(),
       })
@@ -184,6 +228,8 @@ export const databaseMetaSchema = z.object({
       .passthrough(),
   ),
   cups: z.array(cupDefinitionSchema).optional(),
+  stadiums: z.array(venueSchema).optional(),
+  companies: z.array(companySchema).optional(),
 })
 
 export const saveSchema = z.object({

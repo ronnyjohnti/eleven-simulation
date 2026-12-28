@@ -1,6 +1,15 @@
 import { BRAZIL_SERIE_A_CLUBS } from './brazil-serie-a'
 import { BRAZIL_SERIE_B_CLUBS } from './brazil-serie-b'
-import type { CompetitionSeason, CupDefinition, CurrencyCode, LeagueBroadcast } from '@eleven/shared-types'
+import type {
+  Company,
+  CompetitionDeal,
+  CompetitionSeason,
+  CupDefinition,
+  CurrencyCode,
+  LeagueBroadcast,
+  TitleType,
+  Venue,
+} from '@eleven/shared-types'
 import { COPA_DO_BRASIL } from './brazil-cup-clubs'
 import { leagueBroadcast } from './finances'
 import { FOREIGN_CLUBS, FOREIGN_LEAGUES_META } from './foreign-leagues'
@@ -25,6 +34,8 @@ export interface DatabaseLeagueDefinition {
   currency?: CurrencyCode // Moeda dos prêmios; sem ela, a do país
   broadcast?: LeagueBroadcast | undefined // Na moeda da liga; sem ele, a renda fixa do clube cobre a TV
   season?: CompetitionSeason // Sem ela, o ano civil
+  titleType?: TitleType // Sem ele, nacional
+  deals?: CompetitionDeal[] // Patrocínio; a TV fica em `broadcast`
   clubIds: string[]
 }
 
@@ -35,6 +46,8 @@ export interface DatabaseDefinition {
   startDate: string // ISO date
   leagues: DatabaseLeagueDefinition[]
   cups?: CupDefinition[] // Formato e clubes de cada copa; o jogo só executa o que está aqui
+  stadiums?: Venue[] // Sem eles, o jogo os tira dos clubes
+  companies?: Company[] // Marcas e empresas de TV
 }
 
 const BRAZIL_SERIE_A_CLUB_IDS = BRAZIL_SERIE_A_CLUBS.map((c) => c.id)

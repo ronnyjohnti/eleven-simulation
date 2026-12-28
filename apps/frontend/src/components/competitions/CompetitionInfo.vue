@@ -156,6 +156,19 @@ const prizeLines = computed(() => {
   return [...phaseLines, ...titles]
 })
 
+const dealLines = computed(() => {
+  const { deals = [], broadcast } = props.competition.rules
+  return [
+    ...deals.map(
+      ({ role, companyName = '', value }) =>
+        `${t(`competitions.info.dealOf.${role}`)}: ${companyName}${value ? `, ${prizeText(value)}` : ''}`,
+    ),
+    ...(broadcast?.companyNames?.length
+      ? [`${t('competitions.info.dealOf.tv')}: ${broadcast.companyNames.join(', ')}`]
+      : []),
+  ]
+})
+
 const entryLines = computed(() => {
   const counts = new Map<number, number>()
   for (const phase of Object.values(props.competition.entryPhases ?? {})) {
@@ -180,6 +193,7 @@ const rules = computed(() => {
     ...(entryLines.value.length > 0 ? [rule('entries', ...entryLines.value)] : []),
     ...(qualifyLines.value.length > 0 ? [rule('qualification', ...qualifyLines.value)] : []),
     ...(prizeLines.value.length > 0 ? [rule('prizes', ...prizeLines.value)] : []),
+    ...(dealLines.value.length > 0 ? [rule('deals', ...dealLines.value)] : []),
     ...(isCup.value
       ? [rule('tiebreak', t('competitions.info.penalties'))]
       : [

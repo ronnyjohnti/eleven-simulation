@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-6xl mx-auto p-4 md:p-6 flex flex-col gap-5">
+  <div class="max-w-7xl mx-auto p-4 md:p-6 flex flex-col gap-5">
     <PageHeader :title="t('patchEditor.title')" :subtitle="payload.database?.name ?? ''">
       <template #action>
         <BaseButton variant="ghost" @click="router.push({ name: 'saves' })">
@@ -44,16 +44,10 @@
         v-else-if="activeTab === 'competitions'"
         v-model:database="payload.database"
       />
-      <EditorClubsSection
-        v-else-if="activeTab === 'clubs'"
-        v-model:clubs="payload.clubs"
-        :leagues="payload.database.leagues"
-      />
-      <EditorPlayersSection
-        v-else-if="activeTab === 'players'"
-        v-model:players="payload.players"
-        :clubs="payload.clubs"
-      />
+      <EditorClubsSection v-else-if="activeTab === 'clubs'" />
+      <PlayersPanel v-else-if="activeTab === 'players'" />
+      <EditorVenuesSection v-else-if="activeTab === 'stadiums'" />
+      <EditorCompaniesSection v-else-if="activeTab === 'companies'" />
       <EditorGraphicsSection
         v-else
         :club-logos="clubLogos"
@@ -88,15 +82,24 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import PageHeader from '@/components/app/PageHeader.vue'
 import TabsNav from '@/components/app/TabsNav.vue'
 import EditorClubsSection from '@/components/patch-editor/EditorClubsSection.vue'
+import EditorCompaniesSection from '@/components/patch-editor/EditorCompaniesSection.vue'
 import EditorCompetitionsSection from '@/components/patch-editor/EditorCompetitionsSection.vue'
 import EditorGraphicsSection from '@/components/patch-editor/EditorGraphicsSection.vue'
 import EditorMetaSection from '@/components/patch-editor/EditorMetaSection.vue'
-import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
+import EditorVenuesSection from '@/components/patch-editor/EditorVenuesSection.vue'
 import OpenBaseDialog from '@/components/patch-editor/OpenBaseDialog.vue'
+import PlayersPanel from '@/components/patch-editor/PlayersPanel.vue'
 import { usePatchEditor } from '@/composables/usePatchEditor'
 import { errorText } from '@/utils/gameText'
 
-type Tab = 'general' | 'competitions' | 'clubs' | 'players' | 'graphics'
+type Tab =
+  | 'general'
+  | 'competitions'
+  | 'clubs'
+  | 'players'
+  | 'stadiums'
+  | 'companies'
+  | 'graphics'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -148,6 +151,16 @@ const tabs = computed(() => {
     },
     { id: 'clubs' as const, label: label('clubs', clubs.length), icon: 'shield' },
     { id: 'players' as const, label: label('players', players.length), icon: 'groups' },
+    {
+      id: 'stadiums' as const,
+      label: label('stadiums', database?.stadiums?.length ?? 0),
+      icon: 'stadium',
+    },
+    {
+      id: 'companies' as const,
+      label: label('companies', database?.companies?.length ?? 0),
+      icon: 'live_tv',
+    },
     { id: 'graphics' as const, label: t('patchEditor.tabs.graphics'), icon: 'image' },
   ]
 })

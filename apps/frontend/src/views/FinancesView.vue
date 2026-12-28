@@ -43,6 +43,7 @@
         :club="club"
         :date="date"
         :save-id="saveStore.currentSave?.id ?? ''"
+        :companies="saveStore.currentSave?.companies ?? []"
         :busy="busy"
         @sign="signSponsor"
       />
@@ -59,7 +60,13 @@
       <FinanceInfrastructure
         v-else-if="tab === 'infrastructure'"
         :club="club"
+        :clubs="clubs"
+        :venues="venues"
         :busy="busy"
+        @move="moveToVenue"
+        @rent-to="rentVenueTo"
+        @end-rent="endVenueRent"
+        @set-rent="setVenueRent"
         @expand="expandStadium"
         @upgrade-academy="upgradeAcademy"
         @upgrade-training-center="improveTrainingCenter"
@@ -150,6 +157,12 @@ const {
   borrow,
   signSponsor,
   expandStadium,
+  clubs,
+  venues,
+  moveToVenue,
+  rentVenueTo,
+  endVenueRent,
+  setVenueRent,
   upgradeAcademy,
   improveTrainingCenter,
 } = useClubFinances()

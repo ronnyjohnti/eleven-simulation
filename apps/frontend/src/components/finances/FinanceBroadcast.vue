@@ -23,9 +23,9 @@
         {{ t('finances.broadcast.offersLater', { date: formatGameDate(deal.contractUntil) }) }}
       </p>
       <article
-        v-for="offer in offers"
+        v-for="(offer, index) in offers"
         v-else
-        :key="offer.companyName"
+        :key="index"
         class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-surface-container"
       >
         <div class="flex flex-col gap-0.5 min-w-0">

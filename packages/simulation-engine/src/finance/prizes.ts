@@ -41,6 +41,26 @@ export function phasePrizes(
   )
 }
 
+/** Sponsors and television of a competition, in equal parts for the clubs that played it. */
+export function dealPayments({ name, rules, clubIds }: Competition): PrizePayment[] {
+  const pay = (
+    deals: { value: number }[],
+    category: FinanceCategory,
+    key: string,
+  ): PrizePayment[] => {
+    const total = deals.reduce((sum, { value }) => sum + value, 0)
+    if (total <= 0) return []
+    const amount = Math.round(competitionMoney(rules, total) / clubIds.length)
+    const text = localized(`finances.entries.${key}`, { cup: name })
+    return clubIds.map((clubId) => ({ clubId, amount, text, category }))
+  }
+  const deals = rules.deals ?? []
+  return [
+    ...pay(deals.filter(({ role }) => role !== 'tv'), 'sponsorship', 'competitionSponsors'),
+    ...pay(deals.filter(({ role }) => role === 'tv'), 'broadcast', 'competitionTv'),
+  ]
+}
+
 /** Prizes of a finished league, from its final table. */
 export function leaguePrizes(league: Competition, table: Standing[]): PrizePayment[] {
   const { champion = 0, runnerUp = 0, participation = 0 } = league.rules.prizes ?? {}

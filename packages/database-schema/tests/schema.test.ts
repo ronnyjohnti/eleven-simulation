@@ -51,7 +51,7 @@ describe('database-schema', () => {
     expect(flamengoPlayers.length).toBe(25)
   })
 
-  it('migrates v3 save databases to v5 with transfer_watchlist, transfer_obligations, and inbox_messages without data loss', async () => {
+  it('migrates v3 save databases to v6 with transfer_watchlist, transfer_obligations, and inbox_messages without data loss', async () => {
     const legacyName = 'ElevenSimulation__legacy-v3'
     const legacyDb = new Dexie(legacyName)
     legacyDb.version(1).stores(SCHEMA_V1)
@@ -63,7 +63,7 @@ describe('database-schema', () => {
 
     const upgradedDb = bindSchema(new Dexie(legacyName))
     await upgradedDb.open()
-    expect(upgradedDb.verno).toBe(5)
+    expect(upgradedDb.verno).toBe(6)
     expect(await upgradedDb.table('clubs').get('flamengo')).toMatchObject({ id: 'flamengo' })
 
     await upgradedDb.table('transfer_watchlist').put({

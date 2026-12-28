@@ -23,6 +23,7 @@ export type FinanceCategory =
   | 'interest'
   | 'debt'
   | 'maintenance'
+  | 'rent'
   | 'administration'
   | 'infrastructure'
   | 'transfer'
@@ -39,15 +40,17 @@ export interface FinanceEntry {
 }
 
 export interface Sponsorship {
-  type: 'master' | 'sleeve' | 'kit' | 'regional' | 'naming_rights'
+  type: 'master' | 'sleeve' | 'back' | 'kit' | 'regional' | 'naming_rights'
   value: number
   contractUntil: string // ISO date
   sponsorName: string
+  companyId?: string // Em bases: o nome é copiado da empresa ao criar a carreira
 }
 
 /** The deal of a club that sells its own matches, in euros. */
 export interface BroadcastDeal {
   companyName: string
+  companyId?: string
   leagueId: string
   yearlyValue: number
   /** Part from 0 to 1 that is paid at the end of the season, by the final position. */
@@ -64,6 +67,8 @@ export interface LeagueBroadcast {
   equal: number
   position: number
   audience: number
+  companyIds?: string[] // Quem transmite; sem elas, as empresas de TV do país
+  companyNames?: string[] // Copiados para a carreira
 }
 
 export interface Debt {

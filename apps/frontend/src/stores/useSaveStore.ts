@@ -8,6 +8,7 @@ import type {
   Club,
   Player,
   InboxMessage,
+  Venue,
 } from '@eleven/shared-types'
 import Dexie from 'dexie'
 import type { Table } from 'dexie'
@@ -30,17 +31,21 @@ import {
   describeCupDraw,
   localized,
   seasonLabel,
+  titleTypeOf,
   withExchangeRate,
   withFairSponsorValues,
   withIndividualPotential,
   fairWeeklyWage,
   withMarketValue,
+  withOwnVenues,
+  withVenues,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getSaveDbName } from '@/db'
 import { buildClubEntity } from '@/services/club-entity'
 import { BRAZIL_FOREIGN_PLAYER_LIMIT, createCareerWorld } from '@/services/career-competitions'
 import { fetchExchangeRates } from '@/services/exchange-rates'
+import { withTitleType } from '@/utils/titles'
 import { setMoneyContext } from '@/utils/money'
 import { updateCupWorld } from '@/services/cup-world'
 import { importSaveFile } from '@/services/save-file'
@@ -62,6 +67,7 @@ type SaveDatabase = Dexie & {
   competitions: Table<Competition, string>
   matches: Table<Match, string>
   inbox_messages: Table<InboxMessage, string>
+  venues: Table<Venue, string>
 }
 
 function createSeedClubs(
@@ -145,6 +151,25 @@ function withPrizeCurrency(competition: Competition, exchange: ExchangeRates): C
   return { ...competition, rules: withExchangeRate(rules, competition.country ?? '', exchange) }
 }
 
+/** Careers from before the stadiums were apart and the titles had a kind. */
+async function updateVenuesAndTitles(db: SaveDatabase): Promise<void> {
+  if ((await db.venues.count()) > 0) return
+  const { clubs, venues } = withOwnVenues(await db.clubs.toArray())
+  const competitions = (await db.competitions.toArray()).map(withTitleType(clubs))
+  const typeOf = new Map(competitions.map((item) => [baseCompetitionId(item.id), titleTypeOf(item)]))
+  await db.venues.bulkPut(venues)
+  await db.competitions.bulkPut(competitions)
+  await db.clubs.bulkPut(
+    withVenues(clubs, venues).map((club) => ({
+      ...club,
+      trophies: (club.trophies ?? []).map((trophy) => {
+        const type = trophy.type ?? typeOf.get(baseCompetitionId(trophy.competitionId ?? ''))
+        return type ? { ...trophy, type } : trophy
+      }),
+    })),
+  )
+}
+
 /** Atomic, so that a week advanced meanwhile is never overwritten with what was read before it. */
 function normalizeSaveWorld(
   db: SaveDatabase,
@@ -152,7 +177,7 @@ function normalizeSaveWorld(
 ): Promise<void> {
   return db.transaction(
     'rw',
-    [db.clubs, db.players, db.youth_players, db.competitions, db.matches],
+    [db.clubs, db.players, db.youth_players, db.competitions, db.matches, db.venues],
     () => updateSaveWorld(db, save),
   )
 }
@@ -168,6 +193,8 @@ async function updateSaveWorld(
   await db.clubs.bulkPut(
     (await db.clubs.toArray()).map((club) => withFairSponsorValues(withRealTransferBudget(club))),
   )
+
+  await updateVenuesAndTitles(db)
 
   await Promise.all([refreshPlayers(db.players), refreshPlayers(db.youth_players)])
 
@@ -307,7 +334,12 @@ export const useSaveStore = defineStore('save', () => {
       baseDate: opts?.startDate ?? save.currentDate,
     })
     const { competitions, matches, startDate: startDateStr } = world
-    save = { ...save, currentDate: startDateStr, exchange }
+    save = {
+      ...save,
+      currentDate: startDateStr,
+      exchange,
+      ...(dbDef.companies ? { companies: dbDef.companies } : {}),
+    }
     worldClubs = world.clubs
     const ownCompetition = competitions.find(({ id }) => id === leagueId)
     const seasonId = ownCompetition ? seasonLabel(ownCompetition) : ''
@@ -371,6 +403,7 @@ export const useSaveStore = defineStore('save', () => {
     }
 
     await adb.clubs.bulkPut(worldClubs)
+    await adb.venues.bulkPut(world.venues)
     await adb.players.bulkPut(world.players)
     await adb.competitions.bulkPut(competitions)
     await adb.matches.bulkPut(matches)

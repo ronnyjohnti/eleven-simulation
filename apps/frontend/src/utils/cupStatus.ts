@@ -6,6 +6,7 @@ import {
   cupPhaseSizes,
   findCupFormatProblem,
   groupMatchdays,
+  isOfStates,
 } from '@eleven/simulation-engine'
 
 type EditorClub = Club & { competitionId?: string }
@@ -30,7 +31,7 @@ export function leagueClubIds(
 
 /** Says if a career can play the cup as it is defined, and otherwise what is missing. */
 export function cupStatus(
-  { phases, country, guestClubs = [] }: CupDefinition,
+  { phases, country, states, guestClubs = [] }: CupDefinition,
   leagues: DatabaseLeagueDefinition[],
   clubs: Club[],
 ): CupStatus {
@@ -43,8 +44,8 @@ export function cupStatus(
   })
 
   const inDatabase = new Set(clubs.map(({ id }) => id))
-  const guests = guestClubs.filter(({ id }) => !inDatabase.has(id)).map(({ id }) => id)
-  const known = new Set([...inDatabase, ...guests])
+  const guests = guestClubs.filter(({ id }) => !inDatabase.has(id))
+  const known = new Set([...inDatabase, ...guests.map(({ id }) => id)])
   for (const [index, { entries = [] }] of phases.entries()) {
     for (const entry of entries) {
       const unknown =
@@ -88,9 +89,11 @@ export function cupStatus(
   }
 
   const isEligible = (club: Club) => !country || club.countryCode === country
-  const eligible = [...clubs.filter(isEligible).map(({ id }) => id), ...guests]
+  const eligible = [...clubs.filter(isEligible), ...guests]
+    .filter((club) => isOfStates(club, states))
+    .map(({ id }) => id)
   const missing = clubsOutsideLeagues(phases) - countFreeClubs(phases, eligible, idsOf)
-  if (missing > 0) return problem('missingClubs', { count: missing })
+  if (missing > 0) return problem(states?.length ? 'missingInRegion' : 'missingClubs', { count: missing })
 
   const entering = phases.map(({ entries = [] }) => cupPhaseSizes([{ weeks: [], entries }], sizeOf)[0]!)
   return {

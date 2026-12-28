@@ -6,7 +6,9 @@ export { LocalizedError, localized } from './utils/localized'
 export { SeededRandom } from './utils/rng'
 export { generateLeagueCalendar } from './calendar'
 export { playPast, type PastWorld } from './season/playPast'
-export { withTrophy } from './competition/trophies'
+export { titleTypeOf, withTrophy } from './competition/trophies'
+export * from './finance/venues'
+export * from './finance/venueRental'
 export {
   alignToCareerWeek,
   competitionsToRenew,
@@ -31,6 +33,7 @@ export {
 } from './competition/cup'
 export {
   createCupEdition,
+  isOfStates,
   cupStartDate,
   inDrawOrder,
   type CupEditionInput,
@@ -73,6 +76,7 @@ export {
   homeMatchesPerWeek,
   sustainableWeeklyWages,
   facilityUpkeep,
+  homeAttendance,
   matchdayCosts,
   type FinanceResult,
 } from './finance/calculator'
@@ -235,6 +239,7 @@ export {
 } from './finance/economy'
 export {
   evaluateBoardConfidence,
+  fairSponsorValue,
   generateSponsorOffers,
   getStadiumUpgradeQuote,
   getYouthAcademyUpgradeCost,

@@ -34,6 +34,11 @@
         {{ t('patchEditor.currency') }}
         <EditorCurrencySelect v-model="league.currency" :country="league.country" />
       </label>
+      <EditorTitleType
+        :model-value="league.titleType"
+        automatic="national"
+        @update:model-value="assignOptional(league, 'titleType', $event)"
+      />
     </div>
 
     <ClubPicker
@@ -119,6 +124,12 @@
           <EditorBroadcastFields v-model="league.broadcast" :currency="currency" />
         </div>
       </EditorBlock>
+      <EditorDeals
+        :model-value="league.deals"
+        :currency="currency"
+        :roles="['title', 'partner']"
+        @update:model-value="assignOptional(league, 'deals', $event)"
+      />
     </div>
   </div>
 </template>
@@ -138,9 +149,11 @@ import EditorBlock from './EditorBlock.vue'
 import EditorBroadcastFields from './EditorBroadcastFields.vue'
 import EditorCountry from './EditorCountry.vue'
 import EditorCurrencySelect from './EditorCurrencySelect.vue'
+import EditorDeals from './EditorDeals.vue'
 import EditorDetailHeader from './EditorDetailHeader.vue'
 import EditorNumber from './EditorNumber.vue'
 import EditorSeasonFields from './EditorSeasonFields.vue'
+import EditorTitleType from './EditorTitleType.vue'
 
 const PRIZES = ['champion', 'runnerUp', 'participation'] as const
 /** Places a league may give, with the most of each. */

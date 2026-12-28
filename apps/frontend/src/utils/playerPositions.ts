@@ -33,6 +33,9 @@ export function primaryPosition(player: Player): PositionCode {
   return 'CM'
 }
 
+/** All the positions, from the goal to the attack. */
+export const POSITIONS = Object.keys(POSITION_RANK) as PositionCode[]
+
 export function calculatePlayerOverall(player: Player): number {
   const { finishing, passing, defending, speed, physical, technique, reflexes } = player.attributes
   if (primaryPosition(player) === 'GK') {

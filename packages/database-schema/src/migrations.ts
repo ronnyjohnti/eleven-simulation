@@ -1,5 +1,5 @@
 import Dexie from 'dexie'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5 } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6 } from './schema'
 
 const DB_NAME = 'ElevenSimulation'
 
@@ -26,6 +26,9 @@ export function bindSchema(db: Dexie): Dexie {
 
   // Version 5 — Inbox real club messages
   db.version(5).stores(SCHEMA_V5)
+
+  // Version 6 — Stadiums apart from the clubs
+  db.version(6).stores(SCHEMA_V6)
 
   return db
 }

@@ -1,5 +1,6 @@
 import type { Club, Match, Player } from '@eleven/shared-types'
 import { getTrainingCenterLevel } from '../training/development'
+import { seatUpkeep } from './venues'
 import { weeklyAmortization, weeklyInterest } from './debts'
 
 export interface FinanceResult {
@@ -17,6 +18,8 @@ export interface FinanceResult {
     operatingRevenue: number
     administration: number
     maintenance: number
+    rentPaid: number
+    rentReceived: number
     debtPayment: number
     debtInterest: number
   }
@@ -32,7 +35,6 @@ const DEFAULT_TICKET_PRICE = 20
 const MIN_OCCUPANCY = 0.35
 /** Security, staff and energy of a match, as a part of its tickets. */
 const MATCHDAY_COST_SHARE = 0.25
-const SEAT_UPKEEP_PER_YEAR = 60
 const ACADEMY_UPKEEP_PER_YEAR = 10_000
 const TRAINING_CENTER_UPKEEP_PER_YEAR = 12_000
 const WEEKS = 52
@@ -40,9 +42,16 @@ const WEEKS = 52
 /** Bigger clubs fill more of the stadium. */
 const occupancy = (club: Club) => Math.min(1, MIN_OCCUPANCY + club.reputation / 200)
 
+/** Fans that a club can bring to a match, however big the stadium is. */
+const FANS_OF_THE_BIGGEST = 90_000
+const fanBase = (club: Club) => FANS_OF_THE_BIGGEST * (club.reputation / 90) ** 1.5
+
+export function homeAttendance(club: Club): number {
+  return Math.round(Math.min(club.stadium.capacity * occupancy(club), fanBase(club)))
+}
+
 export function homeMatchRevenue(club: Club): number {
-  const price = club.stadium.ticketPrice ?? DEFAULT_TICKET_PRICE
-  return Math.round(club.stadium.capacity * occupancy(club) * price)
+  return homeAttendance(club) * (club.stadium.ticketPrice ?? DEFAULT_TICKET_PRICE)
 }
 
 /** Careers from before the maintenance costs began without them in their income. */
@@ -60,7 +69,7 @@ export function facilityUpkeep(club: Club): {
 } {
   if (!hasMaintenance(club)) return { stadium: 0, academy: 0, trainingCenter: 0 }
   return {
-    stadium: (club.stadium.capacity * SEAT_UPKEEP_PER_YEAR) / WEEKS,
+    stadium: (club.venueBooks?.upkeep ?? seatUpkeep(club.stadium.capacity)) / WEEKS,
     academy: (club.youthAcademy.level ** 2 * ACADEMY_UPKEEP_PER_YEAR) / WEEKS,
     trainingCenter: (getTrainingCenterLevel(club) ** 2 * TRAINING_CENTER_UPKEEP_PER_YEAR) / WEEKS,
   }
@@ -113,16 +122,19 @@ export function calculateWeeklyFinances(
     upkeep.academy +
     upkeep.trainingCenter +
     (options.homeMatch ? matchdayCosts(club) : 0)
+  const rentPaid = hasMaintenance(club) ? (club.venueBooks?.rentPaid ?? 0) / WEEKS : 0
+  const rentReceived = hasMaintenance(club) ? (club.venueBooks?.rentReceived ?? 0) / WEEKS : 0
   const { debts } = club.finances
   const debtInterest = debts.reduce((sum, debt) => sum + weeklyInterest(debt), 0)
   // The debts of older careers were never paid week by week
   const debtPayment = hasMaintenance(club)
     ? debts.reduce((sum, debt) => sum + weeklyAmortization(debt, dateKey), 0)
     : 0
-  const weeklyRevenue = sponsorWeekly + ticketRevenue + broadcastRevenue + operatingRevenue
+  const weeklyRevenue =
+    sponsorWeekly + ticketRevenue + broadcastRevenue + operatingRevenue + rentReceived
   const staffWages = options.staffWages ?? 0
   const weeklyExpenses =
-    weeklyWages + staffWages + administration + maintenance + debtPayment + debtInterest
+    weeklyWages + staffWages + administration + maintenance + rentPaid + debtPayment + debtInterest
   const netChange = weeklyRevenue - weeklyExpenses
   const balance = club.finances.balance + netChange
   return {
@@ -140,6 +152,8 @@ export function calculateWeeklyFinances(
       operatingRevenue,
       administration,
       maintenance,
+      rentPaid,
+      rentReceived,
       debtPayment,
       debtInterest,
     },

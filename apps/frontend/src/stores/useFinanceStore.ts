@@ -10,9 +10,12 @@ import type {
   Sponsorship,
   TransferBanStatus,
   TransferObligation,
+  Venue,
 } from '@eleven/shared-types'
 import {
   getClubTransferBan,
+  isVenueOf,
+  mayUseVenue,
   getObligationOverdueTotal,
   getObligationRemainingTotal,
   payDebt,
@@ -22,6 +25,7 @@ import {
   upgradeStadium,
   upgradeTrainingCenter,
   upgradeYouthAcademy,
+  withVenues,
   withWeeklyDeals,
   type EconomyContext,
 } from '@eleven/simulation-engine'
@@ -32,6 +36,7 @@ import { useSaveStore } from './useSaveStore'
 type SaveDatabase = Dexie & {
   clubs: Table<Club, string>
   transfer_obligations: Table<TransferObligation, string>
+  venues: Table<Venue, string>
 }
 type FinanceEntryWithId = FinanceEntry & { id: string }
 
@@ -134,7 +139,57 @@ export const useFinanceStore = defineStore('finance', () => {
     const rawCurrentClub = JSON.parse(JSON.stringify(toRaw(club.value))) as Club
     const updated = upgradeStadium(rawCurrentClub, seatsToAdd, currentDate)
     await persistClubUpdate(updated)
+    await updateVenues((venues) => {
+      const venue = venues.find(({ id }) => id === updated.stadiumId)
+      if (venue) venue.capacity = updated.stadium.capacity
+    })
   }
+
+  /** Changes stadiums or who plays in them, and with that the books of every club involved. */
+  async function updateVenues(change: (venues: Venue[], clubs: Club[]) => void): Promise<void> {
+    const db = activeDb.value as SaveDatabase | null
+    const clubId = loadedClubId.value
+    if (!db || !clubId) throw new Error('No club loaded')
+    const updated = await db.transaction('rw', [db.clubs, db.venues], async () => {
+      const [venues, clubs] = await Promise.all([db.venues.toArray(), db.clubs.toArray()])
+      change(venues, clubs)
+      const settled = withVenues(clubs, venues)
+      await db.venues.bulkPut(venues)
+      await db.clubs.bulkPut(settled)
+      return settled.find(({ id }) => id === clubId)
+    })
+    if (updated) await persistClubUpdate(updated)
+  }
+
+  const clubIn = (clubs: Club[], id: string | null) => clubs.find((item) => item.id === id)
+
+  /** The managed club starts to play in another stadium, its own or a rented one. */
+  const moveToVenue = (venueId: string) =>
+    updateVenues((venues, clubs) => {
+      const venue = venues.find(({ id }) => id === venueId)
+      const own = clubIn(clubs, loadedClubId.value)
+      if (own && venue && mayUseVenue(venue, own.id)) own.stadiumId = venueId
+    })
+
+  const rentVenueTo = (venueId: string, tenantId: string) =>
+    updateVenues((_, clubs) => {
+      const tenant = clubIn(clubs, tenantId)
+      if (tenant) tenant.stadiumId = venueId
+    })
+
+  /** The tenant goes back to a stadium of its own. */
+  const endVenueRent = (tenantId: string) =>
+    updateVenues((venues, clubs) => {
+      const tenant = clubIn(clubs, tenantId)
+      const home = venues.find((venue) => isVenueOf(venue, tenantId))
+      if (tenant && home) tenant.stadiumId = home.id
+    })
+
+  const setVenueRent = (venueId: string, yearlyRent: number) =>
+    updateVenues((venues) => {
+      const venue = venues.find(({ id }) => id === venueId)
+      if (venue) venue.yearlyRent = yearlyRent
+    })
 
   async function upgradeAcademy(currentDate: string): Promise<void> {
     if (!club.value) throw new Error('No club loaded')
@@ -185,6 +240,10 @@ export const useFinanceStore = defineStore('finance', () => {
     error,
     loadFinances,
     expandStadium,
+    moveToVenue,
+    rentVenueTo,
+    endVenueRent,
+    setVenueRent,
     upgradeAcademy,
     improveTrainingCenter,
     signSponsor,

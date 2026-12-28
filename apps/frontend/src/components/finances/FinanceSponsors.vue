@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Club, Sponsorship } from '@eleven/shared-types'
+import type { Club, Company, Sponsorship } from '@eleven/shared-types'
 import { generateSponsorOffers, hashSeed, signSponsorDeal } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import KpiTile from '@/components/app/KpiTile.vue'
@@ -63,7 +63,7 @@ import { formatMoney } from '@/utils/money'
 
 const WEEKS = 52
 
-const props = defineProps<{ club: Club; date: string; saveId: string; busy: boolean }>()
+const props = defineProps<{ club: Club; date: string; saveId: string; companies: Company[]; busy: boolean }>()
 
 defineEmits<{ sign: [offer: Sponsorship] }>()
 
@@ -78,7 +78,7 @@ const yearly = computed(() => active.value.reduce((sum, sponsor) => sum + sponso
 const offers = computed(() => {
   const taken = new Set(active.value.map((sponsor) => sponsor.type))
   const seed = hashSeed(`${props.saveId}:${props.club.id}:sponsors`)
-  return generateSponsorOffers(props.club, props.date, seed)
+  return generateSponsorOffers(props.club, props.date, seed, props.companies)
     .filter((offer) => !taken.has(offer.type))
     .map((offer) => ({
       offer,

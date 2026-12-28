@@ -5,6 +5,7 @@ import type {
   ExchangeRates,
   Match,
   Player,
+  Venue,
 } from '@eleven/shared-types'
 import {
   getDatabaseCups,
@@ -26,8 +27,12 @@ import {
   playPast,
   seasonStart,
   startEconomy,
+  withOwnVenues,
+  withVenues,
   withExchangeRate,
 } from '@eleven/simulation-engine'
+import { withTitleType } from '@/utils/titles'
+import { withCompanyNames } from './career-companies'
 import { createFirstCup, missingCupWorld } from './cup-world'
 
 export const BRAZIL_FOREIGN_PLAYER_LIMIT = 7
@@ -41,6 +46,7 @@ export interface CareerWorld {
   matches: Match[]
   clubs: LeagueClub[]
   players: Player[]
+  venues: Venue[]
 }
 
 export interface CareerWorldInput {
@@ -91,6 +97,8 @@ function describeLeague(league: DatabaseLeagueDefinition, exchange: ExchangeRate
         ...(league.season ? { season: league.season } : {}),
         ...(league.currency ? { currency: league.currency } : {}),
         ...(league.broadcast ? { broadcast: league.broadcast } : {}),
+        ...(league.titleType ? { titleType: league.titleType } : {}),
+        ...(league.deals?.length ? { deals: league.deals } : {}),
         discipline: getDisciplineRules(league.id),
       },
       league.country,
@@ -107,7 +115,9 @@ function careerStart(season: CompetitionSeason | undefined, baseDate: string): s
 }
 
 export function createCareerWorld(input: CareerWorldInput): CareerWorld {
-  const { definition, saveId, playerClubId, exchange = FALLBACK_RATES } = input
+  const { saveId, playerClubId, exchange = FALLBACK_RATES } = input
+  const named = withCompanyNames(input.definition, input.clubs)
+  const { definition } = named
   const ownLeague = definition.leagues.find(({ id }) => id === input.leagueId)
   const startDate = careerStart(ownLeague?.season, input.baseDate)
   /** The edition in progress on the first day. Without its own season, it begins with the career. */
@@ -143,7 +153,7 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
   }
 
   // The cups of the database, with the clubs that play in no league of the game
-  let clubs = input.clubs
+  let clubs = named.clubs.map(withClubState)
   let players = input.players
   const cups = getDatabaseCups(definition).map((cup) =>
     withExchangeRate(cup, cup.country, exchange),
@@ -154,7 +164,8 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
     clubs = [...clubs, ...guests.clubs]
     players = [...players, ...guests.players]
   }
-  clubs = clubs.map(withClubState)
+  const settled = withOwnVenues(clubs, definition.stadiums)
+  clubs = withVenues(settled.clubs, settled.venues)
   for (const cup of inDrawOrder(cups, (item) => item)) {
     const { year, start } = editionOf(cup.season)
     const edition = createFirstCup(
@@ -168,13 +179,19 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
     matches.push(...edition.matches)
   }
 
+  const withTitle = withTitleType(clubs)
   const played = playPast(
-    { competitions, matches, clubs, players },
+    { competitions: competitions.map(withTitle), matches, clubs, players },
     { saveId, playerClubId, date: startDate },
   )
   // The past was played without money; the books open on the first day
   const context = economyContext(
-    { saveId, managedClubId: playerClubId, date: startDate },
+    {
+      saveId,
+      managedClubId: playerClubId,
+      date: startDate,
+      ...(definition.companies ? { companies: definition.companies } : {}),
+    },
     played.competitions,
     played.clubs,
   )
@@ -193,5 +210,5 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
       context,
     ),
   )
-  return { ...played, clubs: opened as LeagueClub[], startDate }
+  return { ...played, clubs: opened as LeagueClub[], venues: settled.venues, startDate }
 }

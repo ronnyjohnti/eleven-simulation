@@ -54,6 +54,12 @@
         </table>
       </div>
     </EditorBlock>
+    <EditorDeals
+      :model-value="cup.deals"
+      :currency="currency"
+      :roles="['title', 'partner', 'tv']"
+      @update:model-value="assignOptional(own, 'deals', $event)"
+    />
   </div>
 </template>
 
@@ -66,6 +72,7 @@ import { phaseName } from '@/utils/cupText'
 import { currencySymbol } from '@/utils/money'
 import { assignOptional } from '@/utils/optional'
 import EditorBlock from './EditorBlock.vue'
+import EditorDeals from './EditorDeals.vue'
 import EditorNumber from './EditorNumber.vue'
 
 /** Matches of a table also pay by result. */

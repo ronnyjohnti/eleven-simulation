@@ -12,8 +12,10 @@ import {
 } from 'vue'
 import { LocalizedError, localized } from '@eleven/simulation-engine'
 import { getDatabaseCups, type DatabaseLeagueDefinition, type ImportPayload } from '@eleven/database-schema'
-import type { Club, CupDefinition, Player } from '@eleven/shared-types'
+import type { Club, Company, CupDefinition, Player, Venue } from '@eleven/shared-types'
 import { fetchBundledDatabase } from '@/services/bundled-database'
+import { prepareBase, settleBase } from '@/services/patch-base'
+import { renameClub, renamePlayer } from '@/services/patch-records'
 import { getCustomDatabase } from '@/services/custom-databases'
 import {
   createElevenPatch,
@@ -38,10 +40,23 @@ export interface ClubOption {
   shortName: string
   /** Only exists for the cup that invites it. */
   isGuest: boolean
+  countryCode?: string | undefined
+  state?: string | undefined
+  leagueId?: string | undefined
 }
+
+export type OpenPatch = ImportPayload & { clubs: Club[]; players: Player[] }
 
 /** What the parts of the editor share. */
 export interface PatchEditorContext {
+  payload: OpenPatch
+  players: ComputedRef<Player[]>
+  venues: ComputedRef<Venue[]>
+  companies: ComputedRef<Company[]>
+  /** For changes made by buttons, which no field tells about. */
+  touch: () => void
+  /** Changes an id everywhere, with its image. Answers false when the id is taken. */
+  rename: (type: GraphicType, from: string, to: string) => boolean
   leagues: ComputedRef<DatabaseLeagueDefinition[]>
   cups: ComputedRef<CupDefinition[]>
   clubs: ComputedRef<EditorClub[]>
@@ -128,6 +143,7 @@ export function usePatchEditor(blank: () => ImportPayload) {
     payload.clubs = data.clubs ?? []
     payload.players = data.players ?? []
     payload.competitions = data.competitions ?? []
+    prepareBase(payload)
 
     releaseUrls()
     clubLogos.clear()
@@ -167,22 +183,13 @@ export function usePatchEditor(blank: () => ImportPayload) {
     return open(data)
   }
 
-  /** The clubs say in which league they play; the leagues list them for the game. */
-  function syncLeagues() {
-    for (const league of payload.database?.leagues ?? []) {
-      league.clubIds = (payload.clubs as EditorClub[])
-        .filter(({ competitionId }) => competitionId === league.id)
-        .map(({ id }) => id)
-    }
-  }
-
   function toJson(): Blob {
-    syncLeagues()
+    settleBase(payload)
     return new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
   }
 
   async function toPatch(fallbackName: string, onProgress: (done: number, total: number) => void) {
-    syncLeagues()
+    settleBase(payload)
     const clubs = payload.clubs ?? []
     const guests = (payload.database?.cups ?? []).flatMap(({ guestClubs = [] }) => guestClubs)
     const images = await collectPatchGraphics(
@@ -210,17 +217,45 @@ export function usePatchEditor(blank: () => ImportPayload) {
   }
 
   const clubsById = computed(() => {
-    const guests = (payload.database?.cups ?? []).flatMap(({ guestClubs = [] }) => guestClubs)
+    const guests = (payload.database?.cups ?? []).flatMap(({ guestClubs = [], country }) =>
+      guestClubs.map((club) => ({ ...club, countryCode: country })),
+    )
     // A club of the base wins over a guest of the same id, as in the career
     return new Map<string, ClubOption>(
       [
-        ...guests.map((club) => ({ ...club, isGuest: true })),
-        ...(payload.clubs ?? []).map((club) => ({ ...club, isGuest: false })),
-      ].map(({ id, name, shortName, isGuest }) => [id, { id, name, shortName, isGuest }]),
+        ...guests.map((club) => ({ ...club, isGuest: true, leagueId: undefined })),
+        ...((payload.clubs ?? []) as EditorClub[]).map((club) => ({
+          ...club,
+          isGuest: false,
+          leagueId: club.competitionId,
+        })),
+      ].map(({ id, name, shortName, isGuest, countryCode, state, leagueId }) => [
+        id,
+        { id, name, shortName, isGuest, countryCode, state, leagueId },
+      ]),
     )
   })
 
+  function rename(type: GraphicType, from: string, to: string): boolean {
+    const change = type === 'club' ? renameClub : renamePlayer
+    if (!change(payload, from, to)) return false
+    const images = imagesOf(type)
+    const image = images.get(graphicKey(type, from))
+    if (image) {
+      images.set(graphicKey(type, to), image)
+      images.delete(graphicKey(type, from))
+    }
+    hasChanges.value = true
+    return true
+  }
+
   const context: PatchEditorContext = {
+    payload: payload as OpenPatch,
+    players: computed(() => (payload.players ?? []) as Player[]),
+    venues: computed(() => payload.database?.stadiums ?? []),
+    companies: computed(() => payload.database?.companies ?? []),
+    touch: () => (hasChanges.value = true),
+    rename,
     leagues: computed(() => payload.database?.leagues ?? []),
     cups: computed(() => payload.database?.cups ?? []),
     clubs: computed(() => (payload.clubs ?? []) as EditorClub[]),
@@ -250,7 +285,7 @@ export function usePatchEditor(blank: () => ImportPayload) {
     (payload.players ?? []).filter(({ id }) => context.hasImage('face', id)).length
 
   return {
-    payload: payload as ImportPayload & { clubs: Club[]; players: Player[] },
+    payload: payload as OpenPatch,
     clubLogos,
     playerFaces,
     hasChanges,

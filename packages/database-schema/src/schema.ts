@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export const SCHEMA_V1 = {
   // Domain entities
@@ -39,4 +39,9 @@ export const SCHEMA_V4 = {
 export const SCHEMA_V5 = {
   ...SCHEMA_V4,
   inbox_messages: 'id, clubId, date, category, read, [clubId+read]',
+} as const
+
+export const SCHEMA_V6 = {
+  ...SCHEMA_V5,
+  venues: 'id',
 } as const

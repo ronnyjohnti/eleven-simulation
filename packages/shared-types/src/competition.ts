@@ -1,3 +1,5 @@
+import type { TitleType } from './club'
+import type { CompetitionDeal } from './company'
 import type { CurrencyCode, LeagueBroadcast } from './finance'
 
 export interface TransferWindow {
@@ -109,6 +111,9 @@ export interface CupFormat {
   notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
   season?: CompetitionSeason // Sem ela, o ano civil
   championPhase?: number // Fase em que o campeão tem vaga garantida na edição seguinte
+  states?: string[] // Copa regional: só clubes destes estados entram por reputação
+  titleType?: TitleType // Sem ele, o jogo decide pelos clubes que disputam
+  deals?: CompetitionDeal[] // Patrocínio e TV
 }
 
 /** Clube que só existe para a copa; sem jogadores no banco, recebe um elenco gerado. */
@@ -148,6 +153,9 @@ export interface CompetitionRules {
   championPhase?: number // Fase em que o campeão da copa tem vaga garantida
   season?: CompetitionSeason // Ausente em saves antigos, que seguem o ano civil
   notInCups?: string[] // Copas da mesma temporada cujos clubes não entram nesta
+  states?: string[] // Estados de uma copa regional
+  titleType?: TitleType
+  deals?: CompetitionDeal[]
   cupPhases?: CupPhase[] // Ausente em copas criadas antes das fases
   nextCupFormat?: CupFormat // Formato que vale a partir da próxima edição
 }

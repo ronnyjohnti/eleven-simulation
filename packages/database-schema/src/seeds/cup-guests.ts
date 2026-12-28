@@ -32,7 +32,10 @@ export function getMissingCupClubs(
     ),
   )
   const guests = (cup.guestClubs ?? []).filter(({ id }) => !existing.has(id))
-  const others = guests.filter(({ id }) => !named.has(id))
+  const others = guests.filter(
+    ({ id, state }) =>
+      !named.has(id) && (!cup.states?.length || (state && cup.states.includes(state))),
+  )
   return [
     ...guests.filter(({ id }) => named.has(id)),
     ...others.slice(0, Math.max(0, missing)),

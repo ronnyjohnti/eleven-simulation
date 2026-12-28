@@ -2,6 +2,10 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
     <SectionPanel :title="club.stadium.name" icon="stadium">
       <FactList :facts="stadiumFacts" />
+      <p v-if="club.stadium.isRented" class="text-xs text-on-surface-variant">
+        {{ t('finances.stadiums.rentedHint') }}
+      </p>
+      <template v-else>
       <h3 class="pt-2 text-sm font-semibold text-on-surface">
         {{ t('finances.infrastructure.expansion', { seats: number(quote.seatsToAdd) }) }}
       </h3>
@@ -12,9 +16,21 @@
       <p v-if="balance < quote.cost" class="text-xs text-on-surface-variant text-center">
         {{ t('finances.infrastructure.missing', { value: formatMoney(quote.cost - balance) }) }}
       </p>
+      </template>
     </SectionPanel>
 
     <div class="flex flex-col gap-5">
+      <StadiumsPanel
+        v-if="venues.length"
+        :club="club"
+        :clubs="clubs"
+        :venues="venues"
+        :busy="busy"
+        @move="$emit('move', $event)"
+        @rent-to="(venueId, clubId) => $emit('rentTo', venueId, clubId)"
+        @end-rent="$emit('endRent', $event)"
+        @set-rent="(venueId, rent) => $emit('setRent', venueId, rent)"
+      />
       <AcademyPanel
         :club="club"
         :busy="busy"
@@ -34,21 +50,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Club } from '@eleven/shared-types'
+import type { Club, Venue } from '@eleven/shared-types'
 import { facilityUpkeep, getStadiumUpgradeQuote, matchdayCosts } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import AcademyPanel from './AcademyPanel.vue'
 import FactList from './FactList.vue'
+import StadiumsPanel from './StadiumsPanel.vue'
 import TrainingCenterPanel from './TrainingCenterPanel.vue'
 import { ticketsPerHomeMatch } from '@/utils/finances'
 import { formatMoney } from '@/utils/money'
 
 const SEATS = 5000
 
-const props = defineProps<{ club: Club; busy: boolean }>()
+const props = defineProps<{ club: Club; clubs: Club[]; venues: Venue[]; busy: boolean }>()
 
-defineEmits<{ expand: [seats: number]; upgradeAcademy: []; upgradeTrainingCenter: [] }>()
+defineEmits<{
+  expand: [seats: number]
+  upgradeAcademy: []
+  upgradeTrainingCenter: []
+  move: [venueId: string]
+  rentTo: [venueId: string, clubId: string]
+  endRent: [clubId: string]
+  setRent: [venueId: string, rent: number]
+}>()
 
 const { t, locale } = useI18n()
 
@@ -78,10 +103,19 @@ const stadiumFacts = computed(() => [
     label: t('finances.infrastructure.matchdayCosts'),
     value: formatMoney(matchdayCosts(props.club)),
   },
-  {
-    label: t('finances.infrastructure.upkeep'),
-    value: formatMoney(facilityUpkeep(props.club).stadium),
-  },
+  ...(props.club.stadium.isRented
+    ? [
+        {
+          label: t('finances.stadiums.rentPerYear'),
+          value: formatMoney(props.club.venueBooks?.rentPaid ?? 0),
+        },
+      ]
+    : [
+        {
+          label: t('finances.infrastructure.upkeep'),
+          value: formatMoney(facilityUpkeep(props.club).stadium),
+        },
+      ]),
 ])
 const expansionFacts = computed(() => [
   {
@@ -94,9 +128,13 @@ const expansionFacts = computed(() => [
   },
   {
     label: t('finances.infrastructure.payback'),
-    value: t('finances.infrastructure.paybackMatches', {
-      count: Math.ceil(quote.value.cost / ticketsGain.value),
-    }),
+    // Beyond the fans that the club has, more seats bring nothing
+    value:
+      ticketsGain.value > 0
+        ? t('finances.infrastructure.paybackMatches', {
+            count: Math.ceil(quote.value.cost / ticketsGain.value),
+          })
+        : t('finances.infrastructure.neverPays'),
   },
 ])
 </script>

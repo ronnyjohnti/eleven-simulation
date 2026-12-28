@@ -147,6 +147,7 @@ export function projectFinances(input: {
     { category: 'operating', amount: breakdown.operatingRevenue },
     { category: 'tickets', amount: ticketsPerHomeMatch(club) * homeMatches },
     { category: 'sponsorship', amount: breakdown.sponsorshipRevenue },
+    { category: 'rent', amount: breakdown.rentReceived - breakdown.rentPaid },
     { category: 'wages', amount: -breakdown.wages },
     { category: 'staff', amount: -breakdown.staffWages },
     {

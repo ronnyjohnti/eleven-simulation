@@ -1,5 +1,6 @@
 import type {
   Club,
+  Company,
   Competition,
   FinanceCategory,
   InboxMessage,
@@ -66,6 +67,8 @@ export interface WeekSnapshot {
   savedTactics?: TacticalSetup | null
   transferOffers: TransferOffer[]
   transferObligations: TransferObligation[]
+  /** Brands that sponsor clubs in this career. */
+  companies?: Company[]
   /** Subjects of the last press conferences, so the next one brings another. */
   recentPressTopics?: string[]
 }
@@ -172,7 +175,12 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   const economy = economyContext(
-    { saveId: snapshot.saveId, managedClubId: snapshot.playerClubId, date: nextDate },
+    {
+      saveId: snapshot.saveId,
+      managedClubId: snapshot.playerClubId,
+      date: nextDate,
+      ...(snapshot.companies ? { companies: snapshot.companies } : {}),
+    },
     snapshot.competitions,
     snapshot.clubs,
   )
@@ -211,6 +219,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ['broadcast', 'broadcast', breakdown.broadcastRevenue],
         ['operating', 'operating', breakdown.operatingRevenue],
         ['tickets', 'tickets', breakdown.ticketRevenue],
+        ['rent', 'rentReceived', breakdown.rentReceived],
       ]),
     ].slice(-MAX_FINANCE_ENTRIES_HISTORY)
 
@@ -220,6 +229,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ['wages', 'wages', breakdown.wages],
         ['staff', 'staffWages', breakdown.staffWages],
         ['maintenance', 'maintenance', breakdown.maintenance],
+        ['rent', 'rentPaid', breakdown.rentPaid],
         ['administration', 'administration', breakdown.administration],
         ['debt', 'debtWeek', breakdown.debtPayment],
         ['interest', 'interest', breakdown.debtInterest],

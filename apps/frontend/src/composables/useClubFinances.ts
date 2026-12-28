@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { BroadcastDeal, Club, Competition, Match, Player, Sponsorship } from '@eleven/shared-types'
+import type { BroadcastDeal, Club, Competition, Match, Player, Sponsorship, Venue } from '@eleven/shared-types'
 import {
   economyContext,
   evaluateBoardConfidence,
@@ -11,6 +11,7 @@ import {
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
+import venuesRepo from '@/db/repositories/venuesRepo'
 import playersRepo from '@/db/repositories/playersRepo'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useFinanceStore } from '@/stores/useFinanceStore'
@@ -33,6 +34,7 @@ export function useClubFinances() {
   const allPlayers = shallowRef<Player[]>([])
   const matches = shallowRef<Match[]>([])
   const competitions = shallowRef<Competition[]>([])
+  const venues = shallowRef<Venue[]>([])
   const busy = ref(false)
   const actionError = ref('')
 
@@ -85,12 +87,13 @@ export function useClubFinances() {
 
   async function load() {
     if (!clubId.value) return // The save is still opening, or was just closed
-    const [, loadedClubs, loadedPlayers, loadedMatches, loadedCompetitions] = await Promise.all([
+    const [, loadedClubs, loadedPlayers, loadedMatches, loadedCompetitions, loadedVenues] = await Promise.all([
       financeStore.loadFinances(clubId.value),
       clubsRepo.getAll(),
       playersRepo.getAll(),
       matchesRepo.getAll(),
       competitionsRepo.getAll(),
+      venuesRepo.getAll(),
       staffStore.loadStaff(),
       transferStore.loadTransferData(clubId.value),
     ])
@@ -98,6 +101,7 @@ export function useClubFinances() {
     allPlayers.value = loadedPlayers
     matches.value = loadedMatches
     competitions.value = loadedCompetitions
+    venues.value = loadedVenues
     loading.value = false
   }
 
@@ -123,6 +127,9 @@ export function useClubFinances() {
           saveId: saveStore.currentSave?.id ?? '',
           managedClubId: clubId.value,
           date: date.value,
+          ...(saveStore.currentSave?.companies
+            ? { companies: saveStore.currentSave.companies }
+            : {}),
         },
         competitions.value,
         clubs.value,
@@ -133,7 +140,20 @@ export function useClubFinances() {
     run(() => financeStore.payBankDebt(index, amount, date.value))
   const borrow = (amount: number, months: number) =>
     run(() => financeStore.borrow(amount, months, weeklyIncome.value, date.value))
-  const expandStadium = (seats: number) => run(() => financeStore.expandStadium(seats, date.value))
+  /** Stadiums change the books of other clubs too, so everything is read again. */
+  const changeVenues = (action: () => Promise<void>) =>
+    run(async () => {
+      await action()
+      await load()
+    })
+  const expandStadium = (seats: number) => changeVenues(() => financeStore.expandStadium(seats, date.value))
+  const moveToVenue = (id: string) => changeVenues(() => financeStore.moveToVenue(id))
+  const rentVenueTo = (id: string, tenantId: string) =>
+    changeVenues(() => financeStore.rentVenueTo(id, tenantId))
+  const endVenueRent = (tenantId: string) =>
+    changeVenues(() => financeStore.endVenueRent(tenantId))
+  const setVenueRent = (id: string, rent: number) =>
+    changeVenues(() => financeStore.setVenueRent(id, rent))
   const upgradeAcademy = () => run(() => financeStore.upgradeAcademy(date.value))
   const improveTrainingCenter = () => run(() => financeStore.improveTrainingCenter(date.value))
 
@@ -166,6 +186,11 @@ export function useClubFinances() {
     borrow,
     signSponsor,
     expandStadium,
+    venues,
+    moveToVenue,
+    rentVenueTo,
+    endVenueRent,
+    setVenueRent,
     upgradeAcademy,
     improveTrainingCenter,
   }

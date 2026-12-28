@@ -1,4 +1,4 @@
-import type { Club, Competition, Player } from '@eleven/shared-types'
+import type { Club, Company, Competition, Player } from '@eleven/shared-types'
 import { currentSeasonCompetitions } from '../competition/currentSeason'
 import { addCareerMonths, hashSeed } from '../transfer/dates'
 import {
@@ -21,12 +21,13 @@ export interface EconomyContext {
   saveId: string
   managedClubId: string
   date: string
+  companies?: Company[]
   /** The league where each club plays, with all the clubs of it. */
   leagues: Map<string, { league: Competition; clubs: Club[] }>
 }
 
 export function economyContext(
-  input: { saveId: string; managedClubId: string; date: string },
+  input: { saveId: string; managedClubId: string; date: string; companies?: Company[] },
   competitions: Competition[],
   clubs: Club[],
 ): EconomyContext {
@@ -47,7 +48,7 @@ function withComputerDeals(club: Club, context: EconomyContext): Club {
     (sponsor) => Date.parse(sponsor.contractUntil) >= Date.parse(date),
   )
   const seed = hashSeed(`${saveId}:${club.id}:sponsors:${date.slice(0, 7)}`)
-  const offers = generateSponsorOffers(club, date, seed).filter(
+  const offers = generateSponsorOffers(club, date, seed, context.companies).filter(
     ({ type }) => !active.some((sponsor) => sponsor.type === type),
   )
   return offers.length === 0

@@ -221,6 +221,23 @@ export function cupStartDate(seasonStart: string | Date, format: CupFormat): Dat
   return date
 }
 
+/** A cup without states takes clubs from all of them. */
+export const isOfStates = ({ state }: Pick<Club, 'state'>, states: string[] | undefined) =>
+  !states?.length || (state !== undefined && states.includes(state))
+
+/** What the rules of a cup keep from its format just as it is. */
+function regionAndDeals({
+  states,
+  titleType,
+  deals,
+}: Pick<CupFormat, 'states' | 'titleType' | 'deals'>) {
+  return {
+    ...(states?.length ? { states } : {}),
+    ...(titleType ? { titleType } : {}),
+    ...(deals?.length ? { deals } : {}),
+  }
+}
+
 /** Cups that leave out the clubs of others come after them, once those clubs are known. */
 export function inDrawOrder<T>(cups: T[], formatOf: (cup: T) => Pick<CupFormat, 'notInCups'> | null): T[] {
   const waits = (cup: T) => (formatOf(cup)?.notInCups?.length ? 1 : 0)
@@ -287,6 +304,7 @@ export function createCupEdition(
         ...(format.notInCups ? { notInCups: format.notInCups } : {}),
         ...(format.season ? { season: format.season } : {}),
         ...(format.championPhase ? { championPhase: format.championPhase } : {}),
+        ...regionAndDeals(format),
         // Without the phases, cards are cleared by the numbering of the shorter cup
         discipline: entryPhases ? discipline : { ...discipline, clearYellowsAfterRound: 2 },
         // A format that could not be played now gets another chance in the next edition
@@ -311,5 +329,6 @@ export function nextCupFormat({ rules }: Competition): CupFormat | null {
     ...(rules.notInCups ? { notInCups: rules.notInCups } : {}),
     ...(rules.season ? { season: rules.season } : {}),
     ...(rules.championPhase ? { championPhase: rules.championPhase } : {}),
+    ...regionAndDeals(rules),
   }
 }

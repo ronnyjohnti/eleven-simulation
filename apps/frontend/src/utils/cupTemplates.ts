@@ -19,22 +19,41 @@ function knockoutPhases(clubs: number, firstWeek: number, finalLegs = 1): CupPha
   return phases
 }
 
+/** Numbers of clubs with which each template works, the usual one first. */
+export const TEMPLATE_SIZES: Record<CupTemplate, number[]> = {
+  knockout: [8, 4, 16, 32, 64],
+  groups: [32, 8, 16],
+  champions: [36],
+  singleTable: [16, 4, 6, 8, 10, 12, 14, 18, 20],
+}
+
+/** The usual size, or the biggest one that the clubs fill. */
+export function templateSize(template: CupTemplate, available: number): number {
+  const [usual = 0, ...others] = TEMPLATE_SIZES[template]
+  if (usual <= available) return usual
+  const fitting = others.filter((size) => size <= available)
+  return fitting.length > 0 ? Math.max(...fitting) : Math.min(usual, ...others)
+}
+
 /** Phases to start from; everything in them can be changed in the editor. */
-export function cupTemplatePhases(template: CupTemplate): CupPhase[] {
+export function cupTemplatePhases(
+  template: CupTemplate,
+  clubs = TEMPLATE_SIZES[template][0]!,
+): CupPhase[] {
   switch (template) {
     case 'knockout': {
-      const [opening, ...others] = knockoutPhases(8, 4)
-      return [{ ...opening!, entries: ranking(8) }, ...others]
+      const [opening, ...others] = knockoutPhases(clubs, 4)
+      return [{ ...opening!, entries: ranking(clubs) }, ...others]
     }
     case 'groups': {
-      const [opening, ...others] = knockoutPhases(16, 20)
+      const [opening, ...others] = knockoutPhases(clubs / 2, 20)
       return [
         {
           kind: 'groups',
-          groups: 8,
+          groups: clubs / 4,
           turns: 2,
           weeks: weeksFrom(4, 6, 2),
-          entries: ranking(32),
+          entries: ranking(clubs),
           qualify: [{ places: [1, 2] }],
         },
         { ...opening!, draw: 'seeded' },
@@ -53,18 +72,23 @@ export function cupTemplatePhases(template: CupTemplate): CupPhase[] {
         ...knockoutPhases(16, 22),
       ]
     }
-    case 'singleTable':
-      return [
+    case 'singleTable': {
+      const qualified = clubs >= 12 ? 8 : clubs >= 6 ? 4 : 2
+      const matchdays = Math.min(8, clubs - 1)
+      const phases: CupPhase[] = [
         {
           kind: 'swiss',
-          weeks: weeksFrom(0, 8),
-          entries: ranking(16),
-          qualify: [{ places: [1, 8] }],
+          weeks: weeksFrom(0, matchdays),
+          entries: ranking(clubs),
+          qualify: [{ places: [1, qualified] }],
         },
-        { weeks: [9], draw: 'seeded' },
-        { weeks: [10], draw: 'seeded' },
-        { weeks: [11, 12], draw: 'seeded' },
       ]
+      let week = matchdays + 1
+      for (let left = qualified; left >= 2; left /= 2) {
+        phases.push({ weeks: weeksFrom(week++, left === 2 ? 2 : 1), draw: 'seeded' })
+      }
+      return phases
+    }
   }
 }
 

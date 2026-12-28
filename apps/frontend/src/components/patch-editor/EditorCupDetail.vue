@@ -40,7 +40,22 @@
           {{ t('patchEditor.currency') }}
           <EditorCurrencySelect v-model="own.currency" :country="cup.country" />
         </label>
+        <EditorTitleType
+          :model-value="cup.titleType"
+          :automatic="automaticTitle"
+          @update:model-value="assignOptional(own, 'titleType', $event)"
+        />
       </div>
+      <EditorBlock
+        v-if="countryIso2(cup.country) === 'br'"
+        :title="t('patchEditor.region.title')"
+        :hint="t('patchEditor.region.hint')"
+      >
+        <StatesPicker
+          :model-value="cup.states ?? []"
+          @update:model-value="setStates"
+        />
+      </EditorBlock>
       <EditorBlock :title="t('patchEditor.season.title')">
         <div class="fields">
           <EditorSeasonFields v-model:season="own.season" kind="cup" />
@@ -66,12 +81,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CupDefinition } from '@eleven/shared-types'
+import type { CupDefinition, TitleType } from '@eleven/shared-types'
 import TabsNav from '@/components/app/TabsNav.vue'
 import { usePatchEditorContext } from '@/composables/usePatchEditor'
+import { countryIso2 } from '@/utils/countries'
 import { cupStatus } from '@/utils/cupStatus'
+import { competitionCatalog } from '@/utils/competitionCatalog'
+import { assignOptional } from '@/utils/optional'
+import { guestsNamed } from '@/utils/regionalCups'
 import EditorBlock from './EditorBlock.vue'
 import EditorCountry from './EditorCountry.vue'
 import EditorCupGuests from './EditorCupGuests.vue'
@@ -81,6 +100,8 @@ import EditorCupRules from './EditorCupRules.vue'
 import EditorCurrencySelect from './EditorCurrencySelect.vue'
 import EditorDetailHeader from './EditorDetailHeader.vue'
 import EditorSeasonFields from './EditorSeasonFields.vue'
+import EditorTitleType from './EditorTitleType.vue'
+import StatesPicker from './StatesPicker.vue'
 
 /** Days after the league round, so that a club in two cups does not play both on the same day. */
 const CUP_DAYS = [3, 4, 5]
@@ -89,13 +110,35 @@ const props = defineProps<{ cup: CupDefinition }>()
 defineEmits<{ back: []; convert: []; duplicate: []; remove: [] }>()
 
 const { t } = useI18n()
-const { leagues, clubs } = usePatchEditorContext()
+const { leagues, cups, clubs, touch } = usePatchEditorContext()
 
 // The cup is part of the open patch, which the editor changes in place
 const own = computed(() => props.cup)
 const status = computed(() => cupStatus(props.cup, leagues.value, clubs.value))
 const problemPhase = computed(() =>
   status.value.isReady ? 0 : Number(status.value.params['phase'] ?? 0),
+)
+
+const automaticTitle = computed((): TitleType => {
+  if (props.cup.country) return props.cup.states?.length ? 'regional' : 'cup'
+  const item = competitionCatalog(leagues.value, cups.value, clubs.value).find(
+    ({ id }) => id === props.cup.id,
+  )
+  return item?.scope === 'continental' ? 'continental' : 'intercontinental'
+})
+
+function setStates(states: string[]) {
+  assignOptional(own.value, 'states', states.length > 0 ? states : undefined)
+  touch()
+}
+
+// A guest of another cup that is chosen here has to be a guest of this one too
+watch(
+  () => guestsNamed(props.cup, cups.value, clubs.value),
+  (guests) => {
+    if (guests.length > 0) own.value.guestClubs = [...(props.cup.guestClubs ?? []), ...guests]
+  },
+  { immediate: true },
 )
 
 type Tab = 'phases' | 'general' | 'rules' | 'prizes' | 'guests'

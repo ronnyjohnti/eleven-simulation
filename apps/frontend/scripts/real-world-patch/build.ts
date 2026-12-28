@@ -21,6 +21,7 @@ import { LEAGUES, SERIE_B } from './clubs'
 import { CONTINENTAL_CUPS, TM_GUESTS, WIKI_GUESTS } from './continental'
 import faces from './faces.json'
 import reputations from './reputations.json'
+import { withVenuesAndCompanies } from './venues'
 
 const START = '2026-01-04T00:00:00.000Z'
 const SEASON = '2025'
@@ -431,7 +432,7 @@ export async function build(dataDir: string, output: string) {
   ])
   const clubs = [...leagueClubs, ...guests]
 
-  const database = {
+  const database = withVenuesAndCompanies({
     version: '1.0.0',
     database: {
       // Same id as the bundled base, which it replaces: the browser has no room for both.
@@ -449,7 +450,7 @@ export async function build(dataDir: string, output: string) {
     },
     clubs: clubs.map(withClubState),
     players,
-  }
+  })
   importPayloadSchema.parse(database)
 
   const zip = new JSZip()

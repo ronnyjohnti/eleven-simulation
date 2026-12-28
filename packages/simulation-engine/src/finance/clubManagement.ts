@@ -1,7 +1,8 @@
-import type { Club, LocalizedText, Sponsorship } from '@eleven/shared-types'
+import type { Club, Company, LocalizedText, Sponsorship } from '@eleven/shared-types'
 import { MAX_FACILITY_LEVEL } from '../constants'
 import { getTrainingCenterLevel } from '../training/development'
 import { addCareerMonths, toCareerDateKey } from '../transfer/dates'
+import { ownsMainStadium } from './venues'
 import { SeededRandom } from '../utils/rng'
 import { LocalizedError, localized } from '../utils/localized'
 
@@ -45,6 +46,9 @@ export function upgradeStadium(club: Club, seatsToAdd: number, currentDate: stri
   const quote = getStadiumUpgradeQuote(club, seatsToAdd)
   if (club.finances.balance < quote.cost) {
     throw new LocalizedError(localized('errors.stadiumBalance'))
+  }
+  if (!ownsMainStadium(club)) {
+    throw new LocalizedError(localized('errors.stadiumNotOwned'))
   }
   const dateKey = toCareerDateKey(currentDate)
   return {
@@ -137,6 +141,20 @@ const SPONSOR_SLOTS: Array<{ type: Sponsorship['type']; share: number; months: n
   { type: 'sleeve', share: 0.2, months: 6 },
 ]
 
+/** Part of a shirt deal that each place is worth, also the ones that nobody offers by itself. */
+const SPONSOR_SHARES: Record<Sponsorship['type'], number> = {
+  master: 1,
+  kit: 0.5,
+  sleeve: 0.2,
+  back: 0.25,
+  naming_rights: 0.5,
+  regional: 0.05,
+}
+
+/** What a club of this size gets in a year for a place, in euros. */
+export const fairSponsorValue = (club: Club, type: Sponsorship['type']) =>
+  roundToThousands(sponsorMarketValue(club, SPONSOR_SHARES[type]))
+
 function sponsorMarketValue(club: Club, share: number): number {
   const size = (club.reputation / TOP_REPUTATION) ** SPONSOR_REPUTATION_WEIGHT
   return TOP_MASTER_VALUE * size * share
@@ -156,16 +174,31 @@ export function withFairSponsorValues(club: Club): Club {
 
 const roundToThousands = (value: number) => Math.round(value / 1000) * 1000
 
+/** Brands of the country of the club or of the whole world, or the ones of the game. */
+function brandsFor(club: Club, slot: Sponsorship['type'], companies: Company[]): string[] {
+  const type = slot === 'kit' ? 'supplier' : 'brand'
+  const names = companies
+    .filter(
+      (company) =>
+        company.type === type &&
+        (!company.countryCode || company.countryCode === club.countryCode),
+    )
+    .map(({ name }) => name)
+  return names.length > 0 ? names : SPONSOR_BRANDS
+}
+
 export function generateSponsorOffers(
   club: Club,
   currentDate: string,
   seed: number,
+  companies: Company[] = [],
 ): Sponsorship[] {
   const rng = new SeededRandom(seed)
   const dateKey = toCareerDateKey(currentDate)
 
   return SPONSOR_SLOTS.map((entry, idx) => {
-    const brand = SPONSOR_BRANDS[(Math.floor(rng.next() * SPONSOR_BRANDS.length) + idx) % SPONSOR_BRANDS.length]!
+    const brands = brandsFor(club, entry.type, companies)
+    const brand = brands[(Math.floor(rng.next() * brands.length) + idx) % brands.length]!
     const variance = 0.9 + rng.next() * 0.25
     return {
       type: entry.type,

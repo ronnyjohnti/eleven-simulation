@@ -13,6 +13,7 @@ import {
   countFreeClubs,
   createCupEdition,
   cupStartDate,
+  isOfStates,
   currentSeasonCompetitions,
   withIndividualPotential,
   withMarketValue,
@@ -44,6 +45,12 @@ function clubsOfCountry<T extends LeagueClub>(country: string, clubs: T[], leagu
   return clubs.filter((club) => club.countryCode === country || inLeagues.has(club.id))
 }
 
+const clubsOfRegion = <T extends LeagueClub>(
+  { country, states }: CupDefinition,
+  clubs: T[],
+  leagues: LeagueInfo[],
+) => clubsOfCountry(country, clubs, leagues).filter((club) => isOfStates(club, states))
+
 /** The guest clubs a world lacks to play the cup, with squads for the ones without players. */
 export function missingCupWorld(
   cup: CupDefinition,
@@ -52,7 +59,7 @@ export function missingCupWorld(
 ): { clubs: Array<Club & { competitionId: string }>; players: Player[] } {
   const free = countFreeClubs(
     cup.phases,
-    clubsOfCountry(cup.country, world.clubs, world.leagues).map(({ id }) => id),
+    clubsOfRegion(cup, world.clubs, world.leagues).map(({ id }) => id),
     (leagueId) => clubIdsOf(world.leagues, leagueId),
   )
   const seeds = getMissingCupClubs(
@@ -86,7 +93,7 @@ export function createFirstCup(
 ) {
   const format = cupFormat(cup)
   const eligible = new Set(
-    clubsOfCountry(cup.country, world.clubs, world.leagues).map(({ id }) => id),
+    clubsOfRegion(cup, world.clubs, world.leagues).map(({ id }) => id),
   )
   return createCupEdition({
     id: cup.id,
@@ -115,6 +122,9 @@ const cupFormat = ({
   championPhase,
   currency,
   exchangeRate,
+  states,
+  titleType,
+  deals,
 }: CupDefinition): CupFormat => ({
   phases,
   ...(prizes ? { prizes } : {}),
@@ -125,6 +135,9 @@ const cupFormat = ({
   ...(currency ? { currency } : {}),
   ...(exchangeRate ? { exchangeRate } : {}),
   ...(discipline ? { discipline } : {}),
+  ...(states?.length ? { states } : {}),
+  ...(titleType ? { titleType } : {}),
+  ...(deals?.length ? { deals } : {}),
   foreignPlayerLimit: foreignPlayerLimit ?? null,
 })
 

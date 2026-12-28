@@ -28,3 +28,12 @@ export const BRAZIL_STATES: Record<string, string> = {
   SE: 'Sergipe',
   TO: 'Tocantins',
 }
+
+export const BRAZIL_REGIONS = {
+  north: ['AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO'],
+  northeast: ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'],
+  centralWest: ['DF', 'GO', 'MS', 'MT'],
+  southeast: ['ES', 'MG', 'RJ', 'SP'],
+  south: ['PR', 'RS', 'SC'],
+} as const
+export type BrazilRegion = keyof typeof BRAZIL_REGIONS
