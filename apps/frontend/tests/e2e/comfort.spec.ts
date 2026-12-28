@@ -61,7 +61,7 @@ test('the pre-season: guide, friendly and straight to the next match', async ({ 
 
   await page.goto('/#/game')
   await expect(guide).toContainText('1/7')
-  await expect(page.getByText('Preparação')).toBeVisible()
+  await expect(page.getByText('Preparação', { exact: true })).toBeVisible()
   await page.locator('.glow-action-btn').click()
   await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
   await page.locator('.glow-action-btn').click()
