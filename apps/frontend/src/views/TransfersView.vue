@@ -8,7 +8,6 @@
         :current-wages="currentWagesTotal"
         :obligations-total="obligationsPayableTotal"
         :transfer-ban="transferStore.transferBan"
-        :current-date="saveStore.currentSave?.currentDate"
       />
 
       <!-- Action feedback alert if any -->

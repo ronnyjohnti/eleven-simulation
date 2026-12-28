@@ -148,7 +148,7 @@ describe('season rollover', () => {
     expect(snapshot.summary.mvpId).toBe('p1')
   })
 
-  it('ages players, keeps their history, extends expired contracts, and builds next season calendar', () => {
+  it('ages players, keeps their history, leaves contracts alone, and builds next season calendar', () => {
     const rolled = rolloverPlayersForNewSeason(
       players,
       '2026-01-05T00:00:00.000Z',
@@ -158,7 +158,8 @@ describe('season rollover', () => {
     expect(p1.age).toBe(23)
     expect(p1.history).toHaveLength(1)
     expect(p1.history[0]).toMatchObject({ seasonId: '2025', goals: 2, appearances: 1 })
-    expect(Date.parse(p1.contractUntil)).toBeGreaterThan(Date.parse('2026-01-05T00:00:00.000Z'))
+    // Contracts end by themselves in the weeks, not at the turn of the season
+    expect(p1.contractUntil).toBe('2025-12-31T00:00:00.000Z')
 
     const next = createNextSeasonCompetition(competition, 2026, new Date('2026-01-05T00:00:00.000Z'))
     expect(next.competition.seasonId).toBe('2026')

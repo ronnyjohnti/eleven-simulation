@@ -45,6 +45,7 @@ const esES: TranslationSchema = {
     },
     manager: 'Entrenador Principal',
     activeContract: 'Contrato Activo',
+    withoutClub: 'Sin club',
     backToSaves: 'Volver a Partidas',
     closeMenu: 'Cerrar menú',
     openMenu: 'Abrir menú',
@@ -345,6 +346,7 @@ const esES: TranslationSchema = {
       fifa: 'FIFA',
       finance: 'FINANZAS',
       press: 'PRENSA',
+      board: 'DIRECTIVA',
       locker_room: 'VESTUARIO',
     },
     dispatchedDefaults: {
@@ -705,8 +707,6 @@ const esES: TranslationSchema = {
     mySquad: 'Mi Plantilla',
     title: 'Plantilla',
     seasonSquadBadge: 'Plantilla Temporada {season}',
-    windowClosed: 'Mercado de Fichajes Cerrado',
-    windowOpen: 'Mercado de Fichajes Abierto',
     squadCount: 'Gestión de la Plantilla ({count} Jugadores Convocables)',
     squadActions: {
       defineTraining: 'Definir Entrenamiento',
@@ -718,6 +718,7 @@ const esES: TranslationSchema = {
       collectiveActions: 'Acciones Colectivas:',
       playerProfile: 'Ver Perfil',
       assignNumbers: 'Asignar Dorsales',
+      onceAWeek: 'Ya hecho esta semana',
     },
     kpi: {
       totalWages: 'Masa Salarial Total',
@@ -1183,7 +1184,9 @@ const esES: TranslationSchema = {
     negotiate: 'Negociar',
     windowOpen: 'Mercado de Fichajes: Abierto',
     windowClosed: 'Mercado de Fichajes: Cerrado',
-    windowRemaining: 'Quedan {days} días para el cierre',
+    windowCloses: 'Cierra el {date}',
+    windowOpens: 'Abre el {date}',
+    windowClosedHint: 'Solo se puede fichar a jugadores libres.',
     budget: {
       title: 'Impacto en el presupuesto de cada año',
       fits: '{required} de {available} disponibles',
@@ -1342,6 +1345,7 @@ const esES: TranslationSchema = {
       'Transfer Ban activo: tu club no puede inscribir nuevos jugadores hasta regularizar la deuda vencida.',
     reasons: {
       retired: 'El jugador se ha retirado',
+      contractEnded: 'El contrato del jugador terminó',
       expired:
         'Oferta cancelada: el club comprador perdió la paciencia por la demora en responder.',
       counterAccepted: '¡{club} aceptó tu contraoferta de {fee}!',
@@ -1457,6 +1461,7 @@ const esES: TranslationSchema = {
     revenues: 'Ingresos',
     expenses: 'Gastos',
     entries: {
+      overdraft: 'Intereses del saldo negativo',
       broadcast: 'Derechos de transmisión',
       broadcastPosition: 'Transmisión: {position}.º puesto en {cup}',
       maintenance: 'Mantenimiento y costes de partido',
@@ -2102,6 +2107,15 @@ const esES: TranslationSchema = {
   },
 
   patchEditor: {
+    windows: {
+      title: 'Mercados de fichajes',
+      hint: 'Períodos en que los clubes de esta liga inscriben jugadores. Sin cambios, valen los habituales del calendario de la liga.',
+      start: 'Abre el',
+      end: 'Cierra el',
+      remove: 'Eliminar',
+      add: 'Añadir mercado',
+      useDefault: 'Usar los habituales',
+    },
     region: {
       names: {
         north: 'Norte',
@@ -2919,6 +2933,66 @@ const esES: TranslationSchema = {
       body:
         'Clubes de Europa y Sudamérica siguen a jugadores brasileños. Las negociaciones internacionales siguen el reglamento de la FIFA (TMS y mecanismo de solidaridad).',
     },
+    contractsEnding: {
+      title: 'Contratos a punto de terminar ({count})',
+      subtitle: '{players}',
+      body: 'El contrato de estos jugadores se está acabando: {players}. Quien no renueve se irá gratis.',
+    },
+    contractsEnded: {
+      title: 'Fin de contrato ({count})',
+      subtitle: '{players}',
+      body: 'El contrato terminó y estos jugadores dejaron el club sin coste: {players}.',
+    },
+    boardWarning: {
+      title: 'La directiva está preocupada',
+      subtitle: 'Los resultados están por debajo del objetivo',
+      body: 'La confianza de la directiva en tu trabajo ha bajado. Acércate al objetivo de la temporada para recuperarla.',
+    },
+    boardUltimatum: {
+      title: 'Ultimátum de la directiva',
+      subtitle: 'Tu puesto está en riesgo',
+      body: 'La directiva perdió la paciencia. Sin una reacción en {weeks} semanas, puedes ser despedido.',
+    },
+    inDebt: {
+      title: 'Caja en números rojos',
+      subtitle: 'Fichajes bloqueados hasta que el saldo vuelva a ser positivo',
+      body: 'El club debe dinero y paga intereses cada semana. Si sigue así {weeks} semanas, los salarios se retrasan y la plantilla pierde moral.',
+    },
+    lateWages: {
+      title: 'Salarios atrasados',
+      subtitle: 'La plantilla pierde moral cada semana',
+      body: 'Sin dinero en caja, los salarios no están al día. La moral bajará cada semana hasta que el saldo vuelva a ser positivo.',
+    },
+    dismissed_results: {
+      title: 'Has sido despedido del {club}',
+      subtitle: 'Los resultados quedaron muy lejos del objetivo',
+      body: 'La directiva puso fin a tu trabajo por los resultados. Mira qué clubes te quieren.',
+    },
+    dismissed_money: {
+      title: 'Has sido despedido del {club}',
+      subtitle: 'Las cuentas del club se descontrolaron',
+      body: 'La directiva puso fin a tu trabajo tras meses en números rojos. Mira qué clubes te quieren.',
+    },
+    dismissed_season: {
+      title: 'Has sido despedido del {club}',
+      subtitle: 'La temporada terminó lejos del objetivo',
+      body: 'La directiva evaluó la temporada y decidió cambiar de entrenador. Mira qué clubes te quieren.',
+    },
+    jobOffers: {
+      title: 'Clubes interesados en ti ({count})',
+      subtitle: 'Tu trabajo llamó la atención',
+      body: 'Tu trabajo llamó la atención del mercado. Las ofertas valen cuatro semanas.',
+    },
+    goalReached: {
+      title: 'Objetivo de la temporada cumplido',
+      subtitle: 'La directiva aprueba tu trabajo',
+      body: 'El club terminó dentro del objetivo y la directiva confía en ti para la próxima temporada.',
+    },
+    goalMissed: {
+      title: 'Objetivo de la temporada no cumplido',
+      subtitle: 'La directiva esperaba más',
+      body: 'El club terminó por debajo del objetivo. Sigues en el cargo, pero la próxima temporada empieza con menos confianza.',
+    },
     staffExpiring: {
       title: 'El contrato de {name} está por terminar',
       subtitle: 'Llega hasta el {date}. Renuévalo para no perderlo.',
@@ -2938,6 +3012,9 @@ const esES: TranslationSchema = {
   },
 
   errors: {
+    withoutClub: 'No tienes club. Acepta una oferta para continuar.',
+    signingsInDebt: 'El saldo del club es negativo. Recupéralo antes de fichar.',
+    windowClosed: 'El mercado de fichajes está cerrado para {club}. Abre el {date}.',
     loanLimit: 'El importe supera el límite de crédito del club.',
     debtNotFound: 'Esta deuda ya no existe.',
     debtBalance: 'El saldo no cubre este pago.',
@@ -3004,7 +3081,7 @@ const esES: TranslationSchema = {
       titlesHint: 'Ganados contigo al mando',
       best: 'Mejor campaña',
       bestHint: 'Posición final en una liga',
-      reputationHint: 'La del club actual, más 3 por título',
+      reputationHint: 'Cambia cada temporada',
     },
     career: {
       title: 'Tu trayectoria',
@@ -3028,8 +3105,10 @@ const esES: TranslationSchema = {
       empty: 'Todavía no hay temporadas terminadas.',
     },
     jobs: {
-      hint: 'Clubes de tu nivel de reputación que te quieren. La lista cambia cada mes.',
-      empty: 'Ningún club interesado este mes.',
+      hint: 'Clubes que notaron tu trabajo. Las ofertas llegan al final de una buena temporada o cuando la directiva confía mucho en ti.',
+      empty: 'Ninguna oferta por ahora.',
+      dismissed: 'Has sido despedido del {club}',
+      dismissedHint: 'Elige uno de los clubes de abajo para continuar tu carrera.',
       reputation: 'Reputación',
       budget: 'Presupuesto de fichajes',
       confirmTitle: '¿Asumir {club}?',

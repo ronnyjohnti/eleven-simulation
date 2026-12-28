@@ -2,6 +2,7 @@ import type {
   Club,
   Competition,
   InboxMessage,
+  ManagerStatus,
   Match,
   Player,
   PlayerAward,
@@ -49,6 +50,8 @@ import { ageAcademy, mostNotable, pickRetirements, renewSquad, retirePlayer } fr
 import { generateYouthIntake } from '../youth/academy'
 import { hashSeed } from '../transfer/dates'
 import { MAX_YOUTH_PLAYERS } from '../constants'
+import { reviewManagerSeason, type ManagerUpdate } from './board'
+import { leagueReputationChanges, withReputationChange } from './reputation'
 import { localized } from '../utils/localized'
 
 export interface SeasonRolloverSnapshot {
@@ -56,6 +59,7 @@ export interface SeasonRolloverSnapshot {
   playerClubId: string
   currentDate: string // ISO date
   careerMode?: Save['careerMode']
+  manager?: ManagerStatus
   competitions: Competition[]
   clubs: Club[]
   players: Player[]
@@ -76,6 +80,8 @@ export interface SeasonRolloverPatch {
   leavingYouthIds: string[]
   retiredIds: string[]
   seasonInbox: InboxMessage[]
+  /** How the season changed the position of the manager; absent when his league did not end. */
+  manager?: ManagerStatus
 }
 
 interface LeagueMove {
@@ -172,6 +178,10 @@ function renewSquads(
     retired,
   }
 }
+
+/** What a title of a cup adds to the name of the club. */
+const CUP_REPUTATION = 0.5
+const CONTINENTAL_REPUTATION = 1.5
 
 /** Players whose club turns the season twice in a few months, after a transfer, only age once. */
 const MIN_DAYS_BETWEEN_BIRTHDAYS = 200
@@ -381,6 +391,51 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     clubsById.set(club.id, club)
   }
 
+  // The board judges the season by the size that the club had in it
+  let review: ManagerUpdate | undefined
+  if (activeCompetition) {
+    const table = standingsByLeague.get(activeCompetition.id) ?? []
+    const isIn = (ids: string[]) => ids.includes(snapshot.playerClubId)
+    review = reviewManagerSeason(
+      {
+        saveId: snapshot.saveId,
+        date,
+        careerMode: snapshot.careerMode ?? 'manager',
+        managedClubId: snapshot.playerClubId,
+        clubs: [...clubsById.values()],
+        competitions: current,
+        status: snapshot.manager ?? {},
+      },
+      {
+        position: table.findIndex(({ clubId }) => clubId === snapshot.playerClubId) + 1,
+        total: table.length,
+        isPromoted: moves.some(({ promotedIds }) => isIn(promotedIds)),
+        isRelegated: moves.some(({ relegatedIds }) => isIn(relegatedIds)),
+      },
+    )
+    seasonInbox.push(...review.messages)
+  }
+
+  const promotedIds = moves.flatMap((move) => move.promotedIds)
+  const relegatedIds = moves.flatMap((move) => move.relegatedIds)
+  const reputationChanges = leagues.map((league) =>
+    leagueReputationChanges(
+      standingsByLeague.get(league.id) ?? [],
+      clubsById,
+      promotedIds,
+      relegatedIds,
+    ),
+  )
+  const cupWinners = competitions.flatMap(({ type, country, championId }) =>
+    type !== 'league' && championId
+      ? [new Map([[championId, country ? CUP_REPUTATION : CONTINENTAL_REPUTATION]])]
+      : [],
+  )
+  for (const [clubId, change] of [...reputationChanges, ...cupWinners].flatMap((m) => [...m])) {
+    const club = clubsById.get(clubId)
+    if (club) clubsById.set(clubId, withReputationChange(club, change))
+  }
+
   const ended = new Set(leagues.flatMap((league) => league.clubIds))
   const inLeagues = new Set(
     current.filter((item) => item.type === 'league').flatMap((league) => league.clubIds),
@@ -515,5 +570,6 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     leavingYouthIds: academy.leaving.map((player) => player.id),
     retiredIds: snapshot.players.flatMap(({ id }) => (goneIds.has(id) ? [id] : [])),
     seasonInbox,
+    ...(review ? { manager: review.status } : {}),
   }
 }

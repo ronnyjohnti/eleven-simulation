@@ -47,6 +47,7 @@ const ptBR = {
     },
     manager: 'Treinador Principal',
     activeContract: 'Contrato Ativo',
+    withoutClub: 'Sem clube',
     backToSaves: 'Voltar para Saves',
     closeMenu: 'Fechar menu',
     openMenu: 'Abrir menu',
@@ -356,6 +357,7 @@ const ptBR = {
       fifa: 'FIFA',
       finance: 'FINANÇAS',
       press: 'IMPRENSA',
+      board: 'DIRETORIA',
       locker_room: 'VESTIÁRIO',
     },
     dispatchedDefaults: {
@@ -724,8 +726,6 @@ const ptBR = {
     mySquad: 'Meu Elenco',
     title: 'Elenco',
     seasonSquadBadge: 'Plantel Temporada {season}',
-    windowClosed: 'Janela Fechada (Atualizado há pouco)',
-    windowOpen: 'Janela de Transferências Aberta',
     squadCount: 'Gestão do Elenco Principal ({count} Atletas Convocáveis)',
     squadActions: {
       defineTraining: 'Definir Treino Coletivo',
@@ -737,6 +737,7 @@ const ptBR = {
       collectiveActions: 'Ações Coletivas:',
       playerProfile: 'Ver Perfil',
       assignNumbers: 'Definir Numeração',
+      onceAWeek: 'Já feito nesta semana',
     },
     kpi: {
       totalWages: 'Folha Salarial Total',
@@ -1210,7 +1211,9 @@ const ptBR = {
     negotiate: 'Negociar',
     windowOpen: 'Janela de Transferências: Aberta',
     windowClosed: 'Janela de Transferências: Fechada',
-    windowRemaining: 'Restam {days} dias para o fechamento',
+    windowCloses: 'Fecha em {date}',
+    windowOpens: 'Abre em {date}',
+    windowClosedHint: 'Só jogadores livres podem ser contratados.',
     budget: {
       title: 'Impacto no orçamento de cada ano',
       fits: '{required} de {available} disponíveis',
@@ -1369,6 +1372,7 @@ const ptBR = {
       'Transfer Ban ativo: seu clube está impedido de registrar novos jogadores até regularizar a dívida em atraso.',
     reasons: {
       retired: 'O jogador encerrou a carreira',
+      contractEnded: 'O contrato do jogador terminou',
       expired:
         'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
       counterAccepted: 'O {club} aceitou sua contraproposta de {fee}!',
@@ -1486,6 +1490,7 @@ const ptBR = {
     revenues: 'Receitas',
     expenses: 'Despesas',
     entries: {
+      overdraft: 'Juros do saldo negativo',
       broadcast: 'Direitos de transmissão',
       broadcastPosition: 'Transmissão: {position}º lugar em {cup}',
       maintenance: 'Manutenção e custos de jogo',
@@ -2145,6 +2150,15 @@ const ptBR = {
   },
 
   patchEditor: {
+    windows: {
+      title: 'Janelas de transferências',
+      hint: 'Períodos em que os clubes desta liga registram jogadores. Sem alteração, valem as usuais do calendário da liga.',
+      start: 'Abre em',
+      end: 'Fecha em',
+      remove: 'Remover',
+      add: 'Adicionar janela',
+      useDefault: 'Usar as usuais',
+    },
     region: {
       names: {
         north: 'Norte',
@@ -2962,6 +2976,66 @@ const ptBR = {
       body:
         'Clubes da Europa e América do Sul estão monitorando atletas brasileiros. Negociações internacionais seguem o regulamento FIFA (TMS e mecanismo de solidariedade).',
     },
+    contractsEnding: {
+      title: 'Contratos perto do fim ({count})',
+      subtitle: '{players}',
+      body: 'O contrato destes jogadores está acabando: {players}. Quem não renovar sai de graça no fim do vínculo.',
+    },
+    contractsEnded: {
+      title: 'Fim de contrato ({count})',
+      subtitle: '{players}',
+      body: 'O contrato acabou e estes jogadores deixaram o clube sem custo: {players}.',
+    },
+    boardWarning: {
+      title: 'A diretoria está preocupada',
+      subtitle: 'Os resultados estão abaixo da meta',
+      body: 'A confiança da diretoria no seu trabalho caiu. Volte a se aproximar da meta da temporada para recuperá-la.',
+    },
+    boardUltimatum: {
+      title: 'Ultimato da diretoria',
+      subtitle: 'Seu cargo está em risco',
+      body: 'A diretoria perdeu a paciência. Sem uma reação em até {weeks} semanas, você pode ser demitido.',
+    },
+    inDebt: {
+      title: 'Caixa no vermelho',
+      subtitle: 'Contratações bloqueadas até o saldo voltar a ser positivo',
+      body: 'O clube está devendo e paga juros toda semana. Se continuar assim por {weeks} semanas, os salários atrasam e o elenco perde moral.',
+    },
+    lateWages: {
+      title: 'Salários atrasados',
+      subtitle: 'O elenco perde moral a cada semana',
+      body: 'Sem dinheiro em caixa, os salários não estão em dia. A moral dos jogadores vai cair toda semana até o saldo voltar a ser positivo.',
+    },
+    dismissed_results: {
+      title: 'Você foi demitido do {club}',
+      subtitle: 'Os resultados ficaram muito abaixo da meta',
+      body: 'A diretoria encerrou seu trabalho por causa dos resultados. Veja os clubes interessados em você.',
+    },
+    dismissed_money: {
+      title: 'Você foi demitido do {club}',
+      subtitle: 'As contas do clube saíram do controle',
+      body: 'A diretoria encerrou seu trabalho depois de meses com o caixa no vermelho. Veja os clubes interessados em você.',
+    },
+    dismissed_season: {
+      title: 'Você foi demitido do {club}',
+      subtitle: 'A temporada terminou longe da meta',
+      body: 'A diretoria avaliou a temporada e decidiu trocar de técnico. Veja os clubes interessados em você.',
+    },
+    jobOffers: {
+      title: 'Clubes interessados em você ({count})',
+      subtitle: 'Seu trabalho chamou atenção',
+      body: 'Seu trabalho chamou atenção no mercado. As propostas valem por quatro semanas.',
+    },
+    goalReached: {
+      title: 'Meta da temporada cumprida',
+      subtitle: 'A diretoria aprovou o seu trabalho',
+      body: 'O clube terminou dentro da meta e a diretoria confia em você para a próxima temporada.',
+    },
+    goalMissed: {
+      title: 'Meta da temporada não cumprida',
+      subtitle: 'A diretoria esperava mais',
+      body: 'O clube terminou abaixo da meta. Você continua no cargo, mas a próxima temporada começa com menos confiança.',
+    },
     staffExpiring: {
       title: 'Contrato de {name} perto do fim',
       subtitle: 'Vai até {date}. Renove para não perder o profissional.',
@@ -2981,6 +3055,9 @@ const ptBR = {
   },
 
   errors: {
+    withoutClub: 'Você está sem clube. Aceite uma proposta para continuar.',
+    signingsInDebt: 'O caixa do clube está negativo. Recupere o saldo antes de contratar.',
+    windowClosed: 'A janela de transferências está fechada para {club}. Ela abre em {date}.',
     loanLimit: 'O valor passa do limite de crédito do clube.',
     debtNotFound: 'Esta dívida não existe mais.',
     debtBalance: 'O caixa não cobre este pagamento.',
@@ -3048,7 +3125,7 @@ const ptBR = {
       titlesHint: 'Conquistados com você no comando',
       best: 'Melhor campanha',
       bestHint: 'Posição final em uma liga',
-      reputationHint: 'Do clube atual, mais 3 por título',
+      reputationHint: 'Muda a cada temporada',
     },
     career: {
       title: 'Sua trajetória',
@@ -3072,8 +3149,10 @@ const ptBR = {
       empty: 'Nenhuma temporada encerrada ainda.',
     },
     jobs: {
-      hint: 'Clubes do seu nível de reputação que querem você. A lista muda todo mês.',
-      empty: 'Nenhum clube interessado neste mês.',
+      hint: 'Clubes que notaram o seu trabalho. As propostas chegam no fim de uma boa temporada ou quando a diretoria confia muito em você.',
+      empty: 'Nenhuma proposta no momento.',
+      dismissed: 'Você foi demitido do {club}',
+      dismissedHint: 'Escolha um dos clubes abaixo para continuar a carreira.',
       reputation: 'Reputação',
       budget: 'Orçamento de transferências',
       confirmTitle: 'Assumir o {club}?',

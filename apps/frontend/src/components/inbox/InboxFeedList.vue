@@ -153,6 +153,8 @@ function categoryBadgeStyle(category: InboxCategory): string {
       return 'bg-secondary-fixed-dim/20 text-secondary'
     case 'match':
       return 'bg-primary-container/20 text-primary'
+    case 'board':
+      return 'bg-error-container/30 text-error'
     case 'press':
       return 'bg-secondary/20 text-secondary'
     default:

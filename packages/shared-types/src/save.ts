@@ -1,5 +1,6 @@
 import type { Company } from './company'
 import type { ExchangeRates } from './finance'
+import type { LocalizedText } from './text'
 
 export interface SeasonSummary {
   championId: string
@@ -20,6 +21,40 @@ export interface SeasonSnapshot {
   summary: SeasonSummary
 }
 
+/** O que a diretoria do clube pensa do técnico. */
+export interface BoardState {
+  clubId: string
+  confidence: number // 0-100
+  weeksCritical: number // Semanas seguidas em que a demissão esteve perto
+  weeksInDebt: number // Semanas seguidas com o caixa negativo
+}
+
+export interface ManagerJobOffer {
+  clubId: string
+  clubName: string
+  reputation: number
+  budget: number
+  reason: LocalizedText
+}
+
+export interface ManagerDismissal {
+  clubId: string
+  date: string // ISO date
+  reason: 'results' | 'money' | 'season'
+}
+
+/** Ações para o elenco inteiro, uma vez por semana cada. */
+export type SquadAction = 'rest' | 'meeting' | 'medical'
+
+/** Situação do técnico na carreira. */
+export interface ManagerStatus {
+  reputation?: number // 0-100; ausente: a do clube em que começou
+  board?: BoardState
+  jobOffers?: { offers: ManagerJobOffer[]; until: string } // Até quando os clubes esperam
+  squadActions?: Partial<Record<SquadAction, string>> // Dia em que cada ação coletiva foi usada
+  dismissal?: ManagerDismissal // Sem clube até aceitar uma proposta
+}
+
 export interface Save {
   id: string
   name: string
@@ -32,5 +67,6 @@ export interface Save {
   gender: 'male' | 'female' | 'mixed'
   seasons: SeasonSnapshot[]
   companies?: Company[] // Marcas e empresas de TV da base
+  manager?: ManagerStatus // Ausente em carreiras antigas
   exchange?: ExchangeRates // Cotação do dia em que a carreira foi criada
 }

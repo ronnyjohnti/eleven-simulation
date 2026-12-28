@@ -13,6 +13,9 @@ import type {
   TransferOffer,
   TransferRecord,
 } from '@eleven/shared-types'
+import { compareCareerDates } from '../transfer/dates'
+import { planContractExpiries } from '../transfer/expiries'
+import { transferWindowOfClubs } from '../transfer/window'
 import {
   applyTrainingFatigue,
   applyWeeklyRecovery,
@@ -69,6 +72,8 @@ export interface WeekSnapshot {
   transferObligations: TransferObligation[]
   /** Brands that sponsor clubs in this career. */
   companies?: Company[]
+  /** The money ran out some weeks ago, and the squad of the managed club is not being paid. */
+  areWagesLate?: boolean
   /** Subjects of the last press conferences, so the next one brings another. */
   recentPressTopics?: string[]
 }
@@ -89,6 +94,11 @@ export interface WeekPatch {
   /** Staff whose contract ended. */
   leavingStaffIds: string[]
 }
+
+/** What a week without wages takes from the morale of each player. */
+const MORALE_LOST_WITHOUT_WAGES = 3
+/** Weekly cost of a balance below zero for the managed club, about 1% a month. */
+const OVERDRAFT_RATE = 0.0025
 
 /** A good doctor may bring an injured player back a match earlier. */
 function treatInjury(player: Player, chance: number, saveId: string, date: string): Player {
@@ -150,7 +160,13 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     userClubPlayers,
     sessions,
     coaching.trainingFatigue,
-  ).map((player) => treatInjury(player, coaching.earlyRecovery, snapshot.saveId, nextDate))
+  )
+    .map((player) => treatInjury(player, coaching.earlyRecovery, snapshot.saveId, nextDate))
+    .map((player) =>
+      snapshot.areWagesLate
+        ? { ...player, morale: Math.max(0, player.morale - MORALE_LOST_WITHOUT_WAGES) }
+        : player,
+    )
   const trainedMap = new Map(trainedPlayers.map((p) => [p.id, p]))
 
   // Mutable player map for folding match consequences
@@ -203,6 +219,11 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     })
 
     const { breakdown } = financeResult
+    // The clubs of the computer settle what they owe with their owners at the end of the season
+    const overdraft =
+      club.id === snapshot.playerClubId
+        ? Math.round(Math.max(0, -financeResult.balance) * OVERDRAFT_RATE)
+        : 0
     const entries = (lines: [category: FinanceCategory, text: string, amount: number][]) =>
       lines
         .filter(([, , amount]) => amount > 0)
@@ -233,6 +254,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ['administration', 'administration', breakdown.administration],
         ['debt', 'debtWeek', breakdown.debtPayment],
         ['interest', 'interest', breakdown.debtInterest],
+        ['interest', 'overdraft', overdraft],
       ]),
     ].slice(-MAX_FINANCE_ENTRIES_HISTORY)
 
@@ -240,7 +262,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       ...club,
       finances: {
         ...club.finances,
-        balance: financeResult.balance,
+        balance: financeResult.balance - overdraft,
         debts: hasDebtPlan ? amortizeDebts(club.finances.debts, nextDate) : club.finances.debts,
         weeklyWage: financeResult.weeklyWages,
         revenues,
@@ -281,8 +303,29 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     currentClubsById.set(c.id, c)
   }
 
+  const borrowedIds = new Set([
+    ...activeLoans
+      .filter((loan) => compareCareerDates(loan.endDate, nextDate) > 0)
+      .map(({ playerId }) => playerId),
+    ...[...currentPlayersById.values()].flatMap(({ id, loan }) =>
+      loan && compareCareerDates(loan.loanUntil, nextDate) > 0 ? [id] : [],
+    ),
+  ])
+  const contracts = planContractExpiries({
+    saveId: snapshot.saveId,
+    managedClubId: snapshot.playerClubId,
+    isManagedByHand: snapshot.careerMode !== 'coach',
+    currentDate: snapshot.currentDate,
+    date: nextDate,
+    clubs: Array.from(currentClubsById.values()),
+    players: Array.from(currentPlayersById.values()),
+    borrowedIds,
+  })
+  for (const player of contracts.players) currentPlayersById.set(player.id, player)
+  for (const club of contracts.clubs) currentClubsById.set(club.id, club)
+
   const staffContracts = planStaffContracts(staff, snapshot.playerClubId, nextDate)
-  const inboxMessages: InboxMessage[] = [...staffContracts.messages]
+  const inboxMessages: InboxMessage[] = [...staffContracts.messages, ...contracts.messages]
   const managedClub = snapshotClubsById.get(snapshot.playerClubId)
   for (const deal of managedClub ? endingDeals(managedClub, snapshot.currentDate, nextDate) : []) {
     inboxMessages.push({
@@ -317,6 +360,15 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   // 6. Scheduled Offers & Expirations
   const transferOffersToPut: TransferOffer[] = []
   for (const offer of snapshot.transferOffers) {
+    const isOpen = offer.status === 'pending' || offer.status === 'countered'
+    if (isOpen && contracts.players.some(({ id, clubId }) => id === offer.playerId && !clubId)) {
+      transferOffersToPut.push({
+        ...offer,
+        status: 'rejected',
+        responseText: localized('transfers.reasons.contractEnded'),
+      })
+      continue
+    }
     if (offer.status === 'pending' && offer.responseDeadline) {
       if (nextDateTime > new Date(offer.responseDeadline).getTime()) {
         const expiredOffer: TransferOffer = {
@@ -391,6 +443,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   // 7. AI Generated Transfer Offers
+  const windowOf = transferWindowOfClubs(snapshot.competitions, nextDate)
+  const canRegister = (club: Club) => windowOf(club).isOpen
   const existingOfferIds = new Set(snapshot.transferOffers.map((o) => o.id))
   for (const o of transferOffersToPut) existingOfferIds.add(o.id)
 
@@ -409,6 +463,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     transferOfferSeed(snapshot.saveId, nextDate),
     nextDate,
     snapshot.playerClubId,
+    canRegister,
   ).filter((o) => !existingOfferIds.has(o.id))
 
   const latestOffers = new Map(
@@ -428,6 +483,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       obligations: obligationResult.obligations,
       seed: transferOfferSeed(snapshot.saveId, nextDate),
       date: nextDate,
+      canRegister,
     }),
   )
 
@@ -593,6 +649,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     obligations: obligationResult.obligations,
     competitions: Array.from(competitionById.values()),
     matches: [...snapshot.matches.filter((m) => !playedIds.has(m.id)), ...completedMatches],
+    canRegister,
   })
   for (const { player, seller, buyer, offer } of clauses.resales) {
     currentPlayersById.set(player.id, player)

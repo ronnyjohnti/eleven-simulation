@@ -24,7 +24,8 @@ import {
 
 /** A club keeps who it bought at least this long before selling. */
 const MIN_DAYS_AT_CLUB = 180
-const WEEKLY_RESALE_CHANCE = 0.02
+/** Only the weeks of an open window count, about a third of the year. */
+const WEEKLY_RESALE_CHANCE = 0.06
 const MIN_FEE_RATIO = 0.9
 const FEE_RATIO_RANGE = 0.35
 
@@ -36,6 +37,8 @@ export interface ResalesInput {
   players: Player[]
   offers: TransferOffer[]
   obligations: TransferObligation[]
+  /** Whether the transfer window of the club is open. */
+  canRegister?: (club: Club) => boolean
 }
 
 export interface Resale {
@@ -96,6 +99,7 @@ export function planResales(input: ResalesInput): Resale[] {
         (club) =>
           club.id !== seller.id &&
           club.id !== managedClubId &&
+          (input.canRegister?.(club) ?? true) &&
           !getClubTransferBan(obligations, club.id).active,
       ),
     )

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import type {
   Save,
+  ManagerStatus,
   Competition,
   ExchangeRates,
   Club,
@@ -37,6 +38,7 @@ import {
   withMarketValue,
   withOwnVenues,
   withVenues,
+  managerReputationOf,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { createDb, getSaveDbName } from '@/db'
@@ -447,12 +449,38 @@ export const useSaveStore = defineStore('save', () => {
     await listSaves()
   }
 
-  function updateCurrentSaveDate(newDate: string, newSeasons?: Save['seasons']): void {
+  async function updateManager(changes: ManagerStatus): Promise<void> {
+    const save = currentSave.value
+    if (!save) return
+    const manager = { ...save.manager, ...changes }
+    await savesRepo.update(save.id, { manager })
+    currentSave.value = { ...save, manager }
+  }
+
+  /** The manager leaves the club, or the lack of one, behind, and takes only his name along. */
+  async function takeOverClub(clubId: string): Promise<void> {
+    const save = currentSave.value
+    if (!save) return
+    const reputation = Math.round(managerReputationOf(save.manager ?? {}, playerClub.value ?? undefined))
+    await savesRepo.update(save.id, {
+      playerClubId: clubId,
+      manager: { reputation },
+      updatedAt: new Date().toISOString(),
+    })
+    await loadSave(save.id)
+  }
+
+  function updateCurrentSaveDate(
+    newDate: string,
+    newSeasons?: Save['seasons'],
+    newManager?: ManagerStatus,
+  ): void {
     if (!currentSave.value) return
     currentSave.value = {
       ...currentSave.value,
       currentDate: newDate,
       ...(newSeasons ? { seasons: newSeasons } : {}),
+      ...(newManager ? { manager: newManager } : {}),
       updatedAt: new Date().toISOString(),
     }
   }
@@ -469,5 +497,7 @@ export const useSaveStore = defineStore('save', () => {
     importSave,
     hydrate,
     updateCurrentSaveDate,
+    updateManager,
+    takeOverClub,
   }
 })

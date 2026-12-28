@@ -238,6 +238,7 @@ export {
   type EconomyContext,
 } from './finance/economy'
 export {
+  boardStatus,
   evaluateBoardConfidence,
   fairSponsorValue,
   generateSponsorOffers,
@@ -294,7 +295,24 @@ export {
   getTacticalModifiers,
   type TacticalModifiers,
 } from './match/tactics'
+export { generateManagerJobOffers, type JobOffersInput } from './season/careerOffers'
 export {
-  generateManagerJobOffers,
-  type ManagerJobOffer,
-} from './season/careerOffers'
+  STARTING_CONFIDENCE,
+  WEEKS_TO_LATE_WAGES,
+  boardOf,
+  managerReputationOf,
+  reviewManagerSeason,
+  reviewManagerWeek,
+  type ManagerContext,
+  type ManagerUpdate,
+} from './season/board'
+export { leagueReputationChanges, withReputationChange } from './season/reputation'
+export { planContractExpiries } from './transfer/expiries'
+export {
+  defaultTransferWindows,
+  getTransferWindow,
+  transferWindowOfClubs,
+  transferWindowsOf,
+  type TransferWindowStatus,
+} from './transfer/window'
+export { injuryLength } from './match/injuries'

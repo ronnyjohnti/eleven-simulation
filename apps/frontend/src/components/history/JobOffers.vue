@@ -1,6 +1,19 @@
 <template>
   <div class="flex flex-col gap-4">
-    <p class="text-sm text-on-surface-variant">{{ t('history.jobs.hint') }}</p>
+    <div
+      v-if="dismissal"
+      class="flex gap-3 p-4 rounded-xl bg-error-container/20 border border-error/40 text-on-surface"
+      role="alert"
+    >
+      <span class="material-symbols-outlined text-error">work_off</span>
+      <div class="flex flex-col gap-1">
+        <strong class="text-sm">
+          {{ t('history.jobs.dismissed', { club: clubs.get(dismissal.clubId)?.name ?? '' }) }}
+        </strong>
+        <span class="text-xs text-on-surface-variant">{{ t('history.jobs.dismissedHint') }}</span>
+      </div>
+    </div>
+    <p v-else class="text-sm text-on-surface-variant">{{ t('history.jobs.hint') }}</p>
     <p
       v-if="offers.length === 0"
       class="bg-surface-container-low rounded-xl border border-outline-variant/15 p-10 text-center text-sm text-on-surface-variant"
@@ -51,8 +64,8 @@
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club } from '@eleven/shared-types'
-import { currencyOfCountry, type ManagerJobOffer } from '@eleven/simulation-engine'
+import type { Club, ManagerDismissal, ManagerJobOffer } from '@eleven/shared-types'
+import { currencyOfCountry } from '@eleven/simulation-engine'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -65,6 +78,7 @@ const props = defineProps<{
   clubs: Map<string, Club>
   leagueNames: Map<string, string>
   busy: boolean
+  dismissal?: ManagerDismissal | undefined
 }>()
 defineEmits<{ accept: [clubId: string] }>()
 

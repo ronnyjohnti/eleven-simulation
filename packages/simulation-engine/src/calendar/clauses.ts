@@ -23,6 +23,7 @@ export interface WeekClausesInput {
   obligations: TransferObligation[]
   competitions: Competition[]
   matches: Match[]
+  canRegister?: (club: Club) => boolean
 }
 
 export interface WeekClauses {

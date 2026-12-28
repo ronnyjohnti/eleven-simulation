@@ -234,7 +234,11 @@ describe('scout, youth, and season rollover flows', () => {
 
   it('retires a veteran at the end of the season and closes his negotiations', async () => {
     const { db, p1 } = await setupWorld()
-    const squad = Array.from({ length: 20 }, (_, index) => ({ ...p1, id: `mate_${index}` }))
+    const squad = Array.from({ length: 20 }, (_, index) => ({
+      ...p1,
+      id: `mate_${index}`,
+      contractUntil: '2027-12-31',
+    }))
     const veteran = { ...p1, id: 'veteran', name: 'Old Veteran', age: 45 }
     await db.table('players').bulkPut([...squad, veteran])
     await db.table('youth_players').bulkPut([

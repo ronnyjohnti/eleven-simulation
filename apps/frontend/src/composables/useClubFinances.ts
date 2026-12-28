@@ -2,6 +2,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { BroadcastDeal, Club, Competition, Player, Sponsorship, Venue } from '@eleven/shared-types'
 import {
   economyContext,
+  boardOf,
+  boardStatus,
   evaluateBoardConfidence,
   getActiveClauses,
   leagueOfClub,
@@ -80,7 +82,10 @@ export function useClubFinances() {
     const total = league.value?.clubIds.length ?? 20
     const index = (league.value?.standings ?? []).findIndex((row) => row.clubId === clubId.value)
     const position = index >= 0 ? index + 1 : Math.ceil(total / 2)
-    return { ...evaluateBoardConfidence(club.value, position, total), position, total }
+    const report = evaluateBoardConfidence(club.value, position, total)
+    // The trust that the weeks built; the table alone only gives the direction
+    const { confidence } = boardOf(saveStore.currentSave?.manager ?? {}, clubId.value)
+    return { ...report, confidence, status: boardStatus(confidence), position, total }
   })
 
   async function load() {

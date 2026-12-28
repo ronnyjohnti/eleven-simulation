@@ -198,6 +198,32 @@ describe('contracts & loans store flows', () => {
     ).rejects.toThrow()
   })
 
+  it('buys from other clubs only in the window, and signs nobody with the money below zero', async () => {
+    const { db } = await seedSave()
+    const transferStore = useTransferStore()
+    const offer: TransferOffer = {
+      id: 'offer_window',
+      playerId: 'p_loan',
+      fromClubId: 'user_club',
+      toClubId: 'ai_club',
+      type: 'permanent',
+      fee: 100_000,
+      salary: 40_000,
+      contractYears: 2,
+      status: 'pending',
+      date: '2026-05-10',
+    }
+    await expect(transferStore.sendOffer(offer)).rejects.toMatchObject({
+      text: { key: 'errors.windowClosed' },
+    })
+    const club = (await db.table<Club>('clubs').get('user_club'))!
+    await db.table('clubs').put({ ...club, finances: { ...club.finances, balance: -1 } })
+    await transferStore.releaseClubPlayer('p_own')
+    await expect(
+      transferStore.sendOffer({ ...offer, playerId: 'p_own', toClubId: '', fee: 0 }),
+    ).rejects.toMatchObject({ text: { key: 'errors.signingsInDebt' } })
+  })
+
   it('does not release a player who belongs to another club', async () => {
     const { db } = await seedSave()
     const loan = {

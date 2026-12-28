@@ -2,9 +2,10 @@ import type { TitleType } from './club'
 import type { CompetitionDeal } from './company'
 import type { CurrencyCode, LeagueBroadcast } from './finance'
 
+/** Período em que os clubes podem registrar jogadores; os dias são `MM-DD`. */
 export interface TransferWindow {
-  start: string // ISO date
-  end: string // ISO date
+  start: string
+  end: string
 }
 
 export type CompetitionFormat =
@@ -138,7 +139,7 @@ export interface CompetitionRules {
   foreignPlayerLimit: number | null
   maxRegisteredPlayers?: number // Máximo de inscritos
   squadNumberingRule?: 'free' | '1_to_99' | '1_to_25' | 'strict_starting_11' // Regra de numeração
-  transferWindows: TransferWindow[]
+  transferWindows: TransferWindow[] // Vazio: as janelas usuais do calendário da liga
   promotionSpots: number
   relegationSpots: number
   continentalSpots?: number // Quantidade de classificados para continentais

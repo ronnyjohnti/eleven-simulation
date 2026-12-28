@@ -4,6 +4,7 @@ import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
   Club,
+  Competition,
   InboxMessage,
   LocalizedText,
   Player,
@@ -39,6 +40,7 @@ import {
   processExpiredLoans,
   renegotiateTransferObligation,
   rescaleSchedule,
+  transferWindowOfClubs,
   validatePaymentSchedule,
   type ContractRenewalResult,
 } from '@eleven/simulation-engine'
@@ -47,6 +49,7 @@ import { useSaveStore } from './useSaveStore'
 
 type TransferDatabase = Dexie & {
   clubs: Table<Club, string>
+  competitions: Table<Competition, string>
   players: Table<Player, string>
   transfer_offers: Table<TransferOffer, string>
   transfers: Table<TransferRecord, string>
@@ -92,6 +95,26 @@ function banError(ban: TransferBanStatus): LocalizedError {
     localized(ban.jurisdiction === 'fifa' ? 'errors.transferBanFifa' : 'errors.transferBanFederation'),
     `Transfer registration blocked: club has an active transfer ban (${ban.jurisdiction})`,
   )
+}
+
+/** A club registers players of other clubs only in its window, and the managed one with money. */
+async function assertCanSign(
+  db: TransferDatabase,
+  buyer: Club,
+  date: string,
+  fromClub = true,
+): Promise<void> {
+  const isManaged = buyer.id === useSaveStore().currentSave?.playerClubId
+  if (isManaged && buyer.finances.balance < 0) {
+    throw new LocalizedError(localized('errors.signingsInDebt'))
+  }
+  if (!fromClub) return
+  const window = transferWindowOfClubs(await db.competitions.toArray(), date)(buyer)
+  if (!window.isOpen) {
+    throw new LocalizedError(
+      localized('errors.windowClosed', { club: buyer.name, date: { date: window.changesOn } }),
+    )
+  }
 }
 
 /** Replaces the club's answer, including one saved in the format of older saves. */
@@ -333,6 +356,8 @@ export const useTransferStore = defineStore('transfer', () => {
   async function signFreeAgent(offer: TransferOffer): Promise<void> {
     const db = getDb()
     const signed: TransferOffer = { ...withResponse(offer), fee: 0, status: 'accepted' }
+    const club = await db.clubs.get(offer.fromClubId)
+    if (club) await assertCanSign(db, club, offer.date, false)
     await db.transaction(
       'rw',
       [db.clubs, db.players, db.transfer_offers, db.transfers, db.transfer_obligations],
@@ -404,6 +429,7 @@ export const useTransferStore = defineStore('transfer', () => {
     if (ban.active) {
       throw banError(ban)
     }
+    await assertCanSign(db, buyer, offer.date)
 
     let schedule = offer.paymentSchedule
     if (offer.fee > 0) {
@@ -492,6 +518,7 @@ export const useTransferStore = defineStore('transfer', () => {
     if (ban.active) {
       throw banError(ban)
     }
+    await assertCanSign(db, buyer, useSaveStore().currentSave?.currentDate ?? offer.date)
 
     if (offer.type !== 'loan') {
       const interest = evaluatePlayerInterest(player, buyer, offer.salary)

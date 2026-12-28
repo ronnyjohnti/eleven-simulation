@@ -8,6 +8,7 @@ import {
   getDisciplineRules,
   getMatchSuspensions,
   localized,
+  LocalizedError,
   settleCup,
   editionsOf,
   matchesByCompetition,
@@ -146,8 +147,14 @@ export const useCalendarStore = defineStore('calendar', () => {
         read: false,
         actionRoute: GAME_ROUTES.COMPETITIONS,
       })
+      // Only who was hurt now, not everyone still recovering
+      const injuredBefore = new Map(
+        matchPlayers.map((p) => [p.id, p.injuryMatchesRemaining ?? 0]),
+      )
       const injured = updatedPlayers.filter(
-        (p) => p.clubId === playerClubId && (p.injuryMatchesRemaining ?? 0) > 0,
+        (p) =>
+          p.clubId === playerClubId &&
+          (p.injuryMatchesRemaining ?? 0) > (injuredBefore.get(p.id) ?? 0),
       )
       for (const p of injured) {
         inboxItems.push({
@@ -249,21 +256,23 @@ export const useCalendarStore = defineStore('calendar', () => {
     const db = activeDb.value
     if (!save || !db) throw new Error('No active save is available')
     if (isAdvancing.value) return null
+    if (save.manager?.dismissal) throw new LocalizedError(localized('errors.withoutClub'))
 
     isAdvancing.value = true
     try {
-      const { matchId, nextDate, season } = await runWeek(db, save)
-      if (nextDate || season) {
+      const { matchId, nextDate, season, manager } = await runWeek(db, save)
+      if (nextDate || season || manager) {
         const currentDate = nextDate ?? save.currentDate
         const seasons = season ? [...save.seasons, season] : undefined
         await savesRepo.update(save.id, {
           currentDate,
           updatedAt: new Date().toISOString(),
           ...(seasons ? { seasons } : {}),
+          ...(manager ? { manager } : {}),
         })
         await Promise.all([refreshPlayerClub(), loadMatches()])
         // Last, since the screens load again when the date changes
-        saveStore.updateCurrentSaveDate(currentDate, seasons)
+        saveStore.updateCurrentSaveDate(currentDate, seasons, manager)
       } else {
         await loadMatches()
       }

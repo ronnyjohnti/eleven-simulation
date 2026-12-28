@@ -85,7 +85,7 @@ function describeLeague(league: DatabaseLeagueDefinition, exchange: ExchangeRate
           league.foreignPlayerLimit,
           league.country === 'BRA' ? BRAZIL_FOREIGN_PLAYER_LIMIT : 10,
         ),
-        transferWindows: [],
+        transferWindows: league.transferWindows ?? [],
         promotionSpots: places(league.promotionSpots, isSerieB ? 4 : 0),
         relegationSpots: places(league.relegationSpots, isSerieA || isSerieB ? 4 : 2),
         ...(league.continentalSpots !== undefined

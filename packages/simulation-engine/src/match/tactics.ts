@@ -320,12 +320,15 @@ export function createTeamMatchInput(
   competitionId: string,
   tacticsOverride?: TacticalSetup | null,
 ): { clubId: string; tactics: TacticalSetup; players: Player[] } {
-  const availablePlayers = roster.filter(
-    (player) =>
-      player.clubId === clubId &&
-      !player.injuryMatchesRemaining &&
-      getSuspension(player, competitionId) === 0,
+  const allowed = roster.filter(
+    (player) => player.clubId === clubId && getSuspension(player, competitionId) === 0,
   )
+  const fit = allowed.filter((player) => !player.injuryMatchesRemaining)
+  // Without eleven fit players, who is closest to recovering plays hurt
+  const hurt = allowed
+    .filter((player) => player.injuryMatchesRemaining)
+    .sort((a, b) => a.injuryMatchesRemaining! - b.injuryMatchesRemaining!)
+  const availablePlayers = [...fit, ...hurt.slice(0, Math.max(0, 11 - fit.length))]
   if (availablePlayers.length < 11) {
     throw new LocalizedError(
       localized('errors.fewPlayers'),

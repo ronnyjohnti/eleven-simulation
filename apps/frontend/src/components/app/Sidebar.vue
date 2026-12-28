@@ -86,7 +86,10 @@
           </div>
           <div class="flex flex-col min-w-0">
             <span class="font-label-md text-xs text-on-surface truncate">{{ displayName }}</span>
-            <span class="font-label-xs text-[10px] text-primary">{{ t('sidebar.activeContract') }}</span>
+            <span v-if="saveStore.currentSave?.manager?.dismissal" class="font-label-xs text-[10px] text-error">
+              {{ t('sidebar.withoutClub') }}
+            </span>
+            <span v-else class="font-label-xs text-[10px] text-primary">{{ t('sidebar.activeContract') }}</span>
           </div>
         </div>
         <button
@@ -106,6 +109,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useSaveStore } from '@/stores/useSaveStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 
 interface Props {
@@ -126,6 +130,7 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
+const saveStore = useSaveStore()
 const route = useRoute()
 const liveMatch = useLiveMatchStore()
 

@@ -581,7 +581,9 @@
         </button>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+          class="px-3.5 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          :disabled="usedActions.includes('rest')"
+          :title="usedActions.includes('rest') ? t('squad.squadActions.onceAWeek') : undefined"
           @click="$emit('apply-collective-rest')"
         >
           <span class="material-symbols-outlined text-[16px] text-primary">bedtime</span>
@@ -589,7 +591,9 @@
         </button>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+          class="px-3.5 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          :disabled="usedActions.includes('meeting')"
+          :title="usedActions.includes('meeting') ? t('squad.squadActions.onceAWeek') : undefined"
           @click="$emit('apply-team-meeting')"
         >
           <span class="material-symbols-outlined text-[16px] text-secondary">forum</span>
@@ -597,7 +601,9 @@
         </button>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+          class="px-3.5 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          :disabled="usedActions.includes('medical')"
+          :title="usedActions.includes('medical') ? t('squad.squadActions.onceAWeek') : undefined"
           @click="$emit('apply-medical-review')"
         >
           <span class="material-symbols-outlined text-[16px] text-tertiary-container">medical_services</span>
@@ -633,7 +639,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { sumHistory } from '@eleven/simulation-engine'
-import type { Club, Player } from '@eleven/shared-types'
+import type { Club, Player, SquadAction } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
 import { formatMonthYear } from '@/utils/formatters'
 import PositionBadge from '@/components/app/PositionBadge.vue'
@@ -650,6 +656,7 @@ const props = defineProps<{
   players: Player[]
   nextOpponentClub: Club | null
   nextMatchIsAway: boolean
+  usedActions: SquadAction[]
 }>()
 
 const emit = defineEmits<{

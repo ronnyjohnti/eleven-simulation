@@ -9,6 +9,7 @@ import type {
   LeagueBroadcast,
   TitleType,
   Venue,
+  TransferWindow,
 } from '@eleven/shared-types'
 import { COPA_DO_BRASIL } from './brazil-cup-clubs'
 import { leagueBroadcast } from './finances'
@@ -34,6 +35,7 @@ export interface DatabaseLeagueDefinition {
   currency?: CurrencyCode // Moeda dos prêmios; sem ela, a do país
   broadcast?: LeagueBroadcast | undefined // Na moeda da liga; sem ele, a renda fixa do clube cobre a TV
   season?: CompetitionSeason // Sem ela, o ano civil
+  transferWindows?: TransferWindow[] // Sem elas, as usuais do calendário da liga
   titleType?: TitleType // Sem ele, nacional
   deals?: CompetitionDeal[] // Patrocínio; a TV fica em `broadcast`
   clubIds: string[]

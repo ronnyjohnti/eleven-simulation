@@ -147,6 +147,7 @@ const filterOptions = computed<Array<{ value: 'all' | InboxCategory; label: stri
   { value: 'medical', label: t('inbox.categories.medical') },
   { value: 'finance', label: t('inbox.categories.finance') },
   { value: 'scout', label: t('inbox.categories.scout') },
+  { value: 'board', label: t('inbox.categories.board') },
 ])
 
 function categoryLabel(category: InboxCategory): string {
@@ -167,6 +168,8 @@ function iconStyle(category: InboxCategory): { icon: string; box: string; text: 
       return { icon: 'payments', box: 'bg-primary/15', text: 'text-primary' }
     case 'scout':
       return { icon: 'radar', box: 'bg-secondary/15', text: 'text-secondary' }
+    case 'board':
+      return { icon: 'gavel', box: 'bg-error/15', text: 'text-error' }
     case 'locker_room':
       return { icon: 'forum', box: 'bg-tertiary-container/15', text: 'text-tertiary-container' }
     default:

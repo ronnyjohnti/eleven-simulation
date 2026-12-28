@@ -8,7 +8,7 @@
         </span>
         <span class="text-outline font-label-xs text-xs">•</span>
         <span class="text-on-surface-variant font-label-xs text-xs">
-          {{ t('squad.windowClosed') }}
+          {{ label }}<template v-if="change"> ({{ change }})</template>
         </span>
       </div>
       <h1 class="font-headline-lg text-2xl lg:text-3xl text-on-surface tracking-tight font-semibold">
@@ -56,6 +56,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useTransferWindow } from '@/composables/useTransferWindow'
 
 defineProps<{
   seasonLabel: string
@@ -70,4 +71,5 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { label, change } = useTransferWindow()
 </script>

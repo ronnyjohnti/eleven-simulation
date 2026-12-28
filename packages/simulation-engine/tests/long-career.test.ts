@@ -199,7 +199,13 @@ function playCareer(): SeasonReport[] {
     let minStarterFitness = 100
     let weeks = 0
 
-    while (world.list(world.matches).some((m) => m.status === 'scheduled')) {
+    // A final commanded by the manager only gives a champion in the week after it
+    const isOver = () =>
+      world.list(world.matches).every((m) => m.status !== 'scheduled') &&
+      currentSeasonCompetitions(world.list(world.competitions)).every(
+        ({ type, championId }) => type !== 'cup' || championId,
+      )
+    while (!isOver()) {
       if (++weeks > 60) throw new Error(`Season ${year} never finishes`)
       const patch = planWeek({
         saveId: 'long-career',

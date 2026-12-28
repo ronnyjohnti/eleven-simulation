@@ -192,9 +192,15 @@ async function advanceWeek() {
       return
     }
 
+    const openOffers = () => router.push({ name: 'history', query: { tab: 'jobs' } })
+    if (saveStore.currentSave?.manager?.dismissal) {
+      await openOffers()
+      return
+    }
     const seasons = saveStore.currentSave?.seasons.length
     const liveMatchId = await calendarStore.advanceWeek()
-    if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history' })
+    if (saveStore.currentSave?.manager?.dismissal) await openOffers()
+    else if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history' })
     if (liveMatchId) {
       liveMatch.prepareMatch()
       await router.push({ name: 'match', params: { id: liveMatchId } })

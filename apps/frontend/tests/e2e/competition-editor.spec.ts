@@ -159,6 +159,30 @@ test('the list of competitions is filtered, and names are searched instead of ty
   await expect(page.locator('[data-competition="br-serie-a"]')).toContainText('19 clubes')
 })
 
+test('a league says when its clubs may register players', async ({ page }, testInfo) => {
+  await openRealWorldInEditor(page)
+  await page.locator('[data-competition="br-serie-a"]').click()
+  await page.getByRole('tab', { name: /Regras/ }).last().click()
+  const closes = page.getByLabel('Fecha em')
+  await expect(closes.first()).toHaveValue('05/03')
+  await closes.first().fill('20/04')
+  await closes.first().blur()
+  await closes.last().fill('99/99')
+  await closes.last().blur()
+  await expect(closes.last()).toHaveValue('02/09')
+  await shot(page, 'windows')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Exportar JSON (.json)' }).click()
+  const file = testInfo.outputPath('patch.json')
+  await (await download).saveAs(file)
+  const { database } = JSON.parse(readFileSync(file, 'utf8'))
+  const league = database.leagues.find(({ id }: { id: string }) => id === 'br-serie-a')
+  expect(league.transferWindows).toEqual([
+    { start: '01-01', end: '04-20' },
+    { start: '07-10', end: '09-02' },
+  ])
+})
+
 test('a patch opened in the editor keeps its images when it is exported', async ({
   page,
 }, testInfo) => {

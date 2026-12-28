@@ -137,6 +137,7 @@ const filterTabs = computed(() => [
   { id: 'finance' as const, label: t('inbox.categories.finance'), count: messages.value.filter((m) => m.category === 'finance').length, dotClass: 'bg-tertiary-container' },
   { id: 'scout' as const, label: t('inbox.categories.scout'), count: messages.value.filter((m) => m.category === 'scout').length, dotClass: 'bg-tertiary' },
   { id: 'match' as const, label: t('inbox.categories.match'), count: messages.value.filter((m) => m.category === 'match').length, dotClass: 'bg-primary' },
+  { id: 'board' as const, label: t('inbox.categories.board'), count: messages.value.filter((m) => m.category === 'board').length, dotClass: 'bg-error' },
   { id: 'press' as const, label: t('inbox.categories.press'), count: messages.value.filter((m) => m.category === 'press').length, dotClass: 'bg-secondary' },
 ])
 

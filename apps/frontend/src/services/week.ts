@@ -1,5 +1,6 @@
 import {
   LocalizedError,
+  WEEKS_TO_LATE_WAGES,
   competitionsToRenew,
   createLiveMatch,
   currentSeasonCompetitions,
@@ -8,10 +9,11 @@ import {
   planSeasonRollover,
   planWeek,
   pressTopicOf,
+  reviewManagerWeek,
   scheduledClubMatchesBefore,
   type WeekSnapshot,
 } from '@eleven/simulation-engine'
-import type { Competition, Match, Save, SeasonSnapshot } from '@eleven/shared-types'
+import type { Competition, ManagerStatus, Match, Save, SeasonSnapshot } from '@eleven/shared-types'
 import type { SaveDatabase } from '@/db/saveDatabase'
 import { compareMessages, stampArrival } from '@/utils/inboxOrder'
 import { getCurrentMatches, putMatches, putPlayersWithoutOldSeasons } from './match-storage'
@@ -26,6 +28,8 @@ export interface WeekOutcome {
   nextDate?: string
   /** Season of the manager's league that ended, which he sees before the next one begins. */
   season?: SeasonSnapshot
+  /** How the manager stands now; with a dismissal, the week does not pass. */
+  manager?: ManagerStatus
 }
 
 /**
@@ -58,7 +62,7 @@ export async function advanceCareer(
   if (renewed.length > 0) {
     // The manager stops to see how the season ended before the new one begins
     const season = await renewSeasons(db, save, competitions)
-    if (season) return { season }
+    if (season) return season
     competitions = await db.competitions.toArray()
     matches = await getCurrentMatches(db, competitions)
     world = readWorld(db, save)
@@ -112,6 +116,19 @@ async function playWeek(
   olderSetup: string | null,
 ): Promise<WeekOutcome> {
   const { trainingPlan } = world
+  const review = reviewManagerWeek({
+    saveId: save.id,
+    date: save.currentDate,
+    careerMode: save.careerMode,
+    managedClubId: save.playerClubId,
+    clubs: world.clubs,
+    competitions: world.competitions,
+    status: save.manager ?? {},
+  })
+  if (review.status.dismissal) {
+    await db.inbox_messages.bulkPut(stampArrival(review.messages))
+    return { manager: review.status }
+  }
   const savedTactics = await getSavedTactics(
     db,
     save.playerClubId,
@@ -133,6 +150,7 @@ async function playWeek(
     ...(save.companies ? { companies: save.companies } : {}),
     transferOffers: world.offers,
     transferObligations: world.obligations,
+    areWagesLate: (review.status.board?.weeksInDebt ?? 0) >= WEEKS_TO_LATE_WAGES,
     recentPressTopics: world.inbox
       .sort(compareMessages)
       .flatMap((message) => pressTopicOf(message) ?? [])
@@ -193,13 +211,16 @@ async function playWeek(
       if (patch.transfersToPut.length > 0) {
         await db.transfers.bulkPut(patch.transfersToPut)
       }
-      if (patch.inboxMessages.length > 0) {
-        await db.inbox_messages.bulkPut(stampArrival(patch.inboxMessages))
-      }
+      const messages = [...review.messages, ...patch.inboxMessages]
+      if (messages.length > 0) await db.inbox_messages.bulkPut(stampArrival(messages))
     },
   )
 
-  return { nextDate: patch.nextDate, ...(patch.userMatchId ? { matchId: patch.userMatchId } : {}) }
+  return {
+    nextDate: patch.nextDate,
+    manager: review.status,
+    ...(patch.userMatchId ? { matchId: patch.userMatchId } : {}),
+  }
 }
 
 /** Begins the next season of every competition whose day has come. */
@@ -207,7 +228,7 @@ async function renewSeasons(
   db: SaveDatabase,
   save: Save,
   competitions: Competition[],
-): Promise<SeasonSnapshot | undefined> {
+): Promise<Pick<WeekOutcome, 'season' | 'manager'> | undefined> {
   const [clubs, players, matches, youthPlayers] = await Promise.all([
     db.clubs.toArray(),
     db.players.toArray(),
@@ -224,6 +245,7 @@ async function renewSeasons(
     players,
     matches,
     youthPlayers,
+    ...(save.manager ? { manager: save.manager } : {}),
   })
   if (!patch) return undefined
 
@@ -265,5 +287,10 @@ async function renewSeasons(
       }
     },
   )
-  return patch.seasonSnapshot
+  return (
+    patch.seasonSnapshot && {
+      season: patch.seasonSnapshot,
+      ...(patch.manager ? { manager: patch.manager } : {}),
+    }
+  )
 }

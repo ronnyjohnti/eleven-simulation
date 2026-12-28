@@ -83,6 +83,7 @@
         :clubs="clubs"
         :league-names="leagueNames"
         :busy="switching"
+        :dismissal="manager.dismissal"
         @accept="acceptJobOffer"
       />
     </div>
@@ -96,8 +97,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Player } from '@eleven/shared-types'
 import {
   currentSeasonCompetitions,
-  generateManagerJobOffers,
-  hashSeed,
+  managerReputationOf,
 } from '@eleven/simulation-engine'
 import KpiTile from '@/components/app/KpiTile.vue'
 import PageHeader from '@/components/app/PageHeader.vue'
@@ -108,7 +108,6 @@ import PageShell from '@/components/base/PageShell.vue'
 import CareerTable from '@/components/history/CareerTable.vue'
 import JobOffers from '@/components/history/JobOffers.vue'
 import SeasonCard from '@/components/history/SeasonCard.vue'
-import savesRepo from '@/db/applicationRepos/savesRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
@@ -117,7 +116,6 @@ import { useSaveStore } from '@/stores/useSaveStore'
 import { careerSeasons } from '@/utils/careerHistory'
 import { errorText } from '@/utils/gameText'
 
-const REPUTATION_PER_TITLE = 3
 const TABS = [
   { id: 'career', icon: 'timeline' },
   { id: 'seasons', icon: 'emoji_events' },
@@ -161,11 +159,9 @@ const bestPosition = computed(() => {
   )
   return positions.length > 0 ? Math.min(...positions) : null
 })
+const manager = computed(() => saveStore.currentSave?.manager ?? {})
 const reputation = computed(() =>
-  Math.min(
-    99,
-    (saveStore.playerClub?.reputation ?? 65) + titles.value.length * REPUTATION_PER_TITLE,
-  ),
+  Math.round(managerReputationOf(manager.value, saveStore.playerClub ?? undefined)),
 )
 
 const leagueNames = computed(
@@ -177,11 +173,10 @@ const leagueNames = computed(
     ),
 )
 const jobOffers = computed(() => {
-  const save = saveStore.currentSave
-  if (!save) return []
-  // The same clubs keep calling for the whole month
-  const seed = hashSeed(`${save.id}:${save.currentDate.slice(0, 7)}:jobs`)
-  return generateManagerJobOffers(clubId.value, reputation.value, [...clubs.value.values()], seed)
+  const { jobOffers: calls, dismissal } = manager.value
+  const today = saveStore.currentSave?.currentDate.slice(0, 10) ?? ''
+  // Who lost the job may take as long as he wants
+  return calls && (dismissal || calls.until >= today) ? calls.offers : []
 })
 
 async function load() {
@@ -198,17 +193,11 @@ async function load() {
 }
 
 async function acceptJobOffer(newClubId: string) {
-  const save = saveStore.currentSave
-  if (!save) return
   switching.value = true
   error.value = ''
   feedback.value = ''
   try {
-    await savesRepo.update(save.id, {
-      playerClubId: newClubId,
-      updatedAt: new Date().toISOString(),
-    })
-    await saveStore.loadSave(save.id)
+    await saveStore.takeOverClub(newClubId)
     await calendarStore.loadMatches()
     feedback.value = t('history.tookOver', { club: clubs.value.get(newClubId)?.name ?? newClubId })
   } catch (cause) {

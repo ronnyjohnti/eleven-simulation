@@ -232,6 +232,9 @@ export function signSponsorDeal(club: Club, offer: Sponsorship, currentDate: str
   }
 }
 
+export const boardStatus = (confidence: number): BoardConfidenceReport['status'] =>
+  confidence >= 60 ? 'secure' : confidence >= 40 ? 'warning' : 'critical'
+
 export function evaluateBoardConfidence(
   club: Club,
   position: number,
@@ -251,14 +254,14 @@ export function evaluateBoardConfidence(
   }
 
   const diff = targetMaxPosition - safePos
-  const confidence = Math.max(15, Math.min(100, 72 + diff * 6))
-  const status: BoardConfidenceReport['status'] =
-    confidence >= 60 ? 'secure' : confidence >= 40 ? 'warning' : 'critical'
+  // The last place is a disaster for any club, whatever its goal
+  const step = diff < 0 ? Math.max(6, 52 / Math.max(1, safeTeams - targetMaxPosition)) : 6
+  const confidence = Math.max(15, Math.min(100, 72 + diff * step))
 
   return {
     target,
     targetMaxPosition,
     confidence,
-    status,
+    status: boardStatus(confidence),
   }
 }

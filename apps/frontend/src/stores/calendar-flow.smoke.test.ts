@@ -6,6 +6,7 @@ import type { Club, Competition, Match, Player, Save } from '@eleven/shared-type
 import {
   calculateWeeklyFinances,
   simulateMatch,
+  injuryLength,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useCalendarStore } from './useCalendarStore'
@@ -279,7 +280,9 @@ describe('calendar save flow', () => {
     const playersTable = activeDatabase.table('players') as Dexie.Table<Player, string>
     const affectedPlayerAfterMatch = await playersTable.get(affectedPlayer.id)
     expect(affectedPlayerAfterMatch?.fitness).toBe(72)
-    expect(affectedPlayerAfterMatch?.injuryMatchesRemaining).toBe(1)
+    expect(affectedPlayerAfterMatch?.injuryMatchesRemaining).toBe(
+      injuryLength(liveMatch.id, affectedPlayer.id),
+    )
     expect(affectedPlayerAfterMatch?.discipline?.['br-serie-a']?.suspensionMatchesRemaining).toBe(1)
     expect(affectedPlayerAfterMatch?.history[0]).toMatchObject({
       appearances: 1,

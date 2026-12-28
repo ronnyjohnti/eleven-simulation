@@ -29,11 +29,12 @@ export function generateAIOffers(
   seed: number,
   date = new Date().toISOString(),
   managedClubId?: string,
+  canRegister: (club: Club) => boolean = () => true,
 ): TransferOffer[] {
   const rng = new SeededRandom(seed)
   const offers: TransferOffer[] = []
 
-  const buyers = clubs.filter((c) => c.aiProfile.type === 'buyer')
+  const buyers = clubs.filter((c) => c.aiProfile.type === 'buyer' && canRegister(c))
 
   // pick up to 5 random seller players as targets
   const clubIds = new Set<string | null>(clubs.map((club) => club.id))
@@ -103,12 +104,15 @@ export interface ListedPlayerMarket {
   obligations: TransferObligation[]
   seed: number
   date: string
+  /** Whether the transfer window of the club is open. */
+  canRegister?: (club: Club) => boolean
 }
 
 /** Offers for the players their club put on the market, by any club that can pay. */
 export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferOffer[] {
   const { clubs, players, obligations, date } = input
   const today = toCareerDateKey(date)
+  const buyers = clubs.filter(input.canRegister ?? (() => true))
   return players.flatMap((player) => {
     const seller = clubs.find((club) => club.id === player.clubId)
     if (!seller || !player.listedFor?.length) return []
@@ -133,7 +137,7 @@ export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferO
     })
 
     if (type === 'loan') {
-      const borrowers = clubs.filter(
+      const borrowers = buyers.filter(
         (club) =>
           club.id !== seller.id && club.reputation <= seller.reputation + LOAN_REPUTATION_MARGIN,
       )
@@ -166,7 +170,7 @@ export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferO
       salary: Math.round(player.salary * (1.1 + rng.next() * 0.3)),
       contractYears: rng.nextInt(2, 4),
     }
-    for (const buyer of rng.shuffle(clubs.filter((club) => club.id !== seller.id))) {
+    for (const buyer of rng.shuffle(buyers.filter((club) => club.id !== seller.id))) {
       const offer = { ...offerFrom(buyer), ...terms }
       if (canAffordOffer(buyer, obligations, offer)) return [offer]
       const inParts = { ...offer, paymentSchedule: yearlySchedule(fee, today, offer.id) }

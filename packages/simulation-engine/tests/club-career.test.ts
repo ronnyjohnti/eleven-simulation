@@ -128,7 +128,14 @@ describe('generateManagerJobOffers', () => {
       makeClub({ id: 'c5', name: 'Muito Fraco', reputation: 20 }),
     ]
 
-    const offers = generateManagerJobOffers('c1', 75, clubs, 42)
+    const offers = generateManagerJobOffers({
+      currentClub: clubs[0],
+      managerReputation: 78,
+      clubs,
+      seed: 42,
+      count: 3,
+      kind: 'any',
+    })
     expect(offers).toHaveLength(3)
     expect(offers.every((o) => o.clubId !== 'c1' && o.clubId !== 'c5')).toBe(true)
   })

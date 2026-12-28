@@ -79,30 +79,37 @@
       </EditorBlock>
     </div>
 
-    <div v-else-if="tab === 'rules'" class="fields">
-      <EditorNumber
-        :label="t('patchEditor.leagues.foreignPlayerLimit')"
-        :model-value="league.foreignPlayerLimit"
-        :placeholder="t('patchEditor.fields.noLimit')"
-        :max="30"
-        @update:model-value="assignOptional(league, 'foreignPlayerLimit', $event)"
+    <div v-else-if="tab === 'rules'" class="flex flex-col gap-5">
+      <div class="fields">
+        <EditorNumber
+          :label="t('patchEditor.leagues.foreignPlayerLimit')"
+          :model-value="league.foreignPlayerLimit"
+          :placeholder="t('patchEditor.fields.noLimit')"
+          :max="30"
+          @update:model-value="assignOptional(league, 'foreignPlayerLimit', $event)"
+        />
+        <EditorNumber
+          :label="t('patchEditor.leagues.maxRegisteredPlayers')"
+          :model-value="league.maxRegisteredPlayers"
+          :min="11"
+          :max="99"
+          placeholder="35"
+          @update:model-value="assignOptional(league, 'maxRegisteredPlayers', $event)"
+        />
+        <label class="field">
+          {{ t('patchEditor.leagues.squadNumberingRule') }}
+          <select v-model="league.squadNumberingRule">
+            <option value="free">{{ t('patchEditor.fields.numbersFree') }}</option>
+            <option value="1_to_25">{{ t('patchEditor.fields.numbersTo25') }}</option>
+            <option value="strict_starting_11">{{ t('patchEditor.fields.numbersFixed') }}</option>
+          </select>
+        </label>
+      </div>
+      <EditorTransferWindows
+        :model-value="league.transferWindows"
+        :season="league.season"
+        @update:model-value="assignOptional(league, 'transferWindows', $event)"
       />
-      <EditorNumber
-        :label="t('patchEditor.leagues.maxRegisteredPlayers')"
-        :model-value="league.maxRegisteredPlayers"
-        :min="11"
-        :max="99"
-        placeholder="35"
-        @update:model-value="assignOptional(league, 'maxRegisteredPlayers', $event)"
-      />
-      <label class="field">
-        {{ t('patchEditor.leagues.squadNumberingRule') }}
-        <select v-model="league.squadNumberingRule">
-          <option value="free">{{ t('patchEditor.fields.numbersFree') }}</option>
-          <option value="1_to_25">{{ t('patchEditor.fields.numbersTo25') }}</option>
-          <option value="strict_starting_11">{{ t('patchEditor.fields.numbersFixed') }}</option>
-        </select>
-      </label>
     </div>
 
     <div v-else class="flex flex-col gap-5">
@@ -154,6 +161,7 @@ import EditorDetailHeader from './EditorDetailHeader.vue'
 import EditorNumber from './EditorNumber.vue'
 import EditorSeasonFields from './EditorSeasonFields.vue'
 import EditorTitleType from './EditorTitleType.vue'
+import EditorTransferWindows from './EditorTransferWindows.vue'
 
 const PRIZES = ['champion', 'runnerUp', 'participation'] as const
 /** Places a league may give, with the most of each. */

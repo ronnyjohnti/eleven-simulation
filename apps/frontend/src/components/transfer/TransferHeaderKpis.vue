@@ -14,24 +14,26 @@
     </div>
 
     <div
-      v-else
+      v-else-if="status"
       class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 p-4 rounded-lg bg-surface-container-low border border-outline-variant"
     >
       <div class="flex items-center gap-3 flex-wrap">
-        <div class="flex items-center gap-2 px-3 py-1 rounded bg-primary/10 border border-primary/40 text-primary">
-          <span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-pulse"></span>
+        <div
+          class="flex items-center gap-2 px-3 py-1 rounded border"
+          :class="
+            isOpen
+              ? 'bg-primary/10 border-primary/40 text-primary'
+              : 'bg-surface-container-highest border-outline-variant text-on-surface-variant'
+          "
+        >
+          <span class="material-symbols-outlined text-[16px]">{{ isOpen ? 'lock_open' : 'lock' }}</span>
           <span class="text-label-xs font-label-xs uppercase tracking-wider font-bold">
-            {{ t('transfers.windowOpen') }}
+            {{ windowLabel }}
           </span>
         </div>
         <span class="text-body-sm font-body-sm text-on-surface-variant">
-          {{ t('transfers.windowRemaining', { days: daysRemaining }) }}
+          {{ isOpen ? windowChange : `${windowChange}. ${t('transfers.windowClosedHint')}` }}
         </span>
-      </div>
-
-      <div class="flex items-center gap-2 text-label-xs font-label-xs text-secondary">
-        <span class="material-symbols-outlined text-[16px]">verified</span>
-        <span>TMS Online</span>
       </div>
     </div>
 
@@ -125,6 +127,7 @@ import { useI18n } from 'vue-i18n'
 import type { TransferBanStatus } from '@eleven/shared-types'
 import MeterBar from '@/components/app/MeterBar.vue'
 import { useTransferBudget } from '@/composables/useTransferBudget'
+import { useTransferWindow } from '@/composables/useTransferWindow'
 import { toMonthlyWage } from '@/utils/gameText'
 import { formatMoney } from '@/utils/money'
 
@@ -134,22 +137,11 @@ const props = defineProps<{
   currentWages: number
   obligationsTotal: number
   transferBan: TransferBanStatus
-  currentDate?: string | undefined
 }>()
 
 const { t } = useI18n()
 const { currentYear: budget, laterYears } = useTransferBudget()
-
-const daysRemaining = computed(() => {
-  if (!props.currentDate) return 21
-  const d = new Date(props.currentDate)
-  const month = d.getUTCMonth()
-  // European window approximations
-  if (month === 0) return Math.max(1, 31 - d.getUTCDate())
-  if (month === 6) return Math.max(1, 31 - d.getUTCDate() + 31)
-  if (month === 7) return Math.max(1, 31 - d.getUTCDate())
-  return 15
-})
+const { status, isOpen, label: windowLabel, change: windowChange } = useTransferWindow()
 
 const availableMonthlyWage = computed(() => {
   const weeklyRoom = Math.max(0, props.wageBudget - props.currentWages)

@@ -11,6 +11,7 @@ export type InboxCategory =
   | 'finance'
   | 'press'
   | 'locker_room'
+  | 'board'
 
 export interface InboxOption {
   id: string

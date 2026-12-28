@@ -145,6 +145,7 @@ function categoryLabel(category: InboxCategory): string {
     finance: t('inbox.categories.finance'),
     press: t('inbox.categories.press'),
     locker_room: t('inbox.categories.lockerRoom'),
+    board: t('inbox.categories.board'),
   }
   return map[category] ?? category.toUpperCase()
 }

@@ -36,9 +36,10 @@
         :next-opponent-club="nextOpponentClub"
         :next-match-is-away="nextMatchIsAway"
         @assign-numbers="showNumberModal = true"
-        @apply-collective-rest="applyCollectiveRest"
-        @apply-team-meeting="applyTeamMeeting"
-        @apply-medical-review="applyMedicalReview"
+        :used-actions="usedActions"
+        @apply-collective-rest="applyAction('rest')"
+        @apply-team-meeting="applyAction('meeting')"
+        @apply-medical-review="applyAction('medical')"
       />
 
       <!-- Squad Number Assignment Modal -->
@@ -57,6 +58,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCurrentSeasonLabel } from '@/composables/useCurrentSeasonLabel'
+import { useSquadActions } from '@/composables/useSquadActions'
 import { useTrainingStore } from '@/stores/useTrainingStore'
 import type { Club, Match, Player } from '@eleven/shared-types'
 import playersRepo from '@/db/repositories/playersRepo'
@@ -75,6 +77,7 @@ const saveStore = useSaveStore()
 const trainingStore = useTrainingStore()
 
 const players = ref<Player[]>([])
+const { used: usedActions, apply: applyAction } = useSquadActions(players)
 const loading = ref(true)
 const loadError = ref('')
 const showAdvancedFilters = ref(false)
@@ -145,33 +148,6 @@ const filteredPlayers = computed(() => {
 
 function onNumbersSaved(updatedPlayers: Player[]): void {
   players.value = [...updatedPlayers]
-}
-
-// Batch Actions
-async function applyCollectiveRest(): Promise<void> {
-  for (const p of players.value) {
-    const updatedFitness = Math.min(100, Math.round(p.fitness + 5))
-    await playersRepo.update(p.id, { fitness: updatedFitness })
-    p.fitness = updatedFitness
-  }
-}
-
-async function applyTeamMeeting(): Promise<void> {
-  for (const p of players.value) {
-    const updatedMorale = Math.min(100, Math.round(p.morale + 5))
-    await playersRepo.update(p.id, { morale: updatedMorale })
-    p.morale = updatedMorale
-  }
-}
-
-async function applyMedicalReview(): Promise<void> {
-  for (const p of players.value) {
-    if (p.injuryMatchesRemaining && p.injuryMatchesRemaining > 1) {
-      const reduced = p.injuryMatchesRemaining - 1
-      await playersRepo.update(p.id, { injuryMatchesRemaining: reduced })
-      p.injuryMatchesRemaining = reduced
-    }
-  }
 }
 
 function downloadSquadSummary(): void {

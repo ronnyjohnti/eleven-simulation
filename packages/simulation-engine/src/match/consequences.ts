@@ -2,6 +2,7 @@ import type { Competition, Match, MatchEvent, Player } from '@eleven/shared-type
 import { getDisciplineRules, updateDiscipline } from '../competition/discipline'
 import { recordMatch } from '../season/playerRecords'
 import { withMarketValue } from '../transfer/valuation'
+import { injuryLength } from './injuries'
 import { addRecentMatch, calculateMatchRating } from './form'
 import type { SimulationResult } from './simulator'
 
@@ -75,7 +76,7 @@ export function applyMatchConsequences(
     let updatedPlayer: Player = {
       ...player,
       injuryMatchesRemaining: injured
-        ? Math.max(injuryMatchesRemaining, 1)
+        ? Math.max(injuryMatchesRemaining, injuryLength(match.id, player.id))
         : injuryMatchesRemaining,
       ...(hasRecord
         ? { discipline: { ...player.discipline, [match.competitionId]: discipline } }

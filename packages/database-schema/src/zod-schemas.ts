@@ -209,6 +209,9 @@ export const databaseMetaSchema = z.object({
         tier: z.number().int().optional(),
         clubIds: z.array(z.string()),
         season: competitionSeasonSchema.optional(),
+        transferWindows: z
+          .array(z.object({ start: monthDaySchema, end: monthDaySchema }))
+          .optional(),
         currency: currencySchema.optional(),
         titleType: titleTypeSchema.optional(),
         deals: dealsSchema.optional(),

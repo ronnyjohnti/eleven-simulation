@@ -9,6 +9,7 @@ import { seasonCompetitionId } from '../competition/currentSeason'
 import { lastMatchDate, seasonOf } from '../competition/seasonDates'
 import { calculateStandings } from '../competition/standings'
 import { competitionAwards } from './playerRecords'
+import { MATCHES_OF_THE_BREAK } from '../match/injuries'
 import { withMarketValue } from '../transfer/valuation'
 
 export function isSeasonComplete(matches: Match[]): boolean {
@@ -67,23 +68,20 @@ export function rolloverPlayersForNewSeason(
   /** Competitions that ended, whose cards no longer count. */
   endedIds: string[],
 ): Player[] {
-  const nextYear = new Date(nextSeasonStartDate).getUTCFullYear()
-  const fallbackContract = `${nextYear + 1}-12-31T00:00:00.000Z`
-
-  return players.map((player) => {
-    const contractExpired = Date.parse(player.contractUntil) < Date.parse(nextSeasonStartDate)
-
-    return withMarketValue({
+  return players.map((player) =>
+    withMarketValue({
       ...player,
       age: player.age + 1,
       agedAt: nextSeasonStartDate,
       fitness: 95,
       morale: Math.max(60, player.morale),
-      injuryMatchesRemaining: 0,
+      injuryMatchesRemaining: Math.max(
+        0,
+        (player.injuryMatchesRemaining ?? 0) - MATCHES_OF_THE_BREAK,
+      ),
       discipline: withoutCompetitions(player.discipline, endedIds),
-      contractUntil: contractExpired ? fallbackContract : player.contractUntil,
-    })
-  })
+    }),
+  )
 }
 
 export function createNextSeasonCompetition(
