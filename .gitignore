@@ -59,3 +59,7 @@ apps/frontend/playwright.config.js
 /DESIGN.md
 /DESIGN.pen
 /scratch/
+
+# Playwright
+test-results/
+playwright-report/
