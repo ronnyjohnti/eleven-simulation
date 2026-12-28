@@ -61,6 +61,8 @@ const props = withDefaults(
     outline?: string
     size?: number
     crestUrl?: string
+    /** Shown instead of any other image, such as the one of a patch that is not installed. */
+    previewUrl?: string | undefined
   }>(),
   {
     clubId: '',
@@ -72,6 +74,7 @@ const props = withDefaults(
     outline: '#FFFFFF',
     size: 28,
     crestUrl: '',
+    previewUrl: '',
   },
 )
 
@@ -98,6 +101,7 @@ watch(resolvedClubId, () => {
 })
 
 const logoSrc = computed(() => {
+  if (props.previewUrl) return props.previewUrl
   if (customSrc.value) return customSrc.value
   if (props.crestUrl) return props.crestUrl
   if (resolvedClubId.value) return `/clubs/${resolvedClubId.value}.png`

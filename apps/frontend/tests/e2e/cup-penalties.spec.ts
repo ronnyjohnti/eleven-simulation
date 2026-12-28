@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createSave } from './helpers'
+import { createSave, openRealWorldInEditor } from './helpers'
 
 const shot = async (page: Page, name: string) => {
   if (process.env['SHOTS']) {
@@ -108,16 +108,17 @@ test('the Copa do Brasil has 128 clubs and follows the 2027 regulations', async 
 })
 
 test('a patch defines its own cup: format, clubs that enter and guests', async ({ page }) => {
-  await page.goto('/#/patch-editor')
-  await page.getByRole('button', { name: 'Carregar Patch Mundo Real no Editor' }).click()
-  await page.getByRole('button', { name: 'Ligas & Copas (14)' }).click()
-  // The Copa do Brasil comes first, then the continental cups
-  const status = page.getByRole('status').first()
-  await expect(status).toHaveText('Formato válido: 128 clubes em 9 fases.')
+  await openRealWorldInEditor(page)
+  await page.locator('[data-competition="br-copa"]').click()
+  const status = page.getByText('Formato válido: 128 clubes em 9 fases.')
+  await expect(status).toBeVisible()
   await shot(page, 'cup-editor')
 
+  await page.getByRole('button', { name: /^9 Final/ }).click()
   await page.getByRole('button', { name: 'Remover fase 9' }).click()
-  await expect(status).toHaveText('A última fase fica com 4 clubes. A final precisa ter 2.')
-  await page.getByRole('button', { name: 'Adicionar fase' }).first().click()
-  await expect(status).toHaveText('Formato válido: 128 clubes em 9 fases.')
+  await expect(
+    page.getByText('A última fase fica com 4 clubes. A final precisa ter 2.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Adicionar fase' }).click()
+  await expect(status).toBeVisible()
 })

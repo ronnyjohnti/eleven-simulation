@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
+import { bundledGraphics } from './vite/bundledGraphics.ts'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), bundledGraphics(resolve(import.meta.dirname, 'public'))],
   test: {
     globals: true,
     setupFiles: ['src/test-setup.ts'],

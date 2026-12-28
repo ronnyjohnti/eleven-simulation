@@ -182,7 +182,7 @@ for (const language of LANGUAGES) {
     await page.locator('[data-club]').first().click()
     await expectTranslated(page)
     await page.goto('/#/patch-editor')
-    const editorTabs = page.locator('.tabs-bar button')
+    const editorTabs = page.getByRole('tab')
     await expect(editorTabs.first()).toBeVisible() // `all()` does not wait for the screen
     for (const tab of await editorTabs.all()) {
       await tab.click()

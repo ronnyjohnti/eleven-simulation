@@ -73,6 +73,19 @@ export async function getCustomGraphicUrl(
   return url
 }
 
+/** Keys of the images installed in this browser. */
+export async function listCustomGraphicKeys(type: 'club' | 'face'): Promise<Set<string>> {
+  const ids = await graphicsDb.graphics.where('type').equals(type).primaryKeys()
+  return new Set(ids.map((id) => id.slice(type.length + 1)))
+}
+
+export async function getCustomGraphicBlob(
+  type: 'club' | 'face',
+  key: string,
+): Promise<Blob | null> {
+  return (await graphicsDb.graphics.get(`${type}:${key}`))?.blob ?? null
+}
+
 /**
  * Retorna contagem de imagens customizadas
  */

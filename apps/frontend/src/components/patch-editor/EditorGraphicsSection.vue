@@ -1,141 +1,138 @@
 <template>
-  <div class="space-y-6">
-    <div class="panel">
-      <div class="panel-header">
-        <h2 class="font-bold">{{ t('patchEditor.graphics.title') }}</h2>
-        <p class="text-xs text-[var(--color-text-secondary)] mt-1">
-          {{ t('patchEditor.graphics.desc') }}
-        </p>
-      </div>
+  <div class="flex flex-col gap-6">
+    <p class="text-sm text-on-surface-variant">{{ t('patchEditor.graphics.desc') }}</p>
 
-      <div class="panel-body space-y-6">
-        <!-- Status de imagens na memória -->
-        <div class="flex items-center gap-4 flex-wrap bg-[var(--color-surface-muted)] p-4 rounded-lg">
-          <div>
-            <span class="text-xs text-[var(--color-text-secondary)] block">{{ t('patchEditor.fields.crestsLoaded') }}</span>
-            <strong class="text-lg text-[var(--color-primary)]">{{ clubLogos.size }}</strong>
-          </div>
-          <div class="border-l border-[var(--color-border)] pl-4">
-            <span class="text-xs text-[var(--color-text-secondary)] block">{{ t('patchEditor.fields.facesLoaded') }}</span>
-            <strong class="text-lg text-[var(--color-primary)]">{{ playerFaces.size }}</strong>
-          </div>
-          <div class="ml-auto">
-            <BaseButton
-              v-if="clubLogos.size > 0 || playerFaces.size > 0"
-              variant="ghost"
-              radius="control"
-              @click="clearAll"
-            >
-              {{ t('patchEditor.graphics.clearGraphics') }}
-            </BaseButton>
-          </div>
-        </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <KpiTile
+        :label="t('patchEditor.graphics.clubsWithCrest')"
+        :value="`${clubs.length - clubsWithout.length} / ${clubs.length}`"
+        :hint="t('patchEditor.graphics.inPatch', { count: clubLogos.size })"
+        icon="shield"
+      />
+      <KpiTile
+        :label="t('patchEditor.graphics.playersWithPhoto')"
+        :value="`${playersWithPhoto} / ${players.length}`"
+        :hint="t('patchEditor.graphics.inPatch', { count: playerFaces.size })"
+        icon="account_circle"
+      />
+    </div>
 
-        <!-- Upload de Escudos -->
-        <div>
-          <label class="label">{{ t('patchEditor.graphics.uploadClubLogo') }}</label>
-          <div
-            class="drop-zone"
-            @dragover.prevent
-            @drop.prevent="handleClubsDrop"
-            @click="triggerClubsInput"
-          >
-            <input
-              ref="clubsInput"
-              type="file"
-              multiple
-              accept="image/png,image/jpeg,image/webp"
-              class="hidden"
-              @change="handleClubsFileChange"
-            />
-            <p class="text-sm font-medium">{{ t('patchEditor.graphics.dropHere') }}</p>
-            <p class="text-xs text-[var(--color-text-secondary)]">{{ t('patchEditor.fields.crestFiles', { files: 'flamengo.png, palmeiras.png, milan.png' }) }}</p>
-          </div>
-        </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <EditorBlock
+        v-for="zone in ZONES"
+        :key="zone.type"
+        :title="t(`patchEditor.graphics.${zone.title}`)"
+        :hint="t(`patchEditor.graphics.${zone.hint}`)"
+      >
+        <button
+          type="button"
+          class="border-2 border-dashed border-outline-variant/40 rounded-xl p-6 text-sm text-on-surface-variant hover:border-primary hover:text-on-surface cursor-pointer"
+          @click="pick(zone.type)"
+          @dragover.prevent
+          @drop.prevent="addFiles(zone.type, $event.dataTransfer?.files)"
+        >
+          {{ t('patchEditor.graphics.dropHere') }}
+        </button>
+      </EditorBlock>
+    </div>
+    <input
+      ref="input"
+      type="file"
+      multiple
+      accept="image/png,image/jpeg,image/webp"
+      class="hidden"
+      @change="addFiles(picking, input?.files)"
+    />
 
-        <!-- Upload de Faces -->
-        <div>
-          <label class="label">{{ t('patchEditor.graphics.uploadFaces') }}</label>
-          <div
-            class="drop-zone"
-            @dragover.prevent
-            @drop.prevent="handleFacesDrop"
-            @click="triggerFacesInput"
-          >
-            <input
-              ref="facesInput"
-              type="file"
-              multiple
-              accept="image/png,image/jpeg,image/webp"
-              class="hidden"
-              @change="handleFacesFileChange"
-            />
-            <p class="text-sm font-medium">{{ t('patchEditor.graphics.dropHere') }}</p>
-            <p class="text-xs text-[var(--color-text-secondary)]">{{ t('patchEditor.fields.faceFiles', { first: 'face_319221.png', second: '319221.png' }) }}</p>
-          </div>
-        </div>
-      </div>
+    <p v-if="strangers.length" class="px-3 py-2 rounded-lg text-sm bg-error/10 text-error" role="status">
+      {{
+        t('patchEditor.graphics.strangers', {
+          count: strangers.length,
+          files: strangers.slice(0, 8).join(', '),
+        })
+      }}
+    </p>
+
+    <EditorBlock
+      v-if="clubsWithout.length"
+      :title="t('patchEditor.graphics.clubsWithout', { count: clubsWithout.length })"
+      :hint="t('patchEditor.graphics.clubsWithoutHint')"
+    >
+      <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <li
+          v-for="club in clubsWithout.slice(0, LISTED_CLUBS)"
+          :key="club.id"
+          class="flex items-center gap-2.5 p-2 rounded-lg bg-surface-container-low text-sm text-on-surface min-w-0"
+        >
+          <EditorImage type="club" :image-id="club.id" :name="club.name" />
+          <span class="truncate">{{ club.name }}</span>
+        </li>
+      </ul>
+    </EditorBlock>
+
+    <div v-if="clubLogos.size + playerFaces.size > 0">
+      <RowButton icon="delete" tone="danger" @click="clearAll">
+        {{ t('patchEditor.graphics.clearGraphics') }}
+      </RowButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import BaseButton from '@/components/base/BaseButton.vue'
+import type { Player } from '@eleven/shared-types'
+import KpiTile from '@/components/app/KpiTile.vue'
+import RowButton from '@/components/app/RowButton.vue'
+import { usePatchEditorContext } from '@/composables/usePatchEditor'
+import { graphicKey, graphicKeyOfFile, type GraphicType } from '@/services/patch-graphics'
+import EditorBlock from './EditorBlock.vue'
+import EditorImage from './EditorImage.vue'
+
+const ZONES = [
+  { type: 'club', title: 'uploadClubLogo', hint: 'crestFiles' },
+  { type: 'face', title: 'uploadFaces', hint: 'faceFiles' },
+] as const
+const LISTED_CLUBS = 40
 
 const props = defineProps<{
   clubLogos: Map<string, Blob>
   playerFaces: Map<string, Blob>
+  players: Player[]
 }>()
 
 const { t } = useI18n()
-const clubsInput = ref<HTMLInputElement | null>(null)
-const facesInput = ref<HTMLInputElement | null>(null)
+const { clubOptions: clubs, hasImage, setImage } = usePatchEditorContext()
 
-function triggerClubsInput() {
-  clubsInput.value?.click()
-}
+const input = ref<HTMLInputElement>()
+const picking = ref<GraphicType>('club')
 
-function triggerFacesInput() {
-  facesInput.value?.click()
-}
-
-function processClubFiles(files: FileList | File[]) {
-  for (const f of Array.from(files)) {
-    const key = f.name.replace(/\.[^/.]+$/, '').toLowerCase()
-    props.clubLogos.set(key, f)
+const clubsWithout = computed(() => clubs.value.filter(({ id }) => !hasImage('club', id)))
+const playersWithPhoto = computed(
+  () => props.players.filter(({ id }) => hasImage('face', id)).length,
+)
+/** Images whose name is not the id of anyone, which would never be shown. */
+const strangers = computed(() => {
+  const without = (type: GraphicType, images: Map<string, Blob>, ids: string[]) => {
+    const known = new Set(ids.map((id) => graphicKey(type, id)))
+    return [...images.keys()].filter((key) => !known.has(key))
   }
+  return [
+    ...without('club', props.clubLogos, clubs.value.map(({ id }) => id)),
+    ...without('face', props.playerFaces, props.players.map(({ id }) => id)),
+  ]
+})
+
+function pick(type: GraphicType) {
+  picking.value = type
+  input.value?.click()
 }
 
-function processFaceFiles(files: FileList | File[]) {
-  for (const f of Array.from(files)) {
-    let key = f.name.replace(/\.[^/.]+$/, '').toLowerCase()
-    if (key.startsWith('face_')) {
-      key = key.replace(/^face_/, '')
-    }
-    props.playerFaces.set(key, f)
+function addFiles(type: GraphicType, files: FileList | null | undefined) {
+  for (const file of files ?? []) {
+    if (file.type.startsWith('image/')) setImage(type, graphicKeyOfFile(type, file.name), file)
   }
-}
-
-function handleClubsFileChange(e: Event) {
-  const files = (e.target as HTMLInputElement).files
-  if (files) processClubFiles(files)
-}
-
-function handleClubsDrop(e: DragEvent) {
-  const files = e.dataTransfer?.files
-  if (files) processClubFiles(files)
-}
-
-function handleFacesFileChange(e: Event) {
-  const files = (e.target as HTMLInputElement).files
-  if (files) processFaceFiles(files)
-}
-
-function handleFacesDrop(e: DragEvent) {
-  const files = e.dataTransfer?.files
-  if (files) processFaceFiles(files)
+  if (input.value) input.value.value = ''
 }
 
 function clearAll() {
@@ -143,40 +140,3 @@ function clearAll() {
   props.playerFaces.clear()
 }
 </script>
-
-<style scoped>
-.panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-.panel-header {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-muted);
-}
-.panel-body {
-  padding: 18px;
-}
-.label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: var(--color-text);
-}
-.drop-zone {
-  border: 2px dashed var(--color-border);
-  border-radius: var(--radius-card);
-  padding: 24px;
-  text-align: center;
-  cursor: pointer;
-  background: var(--color-surface);
-  transition: border-color 0.2s, background-color 0.2s;
-}
-.drop-zone:hover {
-  border-color: var(--color-primary);
-  background-color: var(--color-surface-hover);
-}
-</style>

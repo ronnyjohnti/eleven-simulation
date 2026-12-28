@@ -91,3 +91,10 @@ export function phasesForClubs(clubIds: string[]): CupPhase[] {
     ...others,
   ]
 }
+
+/** Weeks between each matchday and the next, or null when it is not always the same. */
+export function weekInterval(weeks: number[]): number | null {
+  const [first = 0, second = first + 1] = weeks
+  const interval = second - first
+  return weeks.every((week, index) => week === first + index * interval) ? interval : null
+}

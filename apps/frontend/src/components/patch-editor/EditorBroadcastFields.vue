@@ -1,5 +1,5 @@
 <template>
-  <label class="flex flex-col gap-1 text-xs">
+  <label class="field">
     {{ t('patchEditor.broadcast.model') }}
     <select :value="broadcast?.model ?? ''" @change="setModel">
       <option value="">{{ t('patchEditor.broadcast.none') }}</option>
@@ -8,7 +8,7 @@
     </select>
   </label>
   <template v-if="broadcast">
-    <label v-for="field in FIELDS" :key="field" class="flex flex-col gap-1 text-xs">
+    <label v-for="field in FIELDS" :key="field" class="field">
       {{ t(`patchEditor.broadcast.${field}`, { currency }) }}
       <input
         :value="broadcast[field]"
@@ -48,3 +48,5 @@ function setField(field: (typeof FIELDS)[number], event: Event) {
   broadcast.value = { ...broadcast.value, [field]: amount }
 }
 </script>
+
+<style scoped src="./editor-fields.css"></style>

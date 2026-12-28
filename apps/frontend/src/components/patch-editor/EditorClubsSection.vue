@@ -24,6 +24,7 @@
                 <th class="p-2 w-10 text-center">{{ t('patchEditor.fields.crest') }}</th>
                 <th class="p-2">ID</th>
                 <th class="p-2">{{ t('patchEditor.clubs.name') }}</th>
+                <th class="p-2">{{ t('patchEditor.clubs.countryAndState') }}</th>
                 <th class="p-2">{{ t('patchEditor.fields.league') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.headCoach') }}</th>
                 <th class="p-2">{{ t('patchEditor.clubs.stadium') }}</th>
@@ -36,7 +37,7 @@
             </thead>
             <tbody>
               <tr v-if="filteredClubs.length === 0">
-                <td colspan="11" class="p-4 text-center text-[var(--color-text-secondary)]">
+                <td colspan="12" class="p-4 text-center text-[var(--color-text-secondary)]">
                   {{ t('patchEditor.clubs.empty') }}
                 </td>
               </tr>
@@ -46,7 +47,7 @@
                 class="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]"
               >
                 <td class="p-2 text-center">
-                  <ClubCrest :club="club" :size="24" />
+                  <EditorImage type="club" :image-id="club.id" :name="club.name" />
                 </td>
                 <td class="p-2">
                   <input v-model="club.id" type="text" class="input-inline w-24 font-mono text-xs" />
@@ -54,14 +55,16 @@
                 <td class="p-2">
                   <input v-model="club.name" type="text" class="input-inline font-medium min-w-[120px]" />
                   <input v-model="club.shortName" type="text" class="input-inline w-14 mt-1" maxlength="5" :placeholder="t('patchEditor.clubs.shortName')" />
-                  <input
-                    v-model="club.state"
-                    type="text"
-                    class="input-inline w-14 mt-1 ml-1"
-                    maxlength="2"
-                    :placeholder="t('patchEditor.clubs.state')"
-                    :aria-label="t('patchEditor.clubs.state')"
-                  />
+                </td>
+                <td class="p-2 min-w-[170px]">
+                  <CountrySelector v-model="club.countryCode" />
+                  <!-- Os sorteios regionais só conhecem os estados do Brasil -->
+                  <div
+                    v-if="countryIso2(club.countryCode) === 'br' || club.state"
+                    class="mt-1"
+                  >
+                    <StateSelector v-model="club.state" />
+                  </div>
                 </td>
                 <td class="p-2">
                   <select v-model="club.competitionId" class="select-inline w-28">
@@ -202,7 +205,11 @@ import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import type { DatabaseDefinition } from '@eleven/database-schema'
 import BaseButton from '@/components/base/BaseButton.vue'
-import ClubCrest from '@/components/app/ClubCrest.vue'
+import CountrySelector from '@/components/app/CountrySelector.vue'
+import { countryIso2 } from '@/utils/countries'
+import { searchable } from '@/utils/careers'
+import EditorImage from './EditorImage.vue'
+import StateSelector from './StateSelector.vue'
 
 const clubs = defineModel<Club[]>('clubs', { required: true })
 const props = defineProps<{
@@ -223,14 +230,10 @@ const uniqueStadiums = computed(() => {
 })
 
 const filteredClubs = computed(() => {
-  const term = searchTerm.value.toLowerCase().trim()
+  const term = searchable(searchTerm.value.trim())
   if (!term) return clubs.value
-  return clubs.value.filter(
-    (c) =>
-      c.name.toLowerCase().includes(term) ||
-      c.shortName.toLowerCase().includes(term) ||
-      c.id.toLowerCase().includes(term) ||
-      (c.stadium?.name && c.stadium.name.toLowerCase().includes(term)),
+  return clubs.value.filter(({ name, shortName, id, stadium }) =>
+    searchable(`${name} ${shortName} ${id} ${stadium?.name ?? ''}`).includes(term),
   )
 })
 

@@ -1,145 +1,110 @@
 <template>
-  <div class="patch-editor-view">
-    <!-- Header com título e ações rápidas -->
-    <div class="header-section flex flex-wrap items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="title">{{ t('patchEditor.title') }}</h1>
-        <p class="subtitle">{{ t('patchEditor.subtitle') }}</p>
-      </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <BaseButton variant="ghost" radius="control" @click="goBack">
+  <div class="max-w-6xl mx-auto p-4 md:p-6 flex flex-col gap-5">
+    <PageHeader :title="t('patchEditor.title')" :subtitle="payload.database?.name ?? ''">
+      <template #action>
+        <BaseButton variant="ghost" @click="router.push({ name: 'saves' })">
           {{ t('patchEditor.actions.backToSaves') }}
         </BaseButton>
-        <BaseButton variant="ghost" radius="control" @click="loadRealWorldPatch">
-          {{ t('patchEditor.actions.loadRealWorld') }}
-        </BaseButton>
-        <BaseButton variant="ghost" radius="control" @click="exportJson">
-          {{ t('patchEditor.actions.exportJson') }}
+        <BaseButton variant="ghost" :disabled="isBusy" @click="isOpening = true">
+          {{ t('patchEditor.open.title') }}
         </BaseButton>
         <BaseButton
-          variant="primary"
-          radius="control"
-          :disabled="isExporting"
-          @click="exportPatch"
+          variant="ghost"
+          :disabled="isBusy"
+          :title="t('patchEditor.actions.exportJsonHint')"
+          @click="exportJson"
         >
-          {{ isExporting ? t('patchEditor.actions.generating') : t('patchEditor.actions.exportPatch') }}
+          {{ t('patchEditor.actions.exportJson') }}
         </BaseButton>
-      </div>
-    </div>
+        <BaseButton :disabled="isBusy" @click="exportPatch">
+          {{ t('patchEditor.actions.exportPatch') }}
+        </BaseButton>
+      </template>
+    </PageHeader>
 
-    <!-- Mensagens de status / feedback -->
-    <div
-      v-if="statusMessage"
-      class="p-4 mb-6 rounded-lg text-sm font-medium"
-      :class="statusMessage.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'"
+    <p
+      v-if="progress || message"
+      role="status"
+      class="px-4 py-3 rounded-lg text-sm font-medium"
+      :class="
+        !progress && message?.type === 'error'
+          ? 'bg-error/10 text-error'
+          : 'bg-primary/10 text-primary'
+      "
     >
-      {{ statusMessage.text }}
-    </div>
+      {{ progress || message?.text }}
+    </p>
 
-    <!-- Navegação por Abas -->
-    <div class="tabs-bar flex items-center gap-2 border-b border-[var(--color-border)] mb-6 overflow-x-auto pb-1">
-      <BaseButton
-        :variant="activeTab === 'general' ? 'primary' : 'ghost'"
-        radius="control"
-        @click="activeTab = 'general'"
-      >
-        {{ t('patchEditor.tabs.general') }}
-      </BaseButton>
-      <BaseButton
-        :variant="activeTab === 'competitions' ? 'primary' : 'ghost'"
-        radius="control"
-        @click="activeTab = 'competitions'"
-      >
-        {{ t('patchEditor.tabs.competitions') }} ({{ competitionCount }})
-      </BaseButton>
-      <BaseButton
-        :variant="activeTab === 'clubs' ? 'primary' : 'ghost'"
-        radius="control"
-        @click="activeTab = 'clubs'"
-      >
-        {{ t('patchEditor.tabs.clubs') }} ({{ payload.clubs?.length || 0 }})
-      </BaseButton>
-      <BaseButton
-        :variant="activeTab === 'players' ? 'primary' : 'ghost'"
-        radius="control"
-        @click="activeTab = 'players'"
-      >
-        {{ t('patchEditor.tabs.players') }} ({{ payload.players?.length || 0 }})
-      </BaseButton>
-      <BaseButton
-        :variant="activeTab === 'graphics' ? 'primary' : 'ghost'"
-        radius="control"
-        @click="activeTab = 'graphics'"
-      >
-        {{ t('patchEditor.tabs.graphics') }} ({{ clubLogos.size + playerFaces.size }})
-      </BaseButton>
-    </div>
+    <TabsNav v-model="activeTab" :tabs="tabs" />
 
-    <!-- Conteúdo da Aba Ativa -->
-    <div class="tab-content">
-      <EditorMetaSection
-        v-if="activeTab === 'general' && payload.database"
-        v-model:database="payload.database"
-      />
-
+    <!-- Another base starts from its own list, not from what was open in the last one -->
+    <div v-if="payload.database" :key="openings" @change="hasChanges = true">
+      <EditorMetaSection v-if="activeTab === 'general'" v-model:database="payload.database" />
       <EditorCompetitionsSection
-        v-if="activeTab === 'competitions' && payload.database"
+        v-else-if="activeTab === 'competitions'"
         v-model:database="payload.database"
-        :clubs="payload.clubs ?? []"
       />
-
       <EditorClubsSection
-        v-if="activeTab === 'clubs' && payload.clubs && payload.database"
+        v-else-if="activeTab === 'clubs'"
         v-model:clubs="payload.clubs"
         :leagues="payload.database.leagues"
       />
-
       <EditorPlayersSection
-        v-if="activeTab === 'players' && payload.players && payload.clubs"
+        v-else-if="activeTab === 'players'"
         v-model:players="payload.players"
         :clubs="payload.clubs"
       />
-
       <EditorGraphicsSection
-        v-if="activeTab === 'graphics'"
+        v-else
         :club-logos="clubLogos"
         :player-faces="playerFaces"
+        :players="payload.players"
       />
     </div>
+
+    <OpenBaseDialog
+      v-if="isOpening"
+      @close="isOpening = false"
+      @file="open(() => editor.openFile($event, showReading))"
+      @base="open(() => ($event ? editor.openInstalled($event) : editor.openBundled()))"
+    />
+    <ConfirmDialog
+      v-if="confirmation"
+      :title="t('patchEditor.unsaved.title')"
+      :message="t('patchEditor.unsaved.message')"
+      :confirm-label="t('patchEditor.unsaved.confirm')"
+      @cancel="confirmation(false)"
+      @confirm="confirmation(true)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, reactive, onMounted } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import { getDatabaseCups, type ImportPayload } from '@eleven/database-schema'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import BaseButton from '@/components/base/BaseButton.vue'
-import EditorMetaSection from '@/components/patch-editor/EditorMetaSection.vue'
-import EditorCompetitionsSection from '@/components/patch-editor/EditorCompetitionsSection.vue'
+import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import PageHeader from '@/components/app/PageHeader.vue'
+import TabsNav from '@/components/app/TabsNav.vue'
 import EditorClubsSection from '@/components/patch-editor/EditorClubsSection.vue'
-import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
+import EditorCompetitionsSection from '@/components/patch-editor/EditorCompetitionsSection.vue'
 import EditorGraphicsSection from '@/components/patch-editor/EditorGraphicsSection.vue'
-import { fetchBundledDatabase } from '@/services/bundled-database'
-import { createElevenPatch } from '@/services/eleven-patch'
+import EditorMetaSection from '@/components/patch-editor/EditorMetaSection.vue'
+import EditorPlayersSection from '@/components/patch-editor/EditorPlayersSection.vue'
+import OpenBaseDialog from '@/components/patch-editor/OpenBaseDialog.vue'
+import { usePatchEditor } from '@/composables/usePatchEditor'
 import { errorText } from '@/utils/gameText'
+
+type Tab = 'general' | 'competitions' | 'clubs' | 'players' | 'graphics'
 
 const { t } = useI18n()
 const router = useRouter()
 
-const activeTab = ref<'general' | 'competitions' | 'clubs' | 'players' | 'graphics'>('general')
-const isExporting = ref(false)
-const statusMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
-
-// Gráficos em memória para empacotar
-const clubLogos = reactive(new Map<string, Blob>())
-const playerFaces = reactive(new Map<string, Blob>())
-
-// Payload do patch sendo editado
-const payload = reactive<ImportPayload>({
+const editor = usePatchEditor(() => ({
   version: '1.0.0',
   database: {
-    id: 'patch-custom-' + Date.now(),
+    id: `patch-custom-${Date.now()}`,
     name: t('patchEditor.fields.newPatch'),
     description: t('patchEditor.fields.newPatchDescription'),
     startDate: '2026-01-04T00:00:00.000Z',
@@ -157,148 +122,115 @@ const payload = reactive<ImportPayload>({
   clubs: [],
   players: [],
   competitions: [],
+}))
+const { payload, clubLogos, playerFaces, hasChanges } = editor
+
+const activeTab = ref<Tab>('competitions')
+const isOpening = ref(false)
+const openings = ref(0)
+/** What a task that takes long is doing; empty when there is none. */
+const progress = ref('')
+const isBusy = computed(() => progress.value !== '')
+const message = ref<{ type: 'success' | 'error'; text: string } | null>(null)
+/** Answers whether the changes may be lost. */
+const confirmation = shallowRef<((leave: boolean) => void) | null>(null)
+
+const tabs = computed(() => {
+  const { database, clubs, players } = payload
+  const competitions = (database?.leagues.length ?? 0) + (database?.cups?.length ?? 0)
+  const label = (tab: Tab, count: number) => `${t(`patchEditor.tabs.${tab}`)} (${count})`
+  return [
+    { id: 'general' as const, label: t('patchEditor.tabs.general'), icon: 'info' },
+    {
+      id: 'competitions' as const,
+      label: label('competitions', competitions),
+      icon: 'emoji_events',
+    },
+    { id: 'clubs' as const, label: label('clubs', clubs.length), icon: 'shield' },
+    { id: 'players' as const, label: label('players', players.length), icon: 'groups' },
+    { id: 'graphics' as const, label: t('patchEditor.tabs.graphics'), icon: 'image' },
+  ]
 })
 
-const competitionCount = computed(
-  () => (payload.database?.leagues.length ?? 0) + (payload.database?.cups?.length ?? 0),
-)
-
-onMounted(() => {
-  // Inicialização padrão
-})
-
-function goBack() {
-  router.push({ name: 'saves' })
+function fail(cause: unknown) {
+  message.value = { type: 'error', text: errorText(cause) }
 }
 
-async function loadRealWorldPatch() {
+onMounted(() => editor.graphicSources().catch(fail))
+
+function mayLoseChanges(): Promise<boolean> {
+  if (!editor.mayBeLost()) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    confirmation.value = (leave) => {
+      confirmation.value = null
+      resolve(leave)
+    }
+  })
+}
+onBeforeRouteLeave(mayLoseChanges)
+
+const showReading = (percent: number) =>
+  (progress.value = t('patchEditor.open.reading', { percent: Math.round(percent) }))
+
+async function run(start: string, task: () => Promise<string>) {
+  message.value = null
+  progress.value = start
   try {
-    statusMessage.value = null
-    // A copy, because the editor changes it
-    const data = structuredClone(await fetchBundledDatabase())
-
-    payload.version = data.version
-    if (data.database) {
-      payload.database = { ...data.database, cups: getDatabaseCups(data.database) }
-    }
-    payload.clubs = data.clubs || []
-    payload.players = data.players || []
-    payload.competitions = data.competitions || []
-
-    statusMessage.value = {
-      type: 'success',
-      text: t('patchEditor.fields.realWorldLoaded', {
-        clubs: payload.clubs.length,
-        players: payload.players.length,
-      }),
-    }
-  } catch (err: unknown) {
-    statusMessage.value = {
-      type: 'error',
-      text: errorText(err),
-    }
+    message.value = { type: 'success', text: await task() }
+  } catch (cause) {
+    fail(cause)
+  } finally {
+    progress.value = ''
   }
+}
+
+async function open(task: () => Promise<void>) {
+  isOpening.value = false
+  if (!(await mayLoseChanges())) return
+  await run(t('common.loading'), async () => {
+    await Promise.all([task(), editor.graphicSources()])
+    openings.value++
+    return t('patchEditor.open.done', {
+      name: payload.database?.name ?? '',
+      clubs: payload.clubs.length,
+      players: payload.players.length,
+      images: editor.countImages(),
+    })
+  })
+}
+
+function download(file: Blob, extension: string) {
+  const url = URL.createObjectURL(file)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${payload.database?.id || 'patch'}.${extension}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+  editor.markSaved()
 }
 
 function exportJson() {
-  try {
-    // Sincroniza clubIds das ligas
-    if (payload.database?.leagues && payload.clubs) {
-      for (const lg of payload.database.leagues) {
-        lg.clubIds = payload.clubs
-          .filter((c) => c.competitionId === lg.id)
-          .map((c) => c.id)
-      }
-    }
-
-    const jsonStr = JSON.stringify(payload, null, 2)
-    const blob = new Blob([jsonStr], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${payload.database?.id || 'patch'}.json`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
-
-    statusMessage.value = {
-      type: 'success',
-      text: t('patchEditor.actions.success'),
-    }
-  } catch (err: unknown) {
-    statusMessage.value = {
-      type: 'error',
-      text: errorText(err),
-    }
-  }
+  return run(t('patchEditor.actions.generating'), async () => {
+    download(editor.toJson(), 'json')
+    return t('patchEditor.actions.successJson')
+  })
 }
 
-async function exportPatch() {
-  try {
-    isExporting.value = true
-    statusMessage.value = null
-
-    // Sincroniza clubIds das ligas
-    if (payload.database?.leagues && payload.clubs) {
-      for (const lg of payload.database.leagues) {
-        lg.clubIds = payload.clubs
-          .filter((c) => c.competitionId === lg.id)
-          .map((c) => c.id)
-      }
-    }
-
-    const zipBlob = await createElevenPatch({
-      meta: {
-        version: payload.version,
-        name: payload.database?.name || t('patchEditor.fields.newPatch'),
-        ...(payload.database?.description ? { description: payload.database.description } : {}),
-        createdAt: new Date().toISOString(),
+function exportPatch() {
+  return run(t('patchEditor.actions.generating'), async () => {
+    const { file, clubs, faces } = await editor.toPatch(
+      t('patchEditor.fields.newPatch'),
+      (done, total) => {
+        progress.value =
+          done < total
+            ? t('patchEditor.actions.collecting', { done, total })
+            : t('patchEditor.actions.generating')
       },
-      database: payload,
-      clubLogos,
-      playerFaces,
-    })
-
-    const url = URL.createObjectURL(zipBlob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${payload.database?.id || 'patch'}.elevenpatch`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
-
-    statusMessage.value = {
-      type: 'success',
-      text: `${t('patchEditor.actions.success')} (${t('patchEditor.fields.exported', { clubs: clubLogos.size, faces: playerFaces.size })})`,
-    }
-  } catch (err: unknown) {
-    statusMessage.value = {
-      type: 'error',
-      text: errorText(err),
-    }
-  } finally {
-    isExporting.value = false
-  }
+    )
+    download(file, 'elevenpatch')
+    return `${t('patchEditor.actions.success')} (${t('patchEditor.fields.exported', { clubs, faces })})`
+  })
 }
 </script>
-
-<style scoped>
-.patch-editor-view {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.title {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-text);
-  margin-bottom: 4px;
-}
-.subtitle {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-</style>

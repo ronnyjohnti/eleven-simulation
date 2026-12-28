@@ -24,3 +24,11 @@ export async function finishMatch(page: Page) {
   await advance.click()
   await expect(page).toHaveURL(/#\/game\/inbox$/)
 }
+
+/** Opens the real world base in the patch editor, at the list of competitions. */
+export async function openRealWorldInEditor(page: Page) {
+  await page.goto('/#/patch-editor')
+  await page.getByRole('button', { name: 'Abrir base ou patch' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Mundo Real|Mundo Real Vem/ }).click()
+  await expect(page.getByText(/ aberto: 274 clubes/)).toBeVisible({ timeout: 30_000 })
+}

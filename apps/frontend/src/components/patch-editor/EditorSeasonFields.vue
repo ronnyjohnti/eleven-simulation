@@ -75,4 +75,4 @@ function setNumber(key: 'everyYears' | 'editionYear', event: Event) {
 }
 </script>
 
-<style scoped src="./cup-fields.css"></style>
+<style scoped src="./editor-fields.css"></style>

@@ -14,8 +14,10 @@ const props = withDefaults(
     playerId?: string
     name?: string
     size?: number
+    /** Shown instead of any other image, such as the one of a patch that is not installed. */
+    previewUrl?: string | undefined
   }>(),
-  { playerId: '', name: '?', size: 64 },
+  { playerId: '', name: '?', size: 64, previewUrl: '' },
 )
 
 const broken = ref(false)
@@ -36,6 +38,7 @@ onMounted(() => {
 })
 
 const src = computed(() => {
+  if (props.previewUrl) return props.previewUrl
   if (customSrc.value) return customSrc.value
   if (!props.playerId) return ''
   // Jogadores do patch Mundo Real têm id "fm_<uid>" e rosto em /faces/face_<uid>.png
@@ -52,6 +55,7 @@ watch(
     checkCustomGraphic()
   },
 )
+watch(src, () => (broken.value = false))
 const initials = computed(() =>
   props.name
     .split(' ')

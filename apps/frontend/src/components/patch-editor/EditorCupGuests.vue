@@ -1,30 +1,31 @@
 <template>
-  <details>
-    <summary class="cursor-pointer font-semibold text-sm text-on-surface">
-      {{ t('patchEditor.cups.guests') }} ({{ guests?.length ?? 0 }})
-    </summary>
-    <p class="my-2 text-xs text-on-surface-variant">{{ t('patchEditor.cups.guestsHint') }}</p>
-    <div class="overflow-x-auto">
-      <table v-if="guests?.length" class="w-full text-left text-sm">
+  <div class="flex flex-col gap-3">
+    <p class="text-xs text-on-surface-variant">{{ t('patchEditor.cups.guestsHint') }}</p>
+    <div v-if="guests?.length" class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
         <thead class="text-xs text-on-surface-variant">
           <tr>
-            <th v-for="column in COLUMNS" :key="column.key" class="p-1">
+            <th class="p-1.5 font-medium">{{ t('patchEditor.fields.crest') }}</th>
+            <th v-for="column in COLUMNS" :key="column.key" class="p-1.5 font-medium">
               {{ t(`patchEditor.cups.${column.label}`) }}
             </th>
-            <th class="p-1">{{ t('patchEditor.cups.reputation') }}</th>
+            <th class="p-1.5 font-medium">{{ t('patchEditor.clubs.state') }}</th>
+            <th class="p-1.5 font-medium">{{ t('patchEditor.cups.reputation') }}</th>
             <th />
           </tr>
         </thead>
         <tbody>
           <tr v-for="(guest, index) in guests" :key="index">
-            <td v-for="column in COLUMNS" :key="column.key" class="p-1">
+            <td class="p-1.5"><EditorImage type="club" :image-id="guest.id" :name="guest.name" /></td>
+            <td v-for="column in COLUMNS" :key="column.key" class="p-1.5" :class="column.width">
               <input
-                v-model="guest[column.key]"
+                v-model.lazy="guest[column.key]"
                 type="text"
                 :aria-label="t(`patchEditor.cups.${column.label}`)"
               />
             </td>
-            <td class="p-1 w-24">
+            <td class="p-1.5 min-w-40"><StateSelector v-model="guest.state" /></td>
+            <td class="p-1.5 w-24">
               <input
                 v-model.number="guest.reputation"
                 type="number"
@@ -33,36 +34,35 @@
                 :aria-label="t('patchEditor.cups.reputation')"
               />
             </td>
-            <td class="p-1 text-right">
-              <BaseButton
-                variant="ghost"
-                radius="control"
+            <td class="p-1.5 text-right">
+              <RowButton
+                icon="close"
+                tone="danger"
                 :aria-label="t('patchEditor.cups.removeGuest', { club: guest.name })"
                 @click="guests?.splice(index, 1)"
-              >
-                ✕
-              </BaseButton>
+              />
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <BaseButton class="mt-2" variant="ghost" radius="control" @click="addGuest">
-      + {{ t('patchEditor.cups.addGuest') }}
-    </BaseButton>
-  </details>
+    <div>
+      <RowButton icon="add" @click="addGuest">{{ t('patchEditor.cups.addGuest') }}</RowButton>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { CupGuestClub } from '@eleven/shared-types'
-import BaseButton from '@/components/base/BaseButton.vue'
+import RowButton from '@/components/app/RowButton.vue'
+import EditorImage from './EditorImage.vue'
+import StateSelector from './StateSelector.vue'
 
 const COLUMNS = [
-  { key: 'id', label: 'guestId' },
-  { key: 'name', label: 'guestName' },
-  { key: 'shortName', label: 'shortName' },
-  { key: 'state', label: 'state' },
+  { key: 'name', label: 'guestName', width: 'min-w-40' },
+  { key: 'shortName', label: 'shortName', width: 'w-24' },
+  { key: 'id', label: 'guestId', width: 'min-w-36' },
 ] as const
 
 const guests = defineModel<CupGuestClub[] | undefined>('guests', { required: true })
@@ -78,4 +78,4 @@ function addGuest() {
 }
 </script>
 
-<style scoped src="./cup-fields.css"></style>
+<style scoped src="./editor-fields.css"></style>

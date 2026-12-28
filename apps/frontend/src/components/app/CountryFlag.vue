@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CountryFlag from 'vue-country-flag-next'
+import { countryIso2 } from '@/utils/countries'
 
 const props = withDefaults(
   defineProps<{
@@ -28,67 +29,6 @@ const props = withDefaults(
     rounded: false,
   },
 )
-
-const ISO3_TO_ISO2: Record<string, string> = {
-  BRA: 'br',
-  ARG: 'ar',
-  ESP: 'es',
-  POR: 'pt',
-  ENG: 'gb-eng',
-  FRA: 'fr',
-  GER: 'de',
-  DEU: 'de',
-  ITA: 'it',
-  URU: 'uy',
-  COL: 'co',
-  PAR: 'py',
-  CHI: 'cl',
-  USA: 'us',
-  MEX: 'mx',
-  NED: 'nl',
-  BEL: 'be',
-  CRO: 'hr',
-  SRB: 'rs',
-  SEN: 'sn',
-  NGA: 'ng',
-  EGY: 'eg',
-  MAR: 'ma',
-  JPN: 'jp',
-  KOR: 'kr',
-  AUS: 'au',
-  ECU: 'ec',
-  PER: 'pe',
-  VEN: 've',
-  BOL: 'bo',
-  SCO: 'gb-sct',
-  WAL: 'gb-wls',
-  NIR: 'gb-nir',
-  IRL: 'ie',
-  SUI: 'ch',
-  SWE: 'se',
-  NOR: 'no',
-  DEN: 'dk',
-  FIN: 'fi',
-  POL: 'pl',
-  CZE: 'cz',
-  AUT: 'at',
-  GRE: 'gr',
-  TUR: 'tr',
-  UKR: 'ua',
-  RUS: 'ru',
-  RSA: 'za',
-  GHA: 'gh',
-  CIV: 'ci',
-  CMR: 'cm',
-  ALG: 'dz',
-  TUN: 'tn',
-  CAN: 'ca',
-  JAM: 'jm',
-  CRC: 'cr',
-  PAN: 'pa',
-  HON: 'hn',
-  ZIM: 'zw',
-}
 
 const NAME_TO_CODE: Record<string, string> = {
   Brasil: 'br',
@@ -121,11 +61,9 @@ const NAME_TO_CODE: Record<string, string> = {
 const flagCode = computed(() => {
   const val = props.country?.trim()
   if (!val) return ''
-  const upper = val.toUpperCase()
-  if (ISO3_TO_ISO2[upper]) return ISO3_TO_ISO2[upper]
+  const iso2 = countryIso2(val)
+  if (iso2) return iso2
   if (NAME_TO_CODE[val]) return NAME_TO_CODE[val]
-  if (val.length === 2) return val.toLowerCase()
-  if (val.length === 3) return val.toLowerCase()
   return val.toLowerCase()
 })
 </script>

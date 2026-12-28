@@ -17,6 +17,25 @@ export interface ElevenPatchPackage {
   database: ImportPayload
   clubLogos: Map<string, Blob> // key: clubId, value: image blob
   playerFaces: Map<string, Blob> // key: playerId (e.g. "319221" or "fm_319221"), value: image blob
+  credits?: FaceCredits // Authors and licenses of the photos, which go wherever the photos go
+}
+
+export type FaceCredits = Record<string, unknown>
+
+const CREDITS_FILE = 'face-credits.json'
+const MIME_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+}
+
+/** Images are already compressed, and doing it again takes long and saves nothing. */
+const STORED = { compression: 'STORE' } as const
+
+function imageExtension({ type }: Blob): string {
+  if (type.includes('webp')) return 'webp'
+  return type.includes('jp') ? 'jpg' : 'png'
 }
 
 /**
@@ -34,6 +53,10 @@ export async function createElevenPatch(
   // Base de dados principal
   zip.file('database.json', JSON.stringify(patchData.database, null, 2))
 
+  if (patchData.credits && Object.keys(patchData.credits).length > 0) {
+    zip.file(CREDITS_FILE, JSON.stringify(patchData.credits, null, 2))
+  }
+
   // Pasta de gráficos
   const graphicsFolder = zip.folder('graphics')
   if (graphicsFolder) {
@@ -42,16 +65,16 @@ export async function createElevenPatch(
 
     if (clubsFolder && patchData.clubLogos) {
       for (const [clubId, blob] of patchData.clubLogos.entries()) {
-        const ext = blob.type.includes('jpeg') || blob.type.includes('jpg') ? 'jpg' : 'png'
-        clubsFolder.file(`${clubId}.${ext}`, blob)
+        const ext = imageExtension(blob)
+        clubsFolder.file(`${clubId}.${ext}`, blob, STORED)
       }
     }
 
     if (facesFolder && patchData.playerFaces) {
       for (const [faceId, blob] of patchData.playerFaces.entries()) {
         const cleanId = faceId.startsWith('fm_') ? faceId.slice(3) : faceId
-        const ext = blob.type.includes('jpeg') || blob.type.includes('jpg') ? 'jpg' : 'png'
-        facesFolder.file(`face_${cleanId}.${ext}`, blob)
+        const ext = imageExtension(blob)
+        facesFolder.file(`face_${cleanId}.${ext}`, blob, STORED)
       }
     }
   }
@@ -104,6 +127,13 @@ export async function readElevenPatch(
     throw new LocalizedError(localized('errors.patchWithoutDatabase'))
   }
 
+  let credits: FaceCredits = {}
+  try {
+    credits = JSON.parse((await zip.file(CREDITS_FILE)?.async('string')) ?? '{}')
+  } catch {
+    // The photos are still usable
+  }
+
   const clubLogos = new Map<string, Blob>()
   const playerFaces = new Map<string, Blob>()
 
@@ -118,8 +148,11 @@ export async function readElevenPatch(
 
   let count = 0
   for (const item of imageFiles) {
-    const blob = await item.file.async('blob')
     const filename = item.path.split('/').pop() || ''
+    // The file inside the package has no type, and without it a photo would be exported as PNG
+    const type = MIME_TYPES[filename.split('.').pop()?.toLowerCase() ?? '']
+    if (!type) continue
+    const blob = new Blob([await item.file.async('arraybuffer')], { type })
     const baseName = filename.replace(/\.[^/.]+$/, '')
 
     if (item.path.includes('/clubs/') || item.path.startsWith('clubs/')) {
@@ -139,6 +172,7 @@ export async function readElevenPatch(
     database,
     clubLogos,
     playerFaces,
+    credits,
   }
 }
 

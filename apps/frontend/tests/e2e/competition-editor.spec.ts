@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
+import JSZip from 'jszip'
 import { expect, test, type Page } from '@playwright/test'
-import { createSave, finishMatch } from './helpers'
+import { createSave, finishMatch, openRealWorldInEditor } from './helpers'
 
 const shot = async (page: Page, name: string) => {
   if (process.env['SHOTS']) {
@@ -10,37 +11,45 @@ const shot = async (page: Page, name: string) => {
 
 test('a cup with groups made in the editor is played by a career', async ({ page }, testInfo) => {
   test.setTimeout(120_000)
-  await page.goto('/#/patch-editor')
-  await page.getByRole('button', { name: 'Carregar Patch Mundo Real no Editor' }).click()
-  await expect(page.getByRole('button', { name: /^Clubes \([1-9]/ })).toBeVisible()
-  await page.getByRole('button', { name: /^Ligas & Copas/ }).click()
+  await openRealWorldInEditor(page)
+  await shot(page, 'catalog')
 
   // A league can become a cup and go back
-  const types = page.locator('select:has(option[value="cup"]):not(:has(option[value="clubs"]))')
-  await types.first().selectOption('cup')
-  await expect(page.getByText('Formato válido: 20 clubes')).toBeVisible()
-  await types.last().selectOption('league')
-  await expect(page.getByText('Formato válido: 20 clubes')).toBeHidden()
+  const valid = page.getByText('Formato válido: 20 clubes')
+  await page.locator('[data-competition="br-serie-a"]').click()
+  await page.getByLabel('Tipo de Competição').selectOption('cup')
+  await expect(valid).toBeVisible()
+  await page.getByRole('tab', { name: 'Dados gerais' }).last().click()
+  await page.getByLabel('Tipo de Competição').selectOption('league')
+  await expect(valid).toBeHidden()
 
   // It goes back below the second division, so the rest starts from the original base
-  await page.getByRole('button', { name: 'Carregar Patch Mundo Real no Editor' }).click()
-  await expect(types.first().locator('xpath=ancestor::tr')).toContainText('br-serie-a')
+  await page.getByRole('button', { name: 'Abrir base ou patch' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Mundo Real/ }).click()
+  await page.getByRole('button', { name: 'Descartar alterações' }).click()
+  await expect(page.locator('[data-competition="br-serie-a"]')).toContainText('1ª divisão')
 
-  await page.getByLabel('Modelo da copa').selectOption('groups')
-  await page.getByRole('button', { name: '+ Nova Copa' }).click()
-  await expect(page.getByText('Formato válido: 32 clubes em 5 fases.').last()).toBeVisible()
-  await page.getByLabel('Nome da copa').last().fill('Copa dos Grupos')
-  await page.getByLabel('Prêmio do campeão (R$)').last().fill('5000000')
-  await page.getByLabel('Prêmio do campeão (R$)').last().blur()
+  await page.getByRole('button', { name: 'Nova competição' }).click()
+  await page.getByRole('radio', { name: /Grupos e mata-mata/ }).click()
+  await page.getByLabel('Nome', { exact: true }).fill('Copa dos Grupos')
+  await shot(page, 'new-competition')
+  await page.getByRole('button', { name: 'Criar', exact: true }).click()
+  const ready = page.getByText('Formato válido: 32 clubes em 5 fases.')
+  await expect(ready).toBeVisible()
+  await page.getByRole('tab', { name: 'Premiação' }).click()
+  await page.getByLabel('Prêmio do campeão (R$)').fill('5000000')
+  await page.getByLabel('Prêmio do campeão (R$)').blur()
 
   // Three groups cannot be made with 32 clubs, and the editor says so
-  const groups = page.getByLabel('Grupos', { exact: true }).last()
+  await page.getByRole('tab', { name: /^account_tree Fases|^Fases/ }).click()
+  await page.getByRole('button', { name: /^1 Fase de grupos/ }).click()
+  const groups = page.getByLabel('Grupos', { exact: true })
   await groups.fill('3')
   await groups.blur()
   await expect(page.getByText(/não se dividem igualmente/)).toBeVisible()
   await groups.fill('8')
   await groups.blur()
-  await expect(page.getByText('Formato válido: 32 clubes em 5 fases.').last()).toBeVisible()
+  await expect(ready).toBeVisible()
   await shot(page, 'editor')
 
   const download = page.waitForEvent('download')
@@ -115,4 +124,94 @@ test('a cup with groups made in the editor is played by a career', async ({ page
   await expect(page.getByText(/Prêmio de (campeão|vice): Supercopa/)).toBeVisible()
   await expect(balance).not.toHaveText(balanceBefore)
   await shot(page, 'prizes')
+})
+
+test('the list of competitions is filtered, and names are searched instead of typed', async ({
+  page,
+}) => {
+  await openRealWorldInEditor(page)
+  const rows = page.locator('[data-competition]')
+  await expect(rows).toHaveCount(14)
+  await page.getByLabel('Abrangência').selectOption('Continental')
+  await expect(rows).toHaveCount(4)
+  await page.getByLabel('Continente').selectOption('América do Sul')
+  await expect(rows).toHaveCount(2)
+  await page.getByLabel('Tipo de disputa').selectOption('Mata-mata')
+  await expect(page.getByText('Nenhuma competição com estes filtros.')).toBeVisible()
+  await page.getByRole('button', { name: 'Limpar filtros' }).click()
+  await page.getByLabel('País').selectOption('Brasil')
+  await expect(rows).toHaveCount(3)
+
+  // Clubs of a league, by name; the filters are still there on the way back
+  await page.locator('[data-competition="br-serie-b"]').click()
+  await page.getByRole('tab', { name: /Clubes \(20\)/ }).last().click()
+  await page.getByRole('button', { name: /^Adicionar clube em/ }).click()
+  await page.getByRole('combobox', { name: /^Buscar em/ }).fill('braganti')
+  await shot(page, 'club-search')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('tab', { name: /Clubes \(21\)/ })).toBeVisible()
+  await page.getByRole('tab', { name: 'Dados gerais' }).last().click()
+  await page.getByRole('button', { name: /^País: Brasil/ }).click()
+  await page.getByRole('combobox', { name: 'Buscar em: País' }).fill('alem')
+  await page.getByRole('option', { name: /Alemanha/ }).click()
+  await page.getByRole('button', { name: 'Voltar para a lista' }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.locator('[data-competition="br-serie-a"]')).toContainText('19 clubes')
+})
+
+test('a patch opened in the editor keeps its images when it is exported', async ({
+  page,
+}, testInfo) => {
+  const pixel = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const base = JSON.parse(
+    readFileSync('public/databases/eleven-real-world-2026.json', 'utf8'),
+  ) as { clubs: { id: string }[]; players: { id: string }[] }
+  const source = new JSZip()
+  source.file('patch.json', '{"version":"1.0.0","name":"P","author":"Someone"}')
+  source.file(
+    'database.json',
+    JSON.stringify({
+      ...base,
+      clubs: base.clubs.filter(({ id }) => ['flamengo', 'al-hilal'].includes(id)),
+      players: base.players.filter(({ id }) => ['fm_19067093', 'tm_102017'].includes(id)),
+    }),
+  )
+  source.file('graphics/clubs/al-hilal.png', pixel)
+  source.file('graphics/faces/tm_102017.jpg', pixel)
+  source.file('face-credits.json', '{"tm_102017":{"author":"Photographer"}}')
+
+  await page.goto('/#/patch-editor')
+  await page.getByRole('button', { name: 'Abrir base ou patch' }).click()
+  await page.locator('input[accept*=".elevenpatch"]').setInputFiles({
+    name: 'mine.elevenpatch',
+    mimeType: 'application/zip',
+    buffer: await source.generateAsync({ type: 'nodebuffer' }),
+  })
+  await expect(page.getByText('2 clubes, 2 jogadores e ')).toBeVisible()
+  await page.getByRole('tab', { name: 'Imagens' }).click()
+  await shot(page, 'images')
+  // The image of the patch is on the screen, though the patch is not installed
+  await page.getByRole('tab', { name: /Clubes \(2\)/ }).click()
+  const crest = page.getByRole('button', { name: 'Trocar a imagem: Al-Hilal' }).locator('img')
+  await expect(crest).toHaveAttribute('src', /^blob:/)
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Exportar patch' }).click()
+  const file = testInfo.outputPath('patch.elevenpatch')
+  await (await download).saveAs(file)
+  const exported = await JSZip.loadAsync(readFileSync(file))
+  expect(Buffer.from(await exported.file('graphics/clubs/al-hilal.png')!.async('nodebuffer'))).toEqual(
+    pixel,
+  )
+  expect(exported.file('graphics/faces/face_tm_102017.jpg')).not.toBeNull()
+  // A photo that comes with the game goes along
+  expect(exported.file('graphics/faces/face_19067093.png')).not.toBeNull()
+  expect(JSON.parse(await exported.file('face-credits.json')!.async('string'))).toHaveProperty(
+    'tm_102017.author',
+    'Photographer',
+  )
+  expect(JSON.parse(await exported.file('patch.json')!.async('string')).author).toBe('Someone')
 })

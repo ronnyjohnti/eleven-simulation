@@ -62,10 +62,11 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club, Competition, CupPhase } from '@eleven/shared-types'
+import type { Club, Competition } from '@eleven/shared-types'
 import { baseCompetitionId, getDisciplineRules, phaseKind } from '@eleven/simulation-engine'
 import type { StandingZones } from '@/composables/useCompetitionCenter'
 import { competitionFormat } from '@/utils/competitionStats'
+import { phaseWay } from '@/utils/cupText'
 import { cupPhaseLabel } from '@/utils/gameText'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
@@ -106,21 +107,10 @@ const disciplineLines = computed(() => {
 
 const phaseLabel = (round: number) => cupPhaseLabel(props.competition, round)
 
-/** How a phase is played: its legs, or its groups and matchdays. */
-function phaseWay({ kind, weeks, groups = 1, regional, draw }: CupPhase): string {
-  if (kind === 'groups') {
-    return t('competitions.info.groupPhase', { groups, matchdays: weeks.length }, groups)
-  }
-  if (kind === 'swiss') return t('competitions.info.singleTable', { matchdays: weeks.length })
-  const legs = t(`competitions.info.${weeks.length === 2 ? 'twoLegs' : 'oneLeg'}`)
-  if (draw === 'seeded') return `${legs}, ${t('competitions.info.seededDraw')}`
-  return regional ? `${legs}, ${t('competitions.info.regionalDraw')}` : legs
-}
-
 const formatLines = computed(() => {
   const phases = props.competition.rules.cupPhases
   return phases
-    ? phases.map((phase, index) => `${phaseLabel(index + 1)}: ${phaseWay(phase)}`)
+    ? phases.map((phase, index) => `${phaseLabel(index + 1)}: ${phaseWay(t, phase)}`)
     : [t(`competitions.info.${competitionFormat(props.competition)}`)]
 })
 

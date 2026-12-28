@@ -1,16 +1,16 @@
 <template>
   <div>
-    <h3 class="font-semibold text-sm text-on-surface mb-2">{{ t('patchEditor.cups.phases') }}</h3>
     <ol class="flex flex-col gap-2">
       <EditorCupPhase
-        v-for="(phase, index) in phases"
+        v-for="(_, index) in own.phases"
         :key="index"
-        v-model:phase="phases[index]!"
+        v-model:phase="own.phases[index]!"
+        :cup="cup"
         :number="index + 1"
-        :phases="phases"
         :size="sizes[index] ?? 0"
-        :leagues="leagues"
-        :cups="cups"
+        :is-open="openIndex === index"
+        :has-problem="problemPhase === index + 1"
+        @toggle="openIndex = openIndex === index ? -1 : index"
         @remove="removePhase(index)"
       />
     </ol>
@@ -21,38 +21,63 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CupDefinition, CupPhase } from '@eleven/shared-types'
-import type { DatabaseLeagueDefinition } from '@eleven/database-schema'
+import type { CupDefinition } from '@eleven/shared-types'
 import { cupPhaseSizes } from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
+import { usePatchEditorContext } from '@/composables/usePatchEditor'
+import { leagueClubIds } from '@/utils/cupStatus'
+import { assignOptional } from '@/utils/optional'
 import EditorCupPhase from './EditorCupPhase.vue'
 
 const props = defineProps<{
-  leagues: DatabaseLeagueDefinition[]
-  cups: Pick<CupDefinition, 'id' | 'name'>[]
-  leagueSize: (leagueId: string) => number
+  cup: CupDefinition
+  /** Number of the phase that stops the cup from being played, or 0. */
+  problemPhase: number
 }>()
 
-const phases = defineModel<CupPhase[]>('phases', { required: true })
-
 const { t } = useI18n()
+const { leagues, clubs } = usePatchEditorContext()
 
-const sizes = computed(() => cupPhaseSizes(phases.value, props.leagueSize))
+const own = computed(() => props.cup)
+/** One at a time, so that the others remain a summary of the whole cup. */
+const openIndex = ref(-1)
+const sizes = computed(() =>
+  cupPhaseSizes(
+    props.cup.phases,
+    (id) => leagueClubIds(leagues.value, clubs.value, id).length,
+  ),
+)
 
 function addPhase() {
-  const lastWeek = phases.value.at(-1)?.weeks.at(-1) ?? -1
-  phases.value.push({ weeks: [lastWeek + 1] })
+  const { phases } = own.value
+  const lastWeek = phases.at(-1)?.weeks.at(-1) ?? -1
+  phases.push({ weeks: [lastWeek + 1] })
+  openIndex.value = phases.length - 1
 }
 
-/** The phases after the removed one change number, so who qualifies for them has to follow. */
+/** The phases after the removed one change number, so whatever points to them has to follow. */
 function removePhase(index: number) {
-  phases.value.splice(index, 1)
-  for (const { qualify = [] } of phases.value) {
+  const { phases, discipline, championPhase } = own.value
+  const removed = index + 1
+  phases.splice(index, 1)
+  for (const { qualify = [] } of phases) {
     for (const rule of qualify) {
-      if (rule.phase !== undefined && rule.phase > index + 1) rule.phase -= 1
+      if (rule.phase !== undefined && rule.phase > removed) rule.phase -= 1
     }
   }
+  const renumber = (number: number) => (number > removed ? number - 1 : number)
+  if (championPhase) {
+    const next = championPhase === removed ? undefined : renumber(championPhase)
+    assignOptional(own.value, 'championPhase', next)
+  }
+  if (discipline?.clearYellowsAfterRound) {
+    discipline.clearYellowsAfterRound = [discipline.clearYellowsAfterRound]
+      .flat()
+      .filter((number) => number !== removed)
+      .map(renumber)
+  }
+  openIndex.value = -1
 }
 </script>

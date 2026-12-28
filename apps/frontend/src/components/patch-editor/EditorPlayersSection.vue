@@ -24,10 +24,11 @@
                 <th class="p-2 w-10 text-center">{{ t('patchEditor.fields.photo') }}</th>
                 <th class="p-2">ID</th>
                 <th class="p-2">{{ t('patchEditor.players.name') }}</th>
+                <th class="p-2">{{ t('patchEditor.players.nationality') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.birthDate') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.positions') }}</th>
                 <th class="p-2">{{ t('patchEditor.players.club') }}</th>
-                <th class="p-2">{{ t('patchEditor.players.loanedTo') }}</th>
+                <th class="p-2">{{ t('patchEditor.players.loanedFrom') }}</th>
                 <th class="p-2">{{ t('patchEditor.table.finishing') }}</th>
                 <th class="p-2">{{ t('patchEditor.table.passing') }}</th>
                 <th class="p-2">{{ t('patchEditor.table.defending') }}</th>
@@ -38,7 +39,7 @@
             </thead>
             <tbody>
               <tr v-if="filteredPlayers.length === 0">
-                <td colspan="13" class="p-4 text-center text-[var(--color-text-secondary)]">
+                <td colspan="14" class="p-4 text-center text-[var(--color-text-secondary)]">
                   {{ t('patchEditor.players.empty') }}
                 </td>
               </tr>
@@ -48,13 +49,19 @@
                 class="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]"
               >
                 <td class="p-2 text-center">
-                  <PlayerPhoto :player-id="p.id" :name="p.name" :size="24" />
+                  <EditorImage type="face" :image-id="p.id" :name="p.name" />
                 </td>
                 <td class="p-2">
                   <input v-model="p.id" type="text" class="input-inline w-20 font-mono text-xs" />
                 </td>
                 <td class="p-2">
                   <input v-model="p.name" type="text" class="input-inline font-medium min-w-[120px]" />
+                </td>
+                <td class="p-2 min-w-[150px]">
+                  <CountrySelector
+                    v-model="p.nationality"
+                    :label="t('patchEditor.players.nationality')"
+                  />
                 </td>
                 <td class="p-2 min-w-[140px]">
                   <!-- Data de Nascimento em vez de Idade estática -->
@@ -90,28 +97,27 @@
                     </select>
                   </div>
                 </td>
-                <td class="p-2 min-w-[130px]">
+                <td class="p-2 min-w-[170px]">
                   <!-- Clube Contratual ou Sem Clube (Livre) -->
-                  <select v-model="p.clubId" class="select-inline w-full">
-                    <option :value="null">{{ t('patchEditor.table.freeAgent') }}</option>
-                    <option v-for="c in clubs" :key="c.id" :value="c.id">
-                      {{ c.name }}
-                    </option>
-                  </select>
+                  <ClubSelector
+                    :label="t('patchEditor.players.club')"
+                    :model-value="p.clubId"
+                    :placeholder="t('patchEditor.table.freeAgent')"
+                    :empty-label="t('patchEditor.table.freeAgent')"
+                    @update:model-value="p.clubId = $event || null"
+                  />
                 </td>
-                <td class="p-2 min-w-[130px]">
-                  <!-- Empréstimo -->
-                  <select
-                    :value="p.loan?.loanedFromClubId || ''"
-                    class="select-inline w-full"
+                <td class="p-2 min-w-[170px]">
+                  <!-- Empréstimo: o clube que cedeu o jogador -->
+                  <ClubSelector
+                    :label="t('patchEditor.players.loanedFrom')"
+                    :model-value="p.loan?.loanedFromClubId"
+                    :placeholder="t('patchEditor.fields.notLoaned')"
+                    :empty-label="t('patchEditor.fields.notLoaned')"
+                    :except="p.clubId ? [p.clubId] : []"
                     :disabled="!p.clubId"
-                    @change="updateLoan(p, $event)"
-                  >
-                    <option value="">{{ t('patchEditor.fields.notLoaned') }}</option>
-                    <option v-for="c in clubs.filter((c) => c.id !== p.clubId)" :key="c.id" :value="c.id">
-                      {{ t('patchEditor.fields.loanedFrom', { club: c.name }) }}
-                    </option>
-                  </select>
+                    @update:model-value="updateLoan(p, $event)"
+                  />
                 </td>
                 <td class="p-2">
                   <input v-model.number="p.attributes.finishing" type="number" min="1" max="20" class="input-inline w-12" />
@@ -147,7 +153,10 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Player, Club, PositionCode } from '@eleven/shared-types'
 import BaseButton from '@/components/base/BaseButton.vue'
-import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
+import CountrySelector from '@/components/app/CountrySelector.vue'
+import { searchable } from '@/utils/careers'
+import ClubSelector from './ClubSelector.vue'
+import EditorImage from './EditorImage.vue'
 
 const POSITIONS: PositionCode[] = [
   'GK',
@@ -176,14 +185,11 @@ const { t } = useI18n()
 const searchTerm = ref('')
 
 const filteredPlayers = computed(() => {
-  const term = searchTerm.value.toLowerCase().trim()
+  const term = searchable(searchTerm.value.trim())
   if (!term) return players.value.slice(0, 100)
   return players.value
-    .filter(
-      (p) =>
-        p.name.toLowerCase().includes(term) ||
-        p.id.toLowerCase().includes(term) ||
-        p.positions.some((pos) => pos.code.toLowerCase().includes(term)),
+    .filter(({ name, id, positions }) =>
+      searchable(`${name} ${id} ${positions.map(({ code }) => code).join(' ')}`).includes(term),
     )
     .slice(0, 100)
 })
@@ -231,9 +237,7 @@ function removePosition(p: Player, index: number) {
   }
 }
 
-function updateLoan(p: Player, event: Event) {
-  const select = event.target as HTMLSelectElement
-  const fromClubId = select.value
+function updateLoan(p: Player, fromClubId: string) {
   if (!fromClubId) {
     delete p.loan
   } else {

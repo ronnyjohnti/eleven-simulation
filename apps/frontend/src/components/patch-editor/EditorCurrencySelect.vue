@@ -28,3 +28,5 @@ function currencyLabel(code: CurrencyCode): string {
   return symbol === code ? code : `${code} (${symbol})`
 }
 </script>
+
+<style scoped src="./editor-fields.css"></style>
