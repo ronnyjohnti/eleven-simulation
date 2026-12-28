@@ -9,7 +9,7 @@ test('a career of an earlier version is only converted after the manager agrees'
   await page.evaluate(async () => {
     const name = (await indexedDB.databases())
       .map((item) => item.name!)
-      .find((item) => item.startsWith('ElevenSimulation__'))!
+      .find((item) => /^ElevenSimulation__[0-9a-f]{8}-/.test(item))! // Not the one of the images
     const db = await new Promise<IDBDatabase>((resolve) => {
       const request = indexedDB.open(name)
       request.onsuccess = () => resolve(request.result)
