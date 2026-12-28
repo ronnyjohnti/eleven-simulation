@@ -112,8 +112,8 @@
 
       <!-- Tab 6: Histórico -->
       <div v-else-if="currentTab === 'history'">
-        <TransferHistoryTable
-          :records="transferStore.history"
+        <TransferHistoryPanel
+          :initial-scope="String(route.query.scope ?? '')"
           :get-player-name="getPlayerName"
           :get-club-name="getClubName"
           @view-player="goToPlayer"
@@ -178,7 +178,7 @@ import TransferMarketTable from '@/components/transfer/TransferMarketTable.vue'
 import TransferWatchlistTable from '@/components/transfer/TransferWatchlistTable.vue'
 import TransferObligationsPanel from '@/components/transfer/TransferObligationsPanel.vue'
 import TransferOffersList from '@/components/transfer/TransferOffersList.vue'
-import TransferHistoryTable from '@/components/transfer/TransferHistoryTable.vue'
+import TransferHistoryPanel from '@/components/transfer/TransferHistoryPanel.vue'
 import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
 import TransferCounterModal from '@/components/transfer/TransferCounterModal.vue'
 import { errorText } from '@/utils/gameText'
@@ -223,6 +223,9 @@ const actionError = ref('')
 const modalError = ref('')
 
 onMounted(async () => {
+  // The messages open the tab they talk about, without waiting for the data
+  const wantedTab = tabs.find(({ id }) => id === route.query.tab)
+  if (wantedTab) currentTab.value = wantedTab.id
   const clubId = saveStore.currentSave?.playerClubId
   const currentDate = saveStore.currentSave?.currentDate
   if (currentDate) {
@@ -236,9 +239,6 @@ onMounted(async () => {
   allClubs.value = await clubsRepo.getAll()
   await calendarStore.loadMatches()
   await staffStore.loadStaff()
-  // The messages about clauses open the tab of the debts
-  const wantedTab = tabs.find(({ id }) => id === route.query.tab)
-  if (wantedTab) currentTab.value = wantedTab.id
   // The scouts' screen links straight to the negotiation of a player
   const wanted = allPlayers.value.find((player) => player.id === route.query.player)
   if (wanted) openNegotiationModal(wanted)

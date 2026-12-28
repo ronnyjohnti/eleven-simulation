@@ -1,4 +1,5 @@
-import type { Match, MatchStats, Player, TacticalSetup } from '@eleven/shared-types'
+import type { Club, Match, MatchStats, Player, TacticalSetup } from '@eleven/shared-types'
+import { planComputerTactics } from '../match/computerTactics'
 import { createTeamMatchInput } from '../match/tactics'
 
 export function emptyMatchStats(): MatchStats {
@@ -55,14 +56,18 @@ export function createLiveMatch(
   players: Player[],
   playerClubId: string,
   savedTactics?: TacticalSetup | null,
+  opponent?: Club,
 ): Match {
   const { homeClubId, awayClubId } = matchClubIds(match)
+  const squadOf = (clubId: string) => players.filter((player) => player.clubId === clubId)
   const tacticsOf = (clubId: string) =>
     createTeamMatchInput(
       clubId,
-      players.filter((player) => player.clubId === clubId),
+      squadOf(clubId),
       match.competitionId,
-      clubId === playerClubId ? (savedTactics ?? undefined) : undefined,
+      clubId === playerClubId
+        ? savedTactics
+        : planComputerTactics(clubId, squadOf(clubId), squadOf(playerClubId), opponent),
     ).tactics
 
   const scheduledMatch = { ...match }

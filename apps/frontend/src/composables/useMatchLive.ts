@@ -34,7 +34,6 @@ import {
   HORIZONTAL_PITCH_SLOTS,
   MATCH_FORMATIONS,
   MATCH_SPEED_OPTIONS,
-  OPPONENT_TOKENS,
   TACTICAL_PRESETS,
   VERTICAL_PITCH_SLOTS,
   calculatePerformanceRating,
@@ -318,6 +317,23 @@ export function useMatchLive() {
       { key: 'cards', label: t('match.statLabels.cards'), homeDisplay: `${s.homeYellowCards}🟨${s.homeRedCards ? ' ' + s.homeRedCards + '🟥' : ''}`, awayDisplay: `${s.awayYellowCards}🟨${s.awayRedCards ? ' ' + s.awayRedCards + '🟥' : ''}`, barHomePct: pCards.home, barAwayPct: pCards.away },
       { key: 'xg', label: t('match.statLabels.xg'), homeDisplay: s.homexG.toFixed(2), awayDisplay: s.awayxG.toFixed(2), barHomePct: pxG.home, barAwayPct: pxG.away },
     ]
+  })
+
+  /** The other team in its own formation, on the opposite half. */
+  const opponentTokens = computed(() => {
+    const sides = liveMatch.currentTactics || match.value?.tactics
+    const own = managedTactics.value
+    if (!sides || !own) return []
+    const tactics = sides.home === own ? sides.away : sides.home
+    const formation = tactics.formation as Formation
+    const slots = HORIZONTAL_PITCH_SLOTS[formation] ?? []
+    const placement = placeOnFormation(tactics.lineup.map((entry) => entry.position), formation)
+    return tactics.lineup.slice(0, slots.length).flatMap((entry, index) => {
+      const point = slots[placement[index] ?? index]
+      if (!entry.playerId || !point || sentOffIds.value.has(entry.playerId)) return []
+      const number = playerDirectory.value.get(entry.playerId)?.shirtNumber || index + 1
+      return { id: entry.playerId, number, x: 100 - point.x, y: 100 - point.y }
+    })
   })
 
   const startersOnPitch = computed<PitchStarterToken[]>(() => {
@@ -821,7 +837,7 @@ export function useMatchLive() {
     speedOptions: MATCH_SPEED_OPTIONS,
     formations: MATCH_FORMATIONS,
     tacticalPresets: TACTICAL_PRESETS,
-    opponentTokens: OPPONENT_TOKENS,
+    opponentTokens,
     activePresetId,
     selectedPressIndex,
     pressFeedbackMessage,

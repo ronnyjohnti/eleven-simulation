@@ -497,6 +497,7 @@ const esES: TranslationSchema = {
     subtitles: {
       '4-3-3': 'Amplitud y Presión',
       '4-4-2': 'Clásico Equilibrado',
+      '4-2-3-1': 'Creación por Dentro',
       '3-5-2': 'Superioridad en el Medio',
       '5-4-1': 'Solidez Defensiva',
       default: 'Estándar',
@@ -1222,6 +1223,14 @@ const esES: TranslationSchema = {
     obligationsSellerDesc: 'Cuotas a percibir de ventas',
     obligationsNetDesc: 'Impacto financiero futuro',
     historyTable: {
+      scope: 'Mostrar',
+      scopes: {
+        club: 'Mi club',
+        league: 'Mi liga',
+        all: 'Todos',
+      },
+      showMore: 'Mostrar más ({count})',
+      freeAgent: 'Libre',
       date: 'Fecha',
       player: 'Jugador',
       route: 'Origen → Destino',
@@ -2149,6 +2158,10 @@ const esES: TranslationSchema = {
       profile: 'Perfil',
       spending: 'Ímpetu de gasto (0 a 100)',
       youthFocus: 'Apuesta por jóvenes (0 a 100)',
+      formation: 'Formación preferida',
+      formationBySquad: 'Elegida según la plantilla',
+      attitude: 'Actitud en el campo',
+      attitudeByOpponent: 'Según el rival',
     },
     titles: {
       type: 'Tipo de título',
@@ -2691,6 +2704,14 @@ const esES: TranslationSchema = {
       sponsorBody:
         'Quedó libre un espacio de patrocinio. Mira las nuevas propuestas en la pestaña Patrocinios de Finanzas.',
       subtitle: 'Hay nuevas propuestas para firmar',
+    },
+    clubDeal: {
+      title: '{player} ficha por {to}',
+      subtitle: '{from} vendió al jugador por {fee}',
+      body:
+        '{to} cerró el fichaje de {player}, que estaba en {from}, por {fee}. El historial de fichajes muestra las demás operaciones del mercado.',
+      others:
+        '{to} cerró el fichaje de {player}, que estaba en {from}, por {fee}. Otras operaciones de la semana: {deals}.',
     },
     retirements: {
       title: 'Retiradas en la plantilla',

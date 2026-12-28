@@ -497,6 +497,7 @@ const enUS: TranslationSchema = {
     subtitles: {
       '4-3-3': 'Width & High Press',
       '4-4-2': 'Balanced Classic',
+      '4-2-3-1': 'Playmaker Behind the Striker',
       '3-5-2': 'Midfield Overload',
       '5-4-1': 'Solid Defense',
       default: 'Standard',
@@ -1222,6 +1223,14 @@ const enUS: TranslationSchema = {
     obligationsSellerDesc: 'Installments to receive from sales',
     obligationsNetDesc: 'Projected financial impact',
     historyTable: {
+      scope: 'Show',
+      scopes: {
+        club: 'My club',
+        league: 'My league',
+        all: 'All',
+      },
+      showMore: 'Show more ({count})',
+      freeAgent: 'Free agent',
       date: 'Date',
       player: 'Player',
       route: 'Origin → Destination',
@@ -2146,6 +2155,10 @@ const enUS: TranslationSchema = {
       profile: 'Profile',
       spending: 'Will to spend (0 to 100)',
       youthFocus: 'Focus on youth (0 to 100)',
+      formation: 'Preferred formation',
+      formationBySquad: 'Chosen by the squad',
+      attitude: 'Attitude on the pitch',
+      attitudeByOpponent: 'Depends on the opponent',
     },
     titles: {
       type: 'Kind of title',
@@ -2687,6 +2700,14 @@ const enUS: TranslationSchema = {
       sponsorBody:
         'A sponsorship place is free. See the new offers in the Sponsors tab of the Finances.',
       subtitle: 'There are new offers to sign',
+    },
+    clubDeal: {
+      title: '{player} joins {to}',
+      subtitle: '{from} sold the player for {fee}',
+      body:
+        '{to} signed {player} from {from} for {fee}. The transfer history shows the other deals in the market.',
+      others:
+        '{to} signed {player} from {from} for {fee}. Other deals of the week: {deals}.',
     },
     retirements: {
       title: 'Retirements in the squad',

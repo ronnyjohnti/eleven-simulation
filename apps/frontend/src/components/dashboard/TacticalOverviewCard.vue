@@ -140,7 +140,7 @@ defineEmits<{
 
 const { t } = useI18n()
 
-const formations: TacticalSetup['formation'][] = ['4-3-3', '4-4-2', '3-5-2', '5-4-1']
+const formations: TacticalSetup['formation'][] = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-4-1']
 
 const styleLabel = computed(() => {
   const key = `tactics.styles.${props.tactics.style}`

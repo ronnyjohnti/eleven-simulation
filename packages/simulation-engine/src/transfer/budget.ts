@@ -27,12 +27,14 @@ export function getTransferBudgetYear(
   year: number,
 ): TransferBudgetYear {
   const budget = club.finances.transferBudget
+  const { signings } = club.finances
+  const paidAtOnce = signings?.year === year ? signings.amount : 0
   const committed = obligations
     .filter((obligation) => obligation.debtorClubId === club.id)
     .flatMap((obligation) => obligation.installments)
     .filter((installment) => installmentYear(installment) === year)
-    .reduce((sum, installment) => sum + installment.amount, 0)
-  return { year, budget, committed, available: Math.max(0, budget - committed) }
+    .reduce((sum, installment) => sum + installment.amount, paidAtOnce)
+  return { year, budget, committed: Math.max(0, committed), available: Math.max(0, budget - committed) }
 }
 
 /** The current year and every later one that already has instalments. */

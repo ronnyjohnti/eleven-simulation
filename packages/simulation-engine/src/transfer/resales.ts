@@ -53,8 +53,8 @@ export interface Resale {
 }
 
 /**
- * Sales between clubs of the computer of players that carry a sell-on clause. Without them the
- * clause would never bring anything, as no other market moves these players.
+ * Sales between clubs of the computer of players that carry a sell-on clause. The rest of
+ * the market leaves these players out, as the clause has to be charged.
  */
 export function planResales(input: ResalesInput): Resale[] {
   const { managedClubId, offers } = input

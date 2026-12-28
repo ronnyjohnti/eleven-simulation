@@ -15,7 +15,13 @@ export const MATCH_SPEED_OPTIONS: Array<{ label: string; labelKey: string; durat
   { label: '4x', labelKey: 'settings.matchDuration.veryFast', duration: 'very-fast' },
 ]
 
-export const MATCH_FORMATIONS: Formation[] = ['4-3-3', '4-4-2', '3-5-2', '5-4-1']
+export const MATCH_FORMATIONS: Formation[] = [
+  '4-3-3',
+  '4-4-2',
+  '4-2-3-1',
+  '3-5-2',
+  '5-4-1',
+]
 
 export interface TacticalPreset {
   id: string
@@ -64,6 +70,19 @@ export const HORIZONTAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: num
     { x: 60, y: 18 },
     { x: 32, y: 60 },
     { x: 32, y: 40 },
+  ],
+  '4-2-3-1': [
+    { x: 92, y: 50 },
+    { x: 80, y: 82 },
+    { x: 82, y: 62 },
+    { x: 82, y: 38 },
+    { x: 80, y: 18 },
+    { x: 68, y: 62 },
+    { x: 68, y: 38 },
+    { x: 46, y: 80 },
+    { x: 48, y: 50 },
+    { x: 46, y: 20 },
+    { x: 28, y: 50 },
   ],
   '3-5-2': [
     { x: 92, y: 50 },
@@ -120,6 +139,19 @@ export const VERTICAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: numbe
     { x: 39, y: 24 },
     { x: 61, y: 24 },
   ],
+  '4-2-3-1': [
+    { x: 50, y: 86 },
+    { x: 14, y: 66 },
+    { x: 36, y: 71 },
+    { x: 64, y: 71 },
+    { x: 86, y: 66 },
+    { x: 36, y: 54 },
+    { x: 64, y: 54 },
+    { x: 18, y: 34 },
+    { x: 50, y: 36 },
+    { x: 82, y: 34 },
+    { x: 50, y: 17 },
+  ],
   '3-5-2': [
     { x: 50, y: 86 },
     { x: 25, y: 69 },
@@ -147,20 +179,6 @@ export const VERTICAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: numbe
     { x: 50, y: 24 },
   ],
 }
-
-export const OPPONENT_TOKENS = [
-  { id: 'opp-1', number: 1, x: 8, y: 50 },
-  { id: 'opp-2', number: 2, x: 20, y: 80 },
-  { id: 'opp-3', number: 3, x: 18, y: 60 },
-  { id: 'opp-4', number: 4, x: 18, y: 40 },
-  { id: 'opp-5', number: 6, x: 20, y: 20 },
-  { id: 'opp-6', number: 7, x: 42, y: 80 },
-  { id: 'opp-7', number: 8, x: 38, y: 58 },
-  { id: 'opp-8', number: 10, x: 38, y: 42 },
-  { id: 'opp-9', number: 11, x: 42, y: 20 },
-  { id: 'opp-10', number: 9, x: 58, y: 50 },
-  { id: 'opp-11', number: 17, x: 68, y: 35 },
-]
 
 export function calculatePerformanceRating(
   performance: PlayerMatchPerformance,

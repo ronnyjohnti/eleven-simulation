@@ -35,6 +35,32 @@ const POSITION_WEIGHTS: Record<PositionCode, { att: number; def: number; pos: nu
   ST: { att: 1.0, def: 0.1, pos: 0.4 },
 }
 
+/** What the 4-3-3 adds up to, against which the other shapes are compared. */
+const REFERENCE_SHAPE = { att: 4.8, def: 6.7 }
+
+export interface TeamShape {
+  attack: number
+  defense: number
+}
+
+/**
+ * How offensive the positions of a team are, 1 being those of a 4-3-3. Two teams of the same level
+ * in different shapes are still of the same level, so this is kept apart from their quality.
+ */
+export function teamShape(positions: string[]): TeamShape {
+  let att = 0
+  let def = 0
+  for (const position of positions) {
+    const weights = POSITION_WEIGHTS[position as PositionCode] ?? { att: 0.5, def: 0.5 }
+    att += weights.att
+    def += weights.def
+  }
+  return {
+    attack: Math.max(0.2, att / REFERENCE_SHAPE.att),
+    defense: Math.max(0.2, def / REFERENCE_SHAPE.def),
+  }
+}
+
 /**
  * Calculates the familiarity penalty multiplier.
  * Formula: 0.7 + 0.3 * (familiarity / 100)

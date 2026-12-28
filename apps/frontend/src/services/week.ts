@@ -86,7 +86,10 @@ async function startPendingMatch(
     players.filter((player) => player.clubId === save.playerClubId),
     olderSetup,
   )
-  await db.matches.put(createLiveMatch(match, players, save.playerClubId, savedTactics))
+  const { homeClubId, awayClubId } = match
+  const opponentId = homeClubId === save.playerClubId ? awayClubId : homeClubId
+  const opponent = opponentId ? await db.clubs.get(opponentId) : undefined
+  await db.matches.put(createLiveMatch(match, players, save.playerClubId, savedTactics, opponent))
   return { matchId: match.id }
 }
 

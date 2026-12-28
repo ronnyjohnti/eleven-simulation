@@ -12,7 +12,13 @@ import type {
 import { useActiveDb } from '@/composables/useActiveDb'
 import { getClubTactics, saveClubTactics, type TacticsRecord } from '@/db/repositories/tacticsRepo'
 
-const VALID_FORMATIONS: TacticalSetup['formation'][] = ['4-4-2', '4-3-3', '3-5-2', '5-4-1']
+const VALID_FORMATIONS: TacticalSetup['formation'][] = [
+  '4-4-2',
+  '4-3-3',
+  '4-2-3-1',
+  '3-5-2',
+  '5-4-1',
+]
 const VALID_STYLES: TacticalSetup['style'][] = ['offensive', 'balanced', 'defensive']
 const VALID_INSTRUCTIONS: TacticalInstruction[] = [
   'high_press',

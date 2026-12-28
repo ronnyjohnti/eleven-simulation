@@ -1,5 +1,5 @@
 import type { MatchEvent, Player } from '@eleven/shared-types'
-import type { EffectiveStrength } from './strength'
+import type { EffectiveStrength, TeamShape } from './strength'
 import { bestPosition, type TacticalModifiers } from './tactics'
 import type { SeededRandom } from '../utils/rng'
 
@@ -12,6 +12,7 @@ export interface TeamMatchState {
   contributions: Map<string, EffectiveStrength>
   /** Average share of their ability that the active players deliver, from fitness and morale. */
   condition: number
+  shape: TeamShape
   /** Players who already have a yellow card in this match. */
   bookedPlayerIds: Set<string>
 }
@@ -126,12 +127,12 @@ function simulateFoul(
     : [yellow]
 }
 
-/** The strengths include tactics and condition, which keep their own plain effect. */
+/** The strengths include tactics, shape and condition, which keep their own plain effect. */
 function getAdvantage(team: TeamMatchState, opponent: TeamMatchState): number {
   const ratio = team.strength.attack / (opponent.strength.defense || 1)
   const circumstances =
-    (team.modifiers.attackBonus * team.condition) /
-    (opponent.modifiers.defenseBonus * opponent.condition)
+    (team.modifiers.attackBonus * team.condition * team.shape.attack) /
+    (opponent.modifiers.defenseBonus * opponent.condition * opponent.shape.defense)
   const gap = Math.log(ratio / circumstances / EVEN_QUALITY)
   const effect = MAX_QUALITY_EFFECT * Math.tanh((QUALITY_WEIGHT * gap) / MAX_QUALITY_EFFECT)
   return EVEN_QUALITY * Math.exp(effect) * circumstances

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type {
@@ -254,6 +254,8 @@ async function completeTransfer(
 export const useTransferStore = defineStore('transfer', () => {
   const offers = ref<TransferOffer[]>([])
   const history = ref<TransferRecord[]>([])
+  /** Deals of every club, which the history can show by league. */
+  const worldHistory = shallowRef<TransferRecord[]>([])
   const watchlist = ref<TransferWatchlistEntry[]>([])
   const obligations = ref<TransferObligation[]>([])
   const isLoading = ref(false)
@@ -298,6 +300,7 @@ export const useTransferStore = defineStore('transfer', () => {
       offers.value = allOffers.filter(
         (offer) => offer.fromClubId === clubId || offer.toClubId === clubId,
       )
+      worldHistory.value = allHistory
       history.value = allHistory.filter(
         (record) => record.fromClubId === clubId || record.toClubId === clubId,
       )
@@ -682,6 +685,7 @@ export const useTransferStore = defineStore('transfer', () => {
 
   async function refreshHistory(): Promise<void> {
     const records = await getDb().transfers.toArray()
+    worldHistory.value = records
     history.value = loadedClubId.value
       ? records.filter(
           (record) =>
@@ -789,6 +793,7 @@ export const useTransferStore = defineStore('transfer', () => {
   return {
     offers,
     history,
+    worldHistory,
     watchlist,
     obligations,
     transferBan,

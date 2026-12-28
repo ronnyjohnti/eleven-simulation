@@ -315,4 +315,5 @@ export {
   transferWindowsOf,
   type TransferWindowStatus,
 } from './transfer/window'
+export { planComputerTactics, styleForScore } from './match/computerTactics'
 export { injuryLength } from './match/injuries'

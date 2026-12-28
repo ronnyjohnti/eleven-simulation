@@ -23,7 +23,13 @@ export interface FieldZone extends TacticalSlot {
   isGoalkeeper?: boolean
 }
 
-export const TACTICAL_FORMATIONS: Formation[] = ['4-4-2', '4-3-3', '3-5-2', '5-4-1']
+export const TACTICAL_FORMATIONS: Formation[] = [
+  '4-4-2',
+  '4-3-3',
+  '4-2-3-1',
+  '3-5-2',
+  '5-4-1',
+]
 
 const zone = (x: number, y: number, ...positions: PositionCode[]): TacticalSlot => ({
   x,
@@ -57,6 +63,19 @@ export const FORMATION_SLOTS: Record<Formation, TacticalSlot[]> = {
     zone(86, 50, 'RM', 'RW'),
     zone(38, 22, 'ST', 'CF'),
     zone(62, 22, 'ST', 'CF'),
+  ],
+  '4-2-3-1': [
+    zone(50, 92, 'GK'),
+    zone(12, 74, 'LB', 'LWB'),
+    zone(36, 76, 'CB', 'CDM'),
+    zone(64, 76, 'CB', 'CDM'),
+    zone(88, 74, 'RB', 'RWB'),
+    zone(36, 57, 'CDM', 'CM'),
+    zone(64, 57, 'CM', 'CDM'),
+    zone(16, 36, 'LW', 'LM', 'CF'),
+    zone(50, 38, 'CAM', 'CM', 'CF'),
+    zone(84, 36, 'RW', 'RM', 'CF'),
+    zone(50, 18, 'ST', 'CF'),
   ],
   '3-5-2': [
     zone(50, 92, 'GK'),

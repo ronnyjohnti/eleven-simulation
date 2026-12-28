@@ -30,6 +30,7 @@ export interface TacticalSetup {
   slotPositions?: Record<number, PositionCode>
   zoneLayoutVersion?: 2 | 3
   substitutes: (Player | string)[]
+  computerStyle?: TacticalStyle // Time do computador: o estilo a que volta quando o placar deixa
   players?: Player[]
 }
 

@@ -29,6 +29,9 @@ const PRODIGY_LEAD = 15
 /** Goalkeepers mature later. */
 const KEEPER_YEARS = 3
 const MAX_POTENTIAL = 99
+/** Above this ability each point is harder to gain, or the best would get better every year. */
+const HARD_ABILITY = 68
+const HARD_GROWTH = 0.5
 
 function interpolate(table: [number, number][], age: number): number {
   const next = table.findIndex(([at]) => at >= age)
@@ -37,6 +40,13 @@ function interpolate(table: [number, number][], age: number): number {
   const [fromAge, from] = table[next - 1]!
   const [toAge, to] = table[next]!
   return from + ((age - fromAge) / (toAge - fromAge)) * (to - from)
+}
+
+/** What a growth is worth when the points above the hard limit count for less. */
+export function temperedPotential(ability: number, potential: number): number {
+  if (potential <= HARD_ABILITY) return potential
+  const start = Math.max(ability, HARD_ABILITY)
+  return potential <= start ? potential : start + (potential - start) * HARD_GROWTH
 }
 
 /**
@@ -51,7 +61,7 @@ export function rollPotential(player: Player): number {
   const lead = (ability - interpolate(USUAL_ABILITY, age)) / PRODIGY_LEAD
   const precocity = 1 + 0.4 * Math.max(-1, Math.min(1, lead))
   const growth = interpolate(USUAL_GROWTH, age) * talent * precocity
-  return Math.min(MAX_POTENTIAL, Math.round(ability + growth))
+  return Math.min(MAX_POTENTIAL, Math.round(temperedPotential(ability, ability + growth)))
 }
 
 /** Players of the bundled databases carry the reputation of their club as potential. */

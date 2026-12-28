@@ -87,6 +87,8 @@ export interface ClubFinances {
    */
   operatingRevenue?: number
   transferBudget: number
+  /** Paid at once by a club of the computer in the year, less part of what it sold. */
+  signings?: { year: number; amount: number }
   revenues: FinanceEntry[]
   expenses: FinanceEntry[]
   sponsors: Sponsorship[]

@@ -14,6 +14,8 @@ import type {
   TransferRecord,
 } from '@eleven/shared-types'
 import { compareCareerDates } from '../transfer/dates'
+import { planClubMarket } from '../transfer/clubMarket'
+import { describeClubMarket } from '../transfer/marketNews'
 import { planContractExpiries } from '../transfer/expiries'
 import { transferWindowOfClubs } from '../transfer/window'
 import {
@@ -45,7 +47,7 @@ import { planWeekClauses } from './clauses'
 import { groupSquads, playComputerMatch } from './playMatch'
 import { generateWeeklyDilemma } from './events'
 import { getPressContext } from './press'
-import { createLiveMatch, involvesClub, scheduledClubMatchesBefore } from './userMatch'
+import { createLiveMatch, involvesClub, scheduledClubMatchesBefore, matchClubIds } from './userMatch'
 import { advanceDateByDaysUtc } from '../utils/date'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
 import { amortizeDebts } from '../finance/debts'
@@ -99,6 +101,11 @@ export interface WeekPatch {
 const MORALE_LOST_WITHOUT_WAGES = 3
 /** Weekly cost of a balance below zero for the managed club, about 1% a month. */
 const OVERDRAFT_RATE = 0.0025
+
+function opponentId(match: Match, clubId: string): string {
+  const { homeClubId, awayClubId } = matchClubIds(match)
+  return homeClubId === clubId ? awayClubId : homeClubId
+}
 
 /** A good doctor may bring an injured player back a match earlier. */
 function treatInjury(player: Player, chance: number, saveId: string, date: string): Player {
@@ -527,6 +534,30 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   for (const player of signings.players) currentPlayersById.set(player.id, player)
   for (const club of signings.clubs) currentClubsById.set(club.id, club)
 
+  const openOffers = [...snapshot.transferOffers, ...transferOffersToPut].filter(
+    ({ status, sellOnClause, bonuses }) =>
+      status === 'pending' || status === 'countered' || sellOnClause || bonuses,
+  )
+  const market = planClubMarket({
+    saveId: snapshot.saveId,
+    managedClubId: snapshot.playerClubId,
+    date: nextDate,
+    clubs: Array.from(currentClubsById.values()),
+    players: Array.from(currentPlayersById.values()),
+    unavailableIds: new Set([...borrowedIds, ...openOffers.map(({ playerId }) => playerId)]),
+    canRegister,
+  })
+  for (const { player } of market.deals) currentPlayersById.set(player.id, player)
+  for (const club of market.clubs) currentClubsById.set(club.id, club)
+  const marketNews = describeClubMarket(market.deals, {
+    managedClubId: snapshot.playerClubId,
+    date: nextDate,
+    clubs: currentClubsById,
+    players: currentPlayersById,
+    competitions: snapshot.competitions,
+  })
+  if (marketNews) inboxMessages.push(marketNews)
+
   // 8. Match Simulation & Consequences Fold
   // The manager commands every match of the club: the first one now, and any other of the same
   // week stays scheduled until `scheduledClubMatchesBefore` brings it up on the next advance.
@@ -549,6 +580,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     const played = playComputerMatch(match, {
       playersById: currentPlayersById,
       squads,
+      clubsById: currentClubsById,
       competition: competitionById.get(match.competitionId),
       firstLeg: snapshotMatchesById.get(match.firstLegId ?? ''),
     })
@@ -564,6 +596,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         Array.from(currentPlayersById.values()),
         snapshot.playerClubId,
         snapshot.savedTactics,
+        currentClubsById.get(opponentId(userMatch, snapshot.playerClubId)),
       )
     : undefined
 
@@ -699,6 +732,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     transfersToPut: [
       ...loanResult.records,
       ...signings.records,
+      ...market.deals.map(({ record }) => record),
       ...clauses.resales.map(({ record }) => record),
     ],
     inboxMessages,

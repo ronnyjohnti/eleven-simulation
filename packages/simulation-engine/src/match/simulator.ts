@@ -12,7 +12,8 @@ import type {
 import { SeededRandom } from '../utils/rng'
 import { calculateMatchRating } from './form'
 import { getTacticalModifiers } from './tactics'
-import { calculateCondition, calculateEffectiveStrength } from './strength'
+import { calculateCondition, calculateEffectiveStrength, teamShape } from './strength'
+import { styleForScore } from './computerTactics'
 import { processSubstitutions, type TeamSubState } from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
 import { LocalizedError, localized } from '../utils/localized'
@@ -344,6 +345,13 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     if (this.finished) throw new Error('The match is already finished')
 
     const minute = this.currentMinute + 1
+    const lead = this.homeGoals - this.awayGoals
+    for (const [tactics, own] of [
+      [this.homeTactics, lead],
+      [this.awayTactics, -lead],
+    ] as const) {
+      if (tactics.computerStyle) tactics.style = styleForScore(tactics.computerStyle, minute, own)
+    }
     const homeModifiers = getTacticalModifiers(
       this.homeTactics.style,
       this.homeTactics.instructions,
@@ -396,6 +404,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
         strength: { attack, defense, possession, overall: attack + defense + possession },
         contributions,
         condition: condition || 1,
+        shape: teamShape(state.lineup.map(({ position }) => position)),
       }
     }
 

@@ -1,4 +1,5 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
+import { temperedPotential } from '../training/potential'
 import { SeededRandom } from '../utils/rng'
 import { getYouthOrigin } from './names'
 import { withMarketValue } from '../transfer/valuation'
@@ -71,7 +72,12 @@ export function createYouthPlayer(
       consistency: rng.nextInt(30, 80),
       bigGamePerformance: rng.nextInt(20, 80),
       // Few get near the best the academy can produce
-      potential: base + Math.floor(Math.max(0, maxPotential - base + 1) * rng.next() ** 3),
+      potential: Math.round(
+        temperedPotential(
+          base,
+          base + Math.floor(Math.max(0, maxPotential - base + 1) * rng.next() ** 3),
+        ),
+      ),
     },
     morale: 80,
     fitness: 95,

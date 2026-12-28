@@ -1,7 +1,8 @@
-import type { Competition, Match, Player, TacticalSetup } from '@eleven/shared-types'
+import type { Club, Competition, Match, Player, TacticalSetup } from '@eleven/shared-types'
 import { withShootout } from '../competition/cupTie'
 import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
 import { applyMatchConsequences } from '../match/consequences'
+import { planComputerTactics } from '../match/computerTactics'
 import { simulateMatch } from '../match/simulator'
 import { createTeamMatchInput } from '../match/tactics'
 import { matchClubIds } from './userMatch'
@@ -22,6 +23,7 @@ export interface MatchContext {
   playersById: Map<string, Player>
   squads: Map<string, string[]>
   competition: Competition | undefined
+  clubsById?: Map<string, Club>
   firstLeg: Match | undefined
 }
 
@@ -37,13 +39,16 @@ const forReport = (tactics: TacticalSetup): TacticalSetup => {
     substitutes: tactics.substitutes.map((item) => (typeof item === 'string' ? item : item.id)),
   }
   delete report.players
+  // What it set out to do, and not how it ended up because of the score
+  if (report.computerStyle) report.style = report.computerStyle
+  delete report.computerStyle
   return report
 }
 
 /** Plays a match between two clubs of the computer, with what it leaves in their players. */
 export function playComputerMatch(
   match: Match,
-  { playersById, squads, competition, firstLeg }: MatchContext,
+  { playersById, squads, competition, firstLeg, clubsById }: MatchContext,
 ): { match: Match; players: Player[] } {
   const { homeClubId, awayClubId } = matchClubIds(match)
   const rosterOf = (clubId: string) =>
@@ -52,9 +57,16 @@ export function playComputerMatch(
   const awayRoster = rosterOf(awayClubId)
   const roster = [...homeRoster, ...awayRoster]
 
+  const computerTeam = (clubId: string, own: Player[], opponents: Player[]) =>
+    createTeamMatchInput(
+      clubId,
+      own,
+      match.competitionId,
+      planComputerTactics(clubId, own, opponents, clubsById?.get(clubId)),
+    )
   const result = simulateMatch(
-    createTeamMatchInput(homeClubId, homeRoster, match.competitionId),
-    createTeamMatchInput(awayClubId, awayRoster, match.competitionId),
+    computerTeam(homeClubId, homeRoster, awayRoster),
+    computerTeam(awayClubId, awayRoster, homeRoster),
     match.seed,
   )
   const played: Match = {

@@ -43,6 +43,23 @@
           :max="100"
           required
         />
+        <label class="field">
+          {{ t('patchEditor.structure.formation') }}
+          <select v-model="formation">
+            <option value="">{{ t('patchEditor.structure.formationBySquad') }}</option>
+            <option v-for="option in TACTICAL_FORMATIONS" :key="option" :value="option">
+              {{ option }}
+            </option>
+          </select>
+        </label>
+        <label class="field">
+          {{ t('patchEditor.structure.attitude') }}
+          <select v-model="attitude">
+            <option value="balanced">{{ t('patchEditor.structure.attitudeByOpponent') }}</option>
+            <option value="offensive">{{ t('tactics.styles.offensive') }}</option>
+            <option value="defensive">{{ t('tactics.styles.defensive') }}</option>
+          </select>
+        </label>
       </div>
     </EditorBlock>
   </div>
@@ -54,6 +71,7 @@ import { useI18n } from 'vue-i18n'
 import type { ClubAIProfile } from '@eleven/shared-types'
 import type { EditorClub } from '@/composables/usePatchEditor'
 import { assignOptional } from '@/utils/optional'
+import { TACTICAL_FORMATIONS } from '@/utils/tacticsZones'
 import EditorBlock from './EditorBlock.vue'
 import EditorNumber from './EditorNumber.vue'
 
@@ -69,6 +87,22 @@ const props = defineProps<{ club: EditorClub }>()
 
 const { t } = useI18n()
 const own = computed(() => props.club)
+
+const formation = computed({
+  get: () => own.value.aiProfile.formation ?? '',
+  set: (value: string) => assignOptional(own.value.aiProfile, 'formation', value || undefined),
+})
+const attitude = computed({
+  get: () => {
+    const { tacticalPreference } = own.value.aiProfile
+    return tacticalPreference === 'offensive' || tacticalPreference === 'defensive'
+      ? tacticalPreference
+      : 'balanced'
+  },
+  set: (value: string) => {
+    own.value.aiProfile.tacticalPreference = value
+  },
+})
 </script>
 
 <style scoped src="./editor-fields.css"></style>

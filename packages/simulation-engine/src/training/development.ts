@@ -23,7 +23,7 @@ const GROWTH_END = 29
 
 /** Only a veteran in excellent form, who plays regularly without tiring, still improves. */
 const LATE_GROWTH_END = 35
-const LATE_GROWTH = 0.7
+const LATE_GROWTH = 0.35
 const LATE_GROWTH_MIN_RATING = 0.3
 const LATE_GROWTH_MIN_FITNESS = 88
 

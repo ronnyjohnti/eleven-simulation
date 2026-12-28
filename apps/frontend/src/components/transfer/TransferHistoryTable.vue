@@ -6,6 +6,9 @@
     :empty="records.length === 0"
     empty-icon="history"
   >
+    <template #header-actions>
+      <slot name="actions" />
+    </template>
     <thead>
       <tr class="select-none">
         <th class="cursor-pointer hover:text-on-surface" @click="sortBy('date')">
@@ -36,7 +39,7 @@
     </thead>
     <tbody class="divide-y divide-outline-variant/30 text-on-surface font-data-mono">
       <tr
-        v-for="rec in sortedRecords"
+        v-for="rec in visibleRecords"
         :key="rec.id"
         class="hover:bg-surface-container transition-colors"
       >
@@ -47,7 +50,7 @@
           {{ getPlayerName(rec.playerId) }}
         </td>
         <td class="font-body-sm text-on-surface-variant">
-          <span class="text-outline">{{ getClubName(rec.fromClubId) }}</span>
+          <span class="text-outline">{{ rec.fromClubId ? getClubName(rec.fromClubId) : t('transfers.historyTable.freeAgent') }}</span>
           <span class="mx-1.5 text-primary">→</span>
           <span class="text-on-surface font-medium">{{ getClubName(rec.toClubId) }}</span>
         </td>
@@ -55,12 +58,23 @@
           {{ formatMoney(rec.fee) }}
         </td>
       </tr>
+      <tr v-if="hiddenCount > 0">
+        <td colspan="4" class="text-center">
+          <button
+            type="button"
+            class="py-2 text-primary font-label-md text-label-md hover:underline cursor-pointer"
+            @click="visibleCount += PAGE_SIZE"
+          >
+            {{ t('transfers.historyTable.showMore', { count: hiddenCount }) }}
+          </button>
+        </td>
+      </tr>
     </tbody>
   </BaseTable>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TransferRecord } from '@eleven/shared-types'
 import BaseTable from '@/components/base/BaseTable.vue'
@@ -78,6 +92,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+/** The whole world makes hundreds of deals a year: too many rows to draw at once. */
+const PAGE_SIZE = 50
+const visibleCount = ref(PAGE_SIZE)
+watch(
+  () => props.records,
+  () => (visibleCount.value = PAGE_SIZE),
+)
 
 type HistorySortKey = 'date' | 'player' | 'route' | 'fee'
 
@@ -115,4 +137,7 @@ const sortedRecords = computed(() => {
     return 0
   })
 })
+
+const visibleRecords = computed(() => sortedRecords.value.slice(0, visibleCount.value))
+const hiddenCount = computed(() => sortedRecords.value.length - visibleRecords.value.length)
 </script>

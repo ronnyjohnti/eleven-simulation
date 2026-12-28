@@ -110,6 +110,7 @@ export interface Player {
   value: number
   clubId: string | null // null = sem clube (agente livre)
   freeSince?: string // ISO date em que ficou sem clube
+  joinedAt?: string // ISO date em que um clube do computador o comprou
   retired?: boolean // Encerrou a carreira; continua salvo por causa do histórico
   listedFor?: PlayerListing[] // Oferecido pelo clube para venda, empréstimo ou ambos
   loan?: PlayerLoan // Informações de empréstimo (se emprestado)

@@ -34,7 +34,9 @@ export interface ClubAIProfile {
   type: 'seller' | 'buyer' | 'developer' | 'opportunist' | 'neutral'
   spendingAggression: number
   youthFocus: number
-  tacticalPreference: string // TacticalStyle from tactics.ts
+  /** `offensive` or `defensive`; any other lets the club choose by its squad and size. */
+  tacticalPreference: string
+  formation?: string // Ausente: a que melhor serve ao elenco
 }
 
 export const TITLE_TYPES = [

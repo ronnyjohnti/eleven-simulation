@@ -1,0 +1,70 @@
+import type { Club, Competition, InboxMessage, Player } from '@eleven/shared-types'
+import { currentSeasonCompetitions } from '../competition/currentSeason'
+import { localized } from '../utils/localized'
+import type { ClubDeal } from './clubMarket'
+import { toCareerDateKey } from './dates'
+
+/** Only deals worth this much of the most expensive player of the league make the news. */
+const NEWSWORTHY = 0.12
+const OTHER_DEALS = 4
+
+const nameOf = (player: Player) => player.displayName ?? player.name
+
+/** The biggest deal of the week in the league of the manager, with the others below it. */
+export function describeClubMarket(
+  deals: ClubDeal[],
+  context: {
+    managedClubId: string
+    date: string
+    clubs: Map<string, Club>
+    players: Map<string, Player>
+    competitions: Competition[]
+  },
+): InboxMessage | null {
+  if (deals.length === 0) return null
+  const { managedClubId, date, clubs } = context
+  const league = currentSeasonCompetitions(context.competitions).find(
+    ({ type, clubIds }) => type === 'league' && clubIds.includes(managedClubId),
+  )
+  if (!league) return null
+  const rivals = new Set(league.clubIds)
+  const known = deals
+    .filter(({ record }) => rivals.has(record.fromClubId) || rivals.has(record.toClubId))
+    .sort((a, b) => b.record.fee - a.record.fee)
+  const [main, ...others] = known
+  let highest = 0
+  for (const { clubId, value } of context.players.values()) {
+    if (clubId && rivals.has(clubId) && value > highest) highest = value
+  }
+  if (!main || main.record.fee < highest * NEWSWORTHY) return null
+
+  const clubName = (id: string) => clubs.get(id)?.name ?? id
+  const params = {
+    player: nameOf(main.player),
+    from: clubName(main.record.fromClubId),
+    to: clubName(main.record.toClubId),
+    fee: { money: main.record.fee },
+  }
+  const list = others
+    .slice(0, OTHER_DEALS)
+    .map(
+      ({ player, record }) =>
+        `${nameOf(player)} (${clubName(record.fromClubId)} → ${clubName(record.toClubId)})`,
+    )
+    .join(', ')
+  return {
+    id: `inbox_market_${toCareerDateKey(date)}`,
+    clubId: managedClubId,
+    date,
+    category: 'transfer',
+    text: {
+      title: localized('news.clubDeal.title', params),
+      subtitle: localized('news.clubDeal.subtitle', params),
+      body: list
+        ? localized('news.clubDeal.others', { ...params, deals: list })
+        : localized('news.clubDeal.body', params),
+    },
+    read: false,
+    actionRoute: '/game/transfers?tab=history&scope=league',
+  }
+}

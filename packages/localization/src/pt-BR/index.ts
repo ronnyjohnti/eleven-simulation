@@ -512,6 +512,7 @@ const ptBR = {
     subtitles: {
       '4-3-3': 'Amplitude & Pressão',
       '4-4-2': 'Clássico Equilibrado',
+      '4-2-3-1': 'Criação por Dentro',
       '3-5-2': 'Superioridade no Meio',
       '5-4-1': 'Solidez Defensiva',
       default: 'Padrão',
@@ -1249,6 +1250,14 @@ const ptBR = {
     obligationsSellerDesc: 'Parcelas a receber de vendas',
     obligationsNetDesc: 'Impacto financeiro futuro',
     historyTable: {
+      scope: 'Mostrar',
+      scopes: {
+        club: 'Meu clube',
+        league: 'Minha liga',
+        all: 'Todos',
+      },
+      showMore: 'Mostrar mais ({count})',
+      freeAgent: 'Livre',
       date: 'Data',
       player: 'Jogador',
       route: 'Origem → Destino',
@@ -2192,6 +2201,10 @@ const ptBR = {
       profile: 'Perfil',
       spending: 'Ímpeto de gastos (0 a 100)',
       youthFocus: 'Aposta em jovens (0 a 100)',
+      formation: 'Formação preferida',
+      formationBySquad: 'Escolhida pelo elenco',
+      attitude: 'Postura em campo',
+      attitudeByOpponent: 'Conforme o adversário',
     },
     titles: {
       type: 'Tipo de título',
@@ -2733,6 +2746,14 @@ const ptBR = {
       sponsorBody:
         'Um espaço de patrocínio ficou livre. Veja as novas propostas na aba Patrocínios das Finanças.',
       subtitle: 'Há novas propostas para assinar',
+    },
+    clubDeal: {
+      title: '{player} é do {to}',
+      subtitle: '{from} vendeu o jogador por {fee}',
+      body:
+        '{to} acertou a contratação de {player}, que estava no {from}, por {fee}. O histórico de transferências mostra os outros negócios do mercado.',
+      others:
+        '{to} acertou a contratação de {player}, que estava no {from}, por {fee}. Outros negócios da semana: {deals}.',
     },
     retirements: {
       title: 'Aposentadorias no elenco',

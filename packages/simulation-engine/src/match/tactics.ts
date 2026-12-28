@@ -23,6 +23,14 @@ export interface TacticalModifiers {
   fatigueRate: number
 }
 
+const FORMATION_BONUS: Record<Formation, { attack: number; defense: number; possession: number }> = {
+  '4-3-3': { attack: 0.15, defense: -0.1, possession: 0.05 },
+  '4-2-3-1': { attack: 0.12, defense: -0.08, possession: 0.05 },
+  '4-4-2': { attack: 0.12, defense: -0.07, possession: 0 },
+  '3-5-2': { attack: 0.17, defense: -0.1, possession: 0.1 },
+  '5-4-1': { attack: 0.09, defense: 0.04, possession: -0.05 },
+}
+
 /**
  * Maps tactical style, instructions, and formation to numerical modifiers
  * used during match simulation.
@@ -96,28 +104,11 @@ export function getTacticalModifiers(
     }
   }
 
-  // Apply formation modifiers (general structural bonuses)
-  switch (formation) {
-    case '3-5-2':
-      modifiers.possessionBonus += 0.1
-      modifiers.attackBonus += 0.1
-      modifiers.defenseBonus -= 0.05
-      break
-    case '5-4-1':
-      modifiers.defenseBonus += 0.25
-      modifiers.attackBonus -= 0.2
-      modifiers.possessionBonus -= 0.1
-      break
-    case '4-3-3':
-      modifiers.attackBonus += 0.15
-      modifiers.defenseBonus -= 0.1
-      modifiers.possessionBonus += 0.05
-      break
-    case '4-4-2':
-    default:
-      // Baseline, relatively balanced
-      break
-  }
+  // The positions already make a shape more or less offensive; this is only what it adds to them
+  const shape = FORMATION_BONUS[formation] ?? FORMATION_BONUS['4-4-2']!
+  modifiers.attackBonus += shape.attack
+  modifiers.defenseBonus += shape.defense
+  modifiers.possessionBonus += shape.possession
 
   // Ensure modifiers don't go below 0
   modifiers.possessionBonus = Math.max(0.1, modifiers.possessionBonus)
@@ -165,14 +156,15 @@ export function bestPosition(player: Player): PositionCode {
 }
 
 /** Position of each lineup spot per formation, from the goalkeeper to the attack. */
-const FORMATION_POSITIONS: Record<string, PositionCode[]> = {
+export const FORMATION_POSITIONS: Record<string, PositionCode[]> = {
   '4-3-3': ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CDM', 'CM', 'LW', 'ST', 'RW'],
   '4-4-2': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CM', 'RM', 'ST', 'ST'],
   '3-5-2': ['GK', 'CB', 'CB', 'CB', 'LWB', 'CM', 'CDM', 'CM', 'RWB', 'ST', 'ST'],
+  '4-2-3-1': ['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'LW', 'CAM', 'RW', 'ST'],
   '5-4-1': ['GK', 'LWB', 'CB', 'CB', 'CB', 'RWB', 'LM', 'CM', 'CM', 'RM', 'ST'],
 }
 
-function familiarityAt(player: Player, position: string): number {
+export function familiarityAt(player: Player, position: string): number {
   return player.positions.find((item) => item.code === position)?.familiarity ?? 0
 }
 
@@ -309,6 +301,7 @@ function resolveTactics(players: Player[], saved?: TacticalSetup | null): Tactic
   if (saved.lineup.length > 0) return replaceUnavailablePlayers(saved, players)
   return {
     ...buildTactics(players, saved.formation),
+    ...(saved.computerStyle ? { computerStyle: saved.computerStyle } : {}),
     style: saved.style,
     instructions: saved.instructions,
   }
