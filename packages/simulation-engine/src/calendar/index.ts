@@ -40,9 +40,9 @@ export function generateLeagueCalendar(
   }
 
   const teams = [...clubIds]
-  // Add a BYE team if the number of clubs is odd
+  // Add a BYE team if the number of clubs is odd, in the fixed place, where it breaks no sequence
   if (teams.length % 2 !== 0) {
-    teams.push('BYE')
+    teams.unshift('BYE')
   }
 
   const N = teams.length
@@ -59,9 +59,9 @@ export function generateLeagueCalendar(
       const t2 = teams[N - 1 - i]
 
       if (t1 && t2 && t1 !== 'BYE' && t2 !== 'BYE') {
-        // Alternate home/away for the fixed team (index 0) to avoid streaks
-        // With a single meeting, the others alternate too, so that home matches are shared out
-        if (i === 0 ? r % 2 !== 0 : !meetTwice && i % 2 !== 0) {
+        // Nobody stays long at home or away: the fixed team (index 0) changes sides every round,
+        // and the others, who move one place each round, do it by the place they are in
+        if ((i === 0 ? r : i) % 2 !== 0) {
           roundMatches.push({ home: t2, away: t1 })
         } else {
           roundMatches.push({ home: t1, away: t2 })

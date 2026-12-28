@@ -100,3 +100,23 @@ describe('generateLeagueCalendar', () => {
     }
   })
 })
+
+describe('home and away matches of a league', () => {
+  it.each([4, 5, 10, 18, 19, 20, 24])('alternate for all of the %i clubs', (count) => {
+    const ids = Array.from({ length: count }, (_, index) => `c${index}`)
+    const rounds = generateLeagueCalendar(ids, new Date('2027-01-01T00:00:00.000Z'))
+    const pairs = rounds.flatMap(({ matches }) =>
+      matches.map(({ homeClubId, awayClubId }) => `${homeClubId}-${awayClubId}`),
+    )
+    expect(new Set(pairs).size).toBe(count * (count - 1))
+    for (const id of ids) {
+      const venues = rounds.flatMap(({ matches }) => {
+        const match = matches.find((item) => [item.homeClubId, item.awayClubId].includes(id))
+        return match ? [match.homeClubId === id ? 'H' : 'A'] : []
+      })
+      const longest = Math.max(...venues.join('').match(/H+|A+/g)!.map((streak) => streak.length))
+      expect(longest).toBeLessThanOrEqual(3)
+      expect(venues.filter((venue) => venue === 'H')).toHaveLength(count - 1)
+    }
+  })
+})
