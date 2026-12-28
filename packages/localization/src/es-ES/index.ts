@@ -1607,6 +1607,7 @@ const esES: TranslationSchema = {
       nextLevelGain: '+1 en atributos y potencial',
       capacityLabel: 'Capacidad',
       seats: '{seats} asientos',
+      pitch: 'Césped',
       ticketsPerMatch: 'Taquilla por partido en casa',
       expansion: 'Ampliación de {seats} asientos',
       newCapacity: 'Nueva capacidad',
@@ -2225,6 +2226,8 @@ const esES: TranslationSchema = {
       profile: 'Perfil',
       spending: 'Ímpetu de gasto (0 a 100)',
       youthFocus: 'Apuesta por jóvenes (0 a 100)',
+      youthFocusHint:
+        'Cuanto mayor, más jóvenes sube de la cantera y ficha el club. No vale para el club del usuario.',
       formation: 'Formación preferida',
       formationBySquad: 'Elegida según la plantilla',
       attitude: 'Actitud en el campo',
@@ -2632,6 +2635,8 @@ const esES: TranslationSchema = {
       stadium: 'Estadio',
       capacity: 'Capacidad',
       pitchQuality: 'Calidad del Césped',
+      pitchHint:
+        'Un césped malo dificulta los pases, cansa y lesiona más, y reduce la ventaja del mejor. Sin valor, cuenta como bueno.',
       trophies: 'Títulos',
       showing: '{count} de {total} clubes',
       removeQuestion: '¿Eliminar {name} de esta base? Sus jugadores quedan libres y las copas que lo nombran necesitarán ajustes.',

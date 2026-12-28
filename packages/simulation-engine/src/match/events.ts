@@ -1,6 +1,7 @@
 import type { MatchEvent, Player } from '@eleven/shared-types'
 import type { EffectiveStrength, TeamShape } from './strength'
 import { bestPosition, type TacticalModifiers } from './tactics'
+import { pitchEffects, type PitchEffects } from './pitch'
 import type { SeededRandom } from '../utils/rng'
 
 export interface TeamMatchState {
@@ -156,13 +157,17 @@ function simulateFoul(
 }
 
 /** The strengths include tactics, shape and condition, which keep their own plain effect. */
-function getAdvantage(team: TeamMatchState, opponent: TeamMatchState): number {
+function getAdvantage(
+  team: TeamMatchState,
+  opponent: TeamMatchState,
+  pitch: PitchEffects,
+): number {
   const ratio = team.strength.attack / (opponent.strength.defense || 1)
   const circumstances =
     (team.modifiers.attackBonus * team.condition * team.shape.attack) /
     (opponent.modifiers.defenseBonus * opponent.condition * opponent.shape.defense)
   const gap = Math.log(ratio / circumstances / EVEN_QUALITY)
-  const effect = MAX_QUALITY_EFFECT * Math.tanh((QUALITY_WEIGHT * gap) / MAX_QUALITY_EFFECT)
+  const effect = MAX_QUALITY_EFFECT * Math.tanh((QUALITY_WEIGHT * pitch.quality * gap) / MAX_QUALITY_EFFECT)
   return EVEN_QUALITY * Math.exp(effect) * circumstances
 }
 
@@ -239,13 +244,14 @@ function simulateAttack(
   opponent: TeamMatchState,
   side: 'home' | 'away',
   isTackled: boolean,
+  pitch: PitchEffects,
   rng: SeededRandom,
 ): Attack | null {
   const venue = side === 'home' ? HOME_ADVANTAGE : 1 / HOME_ADVANTAGE
   const possession = (team.possessionShare / 0.5) ** POSSESSION_WEIGHT
   const shotChance = Math.min(
     MAX_SHOT_CHANCE,
-    BASE_SHOT_CHANCE * getAdvantage(team, opponent) * venue * possession,
+    BASE_SHOT_CHANCE * getAdvantage(team, opponent, pitch) * venue * possession,
   )
   if (rng.next() >= shotChance || isTackled) return null
 
@@ -278,12 +284,18 @@ function winsTackle(team: TeamMatchState, opponent: TeamMatchState, rng: SeededR
   return rng.next() < TACKLE_CHANCE * pressing * (opponent.possessionShare / 0.5)
 }
 
-function simulatePasses(team: TeamMatchState, opponent: TeamMatchState, rng: SeededRandom) {
+function simulatePasses(
+  team: TeamMatchState,
+  opponent: TeamMatchState,
+  pitch: PitchEffects,
+  rng: SeededRandom,
+) {
   const passers = team.activePlayers.filter((player) => !isGoalkeeper(player))
   const level =
     passers.reduce((sum, player) => sum + player.attributes.passing, 0) / (passers.length || 1)
   const accuracy =
     BASE_ACCURACY +
+    pitch.accuracy +
     (level - ORDINARY_PASSING) * ACCURACY_PER_POINT +
     (team.modifiers.possessionBonus - 1) * ACCURACY_OF_KEEPING -
     (opponent.modifiers.pressingIntensity - 1) * ACCURACY_LOST_TO_PRESSING
@@ -300,7 +312,8 @@ export function simulateMinute(
   minute: number,
   home: TeamMatchState,
   away: TeamMatchState,
-  rng: SeededRandom
+  rng: SeededRandom,
+  pitch: PitchEffects = pitchEffects(),
 ): MinuteResult {
   const stats: MinuteStatsUpdate = {
     homeShots: 0,
@@ -335,8 +348,8 @@ export function simulateMinute(
   if (isHomeTackling) stats.homeTackles++
   if (isAwayTackling) stats.awayTackles++
 
-  const homePasses = simulatePasses(home, away, rng)
-  const awayPasses = simulatePasses(away, home, rng)
+  const homePasses = simulatePasses(home, away, pitch, rng)
+  const awayPasses = simulatePasses(away, home, pitch, rng)
   stats.homePasses = homePasses.passes
   stats.homePassesCompleted = homePasses.completed
   stats.awayPasses = awayPasses.passes
@@ -345,7 +358,7 @@ export function simulateMinute(
   const attackOf = (side: 'home' | 'away') => {
     const [team, opponent] = side === 'home' ? [home, away] : [away, home]
     const isTackled = side === 'home' ? isAwayTackling : isHomeTackling
-    const attack = simulateAttack(minute, team, opponent, side, isTackled, rng)
+    const attack = simulateAttack(minute, team, opponent, side, isTackled, pitch, rng)
     if (!attack) return
     stats[`${side}Corners`] += attack.corners
     for (const { xG, onTarget, goal } of attack.shots) {
@@ -386,7 +399,7 @@ export function simulateMinute(
   }
 
   // 3. Injuries
-  const injuryChance = 0.001 // Base chance ~0.1% per minute per team
+  const injuryChance = 0.001 * pitch.injuries // Base chance ~0.1% per minute per team
   if (rng.next() < injuryChance * home.modifiers.fatigueRate) {
     const injured = getRandomPlayer(home.activePlayers, rng)
     events.push({

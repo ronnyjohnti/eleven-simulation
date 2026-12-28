@@ -121,6 +121,7 @@ export {
 } from './staff'
 export { calculateAbility } from './match/strength'
 export { isBigMatch } from './match/bigMatch'
+export { pitchLevel, type PitchLevel } from './match/pitch'
 export { EXTRA_TIME_MINUTES, MATCH_MINUTES } from './match/simulator'
 export { extraTimeFrom } from './competition/cupTie'
 export {

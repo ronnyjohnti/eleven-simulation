@@ -40,6 +40,7 @@
         <EditorNumber
           v-model="own.aiProfile.youthFocus"
           :label="t('patchEditor.structure.youthFocus')"
+          :hint="t('patchEditor.structure.youthFocusHint')"
           :max="100"
           required
         />

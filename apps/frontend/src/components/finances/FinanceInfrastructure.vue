@@ -51,7 +51,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Venue } from '@eleven/shared-types'
-import { facilityUpkeep, getStadiumUpgradeQuote, matchdayCosts } from '@eleven/simulation-engine'
+import {
+  facilityUpkeep,
+  getStadiumUpgradeQuote,
+  matchdayCosts,
+  pitchLevel,
+  type PitchLevel,
+} from '@eleven/simulation-engine'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import AcademyPanel from './AcademyPanel.vue'
@@ -90,10 +96,21 @@ const ticketsGain = computed(
     }) - ticketsNow.value,
 )
 
+const PITCH_LABELS: Record<PitchLevel, string> = {
+  poor: 'patchEditor.fields.pitchPoor',
+  regular: 'patchEditor.fields.pitchRegular',
+  good: 'patchEditor.fields.pitchGood',
+  excellent: 'patchEditor.fields.pitchExcellent',
+}
+
 const stadiumFacts = computed(() => [
   {
     label: t('finances.infrastructure.capacityLabel'),
     value: t('finances.infrastructure.seats', { seats: number(props.club.stadium.capacity) }),
+  },
+  {
+    label: t('finances.infrastructure.pitch'),
+    value: t(PITCH_LABELS[pitchLevel(props.club.stadium.pitchQuality)]),
   },
   {
     label: t('finances.infrastructure.ticketsPerMatch'),

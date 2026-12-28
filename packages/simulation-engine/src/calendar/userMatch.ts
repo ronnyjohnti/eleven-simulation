@@ -81,6 +81,7 @@ export function createLiveMatch(
       foreignerRule(competition, clubOf(clubId)?.countryCode),
     ).tactics
 
+  const pitchQuality = clubOf(homeClubId)?.stadium?.pitchQuality
   const before = extraTimeFrom(match, competition, firstLeg)
   const scheduledMatch = { ...match }
   delete scheduledMatch.result
@@ -93,6 +94,7 @@ export function createLiveMatch(
     tactics: { home: tacticsOf(homeClubId), away: tacticsOf(awayClubId) },
     stats: emptyMatchStats(),
     ...(isBigMatch(match, competition) ? { isBigMatch: true } : {}),
+    ...(pitchQuality !== undefined ? { pitchQuality } : {}),
     ...(before ? { extraTimeFrom: before } : {}),
   }
 }

@@ -8,11 +8,13 @@ import type {
   PlayerMatchPerformance,
   PositionCode,
   Match,
+  Venue,
 } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { calculateMatchRating } from './form'
 import { getTacticalModifiers, rearrangeLineup } from './tactics'
 import { calculateCondition, calculateEffectiveStrength, dayForm, teamShape } from './strength'
+import { pitchEffects, type PitchEffects } from './pitch'
 import { styleForScore } from './computerTactics'
 import { processSubstitutions, type TeamSubState } from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
@@ -153,6 +155,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private awayGoals = 0
   private homePossessionTotal = 0
   private lastMinute = MATCH_MINUTES
+  private readonly pitch: PitchEffects
   private completedResult: SimulationResult | undefined
 
   constructor(
@@ -164,7 +167,9 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     isBigMatch = false,
     /** With it, a tie that is level after 90 minutes goes on: the goals of each side before. */
     private readonly extraTimeFrom?: { home: number; away: number },
+    pitchQuality?: Venue['pitchQuality'],
   ) {
+    this.pitch = pitchEffects(pitchQuality)
     const longest = extraTimeFrom ? EXTRA_TIME_MINUTES : MATCH_MINUTES
     if (
       snapshot &&
@@ -454,7 +459,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       let condition = 0
       const contributions: TeamMatchState['contributions'] = new Map()
       for (const player of active) {
-        player.fitness = Math.max(0, player.fitness - modifiers.fatigueRate * 0.1)
+        player.fitness = Math.max(0, player.fitness - modifiers.fatigueRate * this.pitch.fatigue * 0.1)
         const lineupEntry = state.lineup.find((entry) => entry.playerId === player.id)
         const position = (lineupEntry ? lineupEntry.position : 'CM') as PositionCode
         const strength = calculateEffectiveStrength(player, position, modifiers)
@@ -504,7 +509,13 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       bookedPlayerIds,
     }
 
-    const minuteResult = simulateMinute(minute, homeMatchState, awayMatchState, this.rng)
+    const minuteResult = simulateMinute(
+      minute,
+      homeMatchState,
+      awayMatchState,
+      this.rng,
+      this.pitch,
+    )
     const minuteEvents = [...minuteResult.events]
     this.allEvents.push(...minuteResult.events)
 
@@ -679,6 +690,7 @@ export function createMatchSession(
     DEEP_COPY,
     match.isBigMatch,
     match.extraTimeFrom,
+    match.pitchQuality,
   )
 }
 
@@ -692,6 +704,7 @@ export function simulateMatch(
   seed: number,
   isBigMatch = false,
   extraTimeFrom?: { home: number; away: number },
+  pitchQuality?: Venue['pitchQuality'],
 ): SimulationResult {
   const session = new MatchSimulationSessionImpl(
     home,
@@ -701,6 +714,7 @@ export function simulateMatch(
     LIGHT_COPY,
     isBigMatch,
     extraTimeFrom,
+    pitchQuality,
   )
   while (!session.finished) session.advanceMinute()
   return session.finalResult as SimulationResult

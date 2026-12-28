@@ -7,6 +7,7 @@ import { developPlayer } from '../training/development'
 import { withMarketValue } from '../transfer/valuation'
 import { SeededRandom } from '../utils/rng'
 import { createYouthPlayer, getYouthAcademyQuality } from '../youth/academy'
+import { extraNewcomers } from '../youth/focus'
 
 /** Chance of stopping at the end of the season, by age. Everyone stops at the last one. */
 const RETIREMENT_CHANCE: Record<number, number> = {
@@ -120,7 +121,7 @@ export interface SquadRenewal {
 
 /**
  * Academy players that join a club of the computer: one for each who retired, in the same
- * position, and a few more. Large squads let go of who has the least future and does not play.
+ * position, and a few more, by how much the club bets on youth. Large squads let go of who has the least future and does not play.
  */
 export function renewSquad(
   club: Club,
@@ -134,7 +135,7 @@ export function renewSquad(
     club.youthAcademy.level + (club.reputation - USUAL_REPUTATION) * LEVELS_PER_REPUTATION,
   )
   const usual = squad.length < SMALL_SQUAD ? NEWCOMERS_OF_SMALL_SQUAD : NEWCOMERS
-  const count = Math.max(usual, retired.length)
+  const count = Math.max(usual + extraNewcomers(club), retired.length)
   const keepers = squad.filter(isKeeper).length
   const newcomers = Array.from({ length: count }, (_, index) => {
     const replaced = retired[index]

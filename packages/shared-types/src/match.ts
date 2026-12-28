@@ -1,6 +1,7 @@
 import type { TacticalSetup, MatchTactics } from './tactics'
 import type { Player } from './player'
 import type { Club } from './club'
+import type { Venue } from './venue'
 
 export interface PenaltyKick {
   side: 'home' | 'away'
@@ -126,6 +127,7 @@ export interface Match {
   seed: number
   liveState?: MatchSimulationSnapshot
   isBigMatch?: boolean // Na partida ao vivo: pesa quem cresce, ou some, nos jogos decisivos
+  pitchQuality?: Venue['pitchQuality'] // Na partida ao vivo: o gramado do mandante
   /** Na partida ao vivo que pode ter prorrogação: os gols do jogo de ida, para cada lado desta. */
   extraTimeFrom?: { home: number; away: number }
   playerPerformances?: PlayerMatchPerformance[]

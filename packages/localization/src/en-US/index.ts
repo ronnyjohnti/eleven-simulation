@@ -1605,6 +1605,7 @@ const enUS: TranslationSchema = {
       nextLevelGain: '+1 to attributes and potential',
       capacityLabel: 'Capacity',
       seats: '{seats} seats',
+      pitch: 'Pitch',
       ticketsPerMatch: 'Tickets per home match',
       expansion: 'Expansion of {seats} seats',
       newCapacity: 'New capacity',
@@ -2222,6 +2223,8 @@ const enUS: TranslationSchema = {
       profile: 'Profile',
       spending: 'Will to spend (0 to 100)',
       youthFocus: 'Focus on youth (0 to 100)',
+      youthFocusHint:
+        'The higher, the more youngsters the club promotes and signs. It does not apply to the club of the user.',
       formation: 'Preferred formation',
       formationBySquad: 'Chosen by the squad',
       attitude: 'Attitude on the pitch',
@@ -2628,6 +2631,8 @@ const enUS: TranslationSchema = {
       stadium: 'Stadium',
       capacity: 'Capacity',
       pitchQuality: 'Pitch Quality',
+      pitchHint:
+        'A poor pitch spoils the passing, tires and injures more, and narrows the edge of the better team. Without a value it counts as good.',
       trophies: 'Trophies',
       showing: '{count} of {total} clubs',
       removeQuestion: 'Remove {name} from this base? Its players become free agents and the cups that name it will need changes.',

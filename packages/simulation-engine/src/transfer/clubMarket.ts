@@ -2,6 +2,7 @@ import type { Club, Player, PositionCode, TransferRecord } from '@eleven/shared-
 import { calculateAbility, getMainPosition } from '../match/strength'
 import { isForeigner, type ForeignerRule } from '../match/foreigners'
 import { SeededRandom } from '../utils/rng'
+import { valueOfFuture } from '../youth/focus'
 import { installmentYear } from './budget'
 import { addCareerMonths, daysBetweenCareerDates, hashSeed, toCareerDateKey } from './dates'
 import { fairWeeklyWage } from './wages'
@@ -220,7 +221,8 @@ export function planClubMarket(input: ClubMarketInput): ClubMarket {
       const salary = Math.round(Math.max(player.salary * MIN_RAISE, wage))
       if (buyer.finances.balance < fee + salary * WEEKS_OF_WAGES_IN_CASH) continue
       const promise = Math.min(6, Math.max(0, player.hidden.potential - ability) * 0.4)
-      const score = ability + promise - (fee / money) * 3 + rng.next() * 4
+      const future = valueOfFuture(buyer, player.age, promise)
+      const score = ability + future - (fee / money) * 3 + rng.next() * 4
       if (!best || score > best.score) best = { item, seller, fee, salary, score }
     }
     if (!best) continue

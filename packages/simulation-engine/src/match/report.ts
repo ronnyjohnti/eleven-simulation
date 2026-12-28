@@ -59,6 +59,7 @@ export function withoutDetails(match: Match): Match {
   delete light.homeClub
   delete light.awayClub
   delete light.isBigMatch
+  delete light.pitchQuality
   delete light.extraTimeFrom
   return light
 }

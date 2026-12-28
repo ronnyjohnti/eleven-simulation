@@ -1638,6 +1638,7 @@ const ptBR = {
       nextLevelGain: '+1 nos atributos e no potencial',
       capacityLabel: 'Capacidade',
       seats: '{seats} lugares',
+      pitch: 'Gramado',
       ticketsPerMatch: 'Bilheteria por jogo em casa',
       expansion: 'Ampliação de {seats} lugares',
       newCapacity: 'Nova capacidade',
@@ -2270,6 +2271,8 @@ const ptBR = {
       profile: 'Perfil',
       spending: 'Ímpeto de gastos (0 a 100)',
       youthFocus: 'Aposta em jovens (0 a 100)',
+      youthFocusHint:
+        'Quanto maior, mais jovens o clube sobe da base e contrata. Não vale para o clube do usuário.',
       formation: 'Formação preferida',
       formationBySquad: 'Escolhida pelo elenco',
       attitude: 'Postura em campo',
@@ -2676,6 +2679,8 @@ const ptBR = {
       stadium: 'Estádio',
       capacity: 'Capacidade',
       pitchQuality: 'Qualidade do Gramado',
+      pitchHint:
+        'Um gramado ruim atrapalha os passes, cansa e machuca mais, e diminui a vantagem de quem é melhor. Sem valor, conta como bom.',
       trophies: 'Títulos',
       showing: '{count} de {total} clubes',
       removeQuestion: 'Excluir {name} desta base? Os jogadores ficam sem clube e as copas que o citam precisarão de ajuste.',

@@ -35,6 +35,7 @@
           <option value="good">{{ t('patchEditor.fields.pitchGood') }}</option>
           <option value="excellent">{{ t('patchEditor.fields.pitchExcellent') }}</option>
         </select>
+        <span class="hint">{{ t('patchEditor.clubs.pitchHint') }}</span>
       </label>
     </div>
 

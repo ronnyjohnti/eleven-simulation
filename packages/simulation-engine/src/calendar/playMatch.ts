@@ -73,6 +73,7 @@ export function playComputerMatch(
     match.seed,
     isBigMatch(match, competition),
     extraTimeFrom(match, competition, firstLeg),
+    clubsById?.get(homeClubId)?.stadium?.pitchQuality,
   )
   const played: Match = {
     ...match,
