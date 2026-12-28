@@ -39,6 +39,9 @@
             <strong class="font-display text-4xl text-on-surface whitespace-nowrap">
               {{ match.result?.homeGoals }} – {{ match.result?.awayGoals }}
             </strong>
+            <p v-if="match.result?.extraTime" class="text-xs text-on-surface-variant mt-1">
+              {{ t('match.afterExtraTime') }}
+            </p>
             <p v-if="match.result?.penalties" class="text-xs text-on-surface-variant mt-1">
               {{ t('match.penaltyScore', {
             home: match.result.penalties.home,

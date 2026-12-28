@@ -1,4 +1,5 @@
 import {
+  FRIENDLY_COMPETITION_ID,
   addToArchive,
   calculateMatchRating,
   competitionAwards,
@@ -54,13 +55,16 @@ export async function getCompetitionWithDetails(
   return matches.map((match) => withDetails(match, byId.get(match.id)))
 }
 
-/** Matches of the editions in progress, which are the only ones the week looks at. */
+/** Matches of the editions in progress and friendlies, which are the only ones the week looks at. */
 export async function getCurrentMatches(
   db: Pick<SaveDatabase, 'matches'>,
   competitions: Competition[],
 ): Promise<Match[]> {
   const ids = currentSeasonCompetitions(competitions).map(({ id }) => id)
-  return db.matches.where('competitionId').anyOf(ids).toArray()
+  return db.matches
+    .where('competitionId')
+    .anyOf([...ids, FRIENDLY_COMPETITION_ID])
+    .toArray()
 }
 
 /** Players with the seasons that the week does not need moved to the archive. */

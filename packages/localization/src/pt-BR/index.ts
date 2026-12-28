@@ -55,6 +55,9 @@ const ptBR = {
 
   // ── Top Header ──────────────────────────────────────────────────
   topHeader: {
+    toNextMatch: 'Até o próximo jogo',
+    toNextMatchHint: 'Passa as semanas sem jogo. Para se chegar uma boa proposta ou a temporada acabar.',
+    stop: 'Parar',
     clubFallback: 'Clube',
     currentSeason: 'Temporada Atual',
     round: 'Rodada {matchday}',
@@ -365,6 +368,53 @@ const ptBR = {
     },
   },
 
+  // ── First career and backups ───────────────────────────────────
+  guide: {
+    title: 'Primeiros passos',
+    intro: 'Conheça o seu clube antes da estreia. Cada item abre a tela e fica marcado depois da visita.',
+    over: 'Você já conhece o essencial. Boa temporada!',
+    dismiss: 'Dispensar',
+    finish: 'Concluir',
+    show: 'Mostrar',
+    hide: 'Esconder',
+    settingsHint: 'Mostrado na primeira carreira. Ao escolher Mostrar, ele recomeça na tela inicial.',
+    steps: {
+      squad: {
+        title: 'Conheça o elenco',
+        text: 'Condição física, moral e contratos de cada jogador.',
+      },
+      tactics: {
+        title: 'Monte o time',
+        text: 'Escolha a formação, os titulares e o estilo de jogo.',
+      },
+      training: {
+        title: 'Planeje o treino',
+        text: 'O foco e a intensidade decidem quem evolui e quem cansa.',
+      },
+      transfers: {
+        title: 'Procure reforços',
+        text: 'Veja o mercado e quando a janela está aberta.',
+      },
+      calendar: {
+        title: 'Veja o calendário',
+        text: 'Datas dos jogos e semanas livres para amistosos.',
+      },
+      finances: {
+        title: 'Confira as finanças',
+        text: 'Orçamento, folha salarial e o que a diretoria espera.',
+      },
+      advance: {
+        title: 'Avance o tempo',
+        text: 'Use o botão Avançar, no alto da tela, para chegar ao primeiro jogo.',
+      },
+    },
+  },
+  backup: {
+    reminder: 'Sua carreira fica só neste navegador. Exporte uma cópia para não perdê-la se os dados dele forem apagados.',
+    export: 'Exportar agora',
+    later: 'Lembrar depois',
+  },
+
   // ── Dashboard / Home Screen ────────────────────────────────────
   dashboard: {
     nextMatch: {
@@ -548,6 +598,22 @@ const ptBR = {
 
   // ── Calendar ────────────────────────────────────────────────────
   calendar: {
+    friendly: 'Amistoso',
+    preparation: 'Preparação',
+    friendlies: {
+      arrange: 'Marcar amistoso',
+      hint: 'Amistosos dão ritmo e alguma bilheteria, mas também cansam e podem lesionar. Gols e cartões não contam.',
+      cancel: 'Desmarcar',
+      week: 'Semana livre',
+      weekOf: 'Semana de {date}',
+      opponent: 'Adversário',
+      choose: 'Escolha um clube',
+      opponentHint: 'Só aparecem clubes livres nessa semana e que aceitariam jogar contra o seu.',
+      venue: 'Local',
+      confirm: 'Marcar',
+      tooMany: 'Você já tem {count} amistosos marcados.',
+      noWeek: 'Seu clube joga em todas as próximas semanas.',
+    },
     topScorer: 'Artilheiro',
     title: 'Calendário',
     round: 'Rodada {n}',
@@ -692,6 +758,7 @@ const ptBR = {
       groupsKnockout: 'Grupos e mata-mata',
       groupPhase: '{groups} grupo, {matchdays} rodadas | {groups} grupos, {matchdays} rodadas',
       singleTable: 'tabela única, {matchdays} jogos por clube',
+      extraTime: 'com prorrogação',
       seededDraw: 'melhor campanha contra a pior',
       qualification: 'Classificação',
       placesTo: '{first}º ao {last}º: {phase}',
@@ -1083,7 +1150,11 @@ const ptBR = {
       goalAssisted: '{player} marca para {club}! Assistência de {assister}.',
       counterAttack: '{club} arma um contra-ataque perigoso!',
     },
+    afterExtraTime: 'Após a prorrogação',
+    extraTimeShort: 'prorr.',
     periods: {
+      firstExtra: '1º TEMPO DA PRORROGAÇÃO',
+      secondExtra: '2º TEMPO DA PRORROGAÇÃO',
       first: '1º TEMPO',
       second: '2º TEMPO',
       finished: 'FIM DE JOGO',
@@ -2530,6 +2601,7 @@ const ptBR = {
       twoLegs: 'Ida e volta',
       firstWeek: 'Semana da ida',
       secondWeek: 'Semana da volta',
+      extraTime: 'Prorrogação em caso de empate',
       avoidSameState: 'Evitar mesmo estado',
       entries: 'Quem entra',
       addEntry: 'Adicionar entrada',
@@ -2975,6 +3047,7 @@ const ptBR = {
     match: {
       title: 'Resultado: {home} {homeGoals} x {awayGoals} {away}',
       subtitle: '{competition} • Rodada {round}',
+      friendly: 'Amistoso',
       cupSubtitle: '{competition} • {phase}',
       cupPenalties: '{competition} • {phase} • {home}–{away} nos pênaltis',
     },

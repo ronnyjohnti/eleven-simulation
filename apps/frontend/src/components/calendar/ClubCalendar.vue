@@ -9,7 +9,7 @@
     {{ t('calendar.noMatches') }}
   </p>
   <div v-else class="flex flex-col gap-5">
-    <ClubSeasonSummary :club-id="clubId" :matches="filteredMatches" :clubs="clubs" />
+    <ClubSeasonSummary :club-id="clubId" :matches="countedMatches" :clubs="clubs" />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
@@ -70,7 +70,7 @@
       :club-id="clubId"
       :matches="filteredMatches"
       :clubs="clubs"
-      :competitions="competitions"
+      :competition-name="competitionName"
       :round-label="roundLabel"
       :current-date="currentDate"
       @select="openMatch"
@@ -91,6 +91,7 @@ import { computed, ref, toRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Match } from '@eleven/shared-types'
+import { isFriendly } from '@eleven/simulation-engine'
 import { useClubCalendar } from '@/composables/useClubCalendar'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { isHomeClub } from '@/utils/fixtures'
@@ -111,7 +112,7 @@ const props = defineProps<{ clubId: string }>()
 const { t } = useI18n()
 const router = useRouter()
 const saveStore = useSaveStore()
-const { loading, clubs, competitions, matches, season, seasons, seasonLabels, seasonCompetitions, roundLabel } =
+const { loading, clubs, competitionName, matches, season, seasons, seasonLabels, seasonCompetitions, roundLabel } =
   useClubCalendar(toRef(props, 'clubId'))
 
 const competitionId = ref('')
@@ -132,6 +133,13 @@ const filteredMatches = computed(() =>
   ),
 )
 
+/** Friendlies only count in the numbers of the season when they are what is being looked at. */
+const countedMatches = computed(() =>
+  competitionId.value
+    ? filteredMatches.value
+    : filteredMatches.value.filter((match) => match.status !== 'simulated' || !isFriendly(match)),
+)
+
 // The chosen competition may not exist in another season or for another club
 watch(competitionOptions, (options) => {
   if (!options.some((option) => option.id === competitionId.value)) competitionId.value = ''
@@ -144,8 +152,7 @@ function toggleClass(active: boolean): string {
 }
 
 function matchSubtitle(match: Match): string {
-  const competition = competitions.value[match.competitionId]?.name
-  return [competition, roundLabel(match), formatGameDate(match.date)].filter(Boolean).join(' • ')
+  return [competitionName(match), roundLabel(match), formatGameDate(match.date)].filter(Boolean).join(' • ')
 }
 
 function openMatch(match: Match) {

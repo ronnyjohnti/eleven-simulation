@@ -121,6 +121,16 @@ export {
 } from './staff'
 export { calculateAbility } from './match/strength'
 export { isBigMatch } from './match/bigMatch'
+export { EXTRA_TIME_MINUTES, MATCH_MINUTES } from './match/simulator'
+export { extraTimeFrom } from './competition/cupTie'
+export {
+  FRIENDLY_COMPETITION_ID,
+  MAX_SCHEDULED_FRIENDLIES,
+  createFriendly,
+  freeWeeks,
+  friendlyOpponents,
+  isFriendly,
+} from './calendar/friendlies'
 export { foreignerRule, isForeigner, type ForeignerRule } from './match/foreigners'
 export { countryIso2, ISO2_BY_FOOTBALL_CODE } from './utils/countries'
 export {

@@ -1,5 +1,5 @@
 import type { Club, Competition, Match, Player, TacticalSetup } from '@eleven/shared-types'
-import { withShootout } from '../competition/cupTie'
+import { extraTimeFrom, withShootout } from '../competition/cupTie'
 import { getDisciplineRules, getMatchSuspensions } from '../competition/discipline'
 import { applyMatchConsequences } from '../match/consequences'
 import { isBigMatch } from '../match/bigMatch'
@@ -72,6 +72,7 @@ export function playComputerMatch(
     computerTeam(awayClubId, awayRoster, homeRoster),
     match.seed,
     isBigMatch(match, competition),
+    extraTimeFrom(match, competition, firstLeg),
   )
   const played: Match = {
     ...match,

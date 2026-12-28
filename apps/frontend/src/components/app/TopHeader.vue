@@ -98,6 +98,23 @@
         </span>
       </RouterLink>
 
+      <button
+        v-if="skipping || canSkip"
+        type="button"
+        class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-surface-container-high border border-outline-variant/20 text-on-surface text-xs font-semibold hover:bg-surface-container-highest transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        :disabled="advancing && !skipping"
+        :title="t(skipping ? 'topHeader.stop' : 'topHeader.toNextMatchHint')"
+        :aria-label="t(skipping ? 'topHeader.stop' : 'topHeader.toNextMatch')"
+        @click="skipping ? $emit('stop') : $emit('skip')"
+      >
+        <span class="material-symbols-outlined text-[18px]">
+          {{ skipping ? 'stop_circle' : 'fast_forward' }}
+        </span>
+        <span class="hidden xl:inline">
+          {{ t(skipping ? 'topHeader.stop' : 'topHeader.toNextMatch') }}
+        </span>
+      </button>
+
       <!-- Primary Advance Action -->
       <button
         type="button"
@@ -175,6 +192,9 @@ interface Props {
   hasPendingMatch?: boolean
   /** The manager left a match that is still being played. */
   hasLiveMatch?: boolean
+  /** There are weeks without matches ahead, which may pass at once. */
+  canSkip?: boolean
+  skipping?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -184,6 +204,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 defineEmits<{
   (e: 'advance'): void
+  (e: 'skip'): void
+  (e: 'stop'): void
   (e: 'toggle-sidebar'): void
 }>()
 

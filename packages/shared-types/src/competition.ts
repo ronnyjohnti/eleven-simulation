@@ -92,6 +92,7 @@ export interface CupPhase {
   draw?: 'open' | 'seeded' // Sorteio livre, ou a melhor campanha contra a pior
   regional?: boolean // Sorteio que prefere adversários próximos
   avoidSameState?: boolean
+  extraTime?: boolean // Mata-mata: empate leva à prorrogação antes dos pênaltis
   groups?: number // Quantidade de grupos
   turns?: 1 | 2 // Turnos dentro do grupo
   qualify?: CupQualification[] // Nas fases de grupos e de tabela única

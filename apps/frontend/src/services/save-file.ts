@@ -3,6 +3,7 @@ import JSZip from 'jszip'
 import { dropInventedLimit, SCHEMA_VERSION } from '@eleven/database-schema'
 import type { Save } from '@eleven/shared-types'
 import { createDb } from '@/db'
+import { nextBackupReminder } from '@/utils/backup'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 
 export const SAVE_FILE_EXTENSION = '.elevensave'
@@ -31,7 +32,7 @@ export class SaveFileError extends Error {
 }
 
 /** Packs a save with every table of its world into a single compressed file. */
-export async function createSaveFile(saveId: string): Promise<{ name: string; data: Uint8Array }> {
+export async function createSaveFile(saveId: string): Promise<{ name: string; data: Uint8Array; save: Save }> {
   const save = await savesRepo.getById(saveId)
   if (!save) throw new SaveFileError('notFound')
 
@@ -57,17 +58,19 @@ export async function createSaveFile(saveId: string): Promise<{ name: string; da
   zip.file(SAVE_FILE_ENTRY, JSON.stringify(content))
   const data = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
   const baseName = save.name.replace(/[^\p{L}\p{N}]+/gu, '_') || 'save'
-  return { name: `${baseName}-${save.currentDate.slice(0, 10)}${SAVE_FILE_EXTENSION}`, data }
+  return { name: `${baseName}-${save.currentDate.slice(0, 10)}${SAVE_FILE_EXTENSION}`, data, save }
 }
 
-export async function downloadSaveFile(saveId: string): Promise<void> {
-  const { name, data } = await createSaveFile(saveId)
+/** Downloads the file and returns the career as it is in it. */
+export async function downloadSaveFile(saveId: string): Promise<Save> {
+  const { name, data, save } = await createSaveFile(saveId)
   const url = URL.createObjectURL(new Blob([data as BlobPart], { type: 'application/zip' }))
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = name
   anchor.click()
   URL.revokeObjectURL(url)
+  return save
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -113,7 +116,12 @@ async function readSaveFile(data: ArrayBuffer | Uint8Array): Promise<SaveFile> {
 /** Restores a save file as a new save; an existing save is never overwritten. */
 export async function importSaveFile(data: ArrayBuffer | Uint8Array): Promise<Save> {
   const file = await readSaveFile(data)
-  const save: Save = { ...file.save, id: crypto.randomUUID() }
+  const save: Save = {
+    ...file.save,
+    id: crypto.randomUUID(),
+    // The file it comes from is a copy of it
+    backupReminderOn: nextBackupReminder(file.save.currentDate),
+  }
 
   // The database is created in its last version, so nothing upgrades the older rows
   if (file.schemaVersion < 8) {

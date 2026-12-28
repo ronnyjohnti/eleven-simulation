@@ -1,6 +1,7 @@
 import type { Club, Competition, InboxMessage, Match, Player } from '@eleven/shared-types'
 import { localized } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
+import { isFriendly } from './friendlies'
 import { involvesClub, matchClubIds, scheduledClubMatchesBefore } from './userMatch'
 
 /** Subjects that any week allows. */
@@ -59,7 +60,7 @@ export function getPressContext(input: {
   if (opponent) moments.push('opponent')
 
   const lastResults = matches
-    .filter((match) => match.status === 'simulated' && match.result && involvesClub(match, clubId))
+    .filter((match) => !isFriendly(match) && match.status === 'simulated' && match.result && involvesClub(match, clubId))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, STREAK_MATCHES)
     .map(({ result, ...match }) => {

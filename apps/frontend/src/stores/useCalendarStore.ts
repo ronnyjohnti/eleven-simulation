@@ -11,6 +11,7 @@ import {
   LocalizedError,
   settleCup,
   editionsOf,
+  isFriendly,
   matchesByCompetition,
   progressCup,
   scheduledClubMatchesBefore,
@@ -32,7 +33,14 @@ import { runWeek } from '@/services/week-runner'
 import { stampArrival } from '@/utils/inboxOrder'
 import { GAME_ROUTES } from '@/router/routes'
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+const FAR_AWAY = '9999-12-31'
+/** Longer than any break between seasons. */
+const MAX_WEEKS_AT_ONCE = 30
+const GOOD_OFFER_RATIO = 1.2
+
 function matchSubtitle(match: Match, competition: Competition | undefined): LocalizedText {
+  if (isFriendly(match)) return localized('news.match.friendly')
   const name = competition?.name ?? '—'
   if (competition?.type !== 'cup') {
     return localized('news.match.subtitle', { competition: name, round: match.round })
@@ -54,6 +62,9 @@ export const useCalendarStore = defineStore('calendar', () => {
   const currentDate = computed(() => saveStore.currentSave?.currentDate || new Date().toISOString())
   const upcomingMatches = shallowRef<Match[]>([])
   const isAdvancing = ref(false)
+  /** Several weeks are passing in a row. */
+  const isSkipping = ref(false)
+  let isStopRequested = false
 
   /** Club matches still to be played this week, after the first one was commanded. */
   const pendingWeekMatches = computed(() => {
@@ -282,7 +293,91 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
   }
 
+  /** Weeks until the one in which the club plays; null while no match is scheduled. */
+  const weeksToNextMatch = computed(() => {
+    const save = saveStore.currentSave
+    if (!save) return null
+    const [next] = scheduledClubMatchesBefore(upcomingMatches.value, save.playerClubId, FAR_AWAY)
+    if (!next) return null
+    return Math.floor((Date.parse(next.date) - Date.parse(save.currentDate)) / WEEK_MS)
+  })
+  const isMatchFarAway = computed(() => weeksToNextMatch.value === null || weeksToNextMatch.value > 0)
+
+  /**
+   * Offers worth stopping for: the ones for players on the market and the ones well above the
+   * value. The others come almost every week.
+   */
+  async function offersToAnswer(): Promise<Set<string>> {
+    const db = activeDb.value
+    const clubId = saveStore.currentSave?.playerClubId
+    if (!db || !clubId) return new Set()
+    const pending = (await db.transfer_offers.where('status').equals('pending').toArray()).filter(
+      (offer) => offer.toClubId === clubId,
+    )
+    const players = await db.players.bulkGet(pending.map(({ playerId }) => playerId))
+    return new Set(
+      pending
+        .filter(({ fee }, index) => {
+          const player = players[index]
+          return (
+            player && (Boolean(player.listedFor?.length) || fee >= player.value * GOOD_OFFER_RATIO)
+          )
+        })
+        .map(({ id }) => id),
+    )
+  }
+
+  /**
+   * Passes the weeks without matches, one by one, until there is one to play. It stops before if the
+   * season ends, the manager is dismissed, a good offer arrives or he asks for it.
+   */
+  async function advanceToNextMatch(): Promise<string | null> {
+    if (isSkipping.value || isAdvancing.value) return null
+    isSkipping.value = true
+    isStopRequested = false
+    try {
+      const seasons = saveStore.currentSave?.seasons.length
+      const known = await offersToAnswer()
+      for (let week = 0; week < MAX_WEEKS_AT_ONCE && !isStopRequested; week++) {
+        const matchId = await advanceWeek()
+        if (matchId) return matchId
+        const save = saveStore.currentSave
+        if (!save || save.manager?.dismissal || save.seasons.length !== seasons) break
+        if ([...(await offersToAnswer())].some((id) => !known.has(id))) break
+      }
+      return null
+    } finally {
+      isSkipping.value = false
+    }
+  }
+
+  function stopAdvancing(): void {
+    isStopRequested = true
+  }
+
+  async function scheduleFriendly(match: Match): Promise<void> {
+    if (!activeDb.value || isAdvancing.value) return
+    await putMatches(activeDb.value, [match])
+    await loadMatches()
+  }
+
+  async function cancelFriendly(match: Match): Promise<void> {
+    if (!activeDb.value || isAdvancing.value || !isFriendly(match)) return
+    await activeDb.value.matches
+      .where('id')
+      .equals(match.id)
+      .filter(({ status }) => status === 'scheduled')
+      .delete()
+    await loadMatches()
+  }
+
   return {
+    isSkipping,
+    isMatchFarAway,
+    advanceToNextMatch,
+    stopAdvancing,
+    scheduleFriendly,
+    cancelFriendly,
     currentDate,
     upcomingMatches,
     isAdvancing,

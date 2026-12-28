@@ -17,6 +17,7 @@ export interface PenaltyShootout {
 export interface MatchResult {
   homeGoals: number
   awayGoals: number
+  extraTime?: true // Decidida, ou levada aos pênaltis, depois da prorrogação
   penalties?: PenaltyShootout
 }
 
@@ -125,6 +126,8 @@ export interface Match {
   seed: number
   liveState?: MatchSimulationSnapshot
   isBigMatch?: boolean // Na partida ao vivo: pesa quem cresce, ou some, nos jogos decisivos
+  /** Na partida ao vivo que pode ter prorrogação: os gols do jogo de ida, para cada lado desta. */
+  extraTimeFrom?: { home: number; away: number }
   playerPerformances?: PlayerMatchPerformance[]
   suspensions?: MatchSuspension[] // Suspensões geradas nesta partida
 }

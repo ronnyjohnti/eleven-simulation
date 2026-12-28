@@ -51,6 +51,9 @@ const esES: TranslationSchema = {
     openMenu: 'Abrir menú',
   },
   topHeader: {
+    toNextMatch: 'Hasta el próximo partido',
+    toNextMatchHint: 'Pasa las semanas sin partidos. Se detiene si llega una buena oferta o termina la temporada.',
+    stop: 'Detener',
     clubFallback: 'Club',
     currentSeason: 'Temporada Actual',
     round: 'Jornada {matchday}',
@@ -353,6 +356,51 @@ const esES: TranslationSchema = {
       diagnosis: 'Fatiga muscular del aductor de grado 1',
     },
   },
+  guide: {
+    title: 'Primeros pasos',
+    intro: 'Conoce tu club antes del debut. Cada punto abre la pantalla y queda marcado tras la visita.',
+    over: 'Ya conoces lo esencial. ¡Buena temporada!',
+    dismiss: 'Descartar',
+    finish: 'Terminar',
+    show: 'Mostrar',
+    hide: 'Ocultar',
+    settingsHint: 'Se muestra en la primera carrera. Al elegir Mostrar, vuelve a empezar en la pantalla inicial.',
+    steps: {
+      squad: {
+        title: 'Conoce la plantilla',
+        text: 'Condición física, moral y contrato de cada jugador.',
+      },
+      tactics: {
+        title: 'Arma el equipo',
+        text: 'Elige la formación, los titulares y el estilo de juego.',
+      },
+      training: {
+        title: 'Planifica el entrenamiento',
+        text: 'El enfoque y la intensidad deciden quién mejora y quién se cansa.',
+      },
+      transfers: {
+        title: 'Busca refuerzos',
+        text: 'Mira el mercado y cuándo está abierta la ventana.',
+      },
+      calendar: {
+        title: 'Mira el calendario',
+        text: 'Fechas de los partidos y semanas libres para amistosos.',
+      },
+      finances: {
+        title: 'Revisa las finanzas',
+        text: 'Presupuesto, masa salarial y lo que espera la directiva.',
+      },
+      advance: {
+        title: 'Avanza el tiempo',
+        text: 'Usa el botón Avanzar, arriba en la pantalla, para llegar al primer partido.',
+      },
+    },
+  },
+  backup: {
+    reminder: 'Tu carrera está solo en este navegador. Exporta una copia para no perderla si se borran sus datos.',
+    export: 'Exportar ahora',
+    later: 'Recordar más tarde',
+  },
   dashboard: {
     nextMatch: {
       competitionFallback: 'Competición',
@@ -531,6 +579,22 @@ const esES: TranslationSchema = {
     },
   },
   calendar: {
+    friendly: 'Amistoso',
+    preparation: 'Preparación',
+    friendlies: {
+      arrange: 'Organizar amistoso',
+      hint: 'Los amistosos dan ritmo y algo de taquilla, pero también cansan y pueden lesionar. Los goles y las tarjetas no cuentan.',
+      cancel: 'Cancelar partido',
+      week: 'Semana libre',
+      weekOf: 'Semana del {date}',
+      opponent: 'Rival',
+      choose: 'Elige un club',
+      opponentHint: 'Solo aparecen clubes libres esa semana y que aceptarían jugar contra el tuyo.',
+      venue: 'Lugar',
+      confirm: 'Organizar',
+      tooMany: 'Ya tienes {count} amistosos organizados.',
+      noWeek: 'Tu club juega en todas las próximas semanas.',
+    },
     topScorer: 'Máximo Goleador',
     title: 'Calendario',
     round: 'Jornada {n}',
@@ -675,6 +739,7 @@ const esES: TranslationSchema = {
       groupsKnockout: 'Grupos y eliminatoria',
       groupPhase: '{groups} grupo, {matchdays} jornadas | {groups} grupos, {matchdays} jornadas',
       singleTable: 'tabla única, {matchdays} partidos por club',
+      extraTime: 'con prórroga',
       seededDraw: 'mejor campaña contra la peor',
       qualification: 'Clasificación',
       placesTo: '{first}.º al {last}.º: {phase}',
@@ -1060,7 +1125,11 @@ const esES: TranslationSchema = {
       goalAssisted: '¡{player} marca para {club}! Asistencia de {assister}.',
       counterAttack: '¡{club} lanza un contraataque peligroso!',
     },
+    afterExtraTime: 'Tras la prórroga',
+    extraTimeShort: 'prórr.',
     periods: {
+      firstExtra: '1.ª PARTE DE LA PRÓRROGA',
+      secondExtra: '2.ª PARTE DE LA PRÓRROGA',
       first: '1.er TIEMPO',
       second: '2.º TIEMPO',
       finished: 'FINAL DEL PARTIDO',
@@ -2488,6 +2557,7 @@ const esES: TranslationSchema = {
       twoLegs: 'Ida y vuelta',
       firstWeek: 'Semana de ida',
       secondWeek: 'Semana de vuelta',
+      extraTime: 'Prórroga en caso de empate',
       avoidSameState: 'Evitar mismo estado',
       entries: 'Quién entra',
       addEntry: 'Añadir entrada',
@@ -2932,6 +3002,7 @@ const esES: TranslationSchema = {
     match: {
       title: 'Resultado: {home} {homeGoals} x {awayGoals} {away}',
       subtitle: '{competition} • Jornada {round}',
+      friendly: 'Amistoso',
       cupSubtitle: '{competition} • {phase}',
       cupPenalties: '{competition} • {phase} • {home}–{away} en los penaltis',
     },

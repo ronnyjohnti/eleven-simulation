@@ -1,4 +1,5 @@
 import type { Club, Competition, Match, MatchStats, Player, TacticalSetup } from '@eleven/shared-types'
+import { extraTimeFrom } from '../competition/cupTie'
 import { isBigMatch } from '../match/bigMatch'
 import { planComputerTactics } from '../match/computerTactics'
 import { foreignerRule } from '../match/foreigners'
@@ -55,6 +56,7 @@ export function scheduledClubMatchesBefore(
 export interface LiveMatchContext {
   clubs?: Club[]
   competition?: Competition | undefined
+  firstLeg?: Match | undefined
 }
 
 /** Turns a scheduled match of the managed club into the live match the manager will command. */
@@ -63,7 +65,7 @@ export function createLiveMatch(
   players: Player[],
   playerClubId: string,
   savedTactics?: TacticalSetup | null,
-  { clubs = [], competition }: LiveMatchContext = {},
+  { clubs = [], competition, firstLeg }: LiveMatchContext = {},
 ): Match {
   const { homeClubId, awayClubId } = matchClubIds(match)
   const squadOf = (clubId: string) => players.filter((player) => player.clubId === clubId)
@@ -79,6 +81,7 @@ export function createLiveMatch(
       foreignerRule(competition, clubOf(clubId)?.countryCode),
     ).tactics
 
+  const before = extraTimeFrom(match, competition, firstLeg)
   const scheduledMatch = { ...match }
   delete scheduledMatch.result
   return {
@@ -90,5 +93,6 @@ export function createLiveMatch(
     tactics: { home: tacticsOf(homeClubId), away: tacticsOf(awayClubId) },
     stats: emptyMatchStats(),
     ...(isBigMatch(match, competition) ? { isBigMatch: true } : {}),
+    ...(before ? { extraTimeFrom: before } : {}),
   }
 }

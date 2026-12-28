@@ -36,6 +36,14 @@
           <option :value="1">{{ t('patchEditor.cups.oneLeg') }}</option>
           <option :value="2">{{ t('patchEditor.cups.twoLegs') }}</option>
         </select>
+        <span class="flex items-center gap-2 pt-1">
+          <input
+            v-model="phase.extraTime"
+            type="checkbox"
+            :aria-label="t('patchEditor.cups.extraTime')"
+          />
+          {{ t('patchEditor.cups.extraTime') }}
+        </span>
       </label>
       <EditorNumber
         v-for="(week, leg) in phase.weeks"
@@ -178,6 +186,7 @@ function setWeeks(event: Event) {
 
 function setKind(next: CupPhaseKind) {
   phase.value.kind = next
+  if (next !== 'knockout') delete phase.value.extraTime
   phase.value.weeks = phase.value.weeks.slice(0, 1)
   isCustom.value = false
   if (next === 'knockout') {

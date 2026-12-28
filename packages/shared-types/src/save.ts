@@ -68,5 +68,6 @@ export interface Save {
   seasons: SeasonSnapshot[]
   companies?: Company[] // Marcas e empresas de TV da base
   manager?: ManagerStatus // Ausente em carreiras antigas
+  backupReminderOn?: string // Dia da carreira em que o jogo lembra de exportar o save
   exchange?: ExchangeRates // Cotação do dia em que a carreira foi criada
 }

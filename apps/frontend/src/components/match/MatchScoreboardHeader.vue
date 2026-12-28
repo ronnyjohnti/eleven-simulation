@@ -69,7 +69,7 @@
           </span>
           <span class="text-outline text-[10px]">•</span>
           <span class="font-data text-xs text-primary font-bold">
-            {{ matchFinished ? "90'" : currentMinuteFormatted }}
+            {{ currentMinuteFormatted }}
           </span>
         </div>
 

@@ -47,6 +47,7 @@ import { progressCup, settleCup } from '../competition/cupProgress'
 import { calculateStandings } from '../competition/standings'
 import { planWeekClauses } from './clauses'
 import { groupSquads, playComputerMatch } from './playMatch'
+import { isFriendly } from './friendlies'
 import { generateWeeklyDilemma } from './events'
 import { getPressContext } from './press'
 import { createLiveMatch, involvesClub, scheduledClubMatchesBefore, matchClubIds } from './userMatch'
@@ -182,9 +183,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   )
 
   // 3. Weekly Finances
-  const homeMatchClubIds = new Set(
-    matchesToSimulate.map((m) => m.homeClubId ?? m.homeClub?.id ?? ''),
-  )
+  const homeClubIds = (matches: Match[]) =>
+    new Set(matches.map((match) => matchClubIds(match).homeClubId))
+  const homeMatchClubIds = homeClubIds(matchesToSimulate)
+  const officialHomeClubIds = homeClubIds(matchesToSimulate.filter((match) => !isFriendly(match)))
 
   const playersByClub = new Map<string, Player[]>()
   for (const player of currentPlayersById.values()) {
@@ -219,6 +221,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     const financeResult = calculateWeeklyFinances(club, clubPlayers, {
       date: nextDate,
       homeMatch: homeMatchClubIds.has(club.id),
+      isFriendly: !officialHomeClubIds.has(club.id),
       staffWages: club.id === snapshot.playerClubId ? getStaffWages(staff) : 0,
     })
 
@@ -600,6 +603,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
             (id) => currentClubsById.get(id) ?? [],
           ),
           competition: competitionById.get(userMatch.competitionId),
+          firstLeg: snapshotMatchesById.get(userMatch.firstLegId ?? ''),
         },
       )
     : undefined

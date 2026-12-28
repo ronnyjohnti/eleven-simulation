@@ -1,5 +1,6 @@
 import type { Competition, Match, MatchEvent, Player } from '@eleven/shared-types'
 import { getDisciplineRules, updateDiscipline } from '../competition/discipline'
+import { isFriendly } from '../calendar/friendlies'
 import { recordMatch } from '../season/playerRecords'
 import { withMarketValue } from '../transfer/valuation'
 import { injuryLength } from './injuries'
@@ -20,6 +21,7 @@ export function applyMatchConsequences(
   seasonId: string,
   competition?: Competition,
 ): Player[] {
+  const isUnofficial = isFriendly(match)
   const disciplineRules = getDisciplineRules(match.competitionId, competition)
   const homeClubId = match.homeClubId ?? match.homeClub?.id ?? ''
   const awayClubId = match.awayClubId ?? match.awayClub?.id ?? ''
@@ -61,7 +63,8 @@ export function applyMatchConsequences(
       match.leg !== 1 && (match.matchday === undefined || match.isLastMatchday === true),
     )
     const hasRecord =
-      record || discipline.yellowCards > 0 || discipline.suspensionMatchesRemaining > 0
+      !isUnofficial &&
+      (record || discipline.yellowCards > 0 || discipline.suspensionMatchesRemaining > 0)
     const clubOutcome = outcomeByClub.get(player.clubId ?? '') ?? 0
     const played = (performance?.minutesPlayed ?? 0) > 0
     const goals = performance?.goals ?? 0
@@ -101,7 +104,8 @@ export function applyMatchConsequences(
       )
       updatedPlayer.recentMatches = addRecentMatch(player, matchRating)
 
-      const history = recordMatch(player.history ?? [], {
+      const before = player.history ?? []
+      const history = isUnofficial ? before : recordMatch(before, {
         seasonId,
         clubId: player.clubId ?? homeClubId,
         competitionId: match.competitionId,

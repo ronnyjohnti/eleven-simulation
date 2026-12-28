@@ -7,6 +7,7 @@ import type {
   PlayerDiscipline,
   PlayerMatchPerformance,
 } from '@eleven/shared-types'
+import { isFriendly } from '../calendar/friendlies'
 import { baseCompetitionId } from './currentSeason'
 
 const everyYellows = (count: number): DisciplineRules => ({
@@ -126,6 +127,7 @@ export function getMatchSuspensions(
   players: Player[],
   rules: DisciplineRules,
 ): MatchSuspension[] {
+  if (isFriendly(match)) return []
   const playersById = new Map(players.map((player) => [player.id, player]))
   return performances.flatMap((performance) => {
     const { playerId } = performance

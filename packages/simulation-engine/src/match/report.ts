@@ -9,6 +9,7 @@ import type {
   TacticalSetup,
 } from '@eleven/shared-types'
 import { emptyMatchStats, matchClubIds } from '../calendar/userMatch'
+import { EXTRA_TIME_MINUTES, MATCH_MINUTES } from './simulator'
 
 /** Events worth keeping. The order is part of the saved format: add new ones at the end. */
 const REPORT_EVENTS: MatchEvent['type'][] = [
@@ -43,7 +44,6 @@ const REPORT_STATS: (keyof MatchStats)[] = [
   'homePassesCompleted',
   'awayPassesCompleted',
 ]
-const MATCH_MINUTES = 90
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
@@ -59,6 +59,7 @@ export function withoutDetails(match: Match): Match {
   delete light.homeClub
   delete light.awayClub
   delete light.isBigMatch
+  delete light.extraTimeFrom
   return light
 }
 
@@ -135,6 +136,7 @@ function performancesOf(
   { lineup, bench }: MatchReportSide,
   isHome: boolean,
   events: MatchEvent[],
+  lastMinute: number,
 ): PlayerMatchPerformance[] {
   const played = [
     ...lineup.map(([id, , , rating]) => ({ id, rating })),
@@ -148,7 +150,7 @@ function performancesOf(
       events.find(({ type, relatedPlayerId }) => type === 'substitution' && relatedPlayerId === id)
         ?.minute ??
       own.find(({ type }) => type === 'red_card')?.minute ??
-      MATCH_MINUTES
+      lastMinute
     return {
       playerId: id,
       isHome,
@@ -185,6 +187,7 @@ export function withDetails(match: Match, report?: MatchReport): DetailedMatch {
       ...(relatedPlayerId ? { relatedPlayerId } : {}),
     }),
   )
+  const lastMinute = match.result?.extraTime ? EXTRA_TIME_MINUTES : MATCH_MINUTES
   const setup = ({ formation, lineup, bench }: MatchReportSide): TacticalSetup => ({
     ...emptySetup(),
     formation,
@@ -204,8 +207,8 @@ export function withDetails(match: Match, report?: MatchReport): DetailedMatch {
       REPORT_STATS.slice(0, report.stats.length).map((key, index) => [key, report.stats[index]]),
     ) as unknown as MatchStats,
     playerPerformances: [
-      ...performancesOf(report.home, true, events),
-      ...performancesOf(report.away, false, events),
+      ...performancesOf(report.home, true, events, lastMinute),
+      ...performancesOf(report.away, false, events, lastMinute),
     ],
     suspensions: report.suspensions ?? [],
   }

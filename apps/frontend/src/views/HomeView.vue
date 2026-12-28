@@ -1,5 +1,8 @@
 <template>
   <div class="space-y-6">
+    <BackupReminder />
+    <FirstCareerGuide />
+
     <!-- Hero Match Banner + Pre-Match Briefing -->
     <NextMatchHero
       :match="nextMatch"
@@ -74,7 +77,7 @@ import competitionsRepo from '@/db/repositories/competitionsRepo'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import { useAnswerEffects } from '@/composables/useAnswerEffects'
 import playersRepo from '@/db/repositories/playersRepo'
-import { DEFAULT_FORMATION, calculateStandings } from '@eleven/simulation-engine'
+import { DEFAULT_FORMATION, calculateStandings, isFriendly } from '@eleven/simulation-engine'
 import type {
   Club,
   Competition,
@@ -86,7 +89,10 @@ import type {
   Standing,
   TacticalSetup,
 } from '@eleven/shared-types'
+import { matchOutcome, recentMatches } from '@/utils/fixtures'
 import { cupPhaseLabel } from '@/utils/gameText'
+import BackupReminder from '@/components/dashboard/BackupReminder.vue'
+import FirstCareerGuide from '@/components/dashboard/FirstCareerGuide.vue'
 import NextMatchHero from '@/components/dashboard/NextMatchHero.vue'
 import TacticalOverviewCard from '@/components/dashboard/TacticalOverviewCard.vue'
 import UrgentMessagesCard from '@/components/dashboard/UrgentMessagesCard.vue'
@@ -137,11 +143,13 @@ const awayClub = computed(() => {
 const nextCupPhase = computed(() => {
   const match = nextMatch.value
   const cup = match ? competitionMap.value[match.competitionId] : undefined
+  if (match && isFriendly(match)) return t('calendar.preparation')
   return match && cup?.type === 'cup'
     ? cupPhaseLabel(cup, match.round, match.matchday)
     : ''
 })
 const nextCompetitionName = computed(() => {
+  if (nextMatch.value && isFriendly(nextMatch.value)) return t('calendar.friendly')
   const compId = nextMatch.value?.competitionId
   return (compId ? competitionMap.value[compId]?.name : undefined) ?? ''
 })
@@ -156,29 +164,14 @@ function standingForClub(clubId: string | undefined) {
 const homeStanding = computed(() => standingForClub(homeClub.value?.id))
 const awayStanding = computed(() => standingForClub(awayClub.value?.id))
 
+const OUTCOME_LETTERS = { win: 'V', draw: 'E', loss: 'D' } as const
+
 function recentForm(clubId: string | undefined): Array<'V' | 'E' | 'D'> {
   if (!clubId) return []
-
-  const clubMatches = clubMatchesMap.value[clubId] ?? []
-
-  return clubMatches
-    .filter(
-      (m) =>
-        m.status === 'simulated' &&
-        (m.homeClubId === clubId || m.awayClubId === clubId) &&
-        m.result,
-    )
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 5)
-    .reverse()
-    .map((m) => {
-      const isHome = m.homeClubId === clubId
-      const gf = Number(isHome ? m.result?.homeGoals : m.result?.awayGoals)
-      const ga = Number(isHome ? m.result?.awayGoals : m.result?.homeGoals)
-      if (gf > ga) return 'V'
-      if (gf === ga) return 'E'
-      return 'D'
-    })
+  return recentMatches(clubMatchesMap.value[clubId] ?? [], clubId).flatMap((match) => {
+    const outcome = matchOutcome(match, clubId)
+    return outcome ? [OUTCOME_LETTERS[outcome]] : []
+  })
 }
 
 const homeForm = computed(() => recentForm(homeClub.value?.id))

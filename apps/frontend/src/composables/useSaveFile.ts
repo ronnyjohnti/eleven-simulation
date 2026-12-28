@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SaveFileError, downloadSaveFile } from '@/services/save-file'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { nextBackupReminder } from '@/utils/backup'
 import { errorText } from '@/utils/gameText'
 
 /** Export and import of save files, with a translated message about how it went. */
@@ -35,7 +36,8 @@ export function useSaveFile() {
 
   const exportSave = (saveId: string) =>
     run(async () => {
-      await downloadSaveFile(saveId)
+      const { currentDate } = await downloadSaveFile(saveId)
+      await saveStore.setBackupReminder(saveId, nextBackupReminder(currentDate))
       return t('saves.file.exported')
     })
 

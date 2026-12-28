@@ -10,12 +10,13 @@ interface CupMatchState {
   competition: Ref<Competition | undefined>
   isLiveMatch: Ref<boolean>
   matchFinished: Ref<boolean>
+  hasExtraTime: Ref<boolean>
   homeGoals: Ref<number>
   awayGoals: Ref<number>
   clubName: (clubId: string) => string
 }
 
-/** What a cup match has beyond the 90 minutes: the first leg, the penalties and who goes through. */
+/** What a cup match has beyond the 90 minutes: the first leg, extra time, the penalties and who goes through. */
 export function useCupDecision(state: CupMatchState) {
   const { t } = useI18n()
   const liveMatch = useLiveMatchStore()
@@ -68,7 +69,12 @@ export function useCupDecision(state: CupMatchState) {
 
   /** Lines under the score. */
   const decisionLines = computed(() =>
-    [aggregateText.value, penaltyText.value, qualifiedText.value].filter(Boolean),
+    [
+      state.hasExtraTime.value && state.matchFinished.value ? t('match.afterExtraTime') : '',
+      aggregateText.value,
+      penaltyText.value,
+      qualifiedText.value,
+    ].filter(Boolean),
   )
 
   return { shootout, shootoutRevealed, penalties, decisionLines }

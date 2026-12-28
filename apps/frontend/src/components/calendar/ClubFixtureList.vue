@@ -47,7 +47,7 @@
           </RouterLink>
 
           <span class="hidden md:flex flex-col min-w-0 text-xs text-on-surface">
-            <span class="truncate">{{ competitions[match.competitionId]?.name }}</span>
+            <span class="truncate">{{ competitionName(match) }}</span>
             <span class="text-[11px] text-on-surface-variant">{{ roundLabel(match) }}</span>
           </span>
 
@@ -66,7 +66,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club, Competition, Match } from '@eleven/shared-types'
+import type { Club, Match } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import ClubResult from './ClubResult.vue'
 import { groupByMonth, isHomeClub, opponentId } from '@/utils/fixtures'
@@ -76,7 +76,7 @@ const props = defineProps<{
   clubId: string
   matches: Match[]
   clubs: Record<string, Club>
-  competitions: Record<string, Competition>
+  competitionName: (match: Match) => string
   roundLabel: (match: Match) => string
   currentDate: string
 }>()

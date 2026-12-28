@@ -355,6 +355,7 @@ describe('calendar save flow', () => {
       finances: {
         ...buyingClubBefore.finances,
         balance: Math.max(buyingClubBefore.finances.balance, incomingOffer.fee),
+        transferBudget: Math.max(buyingClubBefore.finances.transferBudget, incomingOffer.fee),
       },
     }
     await buyerTable.put(fundedBuyer)

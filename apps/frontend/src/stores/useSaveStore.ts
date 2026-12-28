@@ -52,6 +52,7 @@ import { importSaveFile } from '@/services/save-file'
 import type { SaveDatabase } from '@/db/saveDatabase'
 import { convertOlderMatches, hasOlderMatches, putMatches } from '@/services/match-storage'
 import { stampArrival } from '@/utils/inboxOrder'
+import { nextBackupReminder } from '@/utils/backup'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 import { findDatabase } from '@/services/bundled-database'
 
@@ -303,6 +304,7 @@ export const useSaveStore = defineStore('save', () => {
     save = {
       ...save,
       currentDate: startDateStr,
+      backupReminderOn: nextBackupReminder(startDateStr),
       exchange,
       ...(dbDef.companies ? { companies: dbDef.companies } : {}),
     }
@@ -461,6 +463,13 @@ export const useSaveStore = defineStore('save', () => {
     currentSave.value = { ...save, manager }
   }
 
+  async function setBackupReminder(saveId: string, date: string): Promise<void> {
+    const changes = { backupReminderOn: date }
+    await savesRepo.update(saveId, changes)
+    if (currentSave.value?.id === saveId) currentSave.value = { ...currentSave.value, ...changes }
+    saves.value = saves.value.map((save) => (save.id === saveId ? { ...save, ...changes } : save))
+  }
+
   /** The manager leaves the club, or the lack of one, behind, and takes only his name along. */
   async function takeOverClub(clubId: string): Promise<void> {
     const save = currentSave.value
@@ -502,6 +511,7 @@ export const useSaveStore = defineStore('save', () => {
     hydrate,
     updateCurrentSaveDate,
     updateManager,
+    setBackupReminder,
     takeOverClub,
   }
 })

@@ -47,6 +47,7 @@ export interface MatchSimulationSession {
   readonly minute: number
   readonly events: MatchEvent[]
   readonly score: MatchScore
+  readonly isExtraTime: boolean
   readonly stats: MatchStats
   readonly tactics: SimulationResult['tactics']
   readonly finished: boolean
@@ -58,7 +59,9 @@ export interface MatchSimulationSession {
   substitute(clubId: string, outgoingPlayerId: string, incomingPlayerId: string): MatchEvent
 }
 
-const MATCH_MINUTES = 90
+export const MATCH_MINUTES = 90
+export const EXTRA_TIME_MINUTES = 120
+const MAX_SUBSTITUTIONS = 5
 /** Stats that a match resumed from an older version does not have yet. */
 const COUNTED_STATS = [
   'homeCorners',
@@ -149,6 +152,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private homeGoals = 0
   private awayGoals = 0
   private homePossessionTotal = 0
+  private lastMinute = MATCH_MINUTES
   private completedResult: SimulationResult | undefined
 
   constructor(
@@ -158,14 +162,17 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     snapshot?: MatchSimulationSnapshot,
     private readonly copy: CopyMode = DEEP_COPY,
     isBigMatch = false,
+    /** With it, a tie that is level after 90 minutes goes on: the goals of each side before. */
+    private readonly extraTimeFrom?: { home: number; away: number },
   ) {
+    const longest = extraTimeFrom ? EXTRA_TIME_MINUTES : MATCH_MINUTES
     if (
       snapshot &&
       (snapshot.homeTeam.clubId !== home.clubId ||
         snapshot.awayTeam.clubId !== away.clubId ||
         !Number.isInteger(snapshot.minute) ||
         snapshot.minute < 0 ||
-        snapshot.minute >= MATCH_MINUTES)
+        snapshot.minute >= longest)
     ) {
       throw new Error('The saved match session does not match the teams or has an invalid minute')
     }
@@ -189,13 +196,13 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       lineup: this.homeTactics.lineup,
       bench: toBenchIds(snapshot?.homeTeam.substitutes ?? this.homeTactics.substitutes),
       subsMade: snapshot?.homeTeam.substitutionsMade ?? 0,
-      maxSubs: 5,
+      maxSubs: MAX_SUBSTITUTIONS,
     }
     this.awaySubState = {
       lineup: this.awayTactics.lineup,
       bench: toBenchIds(snapshot?.awayTeam.substitutes ?? this.awayTactics.substitutes),
       subsMade: snapshot?.awayTeam.substitutionsMade ?? 0,
-      maxSubs: 5,
+      maxSubs: MAX_SUBSTITUTIONS,
     }
     this.homeTactics.substitutes = this.homeSubState.bench
     this.awayTactics.substitutes = this.awaySubState.bench
@@ -208,6 +215,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       this.allEvents.push(...clone(snapshot.events))
       Object.assign(this.matchStats, clone(snapshot.stats))
       this.currentMinute = snapshot.minute
+      if (snapshot.minute >= MATCH_MINUTES) this.startExtraTime()
       this.homeGoals = snapshot.homeGoals
       this.awayGoals = snapshot.awayGoals
       this.homePossessionTotal = snapshot.homePossessionTotal
@@ -247,7 +255,25 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   }
 
   get finished(): boolean {
-    return this.currentMinute >= MATCH_MINUTES
+    return this.currentMinute >= this.lastMinute
+  }
+
+  get isExtraTime(): boolean {
+    return this.lastMinute > MATCH_MINUTES
+  }
+
+  /** Thirty more minutes, with one more substitution for each side. */
+  private startExtraTime(): void {
+    this.lastMinute = EXTRA_TIME_MINUTES
+    this.homeSubState.maxSubs = MAX_SUBSTITUTIONS + 1
+    this.awaySubState.maxSubs = MAX_SUBSTITUTIONS + 1
+  }
+
+  private isTieLevel(): boolean {
+    const { extraTimeFrom: before } = this
+    return (
+      before !== undefined && before.home + this.homeGoals === before.away + this.awayGoals
+    )
   }
 
   get finalResult(): SimulationResult | undefined {
@@ -535,11 +561,12 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.matchStats.homePossession = Math.round((this.homePossessionTotal / minute) * 100)
     this.matchStats.awayPossession = 100 - this.matchStats.homePossession
 
+    if (minute === MATCH_MINUTES && this.isTieLevel()) this.startExtraTime()
     if (this.finished) {
       this.matchStats.homexG = Math.round(this.matchStats.homexG * 100) / 100
       this.matchStats.awayxG = Math.round(this.matchStats.awayxG * 100) / 100
       this.completedResult = {
-        result: this.score,
+        result: this.isExtraTime ? { ...this.score, extraTime: true } : this.score,
         events: this.copy.value(this.allEvents),
         stats: this.copy.value(this.matchStats),
         tactics: this.tactics,
@@ -651,17 +678,20 @@ export function createMatchSession(
     snapshot,
     DEEP_COPY,
     match.isBigMatch,
+    match.extraTimeFrom,
   )
 }
 
 /**
- * Simulates a complete 90-minute match using the incremental session API.
+ * Simulates a complete match using the incremental session API. With `extraTimeFrom`, it goes on
+ * when the tie is level after 90 minutes.
  */
 export function simulateMatch(
   home: TeamMatchInput,
   away: TeamMatchInput,
   seed: number,
   isBigMatch = false,
+  extraTimeFrom?: { home: number; away: number },
 ): SimulationResult {
   const session = new MatchSimulationSessionImpl(
     home,
@@ -670,6 +700,7 @@ export function simulateMatch(
     undefined,
     LIGHT_COPY,
     isBigMatch,
+    extraTimeFrom,
   )
   while (!session.finished) session.advanceMinute()
   return session.finalResult as SimulationResult

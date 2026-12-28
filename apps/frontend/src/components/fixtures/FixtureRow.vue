@@ -27,6 +27,13 @@
     >
       {{ match.result?.homeGoals }} – {{ match.result?.awayGoals }}
       <span
+        v-if="match.result?.extraTime"
+        class="block text-[10px] font-normal text-on-surface-variant"
+        :title="t('match.afterExtraTime')"
+      >
+        {{ t('match.extraTimeShort') }}
+      </span>
+      <span
         v-if="match.result?.penalties"
         class="block text-[10px] font-normal text-on-surface-variant"
       >

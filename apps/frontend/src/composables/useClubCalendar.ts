@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Competition, Match } from '@eleven/shared-types'
-import { seasonLabel } from '@eleven/simulation-engine'
+import { isFriendly, seasonLabel } from '@eleven/simulation-engine'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -21,10 +21,15 @@ export function useClubCalendar(clubId: Ref<string>) {
   const cupRoundLabels = ref<Record<string, string>>({})
   const season = ref('')
 
+  const seasonOf = (match: Match) =>
+    competitions.value[match.competitionId]?.seasonId ?? match.seasonId
+  const competitionName = (match: Match) =>
+    isFriendly(match) ? t('calendar.friendly') : (competitions.value[match.competitionId]?.name ?? '')
+
   const seasons = computed(() =>
     [
       ...new Set(
-        allMatches.value.flatMap((m) => competitions.value[m.competitionId]?.seasonId ?? []),
+        allMatches.value.flatMap((match) => seasonOf(match) ?? []),
       ),
     ].sort((a, b) => b.localeCompare(a)),
   )
@@ -42,17 +47,23 @@ export function useClubCalendar(clubId: Ref<string>) {
   const matches = computed(() =>
     sortByDate(
       allMatches.value.filter(
-        (match) => competitions.value[match.competitionId]?.seasonId === season.value,
+        (match) => seasonOf(match) === season.value,
       ),
     ),
   )
   const seasonCompetitions = computed(() =>
-    [...new Set(matches.value.map((match) => match.competitionId))].flatMap(
-      (id) => competitions.value[id] ?? [],
-    ),
+    [
+      ...new Map(
+        matches.value.map((match) => [
+          match.competitionId,
+          { id: match.competitionId, name: competitionName(match) },
+        ]),
+      ).values(),
+    ].filter(({ name }) => name),
   )
 
   function roundLabel(match: Match): string {
+    if (isFriendly(match)) return ''
     return cupRoundLabels.value[match.id] ?? t('calendar.round', { n: match.round })
   }
 
@@ -92,6 +103,7 @@ export function useClubCalendar(clubId: Ref<string>) {
     seasons,
     seasonLabels,
     seasonCompetitions,
+    competitionName,
     roundLabel,
   }
 }

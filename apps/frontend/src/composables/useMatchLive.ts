@@ -14,6 +14,8 @@ import type {
 } from '@eleven/shared-types'
 import {
   DEFAULT_FORMATION,
+  EXTRA_TIME_MINUTES,
+  MATCH_MINUTES,
   getDisciplineRules,
   getMatchSuspensions,
   projectSubstitutionImpact,
@@ -43,6 +45,9 @@ import { errorText } from '@/utils/gameText'
 import { formatPoints } from '@/utils/formatters'
 import { describeMatchStats, statsAtShare } from '@/utils/matchStats'
 import { postMatchPress } from '@/utils/pressConference'
+
+const FIRST_EXTRA_HALF_END = 105
+const SUBSTITUTIONS = 5
 
 function createEmptyStats(): MatchStats {
   return {
@@ -124,14 +129,26 @@ export function useMatchLive() {
 
   const currentStats = computed(() => (isLiveMatch.value ? liveMatch.stats : replayStats.value))
 
-  const currentMinuteFormatted = computed(
-    () => `${String(currentMinute.value).padStart(2, '0')}:00`,
+  const hasExtraTime = computed(() =>
+    isLiveMatch.value ? liveMatch.isExtraTime : Boolean(match.value?.result?.extraTime),
+  )
+  const lastMinute = computed(() => (hasExtraTime.value ? EXTRA_TIME_MINUTES : MATCH_MINUTES))
+
+  const currentMinuteFormatted = computed(() =>
+    matchFinished.value
+      ? `${lastMinute.value}'`
+      : `${String(currentMinute.value).padStart(2, '0')}:00`,
   )
 
   const currentPeriodLabel = computed(() => {
     if (matchFinished.value) return t('match.periods.finished')
     if (currentMinute.value <= 45) return t('match.periods.first')
-    return t('match.periods.second')
+    if (currentMinute.value < MATCH_MINUTES || !hasExtraTime.value) return t('match.periods.second')
+    return t(
+      currentMinute.value <= FIRST_EXTRA_HALF_END
+        ? 'match.periods.firstExtra'
+        : 'match.periods.secondExtra',
+    )
   })
 
   const homeGoalEvents = computed(() =>
@@ -158,7 +175,8 @@ export function useMatchLive() {
     const used = allEvents.value.filter(
       (e) => e.type === 'substitution' && e.clubId === saveStore.currentSave?.playerClubId,
     ).length
-    return Math.max(0, 5 - used)
+    // Extra time brings one more
+    return Math.max(0, SUBSTITUTIONS + (hasExtraTime.value ? 1 : 0) - used)
   })
 
   const matchPerformances = computed(
@@ -181,6 +199,7 @@ export function useMatchLive() {
     competition,
     isLiveMatch,
     matchFinished,
+    hasExtraTime,
     homeGoals: currentHomeGoals,
     awayGoals: currentAwayGoals,
     clubName: getClubName,
@@ -614,7 +633,7 @@ export function useMatchLive() {
     if (eventTimer) clearInterval(eventTimer)
     matchFinished.value = true
     displayedEvents.value = allEvents.value.filter((e) => e.type !== 'tactic_highlight')
-    currentMinute.value = 90
+    currentMinute.value = lastMinute.value
     if (match.value?.result) {
       currentHomeGoals.value = match.value.result.homeGoals
       currentAwayGoals.value = match.value.result.awayGoals
@@ -628,7 +647,7 @@ export function useMatchLive() {
     if (isLiveMatch.value) {
       liveMatch.finishImmediately()
       matchFinished.value = true
-      currentMinute.value = 90
+      currentMinute.value = lastMinute.value
       displayedEvents.value = liveMatch.events.filter((e) => e.type !== 'tactic_highlight')
       currentHomeGoals.value = liveMatch.score.homeGoals
       currentAwayGoals.value = liveMatch.score.awayGoals
@@ -640,7 +659,7 @@ export function useMatchLive() {
   function updateProportionalStats(minute: number) {
     const fs = match.value?.stats
     if (!fs) return
-    const f = Math.min(minute / 90, 1)
+    const f = Math.min(minute / lastMinute.value, 1)
     replayStats.value = statsAtShare(fs, f)
   }
 
@@ -661,7 +680,7 @@ export function useMatchLive() {
         })
       }
       updateProportionalStats(currentMinute.value)
-      if (currentMinute.value >= 90) finishNarration()
+      if (currentMinute.value >= lastMinute.value) finishNarration()
     }, matchSettings.minuteInterval)
   }
 

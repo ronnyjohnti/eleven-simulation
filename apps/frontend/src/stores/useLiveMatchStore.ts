@@ -50,6 +50,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   const currentTactics = ref<Match['tactics'] | null>(null)
   const playerPerformances = ref<NonNullable<Match['playerPerformances']>>([])
   const finished = ref(false)
+  const isExtraTime = ref(false)
   const pressResolved = ref(false)
   /** A new match is opening; the state still shown belongs to the previous one. */
   const isPreparing = ref(false)
@@ -68,6 +69,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     events.value = session.events
     score.value = session.score
     stats.value = session.stats
+    isExtraTime.value = session.isExtraTime
     currentTactics.value = session.tactics
     playerPerformances.value = session.finalResult?.playerPerformances ?? []
   }
@@ -196,6 +198,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     activeSaveId.value = saveId
     managedClubId.value = clubId
     minute.value = 0
+    isExtraTime.value = false
     events.value = []
     score.value = { homeGoals: 0, awayGoals: 0 }
     stats.value = { ...INITIAL_STATS }
@@ -314,6 +317,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     playerPerformances,
     finished,
     pressResolved,
+    isExtraTime,
     isPreparing,
     prepareMatch,
     startMatch,

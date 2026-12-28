@@ -201,10 +201,18 @@ const runnerUpOf = (cupId: string, leagueId: string, clubId: string) => ({
 const guestsOf = (cupId: string) =>
   [...(TM_GUESTS[cupId] ?? []), ...(WIKI_GUESTS[cupId] ?? [])].map(([, id]) => id)
 
-/** Two weeks for each phase and a single final. */
-const knockout = (prizes: number[], weeks: number[][]): CupPhase[] =>
+/**
+ * Two weeks for each phase and a single final. CONMEBOL plays extra time only in the final; UEFA
+ * and FIFA, in every tie.
+ */
+const knockout = (
+  prizes: number[],
+  weeks: number[][],
+  extraTime: 'always' | 'final',
+): CupPhase[] =>
   weeks.map((legs, index) => ({
     weeks: legs,
+    ...(extraTime === 'always' || index === weeks.length - 1 ? { extraTime: true } : {}),
     ...(index === 0 ? { draw: 'seeded' as const } : {}),
     ...(prizes[index] ? { prize: prizes[index] } : {}),
   }))
@@ -271,7 +279,7 @@ const LIBERTADORES: CupDefinition = {
           'deportivo-la-guaira'),
       ],
     },
-    ...knockout([1_250_000, 1_700_000, 2_300_000], [[27, 28], [31, 32], [36, 37], [42]]),
+    ...knockout([1_250_000, 1_700_000, 2_300_000], [[27, 28], [31, 32], [36, 37], [42]], 'final'),
   ],
 }
 
@@ -308,8 +316,8 @@ const CHAMPIONS_LEAGUE: CupDefinition = {
         clubs(...guestsOf(CHAMPIONS_ID)),
       ],
     },
-    { weeks: [22, 23], draw: 'seeded', prize: 1_000_000 },
-    ...knockout([11_000_000, 12_500_000, 15_000_000], [[25, 26], [29, 30], [32, 33], [36]]),
+    { weeks: [22, 23], draw: 'seeded', extraTime: true, prize: 1_000_000 },
+    ...knockout([11_000_000, 12_500_000, 15_000_000], [[25, 26], [29, 30], [32, 33], [36]], 'always'),
   ],
 }
 
@@ -353,7 +361,7 @@ const SUDAMERICANA: CupDefinition = {
         { from: 'cupPhase', cupId: LIBERTADORES_ID, phase: 4, places: [3, 3], clubs: 8 },
       ],
     },
-    ...knockout([600_000, 700_000, 800_000], [[27, 28], [31, 32], [36, 37], [41]]),
+    ...knockout([600_000, 700_000, 800_000], [[27, 28], [31, 32], [36, 37], [41]], 'final'),
   ],
 }
 
@@ -385,8 +393,8 @@ const EUROPA_LEAGUE: CupDefinition = {
         clubs(...guestsOf(EUROPA_ID)),
       ],
     },
-    { weeks: [22, 23], draw: 'seeded', prize: 300_000 },
-    ...knockout([1_750_000, 2_500_000, 4_200_000], [[25, 26], [29, 30], [32, 33], [35]]),
+    { weeks: [22, 23], draw: 'seeded', extraTime: true, prize: 300_000 },
+    ...knockout([1_750_000, 2_500_000, 4_200_000], [[25, 26], [29, 30], [32, 33], [35]], 'always'),
   ],
 }
 
@@ -406,19 +414,21 @@ const WORLD_CUP: CupDefinition = {
   prizes: { champion: 1_000_000, runnerUp: 0 },
   discipline: { yellowCardBans: [{ yellowCards: 2, matches: 1 }], repeatEvery: 2 },
   phases: [
-    { name: 'Primeira fase', weeks: [0], prize: 1_000_000, entries: [clubs('auckland-city', 'pyramids')] },
+    { name: 'Primeira fase', weeks: [0], extraTime: true, prize: 1_000_000, entries: [clubs('auckland-city', 'pyramids')] },
     {
       name: 'Segunda fase',
       weeks: [1],
+      extraTime: true,
       prize: 1_000_000,
       entries: [
         clubs('al-ahli', 'cruz-azul'),
         { from: 'cup', cupId: LIBERTADORES_ID, clubIds: ['flamengo'] },
       ],
     },
-    { weeks: [2], prize: 500_000 },
+    { weeks: [2], extraTime: true, prize: 500_000 },
     {
       weeks: [3],
+      extraTime: true,
       prize: 2_500_000,
       entries: [{ from: 'cup', cupId: CHAMPIONS_ID, clubIds: ['psg'] }],
     },
@@ -474,7 +484,7 @@ const SUPER_WORLD_CUP: CupDefinition = {
         clubs(...guestsOf(SUPER_WORLD_ID), 'auckland-city'),
       ],
     },
-    ...knockout([usd(7.5), usd(13.125), usd(21)], [[3], [4], [5], [6]]),
+    ...knockout([usd(7.5), usd(13.125), usd(21)], [[3], [4], [5], [6]], 'always'),
   ],
 }
 

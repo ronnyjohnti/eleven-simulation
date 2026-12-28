@@ -28,6 +28,8 @@ export interface FinanceResult {
 export interface WeeklyFinanceOptions {
   date?: string
   homeMatch?: boolean
+  /** The home match is a friendly, with cheaper tickets and an emptier stadium. */
+  isFriendly?: boolean
   staffWages?: number
 }
 
@@ -56,6 +58,9 @@ export function homeMatchRevenue(club: Club): number {
 
 /** Careers from before the maintenance costs began without them in their income. */
 const hasMaintenance = (club: Club) => club.finances.broadcastIncome !== undefined
+
+/** What a friendly brings, and costs, compared with an official match. */
+const FRIENDLY_GATE_SHARE = 0.35
 
 export function matchdayCosts(club: Club): number {
   return hasMaintenance(club) ? homeMatchRevenue(club) * MATCHDAY_COST_SHARE : 0
@@ -111,7 +116,8 @@ export function calculateWeeklyFinances(
   const sponsorWeekly = club.finances.sponsors
     .filter((sponsor) => Date.parse(sponsor.contractUntil) >= date)
     .reduce((sum, sponsor) => sum + sponsor.value / 52, 0)
-  const ticketRevenue = options.homeMatch ? homeMatchRevenue(club) : 0
+  const gate = !options.homeMatch ? 0 : options.isFriendly ? FRIENDLY_GATE_SHARE : 1
+  const ticketRevenue = homeMatchRevenue(club) * gate
   const broadcastRevenue = club.finances.broadcastIncome ?? 0
   const fixed = club.finances.operatingRevenue ?? 0
   const operatingRevenue = Math.max(0, fixed)
@@ -121,7 +127,7 @@ export function calculateWeeklyFinances(
     upkeep.stadium +
     upkeep.academy +
     upkeep.trainingCenter +
-    (options.homeMatch ? matchdayCosts(club) : 0)
+    matchdayCosts(club) * gate
   const rentPaid = hasMaintenance(club) ? (club.venueBooks?.rentPaid ?? 0) / WEEKS : 0
   const rentReceived = hasMaintenance(club) ? (club.venueBooks?.rentReceived ?? 0) / WEEKS : 0
   const { debts } = club.finances

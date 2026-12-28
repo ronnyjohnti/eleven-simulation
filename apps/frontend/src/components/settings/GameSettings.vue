@@ -17,6 +17,14 @@
       :model-value="matchSettings.duration"
       @update:model-value="matchSettings.setDuration"
     />
+    <h3 class="pt-3 text-sm font-semibold text-on-surface">{{ t('guide.title') }}</h3>
+    <p class="text-xs text-on-surface-variant">{{ t('guide.settingsHint') }}</p>
+    <ChoiceButtons
+      :label="t('guide.title')"
+      :options="guideOptions"
+      :model-value="guide.isShown ? 'shown' : 'hidden'"
+      @update:model-value="guide.setShown($event === 'shown')"
+    />
   </SectionPanel>
 </template>
 
@@ -26,6 +34,7 @@ import { useI18n } from 'vue-i18n'
 import type { SupportedLocale } from '@eleven/localization'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { setAppLocale } from '@/i18n'
+import { useGuideStore } from '@/stores/useGuideStore'
 import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
 import ChoiceButtons from './ChoiceButtons.vue'
 
@@ -39,6 +48,12 @@ const DURATIONS: { id: MatchDuration; key: string; icon: string }[] = [
 
 const { t, locale } = useI18n()
 const matchSettings = useMatchSettingsStore()
+const guide = useGuideStore()
+
+const guideOptions = computed(() => [
+  { id: 'shown' as const, label: t('guide.show'), icon: 'explore' },
+  { id: 'hidden' as const, label: t('guide.hide'), icon: 'visibility_off' },
+])
 
 const languages = computed(() =>
   LANGUAGES.map((id) => ({ id, label: t(`settings.languages.${id}`), icon: 'language' })),

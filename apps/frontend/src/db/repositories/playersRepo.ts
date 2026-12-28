@@ -19,6 +19,14 @@ const playersRepo = {
     return t.toArray()
   },
 
+  /** Number of players of each club, without reading them. */
+  async getSquadSizes(): Promise<Map<string, number>> {
+    const sizes = new Map<string, number>()
+    const keys = (await table()?.orderBy('clubId').keys()) ?? []
+    for (const id of keys as string[]) sizes.set(id, (sizes.get(id) ?? 0) + 1)
+    return sizes
+  },
+
   async getById(id: string): Promise<Player | undefined> {
     const t = table()
     if (!t) return undefined

@@ -16,15 +16,19 @@
       :league-rank="leagueRank"
       :next-opponent-short="nextOpponentShort"
       :unread-count="unreadCount"
-      :advancing="calendarStore.isAdvancing || isSavingResult"
+      :advancing="isBusy || isSavingResult"
+      :skipping="calendarStore.isSkipping"
+      :can-skip="canSkip"
       :has-live-match="Boolean(ongoingMatch) && !isSavingResult"
       :has-pending-match="calendarStore.pendingWeekMatches.length > 0"
       @toggle-sidebar="mobileSidebarOpen = !mobileSidebarOpen"
       @advance="advanceWeek"
+      @skip="passTime(calendarStore.advanceToNextMatch)"
+      @stop="calendarStore.stopAdvancing"
     />
 
     <div
-      v-if="calendarStore.isAdvancing"
+      v-if="isBusy"
       class="fixed top-16 inset-x-0 lg:left-64 z-30 h-1 overflow-hidden bg-surface-container-highest"
       role="progressbar"
       :aria-label="t('topHeader.simulating')"
@@ -33,7 +37,7 @@
     </div>
 
     <!-- What the manager changed while the week runs would be lost when it is saved -->
-    <main class="lg:pl-64 pt-16 min-h-screen" :inert="calendarStore.isAdvancing">
+    <main class="lg:pl-64 pt-16 min-h-screen" :inert="isBusy">
       <div class="max-w-[1600px] mx-auto p-4 lg:p-6">
         <RouterView v-slot="{ Component }">
           <transition name="fade" mode="out-in">
@@ -52,6 +56,7 @@ import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
+import { useGuideStore } from '@/stores/useGuideStore'
 import { useTransferStore } from '@/stores/useTransferStore'
 import { useActiveDb } from '@/composables/useActiveDb'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -69,6 +74,7 @@ const saveStore = useSaveStore()
 const calendarStore = useCalendarStore()
 const liveMatch = useLiveMatchStore()
 const transferStore = useTransferStore()
+const guide = useGuideStore()
 const { t } = useI18n()
 const { setActiveSaveId } = useActiveDb()
 
@@ -93,6 +99,15 @@ const isSavingResult = computed(
     liveMatch.finished &&
     !liveMatch.error &&
     liveMatch.activeMatchId === ongoingMatch.value?.id,
+)
+
+const isBusy = computed(() => calendarStore.isAdvancing || calendarStore.isSkipping)
+const canSkip = computed(
+  () =>
+    route.name !== 'match' &&
+    !ongoingMatch.value &&
+    !saveStore.currentSave?.manager?.dismissal &&
+    calendarStore.isMatchFarAway,
 )
 
 const matchday = computed(
@@ -159,10 +174,31 @@ watch([() => saveStore.currentSave?.currentDate, () => calendarStore.upcomingMat
   void loadHeaderMeta()
 })
 
+watch(() => route.name, (name) => guide.complete(String(name)), { immediate: true })
+
 function goToSaves() {
-  if (calendarStore.isAdvancing) return
+  if (isBusy.value) return
   setActiveSaveId(null)
   router.push({ name: 'saves' })
+}
+
+const openOffers = () => router.push({ name: 'history', query: { tab: 'jobs' } })
+
+/** Lets the time pass and takes the manager to what stopped it. */
+async function passTime(advance: () => Promise<string | null>) {
+  try {
+    const seasons = saveStore.currentSave?.seasons.length
+    const liveMatchId = await advance()
+    guide.complete('advance')
+    if (saveStore.currentSave?.manager?.dismissal) await openOffers()
+    else if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history' })
+    if (liveMatchId) {
+      liveMatch.prepareMatch()
+      await router.push({ name: 'match', params: { id: liveMatchId } })
+    }
+  } catch (error) {
+    window.alert(t('topHeader.advanceError', { message: errorText(error) }))
+  }
 }
 
 async function advanceWeek() {
@@ -192,19 +228,11 @@ async function advanceWeek() {
       return
     }
 
-    const openOffers = () => router.push({ name: 'history', query: { tab: 'jobs' } })
     if (saveStore.currentSave?.manager?.dismissal) {
       await openOffers()
       return
     }
-    const seasons = saveStore.currentSave?.seasons.length
-    const liveMatchId = await calendarStore.advanceWeek()
-    if (saveStore.currentSave?.manager?.dismissal) await openOffers()
-    else if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history' })
-    if (liveMatchId) {
-      liveMatch.prepareMatch()
-      await router.push({ name: 'match', params: { id: liveMatchId } })
-    }
+    await passTime(calendarStore.advanceWeek)
   } catch (error) {
     const message = errorText(error)
     window.alert(t('topHeader.advanceError', { message }))

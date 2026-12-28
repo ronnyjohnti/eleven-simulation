@@ -91,7 +91,7 @@
             </template>
           </span>
           <span class="hidden lg:block text-[10px] text-on-surface-variant truncate max-w-full">
-            {{ competitions[match.competitionId]?.name }}
+            {{ competitionName(match) }}
           </span>
         </button>
       </div>
@@ -102,7 +102,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Club, Competition, Match } from '@eleven/shared-types'
+import type { Club, Match } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { isHomeClub, matchOutcome, monthDays, opponentId, shiftMonth } from '@/utils/fixtures'
 import { formatDatePart } from '@/utils/formatters'
@@ -118,7 +118,7 @@ const props = defineProps<{
   clubId: string
   matches: Match[]
   clubs: Record<string, Club>
-  competitions: Record<string, Competition>
+  competitionName: (match: Match) => string
   roundLabel: (match: Match) => string
   currentDate: string
 }>()
@@ -161,7 +161,7 @@ function opponentShort(match: Match): string {
 
 function tooltip(match: Match): string {
   const opponent = props.clubs[opponentId(match, props.clubId)]?.name ?? ''
-  const competition = props.competitions[match.competitionId]?.name ?? ''
+  const competition = props.competitionName(match)
   return `${opponent} • ${competition} • ${props.roundLabel(match)}`
 }
 </script>

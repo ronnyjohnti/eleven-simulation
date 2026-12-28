@@ -13,7 +13,10 @@ export function phaseWay(t: Translate, phase: CupPhase): string {
     return t('competitions.info.groupPhase', { groups, matchdays: weeks.length }, groups)
   }
   if (kind === 'swiss') return t('competitions.info.singleTable', { matchdays: weeks.length })
-  const legs = t(`competitions.info.${weeks.length === 2 ? 'twoLegs' : 'oneLeg'}`)
+  const legs = [
+    t(`competitions.info.${weeks.length === 2 ? 'twoLegs' : 'oneLeg'}`),
+    ...(phase.extraTime ? [t('competitions.info.extraTime')] : []),
+  ].join(', ')
   if (draw === 'seeded') return `${legs}, ${t('competitions.info.seededDraw')}`
   return regional ? `${legs}, ${t('competitions.info.regionalDraw')}` : legs
 }

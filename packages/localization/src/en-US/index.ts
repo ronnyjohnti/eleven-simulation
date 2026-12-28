@@ -52,6 +52,9 @@ const enUS: TranslationSchema = {
     openMenu: 'Open menu',
   },
   topHeader: {
+    toNextMatch: 'To next match',
+    toNextMatchHint: 'Passes the weeks without matches. Stops if a good offer arrives or the season ends.',
+    stop: 'Stop',
     clubFallback: 'Club',
     currentSeason: 'Current Season',
     round: 'Round {matchday}',
@@ -353,6 +356,51 @@ const enUS: TranslationSchema = {
       diagnosis: 'Grade 1 adductor muscle fatigue',
     },
   },
+  guide: {
+    title: 'First steps',
+    intro: 'Get to know your club before the first match. Each item opens a screen and is ticked once you visit it.',
+    over: 'You already know the essentials. Have a great season!',
+    dismiss: 'Dismiss',
+    finish: 'Finish',
+    show: 'Show',
+    hide: 'Hide',
+    settingsHint: 'Shown in the first career. Choosing Show starts it again on the home screen.',
+    steps: {
+      squad: {
+        title: 'Meet the squad',
+        text: 'Fitness, morale and contract of each player.',
+      },
+      tactics: {
+        title: 'Pick the team',
+        text: 'Choose the formation, the starters and the style of play.',
+      },
+      training: {
+        title: 'Plan the training',
+        text: 'Focus and intensity decide who improves and who gets tired.',
+      },
+      transfers: {
+        title: 'Look for signings',
+        text: 'See the market and when the window is open.',
+      },
+      calendar: {
+        title: 'Check the calendar',
+        text: 'Match dates and free weeks for friendlies.',
+      },
+      finances: {
+        title: 'Review the finances',
+        text: 'Budget, wage bill and what the board expects.',
+      },
+      advance: {
+        title: 'Move time forward',
+        text: 'Use the Advance button, at the top of the screen, to reach the first match.',
+      },
+    },
+  },
+  backup: {
+    reminder: 'Your career lives only in this browser. Export a copy so you do not lose it if the browser data is cleared.',
+    export: 'Export now',
+    later: 'Remind me later',
+  },
   dashboard: {
     nextMatch: {
       competitionFallback: 'Competition',
@@ -531,6 +579,22 @@ const enUS: TranslationSchema = {
     },
   },
   calendar: {
+    friendly: 'Friendly',
+    preparation: 'Preparation',
+    friendlies: {
+      arrange: 'Arrange friendly',
+      hint: 'Friendlies bring rhythm and some gate money, but they also tire and may injure players. Goals and cards do not count.',
+      cancel: 'Call off',
+      week: 'Free week',
+      weekOf: 'Week of {date}',
+      opponent: 'Opponent',
+      choose: 'Choose a club',
+      opponentHint: 'Only clubs that are free that week and would agree to play yours are listed.',
+      venue: 'Venue',
+      confirm: 'Arrange',
+      tooMany: 'You already have {count} friendlies arranged.',
+      noWeek: 'Your club plays in every one of the coming weeks.',
+    },
     topScorer: 'Top Scorer',
     title: 'Calendar',
     round: 'Round {n}',
@@ -675,6 +739,7 @@ const enUS: TranslationSchema = {
       groupsKnockout: 'Groups and knockout',
       groupPhase: '{groups} group, {matchdays} matchdays | {groups} groups, {matchdays} matchdays',
       singleTable: 'single table, {matchdays} matches per club',
+      extraTime: 'with extra time',
       seededDraw: 'best campaign against the worst',
       qualification: 'Qualification',
       placesTo: 'Places {first} to {last}: {phase}',
@@ -1060,7 +1125,11 @@ const enUS: TranslationSchema = {
       goalAssisted: '{player} scores for {club}! Assisted by {assister}.',
       counterAttack: '{club} launch a dangerous counter-attack!',
     },
+    afterExtraTime: 'After extra time',
+    extraTimeShort: 'a.e.t.',
     periods: {
+      firstExtra: 'EXTRA TIME, 1ST HALF',
+      secondExtra: 'EXTRA TIME, 2ND HALF',
       first: '1ST HALF',
       second: '2ND HALF',
       finished: 'FULL TIME',
@@ -2484,6 +2553,7 @@ const enUS: TranslationSchema = {
       twoLegs: 'Home and away',
       firstWeek: 'First leg week',
       secondWeek: 'Second leg week',
+      extraTime: 'Extra time after a draw',
       avoidSameState: 'Avoid same state',
       entries: 'Who enters',
       addEntry: 'Add entry',
@@ -2927,6 +2997,7 @@ const enUS: TranslationSchema = {
     match: {
       title: 'Result: {home} {homeGoals} x {awayGoals} {away}',
       subtitle: '{competition} • Round {round}',
+      friendly: 'Friendly',
       cupSubtitle: '{competition} • {phase}',
       cupPenalties: '{competition} • {phase} • {home}–{away} on penalties',
     },
