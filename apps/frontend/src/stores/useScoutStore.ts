@@ -8,6 +8,7 @@ import {
   getStaffEffects,
   hashSeed,
   localized,
+  playerRef,
   type ScoutReport,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
@@ -90,7 +91,7 @@ export const useScoutStore = defineStore('scout', () => {
       date: currentDate,
       category: 'scout',
       text: {
-        title: localized('news.scoutReport.title', { player: player.displayName ?? player.name }),
+        title: localized('news.scoutReport.title', { player: playerRef(player) }),
         subtitle: localized('news.scoutReport.subtitle', {
           min: generated.overallEstimate[0],
           max: generated.overallEstimate[1],

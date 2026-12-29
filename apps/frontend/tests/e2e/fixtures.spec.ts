@@ -26,6 +26,11 @@ test('calendar and competitions show the match just played, for any club', async
   await expect(starters.nth(21)).toBeVisible()
   await starters.first().getByRole('link').click()
   await expect(page).toHaveURL(/#\/game\/player\//)
+  const season = page.locator('section').filter({ hasText: 'Esta temporada' })
+  await expect(season.getByText('Assistências')).toBeVisible()
+  if (process.env['SHOTS']) await page.waitForTimeout(600) // The end of the fade between screens
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/player-season.png`, fullPage: true })
+  await page.getByRole('tab', { name: /Histórico/ }).click()
   await expect(page.getByRole('row').filter({ hasText: 'Série A (Brasil)' }).first()).toBeVisible()
   await page.goto('/#/game/calendar')
   await playedDay.click()

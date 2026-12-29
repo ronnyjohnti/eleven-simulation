@@ -19,13 +19,19 @@
     >
       <span class="material-symbols-outlined text-[18px]">{{ tab.icon }}</span>
       <span>{{ tab.label }}</span>
+      <span
+        v-if="tab.badge"
+        class="grid place-items-center min-w-5 h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-bold"
+      >
+        {{ tab.badge }}
+      </span>
     </button>
   </div>
 </template>
 
 <script setup lang="ts" generic="Id extends string">
 defineProps<{
-  tabs: { id: Id; label: string; icon: string }[]
+  tabs: { id: Id; label: string; icon: string; badge?: number }[]
   modelValue: Id
 }>()
 

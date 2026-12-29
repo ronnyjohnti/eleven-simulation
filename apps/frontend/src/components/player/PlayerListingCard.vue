@@ -29,7 +29,7 @@ import { errorText } from '@/utils/gameText'
 const KINDS: PlayerListing[] = ['transfer', 'loan']
 
 const props = defineProps<{ player: Player }>()
-const emit = defineEmits<{ updated: [player: Player] }>()
+const emit = defineEmits<{ updated: [] }>()
 
 const { t } = useI18n()
 const transferStore = useTransferStore()
@@ -44,7 +44,8 @@ async function toggle(kind: PlayerListing) {
   busy.value = true
   error.value = ''
   try {
-    emit('updated', await transferStore.setPlayerListing(props.player.id, next))
+    await transferStore.setPlayerListing(props.player.id, next)
+    emit('updated')
   } catch (cause) {
     error.value = errorText(cause)
   } finally {

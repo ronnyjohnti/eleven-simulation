@@ -25,12 +25,14 @@ test('transfers: release a player, find him in the market and sign him again', a
     }
     return ''
   })
-  await page.goto(`/#/game/player/${id}`)
+  await page.goto(`/#/game/player/${id}?tab=contract`)
   const release = page.getByRole('button', { name: 'Dispensar Jogador' })
   await release.waitFor() // The title of the previous page is also a heading
   const name = await page.getByRole('heading', { level: 1 }).innerText()
   await release.click()
-  await page.getByText('Tem certeza que deseja dispensar').locator('..').getByRole('button').first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Tem certeza que deseja dispensar')
+  await dialog.getByRole('button', { name: 'Dispensar', exact: true }).click()
   await expect(page).toHaveURL(/squad/)
 
   await page.goto('/#/game/transfers')
@@ -51,6 +53,6 @@ test('transfers: release a player, find him in the market and sign him again', a
   await sign.click()
 
   await expect(sign).toBeHidden()
-  await page.goto(`/#/game/player/${id}`)
+  await page.goto(`/#/game/player/${id}?tab=contract`)
   await expect(release).toBeVisible()
 })

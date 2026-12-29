@@ -37,14 +37,15 @@
       <div class="flex items-start justify-between gap-2 mb-1.5" :class="activeId === msg.id ? 'pl-2' : ''">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span
-            class="px-2 py-0.5 rounded-md font-label-xs text-[10px] uppercase font-bold tracking-wider"
-            :class="categoryBadgeStyle(msg.category)"
+            class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold"
+            :class="TONE_CLASSES[lookOf(msg).tone]"
           >
-            {{ categoryLabel(msg.category) }}
+            <span class="material-symbols-outlined text-[14px]">{{ lookOf(msg).icon }}</span>
+            {{ t(`inbox.categories.${msg.category}`) }}
           </span>
           <span
-            v-if="!msg.read"
-            class="px-1.5 py-0.5 rounded-md bg-error/20 text-error font-label-xs text-[10px] font-bold uppercase tracking-wider animate-pulse"
+            v-if="needsAnswer(msg)"
+            class="px-1.5 py-0.5 rounded-md bg-error/20 text-error text-[11px] font-bold"
           >
             {{ t('inbox.urgent') }}
           </span>
@@ -106,12 +107,6 @@
               {{ msg.selectedOptionId ? t('dashboard.inboxDialog.responseRecorded') : t('dashboard.inboxDialog.chooseResponse') }}
             </span>
           </div>
-          <span
-            v-if="!msg.selectedOptionId"
-            class="font-data-mono text-[11px] text-tertiary font-bold"
-          >
-            {{ t('inbox.urgent') }}
-          </span>
         </div>
       </div>
     </div>
@@ -121,7 +116,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { messageSubtitle, messageTitle } from '@/utils/gameText'
-import type { InboxCategory, InboxMessage } from '@eleven/shared-types'
+import { TONE_CLASSES, lookOf, needsAnswer } from '@/utils/inboxMessages'
+import type { InboxMessage } from '@eleven/shared-types'
 
 defineProps<{
   messages: InboxMessage[]
@@ -134,33 +130,6 @@ defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-
-function categoryLabel(category: InboxCategory): string {
-  const key = `inbox.categoryBadges.${category}`
-  const val = t(key)
-  return val !== key ? val : category.toUpperCase()
-}
-
-function categoryBadgeStyle(category: InboxCategory): string {
-  switch (category) {
-    case 'transfer':
-      return 'bg-secondary-container/20 text-secondary'
-    case 'medical':
-      return 'bg-error-container/30 text-error'
-    case 'finance':
-      return 'bg-tertiary-container/20 text-tertiary'
-    case 'scout':
-      return 'bg-secondary-fixed-dim/20 text-secondary'
-    case 'match':
-      return 'bg-primary-container/20 text-primary'
-    case 'board':
-      return 'bg-error-container/30 text-error'
-    case 'press':
-      return 'bg-secondary/20 text-secondary'
-    default:
-      return 'bg-surface-container-highest text-on-surface-variant'
-  }
-}
 
 function formatCleanDateShort(iso?: string): string {
   if (!iso) return ''

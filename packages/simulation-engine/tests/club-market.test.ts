@@ -146,7 +146,9 @@ describe('news of the market', () => {
       deal('big', 'middle', 2_000_000, 2),
       deal('middle', 'small', 9_000_000, 3),
     ])
-    expect(message?.text?.title).toMatchObject({ params: { player: 'middle 2', to: 'middle' } })
+    expect(message?.text?.title).toMatchObject({
+      params: { player: { name: 'middle 2' }, to: { entity: 'club', name: 'middle' } },
+    })
   })
 
   it('stays silent about small deals and other leagues', () => {

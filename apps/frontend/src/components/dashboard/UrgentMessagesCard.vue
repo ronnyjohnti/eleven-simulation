@@ -67,11 +67,9 @@
         <div class="flex items-start gap-3 min-w-0">
           <div
             class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-            :class="iconStyle(msg.category).box"
+            :class="TONE_CLASSES[lookOf(msg).tone]"
           >
-            <span class="material-symbols-outlined text-[18px]" :class="iconStyle(msg.category).text">
-              {{ iconStyle(msg.category).icon }}
-            </span>
+            <span class="material-symbols-outlined text-[18px]">{{ lookOf(msg).icon }}</span>
           </div>
           <div class="flex flex-col min-w-0">
             <div class="flex items-center gap-2">
@@ -88,7 +86,7 @@
             </p>
             <div class="flex items-center gap-2 mt-1">
               <span class="font-label-xs text-[10px] text-outline uppercase">
-                {{ categoryLabel(msg.category) }}
+                {{ t(`inbox.categories.${msg.category}`) }}
               </span>
               <span class="text-outline text-[10px]">•</span>
               <span class="font-data-mono text-[10px] text-outline">
@@ -120,6 +118,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { messageSubtitle, messageTitle } from '@/utils/gameText'
+import { TONE_CLASSES, kindOf, lookOf } from '@/utils/inboxMessages'
 import type { InboxCategory, InboxMessage } from '@eleven/shared-types'
 
 interface Props {
@@ -150,36 +149,9 @@ const filterOptions = computed<Array<{ value: 'all' | InboxCategory; label: stri
   { value: 'board', label: t('inbox.categories.board') },
 ])
 
-function categoryLabel(category: InboxCategory): string {
-  const key = `inbox.categoryBadges.${category}`
-  const val = t(key)
-  return val !== key ? val : category.toUpperCase()
-}
-
-function iconStyle(category: InboxCategory): { icon: string; box: string; text: string } {
-  switch (category) {
-    case 'transfer':
-      return { icon: 'swap_horiz', box: 'bg-secondary/15', text: 'text-secondary' }
-    case 'medical':
-      return { icon: 'medical_services', box: 'bg-error/15', text: 'text-error' }
-    case 'press':
-      return { icon: 'record_voice_over', box: 'bg-tertiary-container/15', text: 'text-tertiary-container' }
-    case 'finance':
-      return { icon: 'payments', box: 'bg-primary/15', text: 'text-primary' }
-    case 'scout':
-      return { icon: 'radar', box: 'bg-secondary/15', text: 'text-secondary' }
-    case 'board':
-      return { icon: 'gavel', box: 'bg-error/15', text: 'text-error' }
-    case 'locker_room':
-      return { icon: 'forum', box: 'bg-tertiary-container/15', text: 'text-tertiary-container' }
-    default:
-      return { icon: 'notifications', box: 'bg-surface-container-high', text: 'text-primary' }
-  }
-}
-
 function actionLabel(msg: InboxMessage): string {
   if (msg.options && msg.options.length > 0 && !msg.selectedOptionId) return t('dashboard.urgentMessages.actRespond')
-  if (msg.category === 'transfer') return t('dashboard.urgentMessages.actNegotiate')
+  if (kindOf(msg) === 'offer') return t('dashboard.urgentMessages.actNegotiate')
   if (msg.category === 'medical') return t('dashboard.urgentMessages.actViewReport')
   return t('dashboard.urgentMessages.actOpen')
 }

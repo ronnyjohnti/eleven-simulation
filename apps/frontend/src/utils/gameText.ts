@@ -4,6 +4,7 @@ import type {
   FinanceEntry,
   InboxMessage,
   InboxOption,
+  LocalizedEntity,
   LocalizedParam,
   LocalizedText,
   Player,
@@ -28,27 +29,79 @@ export function formatGameDate(iso: string): string {
   return date.toLocaleDateString(currentLocale(), { timeZone: 'UTC' })
 }
 
-function formatParam(param: LocalizedParam): string | number {
-  if (typeof param !== 'object') return param
-  if ('text' in param) return translate(param.text)
+/** Finds who a name of an older save belongs to, when only the name was kept. */
+export type EntityFinder = (name: string) => LocalizedEntity | undefined
+/** A piece of a text: words, or someone with a screen of its own. */
+export type TextPart = string | LocalizedEntity
+
+// Private characters, that no text has, keep the place of each entity while it is translated
+const ENTITY_MARK = /\uE000(\d+)\uE001/
+
+const markOf = (entity: LocalizedEntity, found: LocalizedEntity[]) =>
+  `\uE000${found.push(entity) - 1}\uE001`
+
+function readParam(
+  param: LocalizedParam,
+  found: LocalizedEntity[],
+  find?: EntityFinder,
+): string | number {
+  const read = (item: LocalizedParam) => readParam(item, found, find)
+  if (typeof param === 'number') return param
+  if (typeof param === 'string') {
+    if (!find) return param
+    return param
+      .split(', ')
+      .map((name) => {
+        const entity = find(name)
+        return entity ? markOf({ ...entity, name }, found) : name
+      })
+      .join(', ')
+  }
+  if ('entity' in param) return markOf(param, found)
+  if ('list' in param) return param.list.map(read).join(', ')
+  if ('text' in param) return compose(param.text, found, find)
   if ('date' in param) return formatGameDate(param.date)
   return param.currency
     ? formatOriginalMoney(param.money, param.currency)
     : formatMoney(param.money)
 }
 
-/** Name of a cup phase, and of its matchday, in the current language. */
-export function cupPhaseLabel(cup: Competition, round: number, matchday?: number): string {
-  return String(formatParam(cupPhaseText(cup, round, matchday)))
-}
-
-/** Text of a saved key in the current language. */
-export function translate(text: LocalizedText): string {
+/** The text with a mark in the place of each entity, which goes to `found`. */
+function compose(text: LocalizedText, found: LocalizedEntity[], find?: EntityFinder): string {
   const params = Object.fromEntries(
-    Object.entries(text.params ?? {}).map(([name, param]) => [name, formatParam(param)]),
+    Object.entries(text.params ?? {}).map(([name, param]) => [name, readParam(param, found, find)]),
   )
   return typeof params.count === 'number' ? t(text.key, params, params.count) : t(text.key, params)
 }
+
+const splitMarks = (text: string, found: LocalizedEntity[]): TextPart[] =>
+  text
+    .split(ENTITY_MARK)
+    .map((part, index) => (index % 2 === 1 ? found[Number(part)]! : part))
+    .filter((part) => part !== '')
+
+/** The text in the current language, with who it names apart from the words. */
+export function textParts(text: LocalizedText, find?: EntityFinder): TextPart[] {
+  const found: LocalizedEntity[] = []
+  return splitMarks(compose(text, found, find), found)
+}
+
+const plain = (parts: TextPart[]) =>
+  parts.map((part) => (typeof part === 'string' ? part : part.name)).join('')
+
+/** A value of a text alone, as the text shows it. */
+export function paramText(param: LocalizedParam): string {
+  const found: LocalizedEntity[] = []
+  return plain(splitMarks(String(readParam(param, found)), found))
+}
+
+/** Name of a cup phase, and of its matchday, in the current language. */
+export function cupPhaseLabel(cup: Competition, round: number, matchday?: number): string {
+  return paramText(cupPhaseText(cup, round, matchday))
+}
+
+/** Text of a saved key in the current language. */
+export const translate = (text: LocalizedText): string => plain(textParts(text))
 
 /** Older saves only have the text itself, in Portuguese. */
 function translateOr(text: LocalizedText | undefined, savedText: string | undefined): string {
@@ -65,6 +118,18 @@ export function messageSubtitle(message: InboxMessage): string {
 
 export function messageBody(message: InboxMessage): string {
   return translateOr(message.text?.body, message.body)
+}
+
+/** The subtitle or the body of a message, with links to who it names. */
+export function messageParts(
+  message: InboxMessage,
+  part: 'subtitle' | 'body',
+  find: EntityFinder,
+): TextPart[] {
+  const text = message.text?.[part]
+  if (text) return textParts(text, find)
+  const saved = message.text ? undefined : message[part]
+  return saved ? [saved] : []
 }
 
 export function optionLabel(option: InboxOption): string {

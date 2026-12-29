@@ -42,7 +42,7 @@ async function borrow(page: Page, loan: Loan): Promise<string> {
     }
     return ''
   }, loan)
-  await page.goto(`/#/game/player/${id}`)
+  await page.goto(`/#/game/player/${id}?tab=contract`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emprestado Teste')
   return id
 }
@@ -166,7 +166,7 @@ test('a player of the club shows the offers he received, and a loan is answered 
     }
     return ''
   })
-  await page.goto(`/#/game/player/${id}`)
+  await page.goto(`/#/game/player/${id}?tab=contract`)
   await expect(page.getByText('Propostas Recebidas')).toBeVisible()
   await expect(page.getByText('Empréstimo até: 01/01/2026')).toBeVisible()
   await shot(page, 'own-offers')

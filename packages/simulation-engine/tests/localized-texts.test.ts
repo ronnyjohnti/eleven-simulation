@@ -29,7 +29,7 @@ describe('localized texts', () => {
     ])
     expect(draw.text?.subtitle).toEqual({
       key: 'news.cupDraw.subtitleWithTie',
-      params: { opponent: 'Club c', count: 2 },
+      params: { opponent: { entity: 'club', id: 'c', name: 'Club c' }, count: 2 },
     })
     expect(draw.text?.title?.params?.phase).toEqual({
       text: { key: 'competitions.stages.semiFinal', params: { n: 1 } },

@@ -26,8 +26,8 @@
         <InboxDetailView
           v-if="activeMessage"
           :message="activeMessage"
-          :squad="squad"
           :clubs-map="clubMap"
+          :find="find"
           :season-label="currentSeasonLabel"
           :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
           @select-option="handleSelectOption"
@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useScreenState } from '@/composables/useScreenState'
@@ -84,6 +84,8 @@ import { useTransferStore } from '@/stores/useTransferStore'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import { useAnswerEffects } from '@/composables/useAnswerEffects'
 import playersRepo from '@/db/repositories/playersRepo'
+import competitionsRepo from '@/db/repositories/competitionsRepo'
+import { INBOX_CATEGORIES, createEntityFinder } from '@/utils/inboxMessages'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import InboxHeader from '@/components/inbox/InboxHeader.vue'
 import InboxFeedList from '@/components/inbox/InboxFeedList.vue'
@@ -97,6 +99,7 @@ import {
   messageTitle,
   offerIdFromMessage,
   offerResponse,
+  type EntityFinder,
 } from '@/utils/gameText'
 import type { CounterTerms } from '@/utils/transferTerms'
 import { useActiveDb } from '@/composables/useActiveDb'
@@ -109,10 +112,10 @@ const saveStore = useSaveStore()
 const transferStore = useTransferStore()
 
 const messages = ref<InboxMessage[]>([])
-const squad = ref<Player[]>([])
 const clubMap = ref<Record<string, Club>>({})
 const selectedCategory = useScreenState<'all' | InboxCategory>('inbox.category', () => 'all')
 const searchQuery = useScreenState('inbox.search', () => '')
+const find = shallowRef<EntityFinder>(() => undefined)
 const activeMessage = ref<InboxMessage | null>(null)
 
 const isNegotiationOpen = ref(false)
@@ -133,15 +136,15 @@ const currentTimeFormatted = computed(() => {
 
 const unreadCount = computed(() => messages.value.filter((m) => !m.read).length)
 
+/** Only what there is to read, besides the filter in use. */
 const filterTabs = computed(() => [
   { id: 'all' as const, label: t('inbox.categories.all'), count: messages.value.length, dotClass: '' },
-  { id: 'transfer' as const, label: t('inbox.categories.transfer'), count: messages.value.filter((m) => m.category === 'transfer').length, dotClass: 'bg-secondary-container' },
-  { id: 'medical' as const, label: t('inbox.categories.medical'), count: messages.value.filter((m) => m.category === 'medical').length, dotClass: 'bg-error' },
-  { id: 'finance' as const, label: t('inbox.categories.finance'), count: messages.value.filter((m) => m.category === 'finance').length, dotClass: 'bg-tertiary-container' },
-  { id: 'scout' as const, label: t('inbox.categories.scout'), count: messages.value.filter((m) => m.category === 'scout').length, dotClass: 'bg-tertiary' },
-  { id: 'match' as const, label: t('inbox.categories.match'), count: messages.value.filter((m) => m.category === 'match').length, dotClass: 'bg-primary' },
-  { id: 'board' as const, label: t('inbox.categories.board'), count: messages.value.filter((m) => m.category === 'board').length, dotClass: 'bg-error' },
-  { id: 'press' as const, label: t('inbox.categories.press'), count: messages.value.filter((m) => m.category === 'press').length, dotClass: 'bg-secondary' },
+  ...INBOX_CATEGORIES.map(({ id, dotClass }) => ({
+    id,
+    dotClass,
+    label: t(`inbox.categories.${id}`),
+    count: messages.value.filter(({ category }) => category === id).length,
+  })).filter(({ id, count }) => count > 0 || id === selectedCategory.value),
 ])
 
 const filteredMessages = computed(() => {
@@ -189,9 +192,6 @@ async function handleSelectOption(opt: InboxOption): Promise<void> {
   await inboxRepo.update(msg.id, { selectedOptionId: opt.id, read: true })
 
   await applyAnswer(opt)
-  if (playerClubId.value) {
-    squad.value = await playersRepo.getByClubId(playerClubId.value)
-  }
 }
 
 const { activeDb } = useActiveDb()
@@ -289,10 +289,11 @@ async function handleCounterSubmit(counterData: CounterTerms): Promise<void> {
 
 async function loadInboxData() {
   const clubId = playerClubId.value
-  const [allClubs, clubInbox, clubSquad] = await Promise.all([
+  const [allClubs, clubInbox, clubSquad, competitions] = await Promise.all([
     clubsRepo.getAll(),
     clubId ? inboxRepo.getByClubId(clubId) : Promise.resolve([]),
     clubId ? playersRepo.getByClubId(clubId) : Promise.resolve([]),
+    competitionsRepo.getAll(),
   ])
 
   const map: Record<string, Club> = {}
@@ -300,7 +301,7 @@ async function loadInboxData() {
   clubMap.value = map
 
   messages.value = clubInbox
-  squad.value = clubSquad
+  find.value = createEntityFinder(allClubs, competitions, clubSquad)
 
   // The open message stays open; the address only chooses the first one
   const openId = activeMessage.value?.id ?? route.query.messageId

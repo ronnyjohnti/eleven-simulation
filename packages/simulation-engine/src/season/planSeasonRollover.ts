@@ -52,7 +52,7 @@ import { hashSeed } from '../transfer/dates'
 import { MAX_YOUTH_PLAYERS } from '../constants'
 import { reviewManagerSeason, type ManagerUpdate } from './board'
 import { leagueReputationChanges, withReputationChange } from './reputation'
-import { localized } from '../utils/localized'
+import { clubRef, competitionRef, localized, playerRef } from '../utils/localized'
 
 export interface SeasonRolloverSnapshot {
   saveId: string
@@ -303,13 +303,10 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     const season = seasonLabel(topLeague)
     const topMove = moves.find((move) => move.upper.id === topLeague.id)
     const championId = standingsByLeague.get(topLeague.id)?.[0]?.clubId ?? ''
-    const champName = clubsById.get(championId)?.name ?? championId
-    const promotedNames = (topMove?.promotedIds ?? [])
-      .map((id) => clubsById.get(id)?.shortName ?? id)
-      .join(', ')
-    const relegatedNames = (topMove?.relegatedIds ?? [])
-      .map((id) => clubsById.get(id)?.shortName ?? id)
-      .join(', ')
+    const champion = clubsById.get(championId)
+    const clubList = (ids: string[] = []) => ({
+      list: ids.map((id) => clubRef({ id, name: clubsById.get(id)?.shortName ?? id })),
+    })
 
     seasonInbox.push({
       id: `inbox_season_${topLeague.id}`,
@@ -319,13 +316,13 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       text: {
         title: localized('news.seasonEnd.title', {
           season,
-          club: champName,
-          league: topLeague.name,
+          club: champion ? clubRef(champion) : championId,
+          league: competitionRef(topLeague),
         }),
         subtitle: topMove
           ? localized('news.seasonEnd.subtitle', {
-              promoted: promotedNames,
-              relegated: relegatedNames,
+              promoted: clubList(topMove.promotedIds),
+              relegated: clubList(topMove.relegatedIds),
             })
           : localized('news.seasonOver', { season }),
       },
@@ -345,11 +342,7 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       ? allPlayersMap.get(seasonSnapshot.summary.mvpId)
       : null
 
-    const nameWithClub = (player: Player | null | undefined): string => {
-      if (!player) return '—'
-      const clubName = player.clubId ? clubsById.get(player.clubId)?.shortName : undefined
-      return clubName ? `${player.name} (${clubName})` : player.name
-    }
+    const winner = (player: Player | null | undefined) => (player ? playerRef(player) : '—')
 
     seasonInbox.push({
       id: `inbox_awards_${topLeague.id}`,
@@ -359,14 +352,14 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       text: {
         title: localized('news.awards.title', { season }),
         subtitle: localized('news.awards.subtitle', {
-          mvp: mvpPlayer?.name ?? '—',
-          scorer: topScorerPlayer?.name ?? '—',
+          mvp: winner(mvpPlayer),
+          scorer: winner(topScorerPlayer),
         }),
         body: localized('news.awards.body', {
           season,
-          mvp: nameWithClub(mvpPlayer),
-          scorer: nameWithClub(topScorerPlayer),
-          assister: nameWithClub(topAssisterPlayer),
+          mvp: winner(mvpPlayer),
+          scorer: winner(topScorerPlayer),
+          assister: winner(topAssisterPlayer),
         }),
       },
       read: false,
@@ -530,7 +523,7 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
     playerClub?.countryCode,
   ).slice(0, slots)
 
-  const names = (players: Player[]) => players.map((player) => player.name).join(', ')
+  const names = (players: Player[]) => ({ list: players.map(playerRef) })
   const farewell = (key: 'retirements' | 'youthLeft', own: Player[], others: Player[] = []) => {
     if (own.length === 0) return
     seasonInbox.push({
@@ -540,7 +533,10 @@ export function planSeasonRollover(snapshot: SeasonRolloverSnapshot): SeasonRoll
       category: key === 'youthLeft' ? 'youth' : 'locker_room',
       text: {
         title: localized(`news.${key}.title`),
-        subtitle: localized(`news.${key}.subtitle`, { players: names(own) }),
+        subtitle: localized(`news.${key}.subtitle`, {
+          // Who leaves the academy never had a screen to link to
+          players: key === 'youthLeft' ? { list: own.map(({ name }) => name) } : names(own),
+        }),
         ...(others.length > 0
           ? { body: localized(`news.${key}.body`, { players: names(own), others: names(others) }) }
           : {}),

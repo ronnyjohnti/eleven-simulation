@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type { Club, Player } from '@eleven/shared-types'
-import { generateYouthIntake, hashSeed, localized } from '@eleven/simulation-engine'
+import { generateYouthIntake, hashSeed, localized, playerRef } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useSaveStore } from './useSaveStore'
 import inboxRepo from '@/db/repositories/inboxRepo'
@@ -133,7 +133,7 @@ export const useYouthStore = defineStore('youth', () => {
       date: saveStore.currentSave?.currentDate ?? new Date().toISOString(),
       category: 'youth',
       text: {
-        title: localized('news.youth.title', { player: promoted.displayName ?? promoted.name }),
+        title: localized('news.youth.title', { player: playerRef(promoted) }),
         subtitle: localized('news.youth.subtitle', {
           position: promoted.positions[0]?.code ?? 'CM',
           age: promoted.age,

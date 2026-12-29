@@ -1,6 +1,6 @@
 import type { Club, InboxMessage, Player } from '@eleven/shared-types'
 import { calculateAbility, getMainPosition } from '../match/strength'
-import { localized } from '../utils/localized'
+import { localized, playerRef } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
 import { addCareerMonths, daysBetweenCareerDates, hashSeed, toCareerDateKey } from './dates'
 import { fairWeeklyWage } from './wages'
@@ -133,8 +133,7 @@ export function planContractExpiries(input: ContractExpiriesInput): ContractExpi
   }
 
   const messages: InboxMessage[] = []
-  const names = (players: Player[]) =>
-    players.map((player) => player.displayName ?? player.name).join(', ')
+  const names = (players: Player[]) => ({ list: players.map(playerRef) })
   const tell = (key: 'contractsEnding' | 'contractsEnded', id: string, players: Player[]) => {
     if (players.length === 0) return
     messages.push({

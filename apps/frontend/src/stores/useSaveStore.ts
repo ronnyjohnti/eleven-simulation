@@ -28,6 +28,8 @@ import {
   calculateStandings,
   currentSeasonCompetitions,
   describeCupDraw,
+  clubRef,
+  competitionRef,
   localized,
   seasonLabel,
   titleTypeOf,
@@ -336,14 +338,14 @@ export const useSaveStore = defineStore('save', () => {
         date: startDateStr,
         category: 'competition',
         text: {
-          title: localized('news.welcome.title', { club: playerClubObj?.name ?? save.playerClubId }),
+          title: localized('news.welcome.title', { club: playerClubObj ? clubRef(playerClubObj) : save.playerClubId }),
           subtitle: cupCompetition
             ? localized('news.welcome.subtitleWithCup', {
                 season: seasonId,
-                league: selectedLeague.name,
-                cup: cupCompetition.name,
+                league: competitionRef(ownCompetition ?? selectedLeague),
+                cup: competitionRef(cupCompetition),
               })
-            : localized('news.welcome.subtitle', { season: seasonId, league: selectedLeague.name }),
+            : localized('news.welcome.subtitle', { season: seasonId, league: competitionRef(ownCompetition ?? selectedLeague) }),
           body: localized('news.welcome.body'),
         },
         read: false,

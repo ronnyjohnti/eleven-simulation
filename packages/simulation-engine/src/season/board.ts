@@ -1,4 +1,5 @@
 import type {
+  LocalizedParam,
   BoardState,
   Club,
   Competition,
@@ -10,7 +11,7 @@ import type {
 import { leagueOfClub } from '../finance/economy'
 import { evaluateBoardConfidence } from '../finance/clubManagement'
 import { addCareerDays, hashSeed, toCareerDateKey } from '../transfer/dates'
-import { localized } from '../utils/localized'
+import { clubRef, localized } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
 import { generateManagerJobOffers } from './careerOffers'
 
@@ -76,7 +77,7 @@ export const managerReputationOf = (status: ManagerStatus, club: Club | undefine
 const note = (
   context: ManagerContext,
   key: string,
-  params: Record<string, string | number> = {},
+  params: Record<string, LocalizedParam> = {},
   actionRoute = '/game/finances',
 ): InboxMessage => ({
   id: `inbox_${key}_${context.managedClubId}_${toCareerDateKey(context.date)}`,
@@ -133,7 +134,7 @@ function dismiss(
   return {
     status: withOffers(context, dismissed, 3, 'any'),
     messages: [
-      note(context, `dismissed_${reason}`, { club: club?.name ?? '' }, '/game/history?tab=jobs'),
+      note(context, `dismissed_${reason}`, { club: club ? clubRef(club) : '' }, '/game/history?tab=jobs'),
     ],
   }
 }

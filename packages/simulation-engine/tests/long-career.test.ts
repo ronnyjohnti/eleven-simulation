@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { Club, Competition, Match, Player, PositionCode } from '@eleven/shared-types'
+import type { Club, Competition, LocalizedEntity, Match, Player, PositionCode } from '@eleven/shared-types'
 import {
   SeededRandom,
   applyMatchConsequences,
@@ -287,7 +287,7 @@ function playCareer(): SeasonReport[] {
         .list(world.clubs)
         .filter((c) => c.finances.balance < 0)
         .map((c) => c.id),
-      champion: String(patch.seasonInbox[0]?.text?.title.params?.club ?? ''),
+      champion: (patch.seasonInbox[0]?.text?.title.params?.club as LocalizedEntity | undefined)?.name ?? '',
       nextMatchIds: patch.nextMatches.map((m) => m.id),
       smallestSquad: Math.min(
         ...patch.updatedClubs.map(

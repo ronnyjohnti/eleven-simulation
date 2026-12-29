@@ -1,6 +1,6 @@
 import type { Player, InboxMessage } from '@eleven/shared-types'
 import { hashSeed } from '../transfer/dates'
-import { localized } from '../utils/localized'
+import { localized, playerRef } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
 import { createPressConference, EMPTY_PRESS_CONTEXT, type PressContext } from './press'
 
@@ -40,7 +40,7 @@ export function generateWeeklyDilemma(
   const unhappyPlayer =
     squadPlayers.find((p) => (p.morale ?? 70) < 65) ??
     squadPlayers[playerSeed % squadPlayers.length]!
-  const player = unhappyPlayer.displayName || unhappyPlayer.name
+  const player = playerRef(unhappyPlayer)
 
   return {
     id: `locker_${unhappyPlayer.id}_${dateKey}`,

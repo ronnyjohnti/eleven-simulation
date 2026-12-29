@@ -20,9 +20,9 @@
           <RouterLink
             v-if="homeClub"
             :to="{ name: 'club', params: { id: homeClub.id } }"
-            class="font-headline-sm text-base text-on-surface hover:text-primary hover:underline font-bold transition-colors text-center flex items-center gap-1.5"
+            class="font-headline-sm text-base text-on-surface hover:text-primary hover:underline font-bold transition-colors text-center flex flex-col items-center gap-2"
           >
-            <ClubCrest :club-id="homeClub.id" :size="24" />
+            <ClubCrest :club="homeClub" :club-id="homeClub.id" :size="48" />
             <span>{{ homeClub.name }}</span>
           </RouterLink>
           <span v-else class="font-headline-sm text-base text-on-surface font-bold text-center">
@@ -49,9 +49,9 @@
           <RouterLink
             v-if="awayClub"
             :to="{ name: 'club', params: { id: awayClub.id } }"
-            class="font-headline-sm text-base text-on-surface hover:text-primary hover:underline font-bold transition-colors text-center flex items-center gap-1.5"
+            class="font-headline-sm text-base text-on-surface hover:text-primary hover:underline font-bold transition-colors text-center flex flex-col items-center gap-2"
           >
-            <ClubCrest :club-id="awayClub.id" :size="24" />
+            <ClubCrest :club="awayClub" :club-id="awayClub.id" :size="48" />
             <span>{{ awayClub.name }}</span>
           </RouterLink>
           <span v-else class="font-headline-sm text-base text-on-surface font-bold text-center">
@@ -101,6 +101,7 @@
             <span class="text-outline text-[11px] shrink-0 font-medium">
               <ClubCrest
                 v-if="ev.clubId"
+                :club="clubsMap[ev.clubId]"
                 :club-id="ev.clubId"
                 :size="16"
               />
@@ -118,7 +119,7 @@
         <!-- Suspensões -->
         <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant/10 flex flex-col gap-1.5">
           <div class="flex items-center gap-1.5">
-            <span class="text-error text-xs">🟥</span>
+            <span class="material-symbols-outlined text-error text-[18px]">style</span>
             <span class="font-headline-sm text-xs font-bold text-on-surface uppercase tracking-wider">
               {{ t('inbox.matchReport.suspensions') }}
             </span>
@@ -148,7 +149,7 @@
         <!-- Lesões -->
         <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant/10 flex flex-col gap-1.5">
           <div class="flex items-center gap-1.5">
-            <span class="text-tertiary-container text-xs">🚑</span>
+            <span class="material-symbols-outlined text-tertiary-container text-[18px]">healing</span>
             <span class="font-headline-sm text-xs font-bold text-on-surface uppercase tracking-wider">
               {{ t('inbox.matchReport.injuries') }}
             </span>
@@ -176,26 +177,13 @@
         </div>
       </div>
     </div>
-
-    <!-- Direct Action Button: "Ver Partida" -->
-    <div class="flex items-center justify-end gap-3 pt-3 border-t border-outline-variant/15">
-      <button
-        v-if="matchId"
-        type="button"
-        class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-xs transition-all flex items-center gap-1.5 cursor-pointer font-bold shadow-sm"
-        @click="goToMatch"
-      >
-        <span class="material-symbols-outlined text-[18px]">sports_soccer</span>
-        {{ t('inbox.actions.viewMatch') }}
-      </button>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { getDisciplineRules, getMatchSuspensions } from '@eleven/simulation-engine'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter, RouterLink } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, InboxMessage, Match, Player } from '@eleven/shared-types'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -209,7 +197,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const router = useRouter()
 
 const matchData = ref<Match | null>(null)
 const playersMap = ref(new Map<string, Player>())
@@ -374,12 +361,4 @@ const injuredList = computed(() => {
 
   return list
 })
-
-function goToMatch(): void {
-  if (matchId.value) {
-    router.push({ name: 'match', params: { id: matchId.value } })
-  } else {
-    router.push({ name: 'competitions' })
-  }
-}
 </script>

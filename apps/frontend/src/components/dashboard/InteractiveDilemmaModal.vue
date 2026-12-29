@@ -10,7 +10,7 @@
       <header class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <span class="px-2.5 py-0.5 rounded bg-primary/15 text-primary font-label-xs text-[11px] font-bold uppercase">
-            {{ categoryLabel(message.category) }}
+            {{ t(`inbox.categories.${message.category}`) }}
           </span>
           <span class="font-data-mono text-xs text-outline">
             {{ formattedDate }}
@@ -42,47 +42,17 @@
         {{ messageBody(message) }}
       </div>
 
-      <!-- Dilemas / Coletivas Interativas -->
-      <div
-        v-if="message.options && message.options.length > 0"
-        class="space-y-3 pt-2 border-t border-outline-variant/15"
-      >
-        <h4 class="font-label-xs text-xs uppercase tracking-wider text-secondary font-bold">
-          {{ message.selectedOptionId ? t('dashboard.inboxDialog.responseRecorded') : t('dashboard.inboxDialog.chooseResponse') }}
-        </h4>
-
-        <div v-if="!message.selectedOptionId" class="space-y-2">
-          <button
-            v-for="opt in message.options"
-            :key="opt.id"
-            type="button"
-            class="w-full text-left p-3 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/20 hover:border-primary/40 text-sm text-on-surface transition-all cursor-pointer"
-            @click="$emit('select-option', message, opt)"
-          >
-            {{ optionLabel(opt) }}
-          </button>
-        </div>
-        <div
-          v-else
-          class="p-3.5 rounded-xl bg-primary/10 border border-primary/25 space-y-1"
-        >
-          <p class="font-headline-sm text-sm text-primary">
-            {{ selectedOption ? optionLabel(selectedOption) : '' }}
-          </p>
-          <p class="font-body-sm text-xs text-on-surface-variant">
-            {{ selectedOption ? optionResponse(selectedOption) : '' }}
-          </p>
-        </div>
-      </div>
+      <InboxOptions :message="message" @select="$emit('select-option', message, $event)" />
 
       <footer class="pt-3 border-t border-outline-variant/15 flex items-center justify-end gap-2.5">
         <button
-          v-if="message.actionRoute"
+          v-for="action in actions"
+          :key="action.label"
           type="button"
           class="px-4 py-2 rounded-lg bg-secondary text-on-secondary font-label-md text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer"
-          @click="$emit('navigate', message.actionRoute)"
+          @click="$emit('navigate', action.to)"
         >
-          {{ t('dashboard.inboxDialog.accessRelatedPage') }}
+          {{ t(`inbox.actions.${action.label}`) }}
         </button>
         <button
           type="button"
@@ -103,10 +73,11 @@ import {
   messageBody,
   messageSubtitle,
   messageTitle,
-  optionLabel,
-  optionResponse,
 } from '@/utils/gameText'
-import type { InboxCategory, InboxMessage, InboxOption } from '@eleven/shared-types'
+import type { RouteLocationRaw } from 'vue-router'
+import { actionsOf } from '@/utils/inboxMessages'
+import InboxOptions from '@/components/inbox/InboxOptions.vue'
+import type { InboxMessage, InboxOption } from '@eleven/shared-types'
 
 const props = defineProps<{
   message: InboxMessage | null
@@ -114,14 +85,13 @@ const props = defineProps<{
 
 defineEmits<{
   (e: 'close'): void
-  (e: 'navigate', route: string): void
+  (e: 'navigate', route: RouteLocationRaw): void
   (e: 'select-option', message: InboxMessage, option: InboxOption): void
 }>()
 
 const { t, d } = useI18n()
-
-const selectedOption = computed(() =>
-  props.message?.options?.find((opt) => opt.id === props.message?.selectedOptionId),
+const actions = computed(() =>
+  props.message ? actionsOf(props.message, () => undefined).slice(0, 2) : [],
 )
 
 const formattedDate = computed(() => {
@@ -132,21 +102,4 @@ const formattedDate = computed(() => {
     return props.message.date.slice(0, 10)
   }
 })
-
-function categoryLabel(category: InboxCategory): string {
-  const map: Record<InboxCategory, string> = {
-    match: t('inbox.categories.match'),
-    transfer: t('inbox.categories.transfer'),
-    scout: t('inbox.categories.scout'),
-    medical: t('inbox.categories.medical'),
-    youth: t('inbox.categories.youth'),
-    competition: t('inbox.categories.competition'),
-    fifa: t('inbox.categories.fifa'),
-    finance: t('inbox.categories.finance'),
-    press: t('inbox.categories.press'),
-    locker_room: t('inbox.categories.lockerRoom'),
-    board: t('inbox.categories.board'),
-  }
-  return map[category] ?? category.toUpperCase()
-}
 </script>

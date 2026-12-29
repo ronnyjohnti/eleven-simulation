@@ -2,7 +2,7 @@ export const ENGINE_VERSION = '0.1.0'
 
 export * from './constants'
 
-export { LocalizedError, localized } from './utils/localized'
+export { LocalizedError, clubRef, competitionRef, localized, playerRef } from './utils/localized'
 export { SeededRandom } from './utils/rng'
 export { generateLeagueCalendar } from './calendar'
 export { playPast, type PastWorld } from './season/playPast'

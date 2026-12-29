@@ -1,17 +1,7 @@
 <template>
-  <div class="bg-surface-container-low border border-outline-variant rounded p-4 lg:p-6 flex flex-col gap-4">
-    <div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
-      <h2 class="text-headline-sm font-headline-sm text-on-surface font-bold flex items-center gap-2">
-        <span class="material-symbols-outlined text-secondary text-[20px]">sports_and_outdoors</span>
-        {{ t('player.positionVersatility') }}
-      </h2>
-      <span class="text-label-xs font-label-xs text-outline">
-        {{ positions.length }} {{ t('squad.columns.position') }}
-      </span>
-    </div>
-
+  <SectionPanel :title="t('player.positionVersatility')" icon="sports_and_outdoors">
     <!-- Mini Pitch Graphic -->
-    <div class="relative w-full h-56 rounded bg-[#0E1A16] border border-[#1F4032] overflow-hidden flex items-center justify-center select-none">
+    <div class="relative w-full h-64 lg:h-72 rounded bg-[#0E1A16] border border-[#1F4032] overflow-hidden flex items-center justify-center select-none">
       <!-- Pitch lines SVG -->
       <svg class="absolute inset-0 w-full h-full pointer-events-none stroke-[#1F4032]" fill="none" stroke-width="1.5">
         <!-- Pitch Outline -->
@@ -34,15 +24,15 @@
         :style="{ left: pos.x + '%', top: pos.y + '%' }"
       >
         <div
-          class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface-dim border-2 flex items-center justify-center shadow-md"
+          class="w-10 h-10 rounded-full bg-surface-dim border-2 flex items-center justify-center shadow-md"
           :class="pos.borderClass"
         >
-          <span class="text-data-mono font-data-mono font-bold text-[10px] sm:text-label-xs" :class="pos.textClass">
+          <span class="text-data-mono font-data-mono font-bold text-xs" :class="pos.textClass">
             {{ pos.code }}
           </span>
         </div>
         <span
-          class="mt-0.5 px-1.5 py-0.2 rounded bg-surface-container border text-[9px] font-bold tracking-tight"
+          class="mt-0.5 px-1.5 py-0.2 rounded bg-surface-container border text-[11px] font-bold tracking-tight"
           :class="[pos.badgeBorderClass, pos.textClass]"
         >
           {{ pos.familiarityLabel }}
@@ -79,13 +69,14 @@
         </div>
       </div>
     </div>
-  </div>
+  </SectionPanel>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PlayerPosition, PositionCode } from '@eleven/shared-types'
+import SectionPanel from '@/components/app/SectionPanel.vue'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 
 const props = defineProps<{
@@ -158,7 +149,7 @@ const resolvedPositions = computed(() => {
     }
 
     const fam = Math.round(pos.familiarity ?? 100)
-    const familiarityLabel = fam >= 95 ? `${fam}% Nat` : `${fam}%`
+    const familiarityLabel = `${fam}%`
 
     return {
       code: pos.code,

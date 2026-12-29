@@ -1,6 +1,6 @@
 import type { Club, Competition, InboxMessage, Player } from '@eleven/shared-types'
 import { currentSeasonCompetitions } from '../competition/currentSeason'
-import { localized } from '../utils/localized'
+import { clubRef, localized, playerRef } from '../utils/localized'
 import type { ClubDeal } from './clubMarket'
 import { negotiationCurrency } from '../finance/currency'
 import { toCareerDateKey } from './dates'
@@ -8,8 +8,6 @@ import { toCareerDateKey } from './dates'
 /** Only deals worth this much of the most expensive player of the league make the news. */
 const NEWSWORTHY = 0.12
 const OTHER_DEALS = 4
-
-const nameOf = (player: Player) => player.displayName ?? player.name
 
 /** The biggest deal of the week in the league of the manager, with the others below it. */
 export function describeClubMarket(
@@ -39,11 +37,11 @@ export function describeClubMarket(
   }
   if (!main || main.record.fee < highest * NEWSWORTHY) return null
 
-  const clubName = (id: string) => clubs.get(id)?.name ?? id
+  const clubOf = (id: string) => clubRef(clubs.get(id) ?? { id, name: id })
   const params = {
-    player: nameOf(main.player),
-    from: clubName(main.record.fromClubId),
-    to: clubName(main.record.toClubId),
+    player: playerRef(main.player),
+    from: clubOf(main.record.fromClubId),
+    to: clubOf(main.record.toClubId),
     fee: {
       money: main.record.fee,
       currency: negotiationCurrency(
@@ -54,11 +52,13 @@ export function describeClubMarket(
   }
   const list = others
     .slice(0, OTHER_DEALS)
-    .map(
-      ({ player, record }) =>
-        `${nameOf(player)} (${clubName(record.fromClubId)} → ${clubName(record.toClubId)})`,
-    )
-    .join(', ')
+    .map(({ player, record }) => ({
+      text: localized('news.clubDeal.item', {
+        player: playerRef(player),
+        from: clubOf(record.fromClubId),
+        to: clubOf(record.toClubId),
+      }),
+    }))
   return {
     id: `inbox_market_${toCareerDateKey(date)}`,
     clubId: managedClubId,
@@ -67,8 +67,8 @@ export function describeClubMarket(
     text: {
       title: localized('news.clubDeal.title', params),
       subtitle: localized('news.clubDeal.subtitle', params),
-      body: list
-        ? localized('news.clubDeal.others', { ...params, deals: list })
+      body: list.length
+        ? localized('news.clubDeal.others', { ...params, deals: { list } })
         : localized('news.clubDeal.body', params),
     },
     read: false,

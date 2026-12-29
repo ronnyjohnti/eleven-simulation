@@ -10,7 +10,7 @@ import type {
 import { planReachedBonuses } from '../transfer/clauses'
 import { planResales, type Resale } from '../transfer/resales'
 import { negotiationCurrency } from '../finance/currency'
-import { localized } from '../utils/localized'
+import { clubRef, localized, playerRef } from '../utils/localized'
 
 const OBLIGATIONS_ROUTE = '/game/transfers?tab=obligations'
 
@@ -39,8 +39,8 @@ export function planWeekClauses(input: WeekClausesInput): WeekClauses {
   const { managedClubId, date } = input
   const players = new Map(input.players.map((player) => [player.id, player]))
   const clubs = new Map(input.clubs.map((club) => [club.id, club]))
-  const clubName = (id: string) => clubs.get(id)?.name ?? id
-  const playerName = (id: string) => players.get(id)?.displayName ?? players.get(id)?.name ?? id
+  const clubOf = (id: string) => clubRef(clubs.get(id) ?? { id, name: id })
+  const playerOf = (id: string) => playerRef(players.get(id) ?? { id, name: id })
   const message = (id: string, text: InboxMessage['text']): InboxMessage => ({
     id: `inbox_${id}`,
     clubId: managedClubId,
@@ -58,8 +58,8 @@ export function planWeekClauses(input: WeekClausesInput): WeekClauses {
     const receives = bonus.creditorClubId === managedClubId
     if (!receives && bonus.debtorClubId !== managedClubId) return []
     const params = {
-      player: playerName(bonus.playerId),
-      club: clubName(receives ? bonus.debtorClubId : bonus.creditorClubId),
+      player: playerOf(bonus.playerId),
+      club: clubOf(receives ? bonus.debtorClubId : bonus.creditorClubId),
       value: { money: bonus.originalFee },
       date: { date: bonus.installments[0]!.dueDate },
     }
@@ -78,9 +78,9 @@ export function planWeekClauses(input: WeekClausesInput): WeekClauses {
       .some((sale) => sale.sellOnClause && sale.toClubId === managedClubId)
     if (!origin) return []
     const params = {
-      player: playerName(offer.playerId),
-      from: clubName(seller.id),
-      to: clubName(buyer.id),
+      player: playerOf(offer.playerId),
+      from: clubOf(seller.id),
+      to: clubOf(buyer.id),
       fee: { money: offer.fee, currency: negotiationCurrency(seller, buyer) },
       value: { money: sellOn?.originalFee ?? 0 },
     }

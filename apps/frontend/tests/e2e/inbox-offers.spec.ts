@@ -99,7 +99,7 @@ test('inbox: a negotiated offer shows its terms in place of the buttons', async 
 test('squad: a player goes to the market and the table sorts by contract', async ({ page }) => {
   await createSave(page)
   const { playerId, name } = await receiveOffer(page)
-  await page.goto(`/#/game/player/${playerId}`)
+  await page.goto(`/#/game/player/${playerId}?tab=contract`)
   await page.getByRole('button', { name: 'Listar para venda' }).click()
   await expect(page.getByRole('button', { name: 'Tirar da lista de venda' })).toBeVisible()
   await shot(page, 'player')

@@ -1,5 +1,12 @@
-import type { Club, Competition, InboxMessage, Match, Player } from '@eleven/shared-types'
-import { localized } from '../utils/localized'
+import type {
+  Club,
+  Competition,
+  InboxMessage,
+  LocalizedEntity,
+  Match,
+  Player,
+} from '@eleven/shared-types'
+import { clubRef, localized } from '../utils/localized'
 import { SeededRandom } from '../utils/rng'
 import { isFriendly } from './friendlies'
 import { involvesClub, matchClubIds, scheduledClubMatchesBefore } from './userMatch'
@@ -33,7 +40,7 @@ const TABLE_ZONE = 4
 
 export interface PressContext {
   moments: MomentTopic[]
-  opponent: string
+  opponent: LocalizedEntity | ''
   recentTopics: string[]
 }
 
@@ -56,7 +63,8 @@ export function getPressContext(input: {
   const opponentId = nextMatch
     ? Object.values(matchClubIds(nextMatch)).find((id) => id !== clubId)
     : undefined
-  const opponent = input.clubs.find((club) => club.id === opponentId)?.name ?? ''
+  const opponentClub = input.clubs.find((club) => club.id === opponentId)
+  const opponent = opponentClub ? clubRef(opponentClub) : ''
   if (opponent) moments.push('opponent')
 
   const lastResults = matches

@@ -23,10 +23,20 @@
           >
             <td class="py-2.5 px-3 text-primary font-semibold font-data-mono">{{ row.season }}</td>
             <td class="py-2.5 px-3">
-              <span v-if="row.clubId" class="flex items-center gap-1.5">
-                <ClubCrest :club-id="row.clubId" :size="16" />
-                <span class="truncate max-w-[150px]">{{ clubNames.get(row.clubId) ?? '—' }}</span>
-              </span>
+              <RouterLink
+                v-if="row.clubId"
+                :to="{ name: 'club', params: { id: row.clubId } }"
+                class="flex items-center gap-2 hover:text-primary"
+              >
+                <ClubCrest
+                  :club="clubsById.get(row.clubId)"
+                  :club-id="row.clubId"
+                  :size="20"
+                />
+                <span class="truncate max-w-[220px]">
+                  {{ clubsById.get(row.clubId)?.name ?? '—' }}
+                </span>
+              </RouterLink>
             </td>
             <td class="py-2.5 px-3 text-on-surface-variant">{{ row.competition }}</td>
             <td
@@ -47,8 +57,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { PlayerHistoryEntry } from '@eleven/shared-types'
+import type { Club, PlayerHistoryEntry } from '@eleven/shared-types'
 import { historyBySeason, sumHistory, type PlayerTotals } from '@eleven/simulation-engine'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import RatingBadge from '@/components/app/RatingBadge.vue'
@@ -56,11 +67,12 @@ import SectionPanel from '@/components/app/SectionPanel.vue'
 
 const props = defineProps<{
   history: PlayerHistoryEntry[]
-  clubNames: Map<string, string>
+  clubs: Club[]
   competitionNames: Map<string, string>
 }>()
 
 const { t } = useI18n()
+const clubsById = computed(() => new Map(props.clubs.map((club) => [club.id, club])))
 
 const COLUMNS = ['appearances', 'goals', 'assists', 'yellowCards', 'redCards'] as const
 

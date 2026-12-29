@@ -66,7 +66,7 @@ import { advanceDateByDaysUtc } from '../utils/date'
 import { MAX_FINANCE_ENTRIES_HISTORY } from '../constants'
 import { amortizeDebts } from '../finance/debts'
 import { economyContext, endingDeals, startEconomy, withWeeklyDeals } from '../finance/economy'
-import { localized } from '../utils/localized'
+import { clubRef, localized, playerRef } from '../utils/localized'
 
 /** The buyer waits this long for the manager to close a sale whose terms were accepted. */
 const DAYS_TO_CLOSE_ACCEPTED_COUNTER = 14
@@ -381,7 +381,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       actionRoute: `/game/finances?tab=${deal === 'broadcast' ? 'broadcast' : 'sponsors'}`,
     })
   }
-  const clubName = (id: string) => currentClubsById.get(id)?.name ?? id
+  const clubOf = (id: string) => clubRef(currentClubsById.get(id) ?? { id, name: id })
   for (const { player, offer } of loanPurchases) {
     if (![offer.fromClubId, offer.toClubId].includes(snapshot.playerClubId)) continue
     inboxMessages.push({
@@ -390,9 +390,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       date: nextDate,
       category: 'transfer',
       text: {
-        title: localized('news.loanPurchase.title', { player: player.displayName ?? player.name }),
+        title: localized('news.loanPurchase.title', { player: playerRef(player) }),
         subtitle: localized('news.loanPurchase.subtitle', {
-          club: clubName(offer.fromClubId),
+          club: clubOf(offer.fromClubId),
           fee: {
             money: offer.fee,
             currency: negotiationCurrency(
@@ -423,17 +423,18 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       date: nextDate,
       category: 'transfer',
       text: {
-        title: localized('news.loanEnding.title', { player: player.displayName ?? player.name }),
+        title: localized('news.loanEnding.title', { player: playerRef(player) }),
         subtitle: localized('news.loanEnding.subtitle', { date: { date: player.loan.loanUntil } }),
-        body: localized('news.loanEnding.body', { club: clubName(player.loan.loanedFromClubId) }),
+        body: localized('news.loanEnding.body', { club: clubOf(player.loan.loanedFromClubId) }),
       },
       read: false,
       actionRoute: `/game/player/${player.id}`,
     })
   }
-  const ownReturns = loanResult.records.filter(({ fromClubId, toClubId }) =>
-    [fromClubId, toClubId].includes(snapshot.playerClubId),
-  ).length
+  const returned = loanResult.records
+    .filter(({ fromClubId, toClubId }) => [fromClubId, toClubId].includes(snapshot.playerClubId))
+    .flatMap(({ playerId }) => currentPlayersById.get(playerId) ?? [])
+  const ownReturns = returned.length
   if (ownReturns > 0) {
     inboxMessages.push({
       id: `loan_return_${nextDate.slice(0, 10)}_${ownReturns}`,
@@ -443,7 +444,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       text: {
         title: localized('news.loanReturn.title'),
         subtitle: localized('news.loanReturn.subtitle', { count: ownReturns }),
-        body: localized('news.loanReturn.body', { count: ownReturns }),
+        body: localized('news.loanReturn.players', { players: { list: returned.map(playerRef) } }),
       },
       read: false,
     })
@@ -491,8 +492,13 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
             date: nextDate,
             category: 'transfer',
             text: {
-              title: localized('news.offerExpired.title'),
+              title: localized('news.offerExpired.withPlayer', {
+                player: playerRef(
+                  negotiated ?? { id: offer.playerId, name: offer.playerId },
+                ),
+              }),
               subtitle: localized('news.offerExpired.subtitle'),
+              body: localized('news.offerExpired.body', { club: clubOf(offer.fromClubId) }),
             },
             read: false,
             actionRoute: '/game/transfers',
@@ -534,7 +540,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
             : {}),
         }
         delete updated.responseScheduledDate
-        const params = { player: player.displayName ?? player.name }
+        const params = { player: playerRef(player) }
         inboxMessages.push({
           id: accepted ? `inbox_offer_${offer.id}` : `inbox_counter_res_${offer.id}`,
           clubId: snapshot.playerClubId,
@@ -545,8 +551,8 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
               ? localized('news.counterAccepted.title', params)
               : localized('news.counterRejected.title', params),
             subtitle: isLoan
-              ? localized('news.counterLoanSubtitle', { club: buyer.name })
-              : localized('news.counterSubtitle', { club: buyer.name, fee }),
+              ? localized('news.counterLoanSubtitle', { club: clubRef(buyer) })
+              : localized('news.counterSubtitle', { club: clubRef(buyer), fee }),
             body: responseText,
           },
           read: false,
@@ -606,8 +612,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     transferOffersToPut.push(offer)
     if (offer.toClubId === snapshot.playerClubId || offer.fromClubId === snapshot.playerClubId) {
       const targetPlayer = currentPlayersById.get(offer.playerId)
-      const fromName = currentClubsById.get(offer.fromClubId)?.shortName ?? offer.fromClubId
-      const toName = currentClubsById.get(offer.toClubId)?.shortName ?? offer.toClubId
+      const shortRef = (id: string) =>
+        clubRef({ id, name: currentClubsById.get(id)?.shortName ?? id })
+      const fromName = shortRef(offer.fromClubId)
+      const toName = shortRef(offer.toClubId)
       inboxMessages.push({
         id: `inbox_offer_${offer.id}`,
         clubId: snapshot.playerClubId,
@@ -615,7 +623,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         category: 'transfer',
         text: {
           title: localized('news.offer.title', {
-            player: targetPlayer?.displayName ?? targetPlayer?.name ?? offer.playerId,
+            player: playerRef(targetPlayer ?? { id: offer.playerId, name: offer.playerId }),
           }),
           subtitle:
             offer.type === 'loan'

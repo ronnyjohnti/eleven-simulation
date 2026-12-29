@@ -77,7 +77,7 @@ test('a reached bonus leaves the active clauses and becomes money to receive', a
   await expect(page).toHaveURL(/#\/game\/inbox$/)
   await page.getByRole('heading', { name: /Bônus a receber:/ }).first().click()
   await shot(page, 'bonus-message')
-  await page.getByRole('button', { name: 'Ver parcelas e cláusulas' }).first().click()
+  await page.getByRole('link', { name: 'Ver parcelas e cláusulas' }).first().click()
 
   await expect(page).toHaveURL(/transfers\?tab=obligations/)
   await expect(active.getByRole('listitem')).toHaveCount(2)

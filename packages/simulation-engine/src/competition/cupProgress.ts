@@ -12,7 +12,7 @@ import { dealPayments, payPrizes, phasePrizes, type PrizePayment } from '../fina
 import { hashSeed } from '../transfer/dates'
 import { advanceCupRound, getCupStage } from './cup'
 import { withTrophy } from './trophies'
-import { localized } from '../utils/localized'
+import { clubRef, competitionRef, localized } from '../utils/localized'
 
 /** Two weeks and three days: career dates fall on league days, and nobody plays twice in one day. */
 const DAYS_UNTIL_NEXT_ROUND = 17
@@ -103,8 +103,8 @@ export function progressCup(input: CupProgressInput): CupProgress | null {
         id: `inbox_cup_champ_${cup.id}_${cup.seasonId}`,
         text: {
           title: localized('news.cupChampion.title', {
-            cup: cup.name,
-            club: nameOf(advance.championId),
+            cup: competitionRef(cup),
+            club: clubRef({ id: advance.championId, name: nameOf(advance.championId) }),
           }),
           subtitle: localized('news.seasonOver', { season: cup.seasonId }),
         },
@@ -162,13 +162,13 @@ export function cupPhaseText(cup: Competition, round: number, matchday?: number)
 function describeGroupDraw(
   matches: Match[],
   playerClubId: string,
-  phase: { cup: string; phase: LocalizedParam },
+  phase: { cup: LocalizedParam; phase: LocalizedParam },
   nameOf: (clubId: string) => string,
 ): InboxMessage['text'] {
   const own = matches.filter((match) => involvesClub(match, playerClubId))
   const opponents = new Set(
     own.map(({ homeClubId, awayClubId }) =>
-      nameOf(homeClubId === playerClubId ? awayClubId : homeClubId),
+      homeClubId === playerClubId ? awayClubId : homeClubId,
     ),
   )
   return {
@@ -178,7 +178,7 @@ function describeGroupDraw(
       own.length > 0
         ? localized('news.cupGroupDraw.body', {
             ...phase,
-            opponents: [...opponents].join(', '),
+            opponents: { list: [...opponents].map((id) => clubRef({ id, name: nameOf(id) })) },
             date: { date: own.map(({ date }) => date).sort()[0]! },
           })
         : localized('news.cupPhaseDraw.bodyWithoutTie', phase),
@@ -194,13 +194,13 @@ export function describeCupDraw(
   nameOf: (clubId: string) => string,
 ): Pick<InboxMessage, 'text' | 'cupTies'> {
   if (matches.some(({ matchday }) => matchday !== undefined)) {
-    const phase = { cup: cup.name, phase: cupPhaseText(cup, roundNumber) }
+    const phase = { cup: competitionRef(cup), phase: cupPhaseText(cup, roundNumber) }
     return { text: describeGroupDraw(matches, playerClubId, phase, nameOf) }
   }
   const openings = matches.filter((match) => match.leg !== 2)
   const cupTies = openings.map(matchClubIds)
   const count = openings.length
-  const phase = { cup: cup.name, phase: cupPhaseText(cup, roundNumber) }
+  const phase = { cup: competitionRef(cup), phase: cupPhaseText(cup, roundNumber) }
   const title = localized('news.cupPhaseDraw.title', phase)
   const userTie = openings.find((match) => involvesClub(match, playerClubId))
 
@@ -220,9 +220,10 @@ export function describeCupDraw(
   const secondLeg = matches.find(
     (match) => match.leg === 2 && match.firstLegId === userTie.id,
   )
+  const opponentId = isHome ? awayClubId : homeClubId
   const tie = {
     ...phase,
-    opponent: nameOf(isHome ? awayClubId : homeClubId),
+    opponent: clubRef({ id: opponentId, name: nameOf(opponentId) }),
     date: { date: userTie.date },
     ...(secondLeg ? { secondDate: { date: secondLeg.date } } : {}),
   }

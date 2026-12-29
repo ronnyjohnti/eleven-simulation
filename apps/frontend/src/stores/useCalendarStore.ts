@@ -7,7 +7,10 @@ import {
   cupPhaseText,
   getDisciplineRules,
   getMatchSuspensions,
+  clubRef,
+  competitionRef,
   localized,
+  playerRef,
   LocalizedError,
   settleCup,
   editionsOf,
@@ -41,7 +44,7 @@ const GOOD_OFFER_RATIO = 1.2
 
 function matchSubtitle(match: Match, competition: Competition | undefined): LocalizedText {
   if (isFriendly(match)) return localized('news.match.friendly')
-  const name = competition?.name ?? '—'
+  const name = competition ? competitionRef(competition) : '—'
   if (competition?.type !== 'cup') {
     return localized('news.match.subtitle', { competition: name, round: match.round })
   }
@@ -141,8 +144,8 @@ export const useCalendarStore = defineStore('calendar', () => {
     const receivedDate = saveStore.currentSave?.currentDate ?? match.date
 
     if (playerClubId && (homeClubId === playerClubId || awayClubId === playerClubId)) {
-      const homeName = clubsById.get(homeClubId)?.shortName ?? homeClubId
-      const awayName = clubsById.get(awayClubId)?.shortName ?? awayClubId
+      const shortRef = (id: string) =>
+        clubRef({ id, name: clubsById.get(id)?.shortName ?? id })
       inboxItems.push({
         id: `inbox_match_${match.id}`,
         clubId: playerClubId,
@@ -150,8 +153,8 @@ export const useCalendarStore = defineStore('calendar', () => {
         category: 'match',
         text: {
           title: localized('news.match.title', {
-            home: homeName,
-            away: awayName,
+            home: shortRef(homeClubId),
+            away: shortRef(awayClubId),
             homeGoals: result.result.homeGoals,
             awayGoals: result.result.awayGoals,
           }),
@@ -176,7 +179,7 @@ export const useCalendarStore = defineStore('calendar', () => {
           date: receivedDate,
           category: 'medical',
           text: {
-            title: localized('news.injury.title', { player: p.displayName ?? p.name }),
+            title: localized('news.injury.title', { player: playerRef(p) }),
             subtitle: localized('news.injury.subtitle', { count: p.injuryMatchesRemaining ?? 0 }),
           },
           read: false,

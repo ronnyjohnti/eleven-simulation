@@ -119,9 +119,9 @@ describe('contracts', () => {
     expect(byId.get('late')).toMatchObject({ clubId: 'me', contractUntil: '2027-07-03' })
     expect(byId.has('lent')).toBe(false)
     expect(result.clubs[0]!.playerIds).toEqual(['late', 'soon', 'lent'])
-    expect(result.messages.map(({ text }) => text?.subtitle?.params)).toEqual([
-      { players: 'ends' },
-      { players: 'soon' },
+    expect(result.messages.map(({ text }) => text?.subtitle?.params)).toMatchObject([
+      { players: { list: [{ entity: 'player', id: 'ends' }] } },
+      { players: { list: [{ entity: 'player', id: 'soon' }] } },
     ])
     const later = planContractExpiries({
       ...week,

@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useScreenState } from '@/composables/useScreenState'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -196,7 +196,7 @@ function openMessage(msg: InboxMessage): void {
   router.push({ name: 'inbox', query: { messageId: msg.id } })
 }
 
-async function navigateAction(route: string): Promise<void> {
+async function navigateAction(route: RouteLocationRaw): Promise<void> {
   activeMessage.value = null
   await router.push(route)
 }
