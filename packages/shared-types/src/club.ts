@@ -75,6 +75,7 @@ export interface Club {
   finances: ClubFinances
   stadium: Stadium
   stadiumId?: string // Estádio principal, próprio ou alugado
+  agreedRent?: number // Aluguel por ano combinado antes de o dono mudar o preço, em euros
   venueBooks?: VenueBooks // Ausente em carreiras antigas, em que todo clube era dono do estádio
   tactics: TacticalProfile
   aiProfile: ClubAIProfile

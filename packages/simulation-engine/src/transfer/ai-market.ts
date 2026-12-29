@@ -2,6 +2,7 @@ import type { Player, Club } from '@eleven/shared-types'
 import type { TransferInstallment, TransferObligation, TransferOffer } from '@eleven/shared-types'
 import { SeededRandom } from '../utils/rng'
 import { canAffordOffer } from './budget'
+import { isBorrowed } from './loans'
 import { addCareerDays, addCareerMonths, hashSeed, toCareerDateKey } from './dates'
 
 /** Chance of an offer in a week for a player the club put on the market. */
@@ -14,6 +15,10 @@ const LISTED_INSTALLMENTS = 3
 const LOAN_MONTHS = 12
 /** A loan is for clubs up to this much bigger, where the player would still get minutes. */
 const LOAN_REPUTATION_MARGIN = 5
+
+/** Time passes by the week, so the buyers wait until a day in which the career stops. */
+const DAYS_IN_WEEK = 7
+const MAX_WEEKS_WAITING = 2
 
 /** Buyers offer between 90% and 130% of the market value. */
 const MIN_OFFER_RATIO = 0.9
@@ -38,7 +43,9 @@ export function generateAIOffers(
 
   // pick up to 5 random seller players as targets
   const clubIds = new Set<string | null>(clubs.map((club) => club.id))
-  const sellerPlayers = players.filter((player) => clubIds.has(player.clubId))
+  const sellerPlayers = players.filter(
+    (player) => clubIds.has(player.clubId) && !isBorrowed(player),
+  )
 
   const targets = managedClubId
     ? sellerPlayers.filter((player) => player.clubId === managedClubId)
@@ -66,7 +73,7 @@ export function generateAIOffers(
     const fee = Math.min(targetFee, buyer.finances.balance, buyer.finances.transferBudget)
     // occasionally skip to keep offer count low
     if (!managedClubId && rng.next() < 0.5) continue
-    const patienceDays = rng.nextInt(1, 14)
+    const patienceDays = rng.nextInt(1, MAX_WEEKS_WAITING) * DAYS_IN_WEEK
     const deadlineDate = new Date(new Date(date).getTime() + patienceDays * 24 * 60 * 60 * 1000).toISOString()
     offers.push({
       id: `ai_${seed}_${player.id}_${buyer.id}`,
@@ -115,12 +122,12 @@ export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferO
   const buyers = clubs.filter(input.canRegister ?? (() => true))
   return players.flatMap((player) => {
     const seller = clubs.find((club) => club.id === player.clubId)
-    if (!seller || !player.listedFor?.length) return []
+    if (!seller || !player.listedFor?.length || isBorrowed(player)) return []
     const rng = new SeededRandom(hashSeed(`${input.seed}:${player.id}:listed`))
     if (rng.next() >= LISTED_OFFER_CHANCE) return []
 
     const type = player.listedFor[rng.nextInt(0, player.listedFor.length - 1)]!
-    const patienceDays = rng.nextInt(7, 14)
+    const patienceDays = rng.nextInt(1, MAX_WEEKS_WAITING) * DAYS_IN_WEEK
     const offerFrom = (buyer: Club): TransferOffer => ({
       id: `listed_${today}_${player.id}_${buyer.id}`,
       playerId: player.id,

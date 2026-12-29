@@ -9,6 +9,35 @@ export const seatUpkeep = (capacity: number) => capacity * SEAT_UPKEEP_PER_YEAR
 export const venueRent = ({ yearlyRent, capacity }: Pick<Venue, 'yearlyRent' | 'capacity'>) =>
   yearlyRent ?? seatUpkeep(capacity)
 
+/** The rent of a club that already plays there: a new price is only for who comes later. */
+export const tenantRent = (tenant: Pick<Club, 'agreedRent'>, venue: Venue) =>
+  tenant.agreedRent ?? venueRent(venue)
+
+/**
+ * The clubs after a change in the stadiums. Who stays keeps the rent that it had, and who moves
+ * pays the price of the new stadium.
+ */
+export function withAgreedRents<T extends Club>(
+  before: { clubs: Club[]; venues: Venue[] },
+  clubs: T[],
+  venues: Venue[],
+): T[] {
+  const earlierClubs = new Map(before.clubs.map((club) => [club.id, club]))
+  const earlierVenues = new Map(before.venues.map((venue) => [venue.id, venue]))
+  const now = new Map(venues.map((venue) => [venue.id, venue]))
+  return clubs.map((club) => {
+    const earlier = earlierClubs.get(club.id)
+    const venue = now.get(club.stadiumId ?? '')
+    const earlierVenue = earlierVenues.get(club.stadiumId ?? '')
+    const settled = { ...club }
+    delete settled.agreedRent
+    if (!earlier || !venue || !earlierVenue || earlier.stadiumId !== club.stadiumId) return settled
+    if (isVenueOf(venue, club.id)) return settled
+    const rent = tenantRent(earlier, earlierVenue)
+    return rent === venueRent(venue) ? settled : { ...settled, agreedRent: rent }
+  })
+}
+
 export const isVenueOf = ({ owner }: Pick<Venue, 'owner'>, clubId: string) =>
   owner.type === 'club' && owner.clubId === clubId
 
@@ -71,11 +100,12 @@ export function withVenues<T extends Club>(clubs: T[], venues: Venue[]): T[] {
   for (const { owner, capacity } of venues) {
     if (owner.type === 'club') booksOf(owner.clubId).upkeep += seatUpkeep(capacity)
   }
-  for (const { id, stadiumId } of clubs) {
-    const venue = byId.get(stadiumId ?? '')
-    if (!venue || isVenueOf(venue, id)) continue
-    booksOf(id).rentPaid += venueRent(venue)
-    if (venue.owner.type === 'club') booksOf(venue.owner.clubId).rentReceived += venueRent(venue)
+  for (const club of clubs) {
+    const venue = byId.get(club.stadiumId ?? '')
+    if (!venue || isVenueOf(venue, club.id)) continue
+    const rent = tenantRent(club, venue)
+    booksOf(club.id).rentPaid += rent
+    if (venue.owner.type === 'club') booksOf(venue.owner.clubId).rentReceived += rent
   }
   return clubs.map((club) => {
     const venue = byId.get(club.stadiumId ?? '')

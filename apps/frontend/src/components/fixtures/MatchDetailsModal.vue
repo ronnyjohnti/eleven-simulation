@@ -5,7 +5,7 @@
       role="dialog"
       aria-modal="true"
       :aria-label="t('calendar.matchDetails')"
-      @click.self="$emit('close')"
+      @mousedown.self="$emit('close')"
     >
       <div
         class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-surface-container-low border border-outline-variant/30 shadow-2xl p-5 flex flex-col gap-5"

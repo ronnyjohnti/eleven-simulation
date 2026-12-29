@@ -65,6 +65,8 @@ export const useCalendarStore = defineStore('calendar', () => {
   /** Several weeks are passing in a row. */
   const isSkipping = ref(false)
   let isStopRequested = false
+  /** Offers in their last day: the time only passes after the manager answers them. */
+  const offersToAnswer = ref<string[]>([])
 
   /** Club matches still to be played this week, after the first one was commanded. */
   const pendingWeekMatches = computed(() => {
@@ -271,7 +273,8 @@ export const useCalendarStore = defineStore('calendar', () => {
 
     isAdvancing.value = true
     try {
-      const { matchId, nextDate, season, manager } = await runWeek(db, save)
+      const { matchId, nextDate, season, manager, offersToAnswer: expiring } = await runWeek(db, save)
+      offersToAnswer.value = expiring ?? []
       if (nextDate || season || manager) {
         const currentDate = nextDate ?? save.currentDate
         const seasons = season ? [...save.seasons, season] : undefined
@@ -307,7 +310,7 @@ export const useCalendarStore = defineStore('calendar', () => {
    * Offers worth stopping for: the ones for players on the market and the ones well above the
    * value. The others come almost every week.
    */
-  async function offersToAnswer(): Promise<Set<string>> {
+  async function offersWorthStopping(): Promise<Set<string>> {
     const db = activeDb.value
     const clubId = saveStore.currentSave?.playerClubId
     if (!db || !clubId) return new Set()
@@ -337,13 +340,14 @@ export const useCalendarStore = defineStore('calendar', () => {
     isStopRequested = false
     try {
       const seasons = saveStore.currentSave?.seasons.length
-      const known = await offersToAnswer()
+      const known = await offersWorthStopping()
       for (let week = 0; week < MAX_WEEKS_AT_ONCE && !isStopRequested; week++) {
         const matchId = await advanceWeek()
         if (matchId) return matchId
+        if (offersToAnswer.value.length > 0) break
         const save = saveStore.currentSave
         if (!save || save.manager?.dismissal || save.seasons.length !== seasons) break
-        if ([...(await offersToAnswer())].some((id) => !known.has(id))) break
+        if ([...(await offersWorthStopping())].some((id) => !known.has(id))) break
       }
       return null
     } finally {
@@ -373,6 +377,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   return {
     isSkipping,
+    offersToAnswer,
     isMatchFarAway,
     advanceToNextMatch,
     stopAdvancing,

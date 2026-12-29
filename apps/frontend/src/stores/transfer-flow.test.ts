@@ -254,19 +254,22 @@ describe('transfer career flows', () => {
     )
     expect((await db.table('players').get('target_1')).clubId).toBe('buyer')
 
-    // 2026 still has 2 million and 2027 has 4 million
+    // 2026 still has 2 million, and 2027 counts on the result of a year too
+    await transferStore.loadTransferData('buyer')
+    const nextYear = 10_000_000 + transferStore.outlook!.yearlyResult - 6_000_000
+    expect(transferStore.outlook!.yearlyResult).not.toBe(0)
     await expect(
       transferStore.sendOffer(
         offer('next_year', 'target_2', [
           [2_000_000, '2026-02-05'],
-          [5_000_000, '2027-02-05'],
+          [nextYear + 1_000_000, '2027-02-05'],
         ]),
       ),
     ).rejects.toMatchObject({ text: { params: { year: '2027' } } })
     await transferStore.sendOffer(
       offer('fits', 'target_2', [
         [2_000_000, '2026-02-05'],
-        [4_000_000, '2027-02-05'],
+        [nextYear - 1_000_000, '2027-02-05'],
       ]),
     )
     expect((await db.table('players').get('target_2')).clubId).toBe('buyer')

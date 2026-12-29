@@ -373,7 +373,7 @@
               <td class="py-3 px-4">
                 <div class="flex flex-col">
                   <span class="font-data-mono text-xs text-tertiary-container font-semibold">
-                    {{ formatMonthlyWage(player.salary) }}
+                    {{ formatPlayerWage(player) }}
                   </span>
                   <span class="font-label-xs text-[10px] text-on-surface-variant">
                     {{ formatContractDate(player.contractUntil) }}
@@ -508,7 +508,7 @@
                 {{ player.age }}
               </td>
               <td class="py-3 px-4 font-data-mono text-xs text-tertiary-container font-semibold">
-                {{ formatMonthlyWage(player.salary) }}
+                {{ formatPlayerWage(player) }}
               </td>
               <td class="py-3 px-4 font-label-xs text-xs text-on-surface-variant">
                 {{ formatContractDate(player.contractUntil) }}
@@ -617,11 +617,12 @@
 </template>
 
 <script setup lang="ts">
+import { useScreenState } from '@/composables/useScreenState'
 import { useNextMatchDiscipline } from '@/composables/useNextMatchDiscipline'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import PlayerListingBadge from '@/components/app/PlayerListingBadge.vue'
 import DisciplineBadge from '@/components/app/DisciplineBadge.vue'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Player, SquadAction } from '@eleven/shared-types'
@@ -636,7 +637,7 @@ import {
   calculatePlayerOverall,
   primaryPosition,
 } from '@/utils/playerPositions'
-import { formatMonthlyWage } from '@/utils/gameText'
+import { formatPlayerWage } from '@/utils/gameText'
 import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{
@@ -658,10 +659,10 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const { suspensionOf, isAtRisk } = useNextMatchDiscipline()
 
-const searchQuery = ref('')
-const selectedSector = ref<'all' | 'gk' | 'def' | 'mid' | 'att'>('all')
-const currentPerspective = ref<'overview' | 'attributes' | 'fitnessMorale' | 'contractsFinances' | 'seasonStats' | 'training'>('overview')
-const { sort, sortBy, sorted, statsOf } = useSquadSort(() => props.players)
+const searchQuery = useScreenState('squad.search', () => '')
+const selectedSector = useScreenState<'all' | 'gk' | 'def' | 'mid' | 'att'>('squad.sector', () => 'all')
+const currentPerspective = useScreenState<'overview' | 'attributes' | 'fitnessMorale' | 'contractsFinances' | 'seasonStats' | 'training'>('squad.perspective', () => 'overview')
+const { sort, sortBy, sorted, statsOf } = useSquadSort(() => props.players, 'squad')
 
 const perspectiveViews = computed(() => [
   { id: 'overview' as const, label: t('squad.views.overview') },

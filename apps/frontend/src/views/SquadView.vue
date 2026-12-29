@@ -54,13 +54,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useScreenState } from '@/composables/useScreenState'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCurrentSeasonLabel } from '@/composables/useCurrentSeasonLabel'
 import { useSquadActions } from '@/composables/useSquadActions'
 import { useTrainingStore } from '@/stores/useTrainingStore'
 import type { Club, Match, Player } from '@eleven/shared-types'
+import { wagePaidBy } from '@eleven/simulation-engine'
 import playersRepo from '@/db/repositories/playersRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -77,20 +79,21 @@ const saveStore = useSaveStore()
 const trainingStore = useTrainingStore()
 
 const players = ref<Player[]>([])
+const payroll = shallowRef<Player[]>([])
 const { used: usedActions, apply: applyAction } = useSquadActions(players)
 const loading = ref(true)
 const loadError = ref('')
-const showAdvancedFilters = ref(false)
+const showAdvancedFilters = useScreenState('squad.showFilters', () => false)
 const showNumberModal = ref(false)
 
-const advancedFilters = ref<SquadFiltersState>({
+const advancedFilters = useScreenState<SquadFiltersState>('squad.filters', () => ({
   minAge: 15,
   maxAge: 45,
   minOverall: 0,
   foot: 'all',
   condition: 'all',
   contract: 'all',
-})
+}))
 
 const nextMatch = ref<Match | null>(null)
 const nextOpponentClub = ref<Club | null>(null)
@@ -101,7 +104,9 @@ const currentSeasonLabel = useCurrentSeasonLabel()
 
 // KPI Calculations
 const totalWagesMonthly = computed(() =>
-  toMonthlyWage(players.value.reduce((acc, p) => acc + p.salary, 0)),
+  toMonthlyWage(
+    payroll.value.reduce((sum, player) => sum + wagePaidBy(player, playerClubId.value ?? ''), 0),
+  ),
 )
 
 const totalSquadMarketValue = computed(() =>
@@ -167,12 +172,14 @@ async function loadSquadData(): Promise<void> {
   try {
     const clubId = playerClubId.value
     if (!clubId) return
-    const [clubPlayers, clubMatches] = await Promise.all([
+    const [clubPlayers, onPayroll, clubMatches] = await Promise.all([
       playersRepo.getByClubId(clubId),
+      playersRepo.getPayroll(clubId),
       matchesRepo.getByClubId(clubId),
       trainingStore.loadCurrentPlan(),
     ])
     players.value = clubPlayers
+    payroll.value = onPayroll
 
     // Find next match
     const scheduled = clubMatches

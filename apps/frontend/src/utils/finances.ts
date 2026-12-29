@@ -132,6 +132,7 @@ export interface FinanceProjection {
 /** What the season still brings if nothing changes: same squad, sponsors and stadium. */
 export function projectFinances(input: {
   club: Club
+  /** Everyone on the payroll, the players lent to other clubs included. */
   players: Player[]
   matches: Match[]
   obligations: TransferObligation[]

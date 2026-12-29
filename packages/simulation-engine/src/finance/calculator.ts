@@ -2,6 +2,7 @@ import type { Club, Match, Player } from '@eleven/shared-types'
 import { getTrainingCenterLevel } from '../training/development'
 import { seatUpkeep } from './venues'
 import { weeklyAmortization, weeklyInterest } from './debts'
+import { wagePaidBy } from '../transfer/loans'
 
 export interface FinanceResult {
   weeklyWages: number
@@ -105,6 +106,39 @@ export function sustainableWeeklyWages(
   return Math.max(0, Math.round(income))
 }
 
+/** Home matches per week of an average year. */
+const USUAL_HOME_MATCHES = 25 / WEEKS
+/** The last matches of a season say little about a whole year. */
+const MIN_MATCHES_FOR_AVERAGE = 10
+
+/**
+ * What an average week leaves to the club if nothing changes. The players are the ones on its
+ * payroll, the lent ones included.
+ */
+export function averageWeekResult(input: {
+  club: Club
+  players: Player[]
+  matches: Match[]
+  date: string
+  staffWages?: number
+}): number {
+  const { club, players, date, staffWages = 0 } = input
+  const { netChange } = calculateWeeklyFinances(club, players, { date, staffWages })
+  const homeMatches = expectedHomeMatches(club.id, input.matches, date)
+  return netChange + (homeMatchRevenue(club) - matchdayCosts(club)) * homeMatches
+}
+
+/** Home matches per week in the calendar of the club, or in a usual year when it is almost over. */
+export function expectedHomeMatches(clubId: string, matches: Match[], date: string): number {
+  const own = matches.filter(
+    ({ status, homeClubId, awayClubId }) =>
+      status === 'scheduled' && (homeClubId === clubId || awayClubId === clubId),
+  )
+  return own.length < MIN_MATCHES_FOR_AVERAGE
+    ? USUAL_HOME_MATCHES
+    : homeMatchesPerWeek(clubId, own, date)
+}
+
 export function calculateWeeklyFinances(
   club: Club,
   players: Player[],
@@ -112,7 +146,7 @@ export function calculateWeeklyFinances(
 ): FinanceResult {
   const dateKey = options.date ?? new Date().toISOString()
   const date = Date.parse(dateKey)
-  const weeklyWages = players.reduce((sum, player) => sum + player.salary, 0)
+  const weeklyWages = players.reduce((sum, player) => sum + wagePaidBy(player, club.id), 0)
   const sponsorWeekly = club.finances.sponsors
     .filter((sponsor) => Date.parse(sponsor.contractUntil) >= date)
     .reduce((sum, sponsor) => sum + sponsor.value / 52, 0)

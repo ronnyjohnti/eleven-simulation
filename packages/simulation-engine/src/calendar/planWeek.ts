@@ -28,10 +28,18 @@ import {
 } from '../training'
 import { developPlayer } from '../training/development'
 import {
+  averageWeekResult,
   calculateWeeklyFinances,
   homeMatchesPerWeek,
 } from '../finance/calculator'
-import { getTransferBudgetYear, installmentYear } from '../transfer/budget'
+import { getTransferBudgetYear, installmentYear, nextTransferBudget } from '../transfer/budget'
+import {
+  isBorrowed,
+  loansInProgress,
+  payrollsByClub,
+  playersOnPayroll,
+} from '../transfer/loans'
+import { negotiationCurrency } from '../finance/currency'
 import { buyerAcceptsCounter } from '../transfer/negotiation'
 import { withMarketValue } from '../transfer/valuation'
 import { processTransferObligationsForDate } from '../transfer/obligations'
@@ -100,6 +108,7 @@ export interface WeekPatch {
   leavingStaffIds: string[]
 }
 
+const WEEKS_IN_YEAR = 52
 /** What a week without wages takes from the morale of each player. */
 const MORALE_LOST_WITHOUT_WAGES = 3
 /** Weekly cost of a balance below zero for the managed club, about 1% a month. */
@@ -188,13 +197,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   const homeMatchClubIds = homeClubIds(matchesToSimulate)
   const officialHomeClubIds = homeClubIds(matchesToSimulate.filter((match) => !isFriendly(match)))
 
-  const playersByClub = new Map<string, Player[]>()
-  for (const player of currentPlayersById.values()) {
-    if (!player.clubId) continue
-    const list = playersByClub.get(player.clubId) ?? []
-    list.push(player)
-    playersByClub.set(player.clubId, list)
-  }
+  const payrolls = payrollsByClub(currentPlayersById.values())
 
   const economy = economyContext(
     {
@@ -206,8 +209,22 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     snapshot.competitions,
     snapshot.clubs,
   )
+  const startsBudgetYear =
+    installmentYear({ dueDate: nextDate }) !== installmentYear({ dueDate: snapshot.currentDate })
+  /** Exactly what the screens promised for the instalments of the new year. */
+  const budgetOfNewYear = (club: Club) =>
+    nextTransferBudget(
+      club,
+      averageWeekResult({
+        club,
+        players: playersOnPayroll(snapshot.players, club.id),
+        matches: snapshot.matches,
+        date: snapshot.currentDate,
+        staffWages: getStaffWages(staff),
+      }) * WEEKS_IN_YEAR,
+    )
   const updatedClubsList = snapshot.clubs.map((snapshotClub) => {
-    const clubPlayers = playersByClub.get(snapshotClub.id) ?? []
+    const clubPlayers = payrolls.get(snapshotClub.id) ?? []
     const club =
       snapshotClub.finances.operatingRevenue === undefined
         ? startEconomy(
@@ -270,6 +287,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       finances: {
         ...club.finances,
         balance: financeResult.balance - overdraft,
+        ...(club.id === snapshot.playerClubId && startsBudgetYear
+          ? { transferBudget: budgetOfNewYear(snapshotClub) }
+          : {}),
         debts: hasDebtPlan ? amortizeDebts(club.finances.debts, nextDate) : club.finances.debts,
         weeklyWage: financeResult.weeklyWages,
         revenues,
@@ -293,10 +313,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   // 5. Expired Loan Deals
-  const acceptedOffers = snapshot.transferOffers.filter(
-    (offer) => offer.status === 'accepted' && offer.type === 'loan' && offer.loan,
+  const activeLoans = loansInProgress(
+    snapshot.transferOffers,
+    Array.from(currentPlayersById.values()),
   )
-  const activeLoans = acceptedOffers.map((offer) => offer.loan!)
   const loanResult = processExpiredLoans(
     activeLoans,
     Array.from(currentPlayersById.values()),
@@ -349,16 +369,19 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       actionRoute: `/game/finances?tab=${deal === 'broadcast' ? 'broadcast' : 'sponsors'}`,
     })
   }
-  if (loanResult.returnedLoanIds.length > 0) {
+  const ownReturns = loanResult.records.filter(({ fromClubId, toClubId }) =>
+    [fromClubId, toClubId].includes(snapshot.playerClubId),
+  ).length
+  if (ownReturns > 0) {
     inboxMessages.push({
-      id: `loan_return_${nextDate.slice(0, 10)}_${loanResult.returnedLoanIds.length}`,
+      id: `loan_return_${nextDate.slice(0, 10)}_${ownReturns}`,
       clubId: snapshot.playerClubId,
       date: nextDate,
       category: 'transfer',
       text: {
         title: localized('news.loanReturn.title'),
-        subtitle: localized('news.loanReturn.subtitle', { count: loanResult.returnedLoanIds.length }),
-        body: localized('news.loanReturn.body', { count: loanResult.returnedLoanIds.length }),
+        subtitle: localized('news.loanReturn.subtitle', { count: ownReturns }),
+        body: localized('news.loanReturn.body', { count: ownReturns }),
       },
       read: false,
     })
@@ -376,8 +399,21 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       })
       continue
     }
+    const negotiated = currentPlayersById.get(offer.playerId)
+    if (
+      isOpen &&
+      negotiated &&
+      (negotiated.clubId !== offer.toClubId || isBorrowed(negotiated))
+    ) {
+      transferOffersToPut.push({
+        ...offer,
+        status: 'rejected',
+        responseText: localized('transfers.reasons.playerUnavailable'),
+      })
+      continue
+    }
     if (offer.status === 'pending' && offer.responseDeadline) {
-      if (nextDateTime > new Date(offer.responseDeadline).getTime()) {
+      if (compareCareerDates(nextDate, offer.responseDeadline) > 0) {
         const expiredOffer: TransferOffer = {
           ...offer,
           status: 'rejected',
@@ -411,7 +447,10 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       const buyer = currentClubsById.get(offer.fromClubId)
       if (player && buyer && offer.status === 'countered') {
         const accepted = buyerAcceptsCounter(buyer, obligationResult.obligations, offer, player)
-        const fee = { money: offer.fee }
+        const fee = {
+          money: offer.fee,
+          currency: negotiationCurrency(buyer, currentClubsById.get(offer.toClubId)),
+        }
         const responseText = accepted
           ? localized('transfers.reasons.counterAccepted', { club: buyer.name, fee })
           : localized('transfers.reasons.counterRejected', { club: buyer.name })
@@ -515,7 +554,13 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
               : localized('news.offer.subtitle', {
                   from: fromName,
                   to: toName,
-                  fee: { money: offer.fee },
+                  fee: {
+                    money: offer.fee,
+                    currency: negotiationCurrency(
+                      currentClubsById.get(offer.fromClubId),
+                      currentClubsById.get(offer.toClubId),
+                    ),
+                  },
                 }),
         },
         read: false,

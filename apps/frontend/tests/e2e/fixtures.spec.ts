@@ -1,13 +1,12 @@
 import { test, expect } from '@playwright/test'
-import { createSave } from './helpers'
+import { advanceToMatch, createSave } from './helpers'
 
 test('calendar and competitions show the match just played, for any club', async ({ page }) => {
   test.setTimeout(90_000)
   await createSave(page)
 
   const advance = page.locator('.glow-action-btn')
-  await advance.click()
-  await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+  await advanceToMatch(page)
   const matchUrl = page.url()
   await advance.click() // Skip to full time
   await page.getByRole('button', { name: 'Delegar para o Assistente Técnico' }).click()
@@ -45,6 +44,8 @@ test('calendar and competitions show the match just played, for any club', async
   await opponent.click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(opponentName)
   await page.getByRole('tab', { name: 'Calendário' }).click()
+  // Shown as the manager left the other calendar
+  await page.getByRole('button', { name: 'Mês' }).click()
   await expect(page.locator('[data-day="2025-01-01"]')).toContainText(score)
 
   // From there straight to a third club: the screen must follow

@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed inset-0 z-50 bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto" @click.self="emit('close')">
+  <div class="fixed inset-0 z-50 bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-surface border border-outline-variant rounded-xl w-full max-w-4xl shadow-2xl flex flex-col my-auto max-h-[92vh] overflow-hidden">
       <!-- Modal Top Bar -->
       <header class="bg-surface-container-low px-4 sm:px-6 py-4 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
@@ -188,9 +188,9 @@
               @input="plan.useDefaultDownpayment"
             />
             <div class="flex justify-between text-[11px] font-data-mono text-outline">
-              <span>{{ dealMoney(counterRange.min) }}</span>
+              <span>{{ formatMoney(counterRange.min, dealCurrency) }}</span>
               <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.original', { value: dealMoney(incomingOffer?.fee ?? player.value) }) }}</span>
-              <span>{{ dealMoney(counterRange.max) }}</span>
+              <span>{{ formatMoney(counterRange.max, dealCurrency) }}</span>
             </div>
           </div>
 
@@ -340,9 +340,9 @@
                   @input="plan.useDefaultDownpayment"
                 />
                 <div class="flex justify-between text-[11px] font-data-mono text-outline">
-                  <span>{{ dealMoney(outgoingRange.min) }}</span>
+                  <span>{{ formatMoney(outgoingRange.min, dealCurrency) }}</span>
                   <span class="text-on-surface font-semibold">{{ t('transfers.negotiation.base', { value: dealMoney(player.value) }) }}</span>
-                  <span>{{ dealMoney(outgoingRange.max) }}</span>
+                  <span>{{ formatMoney(outgoingRange.max, dealCurrency) }}</span>
                 </div>
               </div>
 
@@ -476,7 +476,7 @@
               <div class="flex items-center justify-between">
                 <span class="text-label-xs uppercase text-outline">{{ t('transfers.salary') }} ({{ t('player.monthly') }})</span>
                 <span class="text-label-xs text-outline font-data-mono">
-                  {{ t('transfers.negotiation.currentSalary', { value: formatMoney(toMonthlyWage(player.salary)) }) }}
+                  {{ t('transfers.negotiation.currentSalary', { value: formatOriginalMoney(toMonthlyWage(player.salary), currencyOfClub(player.clubId)) }) }}
                 </span>
               </div>
               <div>
@@ -618,7 +618,7 @@ import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 import { toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
 import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
-import { formatMoney } from '@/utils/money'
+import { currencyOfClub, formatMoney, formatOriginalMoney } from '@/utils/money'
 
 const props = withDefaults(
   defineProps<{
@@ -677,7 +677,7 @@ const { t } = useI18n()
 
 /** Clubs of different currencies negotiate in euros; the wages are in the one of the buyer. */
 const dealCurrency = computed(() => negotiationCurrency(props.buyerClub, props.sellerClub))
-const dealMoney = (euros: number) => formatMoney(euros, dealCurrency.value)
+const dealMoney = (euros: number) => formatOriginalMoney(euros, dealCurrency.value)
 
 const isFree = computed(() => props.mode !== 'counter' && isFreeAgent(props.player))
 const freeAgentDemand = computed(() =>

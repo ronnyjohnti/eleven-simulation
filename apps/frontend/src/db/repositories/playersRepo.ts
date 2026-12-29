@@ -51,6 +51,13 @@ const playersRepo = {
     return t.where('clubId').equals(clubId).toArray()
   },
 
+  /** The squad and the players lent to other clubs, whose wages the club may still share. */
+  async getPayroll(clubId: string): Promise<Player[]> {
+    const t = table()
+    if (!t) return []
+    return t.where('clubId').equals(clubId).or('loan.loanedFromClubId').equals(clubId).toArray()
+  },
+
   async bulkPut(players: Player[]): Promise<void> {
     const t = table()
     if (!t) return

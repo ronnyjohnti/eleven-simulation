@@ -8,17 +8,23 @@
   >
     <thead>
       <tr>
-        <th>{{ t('scout.columns.player') }}</th>
-        <th class="text-right">{{ t('scout.columns.age') }}</th>
-        <th>{{ t('scout.columns.club') }}</th>
-        <th class="text-right">{{ t('scout.columns.value') }}</th>
-        <th class="text-right">{{ t('scout.columns.wage') }}</th>
+        <SortHeader
+          v-for="column in COLUMNS"
+          :key="column.key"
+          :column="column.key"
+          :sort="sort"
+          :class="column.align"
+          @toggle="sortBy"
+        >
+          {{ t(`scout.columns.${column.key}`) }}
+        </SortHeader>
         <th />
       </tr>
     </thead>
     <tbody>
-      <tr v-for="player in visible" :key="player.id">
-        <td><PlayerCell :player="player" /></td>
+      <tr v-for="player in page.items.value" :key="player.id">
+        <td><PlayerCell :player="player" :show-position="false" /></td>
+        <td><PositionBadge :position="primaryPosition(player)" size="sm" /></td>
         <td class="text-right font-data-mono">{{ player.age }}</td>
         <td>
           <RouterLink
@@ -35,7 +41,7 @@
           {{ formatMoney(player.value) }}
         </td>
         <td class="text-right font-data-mono whitespace-nowrap">
-          {{ formatMonthlyWage(player.salary) }}
+          {{ formatPlayerWage(player) }}
         </td>
         <td class="text-right">
           <span
@@ -58,30 +64,34 @@
       </tr>
     </tbody>
   </BaseTable>
-  <BaseButton
-    v-if="players.length > visible.length"
-    variant="ghost"
-    class="self-center"
-    @click="shown += PAGE"
-  >
-    {{ t('scout.showMore', { count: players.length - visible.length }) }}
-  </BaseButton>
+  <ShowMoreButton :list="page" />
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Player } from '@eleven/shared-types'
-import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTable from '@/components/base/BaseTable.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import PlayerCell from '@/components/app/PlayerCell.vue'
+import PositionBadge from '@/components/app/PositionBadge.vue'
 import RowButton from '@/components/app/RowButton.vue'
-import { formatMonthlyWage } from '@/utils/gameText'
+import ShowMoreButton from '@/components/app/ShowMoreButton.vue'
+import SortHeader from '@/components/app/SortHeader.vue'
+import { usePartialList } from '@/composables/usePartialList'
+import { useTableSort } from '@/composables/useTableSort'
+import { formatPlayerWage } from '@/utils/gameText'
 import { formatMoney } from '@/utils/money'
+import { positionRank, primaryPosition } from '@/utils/playerPositions'
 
-const PAGE = 25
+const COLUMNS = [
+  { key: 'player', align: '' },
+  { key: 'position', align: '' },
+  { key: 'age', align: 'text-right' },
+  { key: 'club', align: '' },
+  { key: 'value', align: 'text-right' },
+  { key: 'wage', align: 'text-right' },
+] as const
 
 const props = defineProps<{
   title: string
@@ -91,15 +101,31 @@ const props = defineProps<{
   reported: Set<string>
   busy: boolean
   emptyMessage: string
+  /** Name of the table, under which its order is remembered. */
+  name: string
+  /** The players come from the best choice to the worst. */
+  ranked?: boolean
 }>()
 defineEmits<{ observe: [player: Player] }>()
 
 const { t } = useI18n()
 
-const shown = ref(PAGE)
-const visible = computed(() => props.players.slice(0, shown.value))
-watch(
+const { sort, sortBy, sorted } = useTableSort(
   () => props.players,
-  () => (shown.value = PAGE),
+  {
+    received: () => 0,
+    player: (player) => player.name,
+    position: (player) => positionRank(primaryPosition(player)),
+    age: (player) => player.age,
+    club: (player) => props.clubs.get(player.clubId ?? '')?.shortName ?? '',
+    value: (player) => player.value,
+    wage: (player) => player.salary,
+  },
+  {
+    initial: { key: props.ranked ? 'received' : 'value', order: 'desc' },
+    remember: props.name,
+    ascendingFirst: ['position', 'age'],
+  },
 )
+const page = usePartialList(sorted)
 </script>

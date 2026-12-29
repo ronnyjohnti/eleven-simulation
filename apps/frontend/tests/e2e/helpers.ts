@@ -32,3 +32,31 @@ export async function openRealWorldInEditor(page: Page) {
   await page.getByRole('dialog').getByRole('button', { name: /^Mundo Real|Mundo Real Vem/ }).click()
   await expect(page.getByText(/ aberto: 274 clubes/)).toBeVisible({ timeout: 30_000 })
 }
+
+/** The time only passes after the offers in their last day have an answer. */
+export async function rejectWaitingOffers(page: Page) {
+  const banner = page.getByRole('alert').filter({ hasText: 'hourglass_bottom' })
+  if (!(await banner.isVisible())) return
+  await banner.getByRole('button').click()
+  const reject = page.getByRole('button', { name: /^(Recusar|Reject|Rechazar)$/ })
+  await expect(reject.first()).toBeVisible()
+  await expect(async () => {
+    if (await banner.isVisible()) await reject.first().click({ timeout: 1000 })
+    await expect(banner).toBeHidden({ timeout: 500 })
+  }).toPass({ timeout: 20_000 })
+}
+
+/** Passes the time until the next match, answering the offers that stop it on the way. */
+export async function advanceToMatch(page: Page) {
+  for (let stops = 0; stops < 5; stops++) {
+    const advance = page.locator('.glow-action-btn')
+    await expect(advance).toBeEnabled({ timeout: 30_000 })
+    await advance.click()
+    await expect(page).toHaveURL(/#\/game\/match\/|tab=incoming/, { timeout: 30_000 })
+    if (page.url().includes('/match/')) return
+    await rejectWaitingOffers(page)
+    // The address tells the next stop apart from this one
+    await page.goto('/#/game')
+    await expect(page.getByRole('button', { name: /^Recusar|^Reject|^Rechazar/ })).toHaveCount(0)
+  }
+}

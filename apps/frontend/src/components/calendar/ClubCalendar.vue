@@ -92,6 +92,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Match } from '@eleven/shared-types'
 import { isFriendly } from '@eleven/simulation-engine'
+import { useScreenState } from '@/composables/useScreenState'
 import { useClubCalendar } from '@/composables/useClubCalendar'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { isHomeClub } from '@/utils/fixtures'
@@ -115,9 +116,9 @@ const saveStore = useSaveStore()
 const { loading, clubs, competitionName, matches, season, seasons, seasonLabels, seasonCompetitions, roundLabel } =
   useClubCalendar(toRef(props, 'clubId'))
 
-const competitionId = ref('')
-const venue = ref<(typeof VENUES)[number]>('all')
-const layout = ref<(typeof LAYOUTS)[number]['id']>('month')
+const competitionId = useScreenState(`calendar.competition.${props.clubId}`, () => '')
+const venue = useScreenState<(typeof VENUES)[number]>('calendar.venue', () => 'all')
+const layout = useScreenState<(typeof LAYOUTS)[number]['id']>('calendar.layout', () => 'month')
 const selectedMatch = ref<Match | null>(null)
 
 const currentDate = computed(() => saveStore.currentSave?.currentDate ?? '')

@@ -8,6 +8,7 @@ import {
   getActiveClauses,
   leagueOfClub,
   MAX_FINANCE_ENTRIES_HISTORY,
+  playersOnPayroll,
   toCareerDateKey,
 } from '@eleven/simulation-engine'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -42,6 +43,7 @@ export function useClubFinances() {
   const date = computed(() => toCareerDateKey(saveStore.currentSave?.currentDate ?? new Date().toISOString()))
   const club = computed(() => financeStore.club)
   const squad = computed(() => allPlayers.value.filter((player) => player.clubId === clubId.value))
+  const payroll = computed(() => playersOnPayroll(allPlayers.value, clubId.value))
   const clubNames = computed(() => new Map(clubs.value.map((item) => [item.id, item.name])))
   const playerNames = computed(() => new Map(allPlayers.value.map((item) => [item.id, item.name])))
   const entries = computed(() => completeEntries(financeStore.entries, MAX_FINANCE_ENTRIES_HISTORY))
@@ -50,7 +52,7 @@ export function useClubFinances() {
     club.value
       ? projectFinances({
           club: club.value,
-          players: squad.value,
+          players: payroll.value,
           matches: calendarStore.upcomingMatches,
           obligations: financeStore.obligations,
           staffWages: staffStore.wages,
@@ -174,6 +176,7 @@ export function useClubFinances() {
     date,
     club,
     squad,
+    payroll,
     clubNames,
     playerNames,
     entries,

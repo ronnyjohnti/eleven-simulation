@@ -46,7 +46,8 @@ import { buildClubEntity } from '@/services/club-entity'
 import { createCareerWorld } from '@/services/career-competitions'
 import { fetchExchangeRates } from '@/services/exchange-rates'
 import { withTitleType } from '@/utils/titles'
-import { setMoneyContext } from '@/utils/money'
+import { recordLoansOnPlayers } from '@/services/older-loans'
+import { setClubCurrencies, setMoneyContext } from '@/utils/money'
 import { updateCupWorld } from '@/services/cup-world'
 import { importSaveFile } from '@/services/save-file'
 import type { SaveDatabase } from '@/db/saveDatabase'
@@ -162,9 +163,11 @@ async function normalizeSaveWorld(db: SaveDatabase, save: Save): Promise<void> {
       db.matches,
       db.venues,
       db.match_reports,
+      db.transfer_offers,
     ],
     async () => {
       await countOlderBenchEntries(db)
+      await recordLoansOnPlayers(db, save.currentDate)
       await updateSaveWorld(db, save)
     },
   )
@@ -394,6 +397,7 @@ export const useSaveStore = defineStore('save', () => {
     await savesRepo.create(save)
     currentSave.value = save
     playerClub.value = playerClubObj
+    setClubCurrencies(worldClubs)
     await listSaves()
   }
 
@@ -418,6 +422,7 @@ export const useSaveStore = defineStore('save', () => {
       if (adb) {
         const saveDb = adb as SaveDatabase
         await normalizeSaveWorld(saveDb, save)
+        setClubCurrencies(await saveDb.clubs.toArray())
         playerClub.value = (await saveDb.clubs.get(save.playerClubId)) ?? null
       }
     }
@@ -457,6 +462,7 @@ export const useSaveStore = defineStore('save', () => {
         if (adb) {
           const saveDb = adb as SaveDatabase
           await normalizeSaveWorld(saveDb, save)
+          setClubCurrencies(await saveDb.clubs.toArray())
           playerClub.value = (await saveDb.clubs.get(save.playerClubId)) ?? null
         }
       }

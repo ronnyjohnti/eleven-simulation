@@ -36,7 +36,7 @@
           {{
             t('finances.stadiums.tenant', {
               club: tenant.club.name,
-              value: formatMoney(venueRent(item.venue)),
+              value: formatMoney(tenantRent(tenant.club, item.venue)),
             })
           }}
         </span>
@@ -74,6 +74,9 @@
           {{ t('finances.stadiums.nobody') }}
         </span>
       </div>
+      <p v-if="item.tenants.length > 0" class="text-xs text-on-surface-variant">
+        {{ t('finances.stadiums.rentHint') }}
+      </p>
     </article>
 
     <div v-if="forRent.length" class="flex flex-col gap-2 pt-2">
@@ -104,6 +107,7 @@ import {
   isVenueOf,
   mayUseVenue,
   seatUpkeep,
+  tenantRent,
   venueGain,
   venueRent,
 } from '@eleven/simulation-engine'

@@ -1263,6 +1263,7 @@ const esES: TranslationSchema = {
       advice: 'Reduce el pago inicial o pasa cuotas a otro año: cada una cuenta solo en el año en que vence.',
       ofYear: 'de {total} para {year}',
       later: '{year}: {available} disponibles',
+      laterHint: 'El presupuesto actual más el resultado de un año, si las semanas siguen como la media prevista.',
     },
     windowBudget: 'Presupuesto de Fichajes',
     windowCash: 'Saldo Neto en Caja',
@@ -1337,7 +1338,12 @@ const esES: TranslationSchema = {
     counterDispatched: '¡Contraoferta enviada al club! Respuesta prevista entre 1h y 3 días.',
     offerDispatched: '¡Oferta enviada al club! Respuesta prevista entre 1h y 3 días.',
     patienceDays: 'Paciencia',
-    expiresInDays: 'Expira en {days} días',
+    expiresInDays: 'Último día para responder | Expira en 1 día | Expira en {days} días',
+    deadline: {
+      message:
+        'Una oferta está en su último día. El tiempo solo avanza después de su respuesta. | {count} ofertas están en su último día. El tiempo solo avanza después de sus respuestas.',
+      open: 'Ver ofertas',
+    },
     patienceExpired: 'Expirada por plazo',
     counterFeeLabel: 'Valor Total Exigido',
     counterDifference: '{diff}% respecto a la oferta original',
@@ -1350,6 +1356,8 @@ const esES: TranslationSchema = {
       allPositions: 'Todas',
       club: 'Club',
       allClubs: 'Todos',
+      value: 'Valor ({currency} M)',
+      wage: 'Salario por mes ({currency} mil)',
       minAge: 'Edad mín.',
       maxAge: 'Edad máx.',
       minOvr: 'OVR mín.',
@@ -1423,6 +1431,7 @@ const esES: TranslationSchema = {
     reasons: {
       retired: 'El jugador se ha retirado',
       contractEnded: 'El contrato del jugador terminó',
+      playerUnavailable: 'El jugador ya no está en el club que recibió la oferta',
       expired:
         'Oferta cancelada: el club comprador perdió la paciencia por la demora en responder.',
       counterAccepted: '¡{club} aceptó tu contraoferta de {fee}!',
@@ -1489,6 +1498,7 @@ const esES: TranslationSchema = {
       tenant: '{club} juega aquí y paga {value} al año',
       endRent: 'Terminar alquiler',
       rentPerYear: 'Alquiler por año',
+      rentHint: 'El nuevo precio vale para los próximos contratos. Quien ya juega aquí sigue pagando lo acordado.',
       rentTo: 'Alquilar a {club}',
       nobody: 'Ningún club se interesa por este precio.',
       rentAnother: 'Jugar en otro estadio',
@@ -1720,11 +1730,11 @@ const esES: TranslationSchema = {
         attack: 'Ataque',
       },
       players: 'Salarios de la plantilla ({count})',
-      sortBy: 'Ordenar por',
-      sort: {
-        salary: 'Mayor salario',
-        contract: 'Fin de contrato',
+      loans: {
+        lentTo: 'Cedido al {club}',
+        borrowedFrom: 'Cedido por el {club}',
       },
+      partOf: '{share}% de {value}',
       player: 'Jugador',
       share: 'Del total',
       contract: 'Contrato hasta',
@@ -1865,13 +1875,7 @@ const esES: TranslationSchema = {
       age: 'Edad',
       fitness: 'Condición: hoy → próxima semana',
       trend: 'Tendencia',
-      sortBy: 'Ordenar por',
-      sort: {
-        trend: 'Los que más evolucionan',
-        fitness: 'Más cansados',
-        position: 'Posición',
-        age: 'Más jóvenes',
-      },
+      position: 'Posición',
     },
     trends: {
       fast: 'Evoluciona rápido',
@@ -1912,6 +1916,7 @@ const esES: TranslationSchema = {
     },
     columns: {
       player: 'Jugador',
+      position: 'Posición',
       age: 'Edad',
       club: 'Club',
       value: 'Valor',
@@ -3146,6 +3151,7 @@ const esES: TranslationSchema = {
     transferBanFifa: 'Inscripción bloqueada: la FIFA prohibió fichar al club.',
     transferBanFederation: 'Inscripción bloqueada: la federación nacional prohibió fichar al club.',
     releaseOnLoan: 'El jugador está cedido y solo el club propietario puede despedirlo.',
+    renewOnLoan: 'El jugador está cedido y solo el club propietario puede renovar su contrato.',
     partiesUnavailable: 'El jugador o uno de los clubes ya no está disponible.',
     transferBudget:
       '{club} tiene {available} de presupuesto para fichajes en {year}, y la oferta pide {required}.',
@@ -3161,6 +3167,7 @@ const esES: TranslationSchema = {
     patchImage: 'No se pudo leer la imagen {file}. Intenta exportar de nuevo.',
     counterUnanswered: 'El club aún no respondió a su contraoferta.',
     listOnLoan: 'Un jugador cedido a su club no se puede negociar.',
+    sellOnLoan: 'Un jugador cedido a su club no se puede vender.',
     stadiumNotOwned: 'El club no es dueño de este estadio.',
   },
 

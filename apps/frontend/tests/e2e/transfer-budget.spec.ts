@@ -15,7 +15,9 @@ async function setBudget(page: Page, transferBudget: number) {
         const request = clubs.get('flamengo')
         request.onsuccess = () => {
           const club = request.result
-          clubs.put({ ...club, finances: { ...club.finances, transferBudget: budget } })
+          // With a profit, which adds to the budget of the next year
+          const finances = { ...club.finances, transferBudget: budget, operatingRevenue: 9_000_000 }
+          clubs.put({ ...club, finances })
         }
         await new Promise<void>((resolve) => (transaction.oncomplete = () => resolve()))
       }
@@ -31,6 +33,7 @@ test('transfers: instalments of another year leave this year budget alone', asyn
   await page.reload()
   await expect(page.getByText('de R$ 235.9M para 2025')).toBeVisible()
 
+  await page.getByPlaceholder('Buscar').first().fill('Vinícius Alves')
   // A R$ 211.1M player of a club that sells above the market value
   await page
     .getByRole('row', { name: /Vinícius Alves.*R\$ 211\.1M/ })

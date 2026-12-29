@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import JSZip from 'jszip'
 import { expect, test, type Page } from '@playwright/test'
-import { createSave, finishMatch, openRealWorldInEditor } from './helpers'
+import { advanceToMatch, createSave, finishMatch, openRealWorldInEditor } from './helpers'
 
 const shot = async (page: Page, name: string) => {
   if (process.env['SHOTS']) {
@@ -114,8 +114,7 @@ test('a cup with groups made in the editor is played by a career', async ({ page
     await expect(advance).toBeEnabled({ timeout: 30_000 })
     const isPending = await advance.getByText('Próximo jogo da semana').isVisible()
     if (match > 0 && !isPending) break
-    await advance.click()
-    await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+    await advanceToMatch(page)
     await finishMatch(page)
   }
   await page.goto('/#/game/finances')

@@ -1,11 +1,14 @@
 import {
   LocalizedError,
   WEEKS_TO_LATE_WAGES,
+  advanceDateByDaysUtc,
+  compareCareerDates,
   competitionsToRenew,
   createLiveMatch,
   currentSeasonCompetitions,
   localized,
   matchesByCompetition,
+  offersForClub,
   planSeasonRollover,
   planWeek,
   pressTopicOf,
@@ -28,6 +31,8 @@ export interface WeekOutcome {
   nextDate?: string
   /** Season of the manager's league that ended, which he sees before the next one begins. */
   season?: SeasonSnapshot
+  /** The time does not pass before the manager answers these offers, whose last day is today. */
+  offersToAnswer?: string[]
   /** How the manager stands now; with a dismissal, the week does not pass. */
   manager?: ManagerStatus
 }
@@ -127,6 +132,12 @@ async function playWeek(
   olderSetup: string | null,
 ): Promise<WeekOutcome> {
   const { trainingPlan } = world
+  const nextDate = advanceDateByDaysUtc(save.currentDate, 7)
+  const offersToAnswer = offersForClub(world.offers, world.players, save.playerClubId).filter(
+    ({ responseDeadline }) =>
+      responseDeadline && compareCareerDates(nextDate, responseDeadline) > 0,
+  )
+  if (offersToAnswer.length > 0) return { offersToAnswer: offersToAnswer.map(({ id }) => id) }
   const review = reviewManagerWeek({
     saveId: save.id,
     date: save.currentDate,

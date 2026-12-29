@@ -1,7 +1,7 @@
 <template>
   <div
     class="fixed inset-0 bg-surface-container-lowest/80 backdrop-blur-md z-50 flex justify-end"
-    @click.self="emit('close')"
+    @mousedown.self="emit('close')"
   >
     <div
       class="w-full max-w-4xl h-full bg-surface-container-low border-l border-outline-variant/20 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto"

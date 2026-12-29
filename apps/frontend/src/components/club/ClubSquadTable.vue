@@ -42,7 +42,7 @@
         <td class="text-center font-data-mono font-bold">{{ calculatePlayerOverall(player) }}</td>
         <td class="text-right font-data-mono whitespace-nowrap">{{ formatMoney(player.value) }}</td>
         <td class="text-right font-data-mono whitespace-nowrap">
-          {{ formatMonthlyWage(player.salary) }}
+          {{ formatPlayerWage(player) }}
         </td>
         <td class="whitespace-nowrap">{{ formatMonthYear(player.contractUntil, locale) }}</td>
         <td class="text-center font-data-mono"><AppearancesCell :totals="statsOf(player)" /></td>
@@ -71,7 +71,7 @@ import RatingBadge from '@/components/app/RatingBadge.vue'
 import SortHeader from '@/components/app/SortHeader.vue'
 import { useSquadSort } from '@/composables/useSquadSort'
 import { formatMonthYear } from '@/utils/formatters'
-import { formatMonthlyWage } from '@/utils/gameText'
+import { formatPlayerWage } from '@/utils/gameText'
 import { formatMoney } from '@/utils/money'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 
@@ -94,7 +94,7 @@ const props = defineProps<{ players: Player[] }>()
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const { sort, sortBy, sorted, statsOf } = useSquadSort(() => props.players)
+const { sort, sortBy, sorted, statsOf } = useSquadSort(() => props.players, 'club')
 
 /** The name is a link of its own, which may be opened in another tab. */
 function openPlayer(event: MouseEvent, id: string) {

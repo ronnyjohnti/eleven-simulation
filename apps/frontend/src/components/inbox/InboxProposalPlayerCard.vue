@@ -20,7 +20,7 @@ import type { Player } from '@eleven/shared-types'
 import PlayerCell from '@/components/app/PlayerCell.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { formatMonthYear } from '@/utils/formatters'
-import { formatMonthlyWage } from '@/utils/gameText'
+import { formatPlayerWage } from '@/utils/gameText'
 import { formatMoney } from '@/utils/money'
 
 const props = defineProps<{ player: Player; seasonLabel: string }>()
@@ -29,7 +29,7 @@ const { t, locale } = useI18n()
 
 const facts = computed(() => [
   { label: t('inbox.playerCard.marketValue'), value: formatMoney(props.player.value) },
-  { label: t('inbox.playerCard.currentSalary'), value: formatMonthlyWage(props.player.salary) },
+  { label: t('inbox.playerCard.currentSalary'), value: formatPlayerWage(props.player) },
   {
     label: t('inbox.playerCard.contractUntil'),
     value: formatMonthYear(props.player.contractUntil, locale.value),

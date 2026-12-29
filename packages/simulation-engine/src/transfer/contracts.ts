@@ -143,8 +143,11 @@ export function processExpiredLoans(
     const borrowingClub = clubMap.get(loan.toClubId)
     if (!player || !parentClub || !borrowingClub) continue
     if (player.clubId !== borrowingClub.id) continue
+    // The same club may borrow him again: only the loan in progress sends him back
+    if (player.loan && compareCareerDates(player.loan.loanUntil, loan.endDate) !== 0) continue
 
     player.clubId = parentClub.id
+    delete player.loan
     borrowingClub.playerIds = borrowingClub.playerIds.filter((id) => id !== player.id)
     if (!parentClub.playerIds.includes(player.id)) {
       parentClub.playerIds.push(player.id)

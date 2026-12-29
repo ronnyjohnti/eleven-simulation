@@ -39,6 +39,7 @@
     <!-- What the manager changed while the week runs would be lost when it is saved -->
     <main class="lg:pl-64 pt-16 min-h-screen" :inert="isBusy">
       <div class="max-w-[1600px] mx-auto p-4 lg:p-6">
+        <OfferDeadlineBanner @open="openIncomingOffers" />
         <RouterView v-slot="{ Component }">
           <transition name="fade" mode="out-in">
             <component :is="Component" />
@@ -64,6 +65,7 @@ import competitionsRepo from '@/db/repositories/competitionsRepo'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import { calculateStandings } from '@eleven/simulation-engine'
+import OfferDeadlineBanner from '@/components/app/OfferDeadlineBanner.vue'
 import Sidebar from '@/components/app/Sidebar.vue'
 import TopHeader from '@/components/app/TopHeader.vue'
 import { errorText } from '@/utils/gameText'
@@ -184,6 +186,8 @@ function goToSaves() {
 
 const openOffers = () => router.push({ name: 'history', query: { tab: 'jobs' } })
 
+const openIncomingOffers = () => router.push({ name: 'transfers', query: { tab: 'incoming' } })
+
 /** Lets the time pass and takes the manager to what stopped it. */
 async function passTime(advance: () => Promise<string | null>) {
   try {
@@ -191,7 +195,11 @@ async function passTime(advance: () => Promise<string | null>) {
     const liveMatchId = await advance()
     guide.complete('advance')
     if (saveStore.currentSave?.manager?.dismissal) await openOffers()
-    else if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history' })
+    else if (saveStore.currentSave?.seasons.length !== seasons) await router.push({ name: 'history', query: { tab: 'career' } })
+    if (calendarStore.offersToAnswer.length > 0) {
+      await transferStore.loadTransferData(saveStore.currentSave?.playerClubId ?? '')
+      await openIncomingOffers()
+    }
     if (liveMatchId) {
       liveMatch.prepareMatch()
       await router.push({ name: 'match', params: { id: liveMatchId } })

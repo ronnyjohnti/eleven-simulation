@@ -78,15 +78,17 @@
       </select>
 
       <!-- Club -->
-      <select
-        :value="filters.clubId"
-        class="bg-surface-container border border-outline-variant text-body-sm text-on-surface rounded-lg px-2.5 py-1.5 focus:border-primary focus:outline-none max-w-[180px] truncate"
-        @change="updateField('clubId', ($event.target as HTMLSelectElement).value)"
-      >
-        <option value="">{{ t('transfers.filters.club') }}: {{ t('transfers.filters.allClubs') }}</option>
-        <option :value="FREE_AGENTS">{{ t('player.freeAgent') }}</option>
-        <option v-for="c in clubs" :key="c.id" :value="c.id">{{ c.name }}</option>
-      </select>
+      <div class="w-56">
+        <ClubSelect
+          :model-value="filters.clubId"
+          :label="t('transfers.filters.club')"
+          :clubs="clubs"
+          :others="[{ id: FREE_AGENTS, name: t('player.freeAgent') }]"
+          :placeholder="`${t('transfers.filters.club')}: ${t('transfers.filters.allClubs')}`"
+          :clear-label="t('transfers.filters.allClubs')"
+          @update:model-value="updateField('clubId', $event)"
+        />
+      </div>
 
       <!-- Age range -->
       <div class="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-lg border border-outline-variant">
@@ -136,6 +138,23 @@
         />
       </div>
 
+      <AmountRangeFilter
+        :label="t('transfers.filters.value', { currency: currencySymbol(displayCurrency) })"
+        :min="filters.minValue"
+        :max="filters.maxValue"
+        :unit="1_000_000"
+        @update:min="updateField('minValue', $event)"
+        @update:max="updateField('maxValue', $event)"
+      />
+      <AmountRangeFilter
+        :label="t('transfers.filters.wage', { currency: currencySymbol(displayCurrency) })"
+        :min="filters.minWage"
+        :max="filters.maxWage"
+        :unit="1_000"
+        @update:min="updateField('minWage', $event)"
+        @update:max="updateField('maxWage', $event)"
+      />
+
       <!-- Reset button -->
       <button
         v-if="hasActiveFilters"
@@ -154,6 +173,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, PositionCode } from '@eleven/shared-types'
+import ClubSelect from '@/components/app/ClubSelect.vue'
+import { currencySymbol, displayCurrency } from '@/utils/money'
+import AmountRangeFilter from './AmountRangeFilter.vue'
 import { FREE_AGENTS, type TransferMarketFilters } from '@/utils/transferMarketFilters'
 
 const props = defineProps<{
@@ -208,7 +230,7 @@ function updateField<K extends keyof TransferMarketFilters>(key: K, value: Trans
   })
 }
 
-function updateNumericField(key: 'minAge' | 'maxAge' | 'minOvr' | 'maxOvr' | 'minValue' | 'maxValue', str: string): void {
+function updateNumericField(key: 'minAge' | 'maxAge' | 'minOvr' | 'maxOvr', str: string): void {
   const val = str.trim() === '' ? null : Number(str)
   updateField(key, val)
 }

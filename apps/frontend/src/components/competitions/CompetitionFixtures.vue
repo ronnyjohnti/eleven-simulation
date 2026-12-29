@@ -57,9 +57,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Match } from '@eleven/shared-types'
+import { useScreenState } from '@/composables/useScreenState'
+import { useSaveStore } from '@/stores/useSaveStore'
 import FixtureRow from '@/components/fixtures/FixtureRow.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { currentStepIndex, matchSteps, sortByDate, type MatchStep } from '@/utils/fixtures'
@@ -76,8 +78,11 @@ defineEmits<{ select: [match: Match] }>()
 
 const { t, locale } = useI18n()
 
-/** Position of the round picked by the user; until then, the one being played. */
-const selected = ref<number | null>(null)
+/** Position of the round picked by the user; until then, or in another week, the one being played. */
+const selected = useScreenState<number | null>(
+  `fixtures.${props.matches[0]?.competitionId}.${useSaveStore().currentSave?.currentDate}`,
+  () => null,
+)
 
 const steps = computed(() => matchSteps(props.matches))
 const index = computed(() => selected.value ?? currentStepIndex(steps.value))

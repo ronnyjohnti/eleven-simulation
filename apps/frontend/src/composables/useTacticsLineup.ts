@@ -1,5 +1,6 @@
 import { DEFAULT_FORMATION, isForeigner, LocalizedError, localized } from '@eleven/simulation-engine'
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
+import { useScreenState } from './useScreenState'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTacticsStore } from '@/stores/useTacticsStore'
@@ -40,6 +41,8 @@ export type RosterSortKey =
   | 'passing'
   | 'defending'
 
+const HOVER_DELAY_MS = 400
+
 export function useTacticsLineup() {
   const { t } = useI18n()
   const saveStore = useSaveStore()
@@ -52,8 +55,8 @@ export function useTacticsLineup() {
   const statusMessage = ref('')
   const loadError = ref('')
   const positionMenu = ref<TacticsContextMenu | null>(null)
-  const rosterSortKey = ref<RosterSortKey>('overall')
-  const rosterSortDirection = ref<'asc' | 'desc'>('desc')
+  const rosterSortKey = useScreenState<RosterSortKey>('tactics.sortKey', () => 'overall')
+  const rosterSortDirection = useScreenState<'asc' | 'desc'>('tactics.sortDirection', () => 'desc')
   const inspectedPlayerState = ref<{
     playerId: string
     x: number
@@ -565,18 +568,27 @@ export function useTacticsLineup() {
     handlePlayerDrop({ playerId: currentId, slot })
   }
 
+  /** The mouse only passing over a player does not open his card. */
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(() => clearTimeout(hoverTimer))
+
   function handleHoverPlayer(payload: { playerId: string; x: number; y: number }): void {
+    clearTimeout(hoverTimer)
     if (inspectedPlayerState.value?.pinned) return
-    inspectedPlayerState.value = { ...payload, pinned: false }
+    hoverTimer = setTimeout(() => {
+      inspectedPlayerState.value = { ...payload, pinned: false }
+    }, HOVER_DELAY_MS)
   }
 
   function handleLeavePlayer(): void {
+    clearTimeout(hoverTimer)
     if (inspectedPlayerState.value && !inspectedPlayerState.value.pinned) {
       inspectedPlayerState.value = null
     }
   }
 
   function handleInspectPlayer(payload: { playerId: string; x: number; y: number }): void {
+    clearTimeout(hoverTimer)
     if (
       inspectedPlayerState.value?.pinned &&
       inspectedPlayerState.value.playerId === payload.playerId

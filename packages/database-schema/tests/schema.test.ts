@@ -63,7 +63,7 @@ describe('database-schema', () => {
 
     const upgradedDb = bindSchema(new Dexie(legacyName))
     await upgradedDb.open()
-    expect(upgradedDb.verno).toBe(8)
+    expect(upgradedDb.verno).toBe(9)
     expect(await upgradedDb.table('clubs').get('flamengo')).toMatchObject({ id: 'flamengo' })
 
     await upgradedDb.table('transfer_watchlist').put({

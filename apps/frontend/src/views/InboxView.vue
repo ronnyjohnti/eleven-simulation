@@ -77,6 +77,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useScreenState } from '@/composables/useScreenState'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCurrentSeasonLabel } from '@/composables/useCurrentSeasonLabel'
 import { useTransferStore } from '@/stores/useTransferStore'
@@ -109,8 +110,8 @@ const transferStore = useTransferStore()
 const messages = ref<InboxMessage[]>([])
 const squad = ref<Player[]>([])
 const clubMap = ref<Record<string, Club>>({})
-const selectedCategory = ref<'all' | InboxCategory>('all')
-const searchQuery = ref('')
+const selectedCategory = useScreenState<'all' | InboxCategory>('inbox.category', () => 'all')
+const searchQuery = useScreenState('inbox.search', () => '')
 const activeMessage = ref<InboxMessage | null>(null)
 
 const isNegotiationOpen = ref(false)

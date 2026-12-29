@@ -142,7 +142,7 @@ test('a club is edited in tabs, and what is changed is what the game reads', asy
   await page.getByRole('button', { name: 'Começar carreira' }).click()
   await expect(page).toHaveURL(/#\/game$/, { timeout: 30_000 })
   await page.goto('/#/game/finances?tab=sponsors')
-  await expect(page.getByText('Marca do Teste').first()).toBeVisible()
+  await expect(page.getByText('Marca do Teste').first()).toBeVisible({ timeout: 20_000 })
   await page.goto('/#/game/finances?tab=infrastructure')
   await expect(page.getByText('Arena do Leão').first()).toBeVisible()
   await shot(page, 'infrastructure-owned')

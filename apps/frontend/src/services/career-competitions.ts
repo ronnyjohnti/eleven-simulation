@@ -28,6 +28,7 @@ import {
   seasonStart,
   startEconomy,
   withOwnVenues,
+  payrollsByClub,
   withVenues,
   withExchangeRate,
 } from '@eleven/simulation-engine'
@@ -198,17 +199,11 @@ export function createCareerWorld(input: CareerWorldInput): CareerWorld {
     played.competitions,
     played.clubs,
   )
-  const squads = new Map<string, Player[]>()
-  for (const player of played.players) {
-    if (!player.clubId) continue
-    const squad = squads.get(player.clubId)
-    if (squad) squad.push(player)
-    else squads.set(player.clubId, [player])
-  }
+  const payrolls = payrollsByClub(played.players)
   const opened = played.clubs.map((club) =>
     startEconomy(
       club,
-      squads.get(club.id) ?? [],
+      payrolls.get(club.id) ?? [],
       homeMatchesPerWeek(club.id, played.matches, startDate),
       context,
     ),

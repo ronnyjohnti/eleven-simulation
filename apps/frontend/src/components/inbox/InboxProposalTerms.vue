@@ -27,7 +27,7 @@ import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { formatMonthYear } from '@/utils/formatters'
 import { offerBonuses } from '@/utils/transferTerms'
-import { formatMoney } from '@/utils/money'
+import { formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   offer: TransferOffer
@@ -42,7 +42,7 @@ const { t, locale } = useI18n()
 
 const terms = computed(() => (props.original && props.offer.originalTerms) || props.offer)
 const headline = computed(() =>
-  props.offer.type === 'loan' ? t('transfers.types.loan') : formatMoney(terms.value.fee, props.currency),
+  props.offer.type === 'loan' ? t('transfers.types.loan') : formatOriginalMoney(terms.value.fee, props.currency),
 )
 
 const loanRows = computed(() => {
@@ -74,20 +74,20 @@ const saleRows = computed(() => {
           {
             icon: 'payments',
             label: t('inbox.financialBreakdown.upfront'),
-            value: formatMoney(schedule[0]?.amount ?? terms.value.fee, props.currency),
+            value: formatOriginalMoney(schedule[0]?.amount ?? terms.value.fee, props.currency),
           },
         ]
       : []),
     ...later.map((installment, index) => ({
       icon: 'event',
       label: t('inbox.financialBreakdown.installment', { number: index + 1 }),
-      value: `${formatMoney(installment.amount, props.currency)} • ${formatMonthYear(installment.dueDate, locale.value)}`,
+      value: `${formatOriginalMoney(installment.amount, props.currency)} • ${formatMonthYear(installment.dueDate, locale.value)}`,
     })),
     ...(bonuses.length > 0
       ? bonuses.map((bonus) => ({
           icon: 'military_tech',
           label: t(`inbox.financialBreakdown.bonuses.${bonus.id}`),
-          value: formatMoney(bonus.value, props.currency),
+          value: formatOriginalMoney(bonus.value, props.currency),
         }))
       : [
           {

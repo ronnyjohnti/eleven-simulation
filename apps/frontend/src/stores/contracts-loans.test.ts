@@ -3,9 +3,11 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Club, Player, Save, TransferOffer } from '@eleven/shared-types'
+import type { SaveDatabase } from '@/db/saveDatabase'
 import { useActiveDb } from '@/composables/useActiveDb'
 import { useSaveStore } from './useSaveStore'
 import { useTransferStore } from './useTransferStore'
+import { recordLoansOnPlayers } from '@/services/older-loans'
 import savesRepo from '@/db/applicationRepos/savesRepo'
 
 vi.hoisted(() => {
@@ -237,7 +239,25 @@ describe('contracts & loans store flows', () => {
     }
     await db.table('players').update('p_loan', { clubId: 'user_club' })
     await db.table('transfer_offers').put({ ...loan, type: 'loan', status: 'accepted', loan })
+    // As in the careers in which only the deal knew about the loan
+    await recordLoansOnPlayers(db as SaveDatabase, '2026-05-10')
     await expect(useTransferStore().releaseClubPlayer('p_loan')).rejects.toThrow()
+    await db.table('transfer_offers').put({
+      id: 'sale',
+      playerId: 'p_loan',
+      fromClubId: 'ai_club',
+      toClubId: 'user_club',
+      type: 'permanent',
+      fee: 100_000,
+      salary: 20_000,
+      contractYears: 2,
+      status: 'pending',
+      date: '2026-01-10',
+    })
+    await useTransferStore().loadTransferData('user_club')
+    await expect(useTransferStore().acceptOffer('sale')).rejects.toMatchObject({
+      text: { key: 'errors.sellOnLoan' },
+    })
     expect((await db.table<Player>('players').get('p_loan'))?.clubId).toBe('user_club')
   })
 
@@ -273,6 +293,7 @@ describe('contracts & loans store flows', () => {
     const userClub = await db.table<Club>('clubs').get('user_club')
     const aiClub = await db.table<Club>('clubs').get('ai_club')
     expect(loanedPlayer?.clubId).toBe('user_club')
+    expect(loanedPlayer?.loan).toMatchObject({ loanedFromClubId: 'ai_club', wageSharePercentage: 100 })
     expect(userClub?.playerIds).toContain('p_loan')
     expect(aiClub?.playerIds).not.toContain('p_loan')
 
@@ -284,6 +305,7 @@ describe('contracts & loans store flows', () => {
     const userClubAfter = await db.table<Club>('clubs').get('user_club')
     const aiClubAfter = await db.table<Club>('clubs').get('ai_club')
     expect(returnedPlayer?.clubId).toBe('ai_club')
+    expect(returnedPlayer?.loan).toBeUndefined()
     expect(userClubAfter?.playerIds).not.toContain('p_loan')
     expect(aiClubAfter?.playerIds).toContain('p_loan')
   })

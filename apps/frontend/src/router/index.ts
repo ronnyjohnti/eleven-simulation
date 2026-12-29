@@ -1,5 +1,12 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { forgetScreenStates } from '@/composables/useScreenState'
+import {
+  forgetScreens,
+  isGameScreen,
+  rememberedQuery,
+  rememberScreen,
+} from '@/utils/screenMemory'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -128,4 +135,15 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHashHistory(),
   routes,
+})
+
+// Coming back to a screen shows it as it was left, with the same tab and filters
+router.beforeEach((to, from) => {
+  const query = isGameScreen(to.path) ? rememberedQuery(to, from) : undefined
+  return query ? { path: to.path, query, hash: to.hash } : undefined
+})
+router.afterEach((to) => {
+  if (isGameScreen(to.path)) return rememberScreen(to)
+  forgetScreens()
+  forgetScreenStates()
 })

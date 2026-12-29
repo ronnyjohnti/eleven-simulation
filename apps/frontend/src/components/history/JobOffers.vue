@@ -71,7 +71,7 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
 import { translate } from '@/utils/gameText'
-import { formatMoney } from '@/utils/money'
+import { formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   offers: ManagerJobOffer[]
@@ -86,7 +86,7 @@ const { t } = useI18n()
 
 /** In the currency that the new club uses. */
 const budgetOf = ({ clubId, budget }: ManagerJobOffer) =>
-  formatMoney(budget, currencyOfCountry(props.clubs.get(clubId)?.countryCode))
+  formatOriginalMoney(budget, currencyOfCountry(props.clubs.get(clubId)?.countryCode))
 
 const chosen = ref<ManagerJobOffer | null>(null)
 watch(

@@ -92,7 +92,7 @@
           {{
             isLoan
               ? t('inbox.actions.acceptLoan')
-              : t('inbox.actions.acceptOffer', { amount: formatMoney(transferOffer.fee, currency) })
+              : t('inbox.actions.acceptOffer', { amount: formatOriginalMoney(transferOffer.fee, currency) })
           }}
         </BaseButton>
       </div>
@@ -114,7 +114,7 @@ import InboxProposalStatus from './InboxProposalStatus.vue'
 import InboxProposalTerms from './InboxProposalTerms.vue'
 import { messageBody, offerResponse } from '@/utils/gameText'
 import { primaryPosition } from '@/utils/playerPositions'
-import { formatMoney } from '@/utils/money'
+import { formatOriginalMoney } from '@/utils/money'
 
 const DAY_MS = 24 * 3600 * 1000
 
@@ -153,7 +153,7 @@ const narrative = computed(() => {
     player: player.name,
     age: player.age,
     position: primaryPosition(player),
-    fee: formatMoney(offer.originalTerms?.fee ?? offer.fee, currency.value),
+    fee: formatOriginalMoney(offer.originalTerms?.fee ?? offer.fee, currency.value),
   }
   return t(isLoan.value ? 'inbox.proposalOverview.loan' : 'inbox.proposalOverview.sale', params)
 })

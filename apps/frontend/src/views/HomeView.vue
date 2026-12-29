@@ -69,6 +69,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useScreenState } from '@/composables/useScreenState'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTacticsStore } from '@/stores/useTacticsStore'
 import matchesRepo from '@/db/repositories/matchesRepo'
@@ -113,7 +114,7 @@ const squad = ref<Player[]>([])
 const standings = ref<Standing[]>([])
 const clubMatchesMap = ref<Record<string, Match[]>>({})
 const mainCompetitionName = ref('')
-const selectedCategory = ref<'all' | InboxCategory>('all')
+const selectedCategory = useScreenState<'all' | InboxCategory>('home.category', () => 'all')
 const activeMessage = ref<InboxMessage | null>(null)
 
 const playerClubId = computed(() => saveStore.currentSave?.playerClubId ?? null)

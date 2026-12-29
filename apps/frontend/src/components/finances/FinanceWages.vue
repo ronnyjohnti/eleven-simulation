@@ -38,82 +38,95 @@
       </SectionPanel>
     </div>
 
-    <SectionPanel :title="t('finances.wages.players', { count: players.length })" icon="groups">
-      <template #action>
-        <select
-          v-model="order"
-          :aria-label="t('finances.wages.sortBy')"
-          class="px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface text-xs"
-        >
-          <option value="salary">{{ t('finances.wages.sort.salary') }}</option>
-          <option value="contract">{{ t('finances.wages.sort.contract') }}</option>
-        </select>
-      </template>
-      <table class="w-full text-sm text-on-surface">
-        <thead>
-          <tr class="text-left text-[11px] uppercase text-on-surface-variant">
-            <th class="py-2 font-semibold">{{ t('finances.wages.player') }}</th>
-            <th class="py-2 font-semibold text-right">{{ t('finances.wages.monthly') }}</th>
-            <th class="py-2 font-semibold text-right hidden sm:table-cell">
-              {{ t('finances.wages.share') }}
-            </th>
-            <th class="py-2 font-semibold text-right">{{ t('finances.wages.contract') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.id" class="border-t border-outline-variant/15">
-            <td class="py-2">
-              <span class="flex items-center gap-2">
-                <PositionBadge :position="row.position" size="xs" />
-                <RouterLink
-                  :to="{ name: 'player', params: { id: row.id } }"
-                  class="font-semibold hover:text-primary"
-                >
-                  {{ row.name }}
-                </RouterLink>
+    <BaseTable
+      :title="t('finances.wages.players', { count: players.length })"
+      icon="groups"
+      :empty="players.length === 0"
+    >
+      <thead>
+        <tr>
+          <SortHeader
+            v-for="column in COLUMNS"
+            :key="column.key"
+            :column="column.key"
+            :sort="sort"
+            :class="column.align"
+            @toggle="sortBy"
+          >
+            {{ t(`finances.wages.${column.key}`) }}
+          </SortHeader>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in sorted" :key="row.player.id">
+          <td>
+            <PlayerCell :player="row.player">
+              <span v-if="row.loan" class="text-secondary font-semibold">
+                {{ t(`finances.wages.loans.${row.loan.kind}`, { club: row.loan.club }) }}
               </span>
-            </td>
-            <td class="py-2 text-right font-data-mono whitespace-nowrap">
-              {{ formatMonthlyWage(row.salary) }}
-            </td>
-            <td class="py-2 text-right font-data-mono hidden sm:table-cell">
-              {{ Math.round(row.share) }}%
-            </td>
-            <td class="py-2 text-right text-xs">
-              {{ formatMonthYear(row.contractUntil, locale) }}
-              <span v-if="row.isExpiring" class="block text-[11px] text-error font-semibold">
-                {{ t('finances.wages.expiring') }}
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </SectionPanel>
+            </PlayerCell>
+          </td>
+          <td class="text-right font-data-mono whitespace-nowrap">
+            {{ formatMonthlyWage(row.paid) }}
+            <span v-if="row.loan" class="block text-[11px] text-on-surface-variant">
+              {{
+                t('finances.wages.partOf', {
+                  share: Math.round(row.loan.share * 100),
+                  value: formatPlayerWage(row.player),
+                })
+              }}
+            </span>
+          </td>
+          <td class="text-right font-data-mono hidden sm:table-cell">
+            {{ Math.round(row.share) }}%
+          </td>
+          <td class="text-right text-xs">
+            {{ formatMonthYear(row.player.contractUntil, locale) }}
+            <span v-if="row.isExpiring" class="block text-[11px] text-error font-semibold">
+              {{ t('finances.wages.expiring') }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </BaseTable>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
-import { addCareerMonths } from '@eleven/simulation-engine'
+import { addCareerMonths, isBorrowed, wagePaidBy, wageShareOf } from '@eleven/simulation-engine'
 import MeterBar from '@/components/app/MeterBar.vue'
-import PositionBadge from '@/components/app/PositionBadge.vue'
+import PlayerCell from '@/components/app/PlayerCell.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
+import SortHeader from '@/components/app/SortHeader.vue'
+import BaseTable from '@/components/base/BaseTable.vue'
+import { useTableSort } from '@/composables/useTableSort'
 import { SQUAD_SECTORS, squadSector, type FinanceProjection } from '@/utils/finances'
 import { formatMonthYear } from '@/utils/formatters'
 import { primaryPosition } from '@/utils/playerPositions'
-import { formatMonthlyWage } from '@/utils/gameText'
-import {  } from '@/utils/money'
+import { formatMonthlyWage, formatPlayerWage } from '@/utils/gameText'
 
 const EXPIRING_MONTHS = 6
 
-const props = defineProps<{ players: Player[]; projection: FinanceProjection; date: string }>()
+const COLUMNS = [
+  { key: 'player', align: '' },
+  { key: 'monthly', align: 'text-right' },
+  { key: 'share', align: 'text-right hidden sm:table-cell' },
+  { key: 'contract', align: 'text-right' },
+] as const
+
+const props = defineProps<{
+  /** Everyone on the payroll, the players lent to other clubs included. */
+  players: Player[]
+  clubId: string
+  clubNames: Map<string, string>
+  projection: FinanceProjection
+  date: string
+}>()
 
 const { t, locale } = useI18n()
-
-const order = ref<'salary' | 'contract'>('salary')
 
 const total = computed(() => Math.max(1, props.projection.weeklyWages))
 const margin = computed(() => props.projection.wageLimit - props.projection.weeklyWages)
@@ -126,7 +139,7 @@ const sectors = computed(() =>
   SQUAD_SECTORS.map((id) => {
     const amount = props.players
       .filter((player) => squadSector(primaryPosition(player)) === id)
-      .reduce((sum, player) => sum + player.salary, 0)
+      .reduce((sum, player) => sum + wagePaidBy(player, props.clubId), 0)
     return {
       id,
       amount,
@@ -136,22 +149,39 @@ const sectors = computed(() =>
   }),
 )
 
+/** Who is the other club of the loan, and the part of the wage that this one pays. */
+function loanOf(player: Player) {
+  if (!player.loan || !isBorrowed(player)) return undefined
+  const isOwner = player.loan.loanedFromClubId === props.clubId
+  const other = isOwner ? player.clubId : player.loan.loanedFromClubId
+  return {
+    kind: isOwner ? 'lentTo' : 'borrowedFrom',
+    club: props.clubNames.get(other ?? '') ?? '—',
+    share: wageShareOf(player, props.clubId),
+  }
+}
+
 const rows = computed(() => {
   const expiresBefore = addCareerMonths(props.date, EXPIRING_MONTHS)
-  return props.players
-    .map((player) => ({
-      id: player.id,
-      name: player.displayName ?? player.name,
-      position: primaryPosition(player),
-      salary: player.salary,
-      share: (player.salary / total.value) * 100,
-      contractUntil: player.contractUntil,
+  return props.players.map((player) => {
+    const paid = wagePaidBy(player, props.clubId)
+    return {
+      player,
+      paid,
+      loan: loanOf(player),
+      share: (paid / total.value) * 100,
       isExpiring: player.contractUntil.slice(0, 10) <= expiresBefore,
-    }))
-    .sort((a, b) =>
-      order.value === 'salary'
-        ? b.salary - a.salary
-        : a.contractUntil.localeCompare(b.contractUntil),
-    )
+    }
+  })
 })
+const { sort, sortBy, sorted } = useTableSort(
+  () => rows.value,
+  {
+    player: ({ player }) => player.displayName ?? player.name,
+    monthly: ({ paid }) => paid,
+    share: ({ share }) => share,
+    contract: ({ player }) => player.contractUntil,
+  },
+  { initial: { key: 'monthly', order: 'desc' }, remember: 'finances.wages' },
+)
 </script>

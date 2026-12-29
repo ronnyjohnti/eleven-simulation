@@ -26,8 +26,10 @@ test('scout: request a report and keep it after a reload', async ({ page }) => {
 
 test('transfers: send an offer paid in instalments', async ({ page }) => {
   await page.goto('/#/game/transfers')
-  // The best ones, at the top, cost more than the budget of the year
-  await page.getByRole('button', { name: 'Negociar' }).last().click()
+  // The best ones cost more than the budget of the year
+  await page.getByRole('group', { name: /^Valor/ }).getByLabel(/Máx/).fill('20')
+  await page.getByRole('group', { name: /^Valor/ }).getByLabel(/Máx/).press('Tab')
+  await page.getByRole('button', { name: 'Negociar' }).first().click()
 
   const addInstallment = page.getByRole('button', { name: 'Adicionar parcela' })
   const send = page.getByRole('button', { name: /Enviar proposta/i })
@@ -43,6 +45,9 @@ test('transfers: send an offer paid in instalments', async ({ page }) => {
   await expect(send).toBeDisabled()
   await amounts.first().fill(amount)
 
+  // The wages of this club take all that it earns, so nothing is left for the signings of 2026
+  await expect(send).toBeDisabled()
+  await page.locator('input[type="date"]').last().fill('2025-10-01')
   await expect(send).toBeEnabled()
   await send.click()
   await expect(send).toBeHidden()

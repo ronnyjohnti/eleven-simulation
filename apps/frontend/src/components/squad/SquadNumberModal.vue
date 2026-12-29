@@ -2,7 +2,6 @@
   <div
     v-if="isOpen"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-    @click.self="$emit('close')"
   >
     <div
       class="bg-surface-container-low border border-outline-variant/20 rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col max-h-[85vh] overflow-hidden"

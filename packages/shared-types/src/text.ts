@@ -1,8 +1,11 @@
+import type { CurrencyCode } from './finance'
+
 /** Values formatted for the reader's language only when the text is displayed. */
 export type LocalizedParam =
   | string
   | number
-  | { money: number }
+  /** In euros; with a currency, it is shown in it and in the one of the reader. */
+  | { money: number; currency?: CurrencyCode }
   | { date: string }
   | { text: LocalizedText }
 

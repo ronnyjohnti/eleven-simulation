@@ -68,6 +68,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useScreenState } from '@/composables/useScreenState'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import CategoryBars from './CategoryBars.vue'
 import MonthsChart from './MonthsChart.vue'
@@ -94,8 +95,8 @@ const props = defineProps<{ entries: LedgerEntry[] }>()
 
 const { t, locale } = useI18n()
 
-const month = ref('')
-const category = ref('')
+const month = useScreenState('finances.month', () => '')
+const category = useScreenState('finances.category', () => '')
 const limit = ref(PAGE)
 
 const months = computed(() => monthlyTotals(props.entries))

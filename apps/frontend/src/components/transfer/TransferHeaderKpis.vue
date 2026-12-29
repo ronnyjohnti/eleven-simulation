@@ -77,6 +77,7 @@
             v-for="later in laterYears"
             :key="later.year"
             class="text-label-xs text-on-surface-variant"
+            :title="t('transfers.budget.laterHint')"
           >
             {{
               t('transfers.budget.later', {

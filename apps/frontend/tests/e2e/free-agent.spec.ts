@@ -34,10 +34,8 @@ test('transfers: release a player, find him in the market and sign him again', a
   await expect(page).toHaveURL(/squad/)
 
   await page.goto('/#/game/transfers')
-  await page
-    .locator('select')
-    .filter({ has: page.locator('option', { hasText: 'Livre no Mercado' }) })
-    .selectOption({ label: 'Livre no Mercado' })
+  await page.getByRole('button', { name: /^Clube:/ }).click()
+  await page.getByRole('option', { name: 'Livre no Mercado' }).click()
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await expect(page.locator('tbody')).toContainText(name)
   await page.getByRole('button', { name: 'Negociar' }).click()

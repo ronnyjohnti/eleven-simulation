@@ -66,7 +66,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { useScreenState } from '@/composables/useScreenState'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TacticalInstruction } from '@eleven/shared-types'
 
@@ -82,7 +83,7 @@ defineEmits<{
 
 const { t } = useI18n()
 
-const activeTab = ref<'with_ball' | 'without_ball'>('with_ball')
+const activeTab = useScreenState<'with_ball' | 'without_ball'>('tactics.deck', () => 'with_ball')
 
 const tabs = computed<Array<{ id: 'with_ball' | 'without_ball'; label: string }>>(() => [
   { id: 'with_ball', label: t('tacticsView.withBall') },

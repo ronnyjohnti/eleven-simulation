@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { createSave } from './helpers'
+import { advanceToMatch, createSave } from './helpers'
 
 const LANGUAGES = [
   {
@@ -111,8 +111,7 @@ for (const language of LANGUAGES) {
     const advance = page.locator('.glow-action-btn')
     for (let match = 0; match < 4; match++) {
       await expect(advance).toBeEnabled({ timeout: 30_000 })
-      await advance.click()
-      await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+      await advanceToMatch(page)
       await expectTranslated(page)
       if (match === 0) {
         await page.getByRole('button', { name: language.substitutions }).click()

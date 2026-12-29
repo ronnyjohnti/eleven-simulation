@@ -57,8 +57,10 @@
           >
             <slot name="icon" :option="option" />
             <span class="truncate">{{ option.name }}</span>
-            <span class="ml-auto pl-2 text-[11px] text-on-surface-variant font-data-mono truncate">
-              {{ option.id }}
+            <span class="ml-auto pl-2 text-[11px] text-on-surface-variant shrink-0">
+              <slot name="detail" :option="option">
+                <span class="font-data-mono">{{ option.id }}</span>
+              </slot>
             </span>
           </li>
         </ul>
@@ -94,7 +96,7 @@ const props = withDefaults(
     modelValue?: string | null | undefined
     /** Option shown as chosen when it is not the one with the id of the value. */
     selectedId?: string | undefined
-    placeholder?: string
+    placeholder?: string | undefined
     /** With it, the value can be taken out. */
     clearLabel?: string | undefined
     disabled?: boolean
@@ -108,7 +110,11 @@ const props = withDefaults(
   },
 )
 const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
-defineSlots<{ icon?: (props: { option: Option }) => unknown }>()
+defineSlots<{
+  icon?: (props: { option: Option }) => unknown
+  /** At the end of each option; without it, the id. */
+  detail?: (props: { option: Option }) => unknown
+}>()
 
 const { t } = useI18n()
 const listId = useId()

@@ -5,28 +5,24 @@
     :count="rows.length"
     :empty="rows.length === 0"
   >
-    <template #header-actions>
-      <select
-        v-model="order"
-        :aria-label="t('training.squad.sortBy')"
-        class="px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface text-xs"
-      >
-        <option v-for="id in ORDERS" :key="id" :value="id">
-          {{ t(`training.squad.sort.${id}`) }}
-        </option>
-      </select>
-    </template>
     <thead>
       <tr>
-        <th>{{ t('training.squad.player') }}</th>
-        <th class="text-right">{{ t('training.squad.age') }}</th>
-        <th>{{ t('training.squad.fitness') }}</th>
-        <th>{{ t('training.squad.trend') }}</th>
+        <SortHeader
+          v-for="column in COLUMNS"
+          :key="column.key"
+          :column="column.key"
+          :sort="sort"
+          :class="column.align"
+          @toggle="sortBy"
+        >
+          {{ t(`training.squad.${column.key}`) }}
+        </SortHeader>
       </tr>
     </thead>
     <tbody>
-      <tr v-for="row in rows" :key="row.player.id">
-        <td><PlayerCell :player="row.player" /></td>
+      <tr v-for="row in sorted" :key="row.player.id">
+        <td><PlayerCell :player="row.player" :show-position="false" /></td>
+        <td><PositionBadge :position="primaryPosition(row.player)" size="sm" /></td>
         <td class="text-right font-data-mono">{{ row.player.age }}</td>
         <td>
           <div class="flex items-center gap-2 min-w-32">
@@ -50,14 +46,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, Player } from '@eleven/shared-types'
 import { forecastDevelopment, type StaffEffects } from '@eleven/simulation-engine'
 import BaseTable from '@/components/base/BaseTable.vue'
 import MeterBar from '@/components/app/MeterBar.vue'
 import PlayerCell from '@/components/app/PlayerCell.vue'
-import { comparePlayerPosition } from '@/utils/playerPositions'
+import PositionBadge from '@/components/app/PositionBadge.vue'
+import SortHeader from '@/components/app/SortHeader.vue'
+import { useTableSort } from '@/composables/useTableSort'
+import { positionRank, primaryPosition } from '@/utils/playerPositions'
 import {
   developmentTrend,
   nextWeekFitness,
@@ -65,7 +64,13 @@ import {
   type DevelopmentTrend,
 } from '@/utils/training'
 
-const ORDERS = ['trend', 'fitness', 'position', 'age'] as const
+const COLUMNS = [
+  { key: 'player', align: '' },
+  { key: 'position', align: '' },
+  { key: 'age', align: 'text-right' },
+  { key: 'fitness', align: '' },
+  { key: 'trend', align: '' },
+] as const
 const TRENDS: Record<DevelopmentTrend, { icon: string; color: string }> = {
   fast: { icon: 'keyboard_double_arrow_up', color: 'text-primary' },
   up: { icon: 'keyboard_arrow_up', color: 'text-primary' },
@@ -83,26 +88,32 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-const order = ref<(typeof ORDERS)[number]>('trend')
-
 const rows = computed(() =>
-  props.players
-    .map((player) => {
-      const forecast = forecastDevelopment(player, props.club, props.effects)
-      return {
-        player,
-        perYear: forecast.perYear,
-        trend: developmentTrend(forecast),
-        fitness: Math.round(player.fitness),
-        nextFitness: Math.round(nextWeekFitness(player, props.change)),
-      }
-    })
-    .sort((a, b) => {
-      if (order.value === 'trend') return b.perYear - a.perYear
-      if (order.value === 'fitness') return a.player.fitness - b.player.fitness
-      if (order.value === 'age') return a.player.age - b.player.age
-      return comparePlayerPosition(a.player, b.player)
-    }),
+  props.players.map((player) => {
+    const forecast = forecastDevelopment(player, props.club, props.effects)
+    return {
+      player,
+      perYear: forecast.perYear,
+      trend: developmentTrend(forecast),
+      fitness: Math.round(player.fitness),
+      nextFitness: Math.round(nextWeekFitness(player, props.change)),
+    }
+  }),
+)
+const { sort, sortBy, sorted } = useTableSort(
+  () => rows.value,
+  {
+    player: ({ player }) => player.name,
+    position: ({ player }) => positionRank(primaryPosition(player)),
+    age: ({ player }) => player.age,
+    fitness: ({ player }) => player.fitness,
+    trend: ({ perYear }) => perYear,
+  },
+  {
+    initial: { key: 'trend', order: 'desc' },
+    remember: 'training',
+    ascendingFirst: ['position', 'age', 'fitness'],
+  },
 )
 
 const fitnessLevel = (fitness: number) =>

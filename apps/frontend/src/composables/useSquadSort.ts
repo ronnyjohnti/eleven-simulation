@@ -1,6 +1,8 @@
-import { computed, reactive } from 'vue'
+import { computed, ref } from 'vue'
 import type { Player, PlayerAttributes } from '@eleven/shared-types'
 import { sumHistory } from '@eleven/simulation-engine'
+import { useScreenState } from './useScreenState'
+import type { SortState } from './useTableSort'
 import { calculatePlayerOverall, comparePlayerPosition } from '@/utils/playerPositions'
 
 type StatKey = 'appearances' | 'goals' | 'assists' | 'averageRating'
@@ -18,18 +20,16 @@ export type SquadSortKey =
   | StatKey
   | keyof PlayerAttributes
 
-export interface SortState<K extends string> {
-  key: K
-  order: 'asc' | 'desc'
-}
-
 /** Read from the start: names from A, positions from the goal, contracts from the first to end. */
 const ASCENDING_FIRST: SquadSortKey[] = ['shirtNumber', 'name', 'position', 'contract']
 const STATS: SquadSortKey[] = ['appearances', 'goals', 'assists', 'averageRating']
 
 /** The players of a squad in the order chosen in the header of a table, and their season so far. */
-export function useSquadSort(players: () => Player[]) {
-  const sort = reactive<SortState<SquadSortKey>>({ key: 'overall', order: 'desc' })
+export function useSquadSort(players: () => Player[], remember?: string) {
+  const initial = (): SortState<SquadSortKey> => ({ key: 'overall', order: 'desc' })
+  const sort = remember
+    ? useScreenState<SortState<SquadSortKey>>(`${remember}.sort`, initial)
+    : ref<SortState<SquadSortKey>>(initial())
 
   /** Season in progress, or the last one until the first match of the next. */
   const season = computed(() =>
@@ -64,7 +64,7 @@ export function useSquadSort(players: () => Player[]) {
   }
 
   const sorted = computed(() => {
-    const { key, order } = sort
+    const { key, order } = sort.value
     const direction = order === 'asc' ? 1 : -1
     return [...players()].sort((a, b) => {
       // Without a shirt there is no number to compare: those stay at the end either way
@@ -78,8 +78,8 @@ export function useSquadSort(players: () => Player[]) {
   })
 
   function sortBy(key: SquadSortKey): void {
-    if (sort.key === key) sort.order = sort.order === 'asc' ? 'desc' : 'asc'
-    else Object.assign(sort, { key, order: ASCENDING_FIRST.includes(key) ? 'asc' : 'desc' })
+    if (sort.value.key === key) sort.value.order = sort.value.order === 'asc' ? 'desc' : 'asc'
+    else sort.value = { key, order: ASCENDING_FIRST.includes(key) ? 'asc' : 'desc' }
   }
 
   return { sort, sortBy, sorted, statsOf }

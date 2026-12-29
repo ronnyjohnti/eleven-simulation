@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { createSave, finishMatch } from './helpers'
+import { advanceToMatch, createSave, finishMatch } from './helpers'
 
 const advanceButton = (page: Page) => page.locator('.glow-action-btn')
 
@@ -34,8 +34,7 @@ test('core loop: create save, play matches, and persist data', async ({ page }) 
     if (!hasPendingMatch && started === weeks) break
     if (!hasPendingMatch) started++
 
-    await advanceButton(page).click()
-    await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+    await advanceToMatch(page)
     if (match === 1) await makeSubstitution(page, '3-5-2')
     await finishMatch(page)
   }

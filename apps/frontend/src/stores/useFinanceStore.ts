@@ -25,6 +25,7 @@ import {
   upgradeStadium,
   upgradeTrainingCenter,
   upgradeYouthAcademy,
+  withAgreedRents,
   withVenues,
   withWeeklyDeals,
   type EconomyContext,
@@ -152,8 +153,9 @@ export const useFinanceStore = defineStore('finance', () => {
     if (!db || !clubId) throw new Error('No club loaded')
     const updated = await db.transaction('rw', [db.clubs, db.venues], async () => {
       const [venues, clubs] = await Promise.all([db.venues.toArray(), db.clubs.toArray()])
+      const before = structuredClone({ venues, clubs })
       change(venues, clubs)
-      const settled = withVenues(clubs, venues)
+      const settled = withVenues(withAgreedRents(before, clubs, venues), venues)
       await db.venues.bulkPut(venues)
       await db.clubs.bulkPut(settled)
       return settled.find(({ id }) => id === clubId)

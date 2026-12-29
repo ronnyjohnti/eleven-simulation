@@ -16,8 +16,21 @@ export interface TransferBudgetYear {
   available: number
 }
 
+/** What the managed club expects from one season to the next. */
+export interface BudgetOutlook {
+  /** The season in progress, whose budget is already known. */
+  year: number
+  /** Result of a year of average weeks. */
+  yearlyResult: number
+}
+
 export function installmentYear(installment: Pick<TransferInstallment, 'dueDate'>): number {
   return Number(toCareerDateKey(installment.dueDate).slice(0, 4))
+}
+
+/** The budget of the next season: the one of this season, plus what the club earns in a year. */
+export function nextTransferBudget(club: Club, yearlyResult: number): number {
+  return Math.max(0, Math.round(club.finances.transferBudget + yearlyResult))
 }
 
 /** The budget renews every year, and each instalment counts only in the year it is due. */
@@ -25,8 +38,12 @@ export function getTransferBudgetYear(
   club: Club,
   obligations: TransferObligation[],
   year: number,
+  outlook?: BudgetOutlook,
 ): TransferBudgetYear {
-  const budget = club.finances.transferBudget
+  const budget =
+    outlook && year > outlook.year
+      ? nextTransferBudget(club, outlook.yearlyResult)
+      : club.finances.transferBudget
   const { signings } = club.finances
   const paidAtOnce = signings?.year === year ? signings.amount : 0
   const committed = obligations
@@ -42,6 +59,7 @@ export function getTransferBudgetYears(
   club: Club,
   obligations: TransferObligation[],
   currentDate: string,
+  outlook?: BudgetOutlook,
 ): TransferBudgetYear[] {
   const current = installmentYear({ dueDate: currentDate })
   const later = obligations
@@ -50,7 +68,7 @@ export function getTransferBudgetYears(
     .filter((year) => year > current)
   return [...new Set([current, ...later])]
     .sort((a, b) => a - b)
-    .map((year) => getTransferBudgetYear(club, obligations, year))
+    .map((year) => getTransferBudgetYear(club, obligations, year, outlook))
 }
 
 export interface ScheduleBudgetYear extends TransferBudgetYear {
@@ -64,13 +82,14 @@ export function checkScheduleBudget(
   club: Club,
   obligations: TransferObligation[],
   schedule: TransferInstallment[],
+  outlook?: BudgetOutlook,
 ): ScheduleBudgetYear[] {
   const years = [...new Set(schedule.map(installmentYear))].sort((a, b) => a - b)
   return years.map((year) => {
     const required = schedule
       .filter((installment) => installmentYear(installment) === year)
       .reduce((sum, installment) => sum + installment.amount, 0)
-    const state = getTransferBudgetYear(club, obligations, year)
+    const state = getTransferBudgetYear(club, obligations, year, outlook)
     return { ...state, required, fits: required <= state.available }
   })
 }

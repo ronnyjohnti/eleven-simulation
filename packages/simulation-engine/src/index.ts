@@ -8,6 +8,7 @@ export { generateLeagueCalendar } from './calendar'
 export { playPast, type PastWorld } from './season/playPast'
 export { titleTypeOf, withTrophy } from './competition/trophies'
 export * from './finance/venues'
+export * from './transfer/loans'
 export * from './finance/venueRental'
 export {
   alignToCareerWeek,
@@ -72,7 +73,9 @@ export {
   type SimulationResult
 } from './match/simulator'
 export {
+  averageWeekResult,
   calculateWeeklyFinances,
+  expectedHomeMatches,
   homeMatchesPerWeek,
   sustainableWeeklyWages,
   facilityUpkeep,
@@ -144,7 +147,10 @@ export {
   checkScheduleBudget,
   getTransferBudgetYear,
   getTransferBudgetYears,
+  installmentYear,
+  nextTransferBudget,
   rescaleSchedule,
+  type BudgetOutlook,
   type ScheduleBudgetYear,
   type TransferBudgetYear,
 } from './transfer/budget'

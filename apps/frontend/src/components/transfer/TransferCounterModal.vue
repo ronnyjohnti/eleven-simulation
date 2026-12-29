@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed inset-0 z-50 bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-4" @click.self="emit('close')">
+  <div class="fixed inset-0 z-50 bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-surface border border-outline-variant rounded-xl w-full max-w-md shadow-2xl flex flex-col overflow-hidden">
       <header class="bg-surface-container-low px-5 py-3 border-b border-outline-variant flex items-center justify-between">
         <h2 class="text-headline-sm font-bold text-on-surface">{{ t('transfers.counter') }}</h2>
@@ -17,7 +17,7 @@
         <div class="text-body-sm text-on-surface-variant">
           {{ t('transfers.counterModalPlayer') }}: <strong class="text-on-surface">{{ playerName }}</strong>
           <span class="block text-outline text-xs mt-0.5">
-            {{ t('transfers.counterModalOriginalOffer', { value: formatMoney(offer.fee, currency) }) }}
+            {{ t('transfers.counterModalOriginalOffer', { value: formatOriginalMoney(offer.fee, currency) }) }}
           </span>
         </div>
 
@@ -63,7 +63,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import MoneyInput from '@/components/app/MoneyInput.vue'
-import { formatMoney } from '@/utils/money'
+import { formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   offer: TransferOffer

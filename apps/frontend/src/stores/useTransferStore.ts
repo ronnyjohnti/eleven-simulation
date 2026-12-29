@@ -23,7 +23,6 @@ import {
   buildSellOnObligation,
   buyerAcceptsCounter,
   checkScheduleBudget,
-  compareCareerDates,
   createDefaultPaymentSchedule,
   evaluateContractRenewal,
   evaluateFreeAgentOffer,
@@ -32,8 +31,11 @@ import {
   evaluateTransferOffer,
   getClubTransferBan,
   goalsBeforeTransfer,
+  isBorrowed,
   isFreeAgent,
   joinClub,
+  loanOfDeal,
+  loansInProgress,
   localized,
   LocalizedError,
   payObligationInstallment,
@@ -42,9 +44,12 @@ import {
   rescaleSchedule,
   transferWindowOfClubs,
   validatePaymentSchedule,
+  type BudgetOutlook,
   type ContractRenewalResult,
 } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
+import { readBudgetOutlook } from '@/services/budget-outlook'
+import type { SaveDatabase } from '@/db/saveDatabase'
 import { useSaveStore } from './useSaveStore'
 
 type TransferDatabase = Dexie & {
@@ -73,12 +78,22 @@ function getDb(): TransferDatabase {
   return activeDb.value as TransferDatabase
 }
 
+/** Only the managed club has a different budget in each of the next seasons. */
+async function outlookOf(db: TransferDatabase, clubId: string): Promise<BudgetOutlook | undefined> {
+  const save = useSaveStore().currentSave
+  if (!save || save.playerClubId !== clubId) return undefined
+  return readBudgetOutlook(db as SaveDatabase, clubId, save.currentDate)
+}
+
 function assertWithinBudget(
   buyer: Club,
   obligations: TransferObligation[],
   schedule: TransferInstallment[],
+  outlook?: BudgetOutlook,
 ): void {
-  const exceeded = checkScheduleBudget(buyer, obligations, schedule).find((year) => !year.fits)
+  const exceeded = checkScheduleBudget(buyer, obligations, schedule, outlook).find(
+    (year) => !year.fits,
+  )
   if (!exceeded) return
   throw new LocalizedError(
     localized('errors.transferBudget', {
@@ -131,26 +146,11 @@ function withoutListing(player: Player): Player {
   return unlisted
 }
 
-/** The club that borrowed a player cannot dispose of him. */
-async function isBorrowed(db: TransferDatabase, player: Player): Promise<boolean> {
-  const now = useSaveStore().currentSave?.currentDate
-  const loans = await db.transfer_offers
-    .where('status')
-    .equals('accepted')
-    .filter(
-      ({ loan, playerId }) =>
-        playerId === player.id &&
-        loan?.toClubId === player.clubId &&
-        (!now || compareCareerDates(loan!.endDate, now) > 0),
-    )
-    .count()
-  return loans > 0 || Boolean(player.loan && player.loan.loanedFromClubId !== player.clubId)
-}
-
 async function completeTransfer(
   db: TransferDatabase,
   offer: TransferOffer,
 ): Promise<{ offer: TransferOffer; obligations: TransferObligation[] }> {
+  const outlook = await outlookOf(db, offer.fromClubId)
   return db.transaction(
     'rw',
     [db.clubs, db.players, db.transfer_offers, db.transfers, db.transfer_obligations],
@@ -165,6 +165,8 @@ async function completeTransfer(
       if (!player || !seller || !buyer || player.clubId !== seller.id) {
         throw new LocalizedError(localized('errors.partiesUnavailable'))
       }
+      // Only the club that owns the rights of a player may sell or lend him
+      if (isBorrowed(player)) throw new LocalizedError(localized('errors.sellOnLoan'))
 
       const ban = getClubTransferBan(buyerObligations, buyer.id)
       if (ban.active) {
@@ -189,7 +191,7 @@ async function completeTransfer(
         if (!validation.valid) {
           throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
         }
-        assertWithinBudget(buyer, buyerObligations, schedule)
+        assertWithinBudget(buyer, buyerObligations, schedule, outlook)
       }
 
       const date = offer.date
@@ -227,7 +229,7 @@ async function completeTransfer(
                 salary: offer.salary,
                 contractUntil: addCareerMonths(date, offer.contractYears * 12),
               }
-            : {}),
+            : { loan: loanOfDeal(offer.loan!) }),
         }),
         db.clubs.bulkPut([updatedSeller, updatedBuyer]),
         db.transfer_offers.put(updatedOffer),
@@ -258,6 +260,7 @@ export const useTransferStore = defineStore('transfer', () => {
   const worldHistory = shallowRef<TransferRecord[]>([])
   const watchlist = ref<TransferWatchlistEntry[]>([])
   const obligations = ref<TransferObligation[]>([])
+  const outlook = shallowRef<BudgetOutlook>()
   const isLoading = ref(false)
   const loadedClubId = ref<string | null>(null)
 
@@ -268,10 +271,15 @@ export const useTransferStore = defineStore('transfer', () => {
   const watchlistedPlayerIds = computed(() => new Set(watchlist.value.map((entry) => entry.playerId)))
 
   async function loadObligations(clubId: string): Promise<void> {
-    const all = await getDb().transfer_obligations.toArray()
-    obligations.value = all.filter(
-      (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
-    )
+    const db = getDb()
+    await Promise.all([
+      db.transfer_obligations.toArray().then((all) => {
+        obligations.value = all.filter(
+          (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
+        )
+      }),
+      outlookOf(db, clubId).then((expected) => (outlook.value = expected)),
+    ])
   }
 
   /** Lists new debts, except the ones between other clubs. */
@@ -291,23 +299,25 @@ export const useTransferStore = defineStore('transfer', () => {
     try {
       const db = getDb()
       loadedClubId.value = clubId
-      const [allOffers, allHistory, clubWatchlist, allObligations] = await Promise.all([
-        db.transfer_offers.toArray(),
-        db.transfers.toArray(),
-        db.transfer_watchlist.where('clubId').equals(clubId).toArray(),
-        db.transfer_obligations.toArray(),
+      const isParty = (row: { fromClubId: string; toClubId: string }) =>
+        row.fromClubId === clubId || row.toClubId === clubId
+      // Each one is shown as soon as it is read: an answer given while the others were still being
+      // read would be undone by the older list
+      await Promise.all([
+        db.transfer_offers.toArray().then((all) => (offers.value = all.filter(isParty))),
+        db.transfers.toArray().then((all) => {
+          worldHistory.value = all
+          history.value = all.filter(isParty)
+        }),
+        db.transfer_watchlist
+          .where('clubId')
+          .equals(clubId)
+          .toArray()
+          .then((all) => {
+            watchlist.value = all.sort((a, b) => b.addedAt.localeCompare(a.addedAt))
+          }),
+        loadObligations(clubId),
       ])
-      offers.value = allOffers.filter(
-        (offer) => offer.fromClubId === clubId || offer.toClubId === clubId,
-      )
-      worldHistory.value = allHistory
-      history.value = allHistory.filter(
-        (record) => record.fromClubId === clubId || record.toClubId === clubId,
-      )
-      watchlist.value = clubWatchlist.sort((a, b) => b.addedAt.localeCompare(a.addedAt))
-      obligations.value = allObligations.filter(
-        (obl) => obl.debtorClubId === clubId || obl.creditorClubId === clubId,
-      )
     } finally {
       isLoading.value = false
     }
@@ -427,6 +437,7 @@ export const useTransferStore = defineStore('transfer', () => {
     ) {
       throw new LocalizedError(localized('errors.invalidOffer'))
     }
+    if (isBorrowed(player)) throw new LocalizedError(localized('errors.sellOnLoan'))
 
     const ban = getClubTransferBan(buyerObligations, buyer.id)
     if (ban.active) {
@@ -444,7 +455,7 @@ export const useTransferStore = defineStore('transfer', () => {
       if (!validation.valid) {
         throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
       }
-      assertWithinBudget(buyer, buyerObligations, schedule)
+      assertWithinBudget(buyer, buyerObligations, schedule, await outlookOf(db, buyer.id))
     }
 
     const normalizedOffer: TransferOffer = {
@@ -705,6 +716,7 @@ export const useTransferStore = defineStore('transfer', () => {
     if (!player || !player.clubId) {
       throw new Error('Player or club was not found')
     }
+    if (isBorrowed(player)) throw new LocalizedError(localized('errors.renewOnLoan'))
     const club = await db.clubs.get(player.clubId)
     if (!club) {
       throw new Error('Club was not found')
@@ -735,7 +747,7 @@ export const useTransferStore = defineStore('transfer', () => {
         throw new Error('Player is not contracted to a club')
       }
       // Otherwise the borrower could release and sign for free the player of another club
-      if (await isBorrowed(db, player)) {
+      if (isBorrowed(player)) {
         throw new LocalizedError(localized('errors.releaseOnLoan'))
       }
       const club = await db.clubs.get(player.clubId)
@@ -757,7 +769,7 @@ export const useTransferStore = defineStore('transfer', () => {
     return db.transaction('rw', [db.players, db.transfer_offers], async () => {
       const player = await db.players.get(playerId)
       if (!player?.clubId) throw new LocalizedError(localized('errors.partiesUnavailable'))
-      if (listedFor.length > 0 && (await isBorrowed(db, player))) {
+      if (listedFor.length > 0 && isBorrowed(player)) {
         throw new LocalizedError(localized('errors.listOnLoan'))
       }
       const updated = withoutListing(player)
@@ -770,12 +782,10 @@ export const useTransferStore = defineStore('transfer', () => {
   async function processDueLoanReturns(currentDate: string): Promise<string[]> {
     const db = getDb()
     const acceptedOffers = await db.transfer_offers.where('status').equals('accepted').toArray()
-    const activeLoans = acceptedOffers
-      .filter((offer) => offer.type === 'loan' && offer.loan)
-      .map((offer) => offer.loan!)
+    const [players, clubs] = await Promise.all([db.players.toArray(), db.clubs.toArray()])
+    const activeLoans = loansInProgress(acceptedOffers, players)
     if (activeLoans.length === 0) return []
 
-    const [players, clubs] = await Promise.all([db.players.toArray(), db.clubs.toArray()])
     const result = processExpiredLoans(activeLoans, players, clubs, currentDate)
     if (result.returnedLoanIds.length === 0) return []
 
@@ -796,6 +806,7 @@ export const useTransferStore = defineStore('transfer', () => {
     worldHistory,
     watchlist,
     obligations,
+    outlook,
     transferBan,
     isLoading,
     loadTransferData,

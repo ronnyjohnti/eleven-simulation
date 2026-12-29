@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { FALLBACK_RATES } from '@eleven/simulation-engine'
 import {
+  currencyOfClub,
+  currencyOfDeal,
   displayCurrency,
   formatAmount,
   formatMoney,
+  formatOriginalMoney,
   formatSignedMoney,
+  setClubCurrencies,
   setMoneyContext,
   toEuros,
 } from './money'
@@ -26,6 +30,22 @@ describe('money on the screens', () => {
     expect(formatMoney(2_000_000, 'EUR')).toBe('€ 2.0M')
     setMoneyContext({ exchange }, { countryCode: 'ARG' })
     expect(formatMoney(2_000_000)).toBe('AR$ 3.0B')
+  })
+
+  it('shows what was agreed in another currency in it, with the conversion', () => {
+    setMoneyContext({ exchange }, { countryCode: 'BRA' })
+    setClubCurrencies([
+      { id: 'own', countryCode: 'BRA' },
+      { id: 'rival', countryCode: 'BRA' },
+      { id: 'abroad', countryCode: 'ESP' },
+    ])
+    expect(formatOriginalMoney(1_500_000, 'EUR')).toBe('€ 1.5M (R$ 9.0M)')
+    expect(formatOriginalMoney(1_500_000, 'BRL')).toBe('R$ 9.0M')
+    expect(formatOriginalMoney(1000, currencyOfClub('abroad'), '/mês')).toBe('€ 1k/mês (R$ 6k)')
+    expect(currencyOfDeal('own', 'rival')).toBe('BRL')
+    expect(currencyOfDeal('own', 'abroad')).toBe('EUR')
+    // A free agent has no club to negotiate with
+    expect(currencyOfDeal('own', '')).toBe('BRL')
   })
 
   it('keeps an amount that already is in its currency', () => {

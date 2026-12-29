@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 8
+export const SCHEMA_VERSION = 9
 
 export const SCHEMA_V1 = {
   // Domain entities
@@ -53,3 +53,9 @@ export const SCHEMA_V7 = {
   match_reports: 'id, competitionId',
   player_archives: 'id',
 } as const
+
+export const SCHEMA_V9 = {
+  ...SCHEMA_V7,
+  // Players lent to other clubs, found by the club that owns them
+  players: `${SCHEMA_V7.players}, loan.loanedFromClubId`,
+}

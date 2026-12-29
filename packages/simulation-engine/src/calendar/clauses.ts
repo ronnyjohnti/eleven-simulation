@@ -9,6 +9,7 @@ import type {
 } from '@eleven/shared-types'
 import { planReachedBonuses } from '../transfer/clauses'
 import { planResales, type Resale } from '../transfer/resales'
+import { negotiationCurrency } from '../finance/currency'
 import { localized } from '../utils/localized'
 
 const OBLIGATIONS_ROUTE = '/game/transfers?tab=obligations'
@@ -80,7 +81,7 @@ export function planWeekClauses(input: WeekClausesInput): WeekClauses {
       player: playerName(offer.playerId),
       from: clubName(seller.id),
       to: clubName(buyer.id),
-      fee: { money: offer.fee },
+      fee: { money: offer.fee, currency: negotiationCurrency(seller, buyer) },
       value: { money: sellOn?.originalFee ?? 0 },
     }
     return [

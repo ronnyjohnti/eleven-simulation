@@ -82,6 +82,8 @@
       <template v-else-if="tab === 'suggestions'">
         <p class="text-sm text-on-surface-variant">{{ t('scout.suggestionsHint') }}</p>
         <ScoutPlayersTable
+          name="scout.suggestions"
+          ranked
           :title="t('scout.tabs.suggestions')"
           icon="lightbulb"
           :players="suggestions"
@@ -101,6 +103,7 @@
           @reset="filters = createDefaultMarketFilters()"
         />
         <ScoutPlayersTable
+          name="scout.search"
           :title="t('scout.searchResults')"
           icon="search"
           :players="found"
@@ -116,7 +119,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getBestInRole, toCareerDateKey } from '@eleven/simulation-engine'
@@ -128,6 +131,7 @@ import PageShell from '@/components/base/PageShell.vue'
 import ScoutPlayersTable from '@/components/scout/ScoutPlayersTable.vue'
 import ScoutReportCard from '@/components/scout/ScoutReportCard.vue'
 import TransferMarketFiltersPanel from '@/components/transfer/TransferMarketFilters.vue'
+import { useScreenState } from '@/composables/useScreenState'
 import { useScouting } from '@/composables/useScouting'
 import { useScoutStore } from '@/stores/useScoutStore'
 import { useStaffStore } from '@/stores/useStaffStore'
@@ -186,6 +190,6 @@ const reports = computed(() =>
   ),
 )
 
-const filters = ref(createDefaultMarketFilters())
+const filters = useScreenState('scout.filters', createDefaultMarketFilters)
 const found = computed(() => filterMarketPlayers(market.value, filters.value))
 </script>

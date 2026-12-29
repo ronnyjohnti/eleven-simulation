@@ -100,11 +100,25 @@ describe('transfer market filters & OVR calculation', () => {
       minOvr: 65,
       maxOvr: 75,
       minValue: 1_000_000,
+      minWage: null,
+      maxWage: null,
       maxValue: 3_000_000,
     })
     expect(combined.map((p) => p.id)).toEqual(['p1'])
 
     const cleared = filterMarketPlayers(all, createDefaultMarketFilters())
     expect(cleared.map((p) => p.id)).toEqual(['p1', 'p2', 'p3'])
+  })
+
+  it('filters by the wage of a month and by the value', () => {
+    const priced = [
+      makePlayer({ id: 'cheap', name: 'Cheap', salary: 10_000, value: 1_000_000 }),
+      makePlayer({ id: 'star', name: 'Star', salary: 100_000, value: 50_000_000 }),
+    ]
+    const found = (changes: object) =>
+      filterMarketPlayers(priced, { ...createDefaultMarketFilters(), ...changes }).map(({ id }) => id)
+    expect(found({ maxWage: 40_000 })).toEqual(['cheap'])
+    expect(found({ minWage: 40_001 })).toEqual(['star'])
+    expect(found({ minValue: 2_000_000, maxValue: 50_000_000 })).toEqual(['star'])
   })
 })

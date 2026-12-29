@@ -1,5 +1,5 @@
 import Dexie from 'dexie'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7 } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V9 } from './schema'
 
 interface StoredCompetition {
   id?: string
@@ -56,6 +56,9 @@ export function bindSchema(db: Dexie): Dexie {
     .upgrade((transaction) =>
       transaction.table<StoredCompetition>('competitions').toCollection().modify(dropInventedLimit),
     )
+
+  // Version 9 — The payroll of a club has the players that it lent too
+  db.version(9).stores(SCHEMA_V9)
 
   return db
 }

@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-      @click.self="$emit('close')"
+      @mousedown.self="closeFromOutside"
     >
       <div
         ref="panel"
@@ -42,12 +42,17 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 defineProps<{ title: string; subtitle?: string; wide?: boolean }>()
-defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 
 const panel = ref<HTMLElement>()
 let opener: Element | null = null
+
+/** What was typed is not lost by a click that missed the panel. */
+function closeFromOutside() {
+  if (!panel.value?.querySelector('input, select, textarea')) emit('close')
+}
 
 onMounted(() => {
   opener = document.activeElement

@@ -25,6 +25,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currentSeasonCompetitions } from '@eleven/simulation-engine'
+import { useScreenState } from '@/composables/useScreenState'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTransferStore } from '@/stores/useTransferStore'
@@ -45,7 +46,9 @@ const { t } = useI18n()
 const saveStore = useSaveStore()
 const transferStore = useTransferStore()
 
-const scope = ref<Scope>(SCOPES.find((option) => option === props.initialScope) ?? 'club')
+const scope = useScreenState<Scope>('transfers.scope', () => 'club')
+const wantedScope = SCOPES.find((option) => option === props.initialScope)
+if (wantedScope) scope.value = wantedScope
 const leagueClubIds = ref(new Set<string>())
 
 onMounted(async () => {

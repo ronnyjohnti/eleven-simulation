@@ -1292,6 +1292,7 @@ const ptBR = {
       advice: 'Reduza a entrada ou passe parcelas para outro ano: cada uma conta só no ano em que vence.',
       ofYear: 'de {total} para {year}',
       later: '{year}: {available} disponíveis',
+      laterHint: 'Orçamento atual somado ao resultado de um ano, se as semanas continuarem como a média prevista.',
     },
     windowBudget: 'Orçamento de Compras',
     windowCash: 'Saldo em Caixa Líquido',
@@ -1366,7 +1367,12 @@ const ptBR = {
     counterDispatched: 'Contraproposta enviada ao clube! Resposta prevista entre 1h e 3 dias.',
     offerDispatched: 'Proposta enviada ao clube! Resposta prevista entre 1h e 3 dias.',
     patienceDays: 'Paciência',
-    expiresInDays: 'Expira em {days} dias',
+    expiresInDays: 'Último dia para responder | Expira em 1 dia | Expira em {days} dias',
+    deadline: {
+      message:
+        'Uma proposta está no último dia. O tempo só avança depois da sua resposta. | {count} propostas estão no último dia. O tempo só avança depois das suas respostas.',
+      open: 'Ver propostas',
+    },
     patienceExpired: 'Expirada por prazo',
     counterFeeLabel: 'Valor Total Exigido',
     counterDifference: '{diff}% em relação à proposta original',
@@ -1379,6 +1385,8 @@ const ptBR = {
       allPositions: 'Todas',
       club: 'Clube',
       allClubs: 'Todos',
+      value: 'Valor ({currency} mi)',
+      wage: 'Salário por mês ({currency} mil)',
       minAge: 'Idade mín.',
       maxAge: 'Idade máx.',
       minOvr: 'OVR mín.',
@@ -1452,6 +1460,7 @@ const ptBR = {
     reasons: {
       retired: 'O jogador encerrou a carreira',
       contractEnded: 'O contrato do jogador terminou',
+      playerUnavailable: 'O jogador não está mais no clube que recebeu a proposta',
       expired:
         'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
       counterAccepted: 'O {club} aceitou sua contraproposta de {fee}!',
@@ -1521,6 +1530,7 @@ const ptBR = {
       tenant: '{club} joga aqui e paga {value} por ano',
       endRent: 'Encerrar aluguel',
       rentPerYear: 'Aluguel por ano',
+      rentHint: 'O novo preço vale para os próximos contratos. Quem já joga aqui continua pagando o valor combinado.',
       rentTo: 'Alugar para {club}',
       nobody: 'Nenhum clube se interessa por este valor.',
       rentAnother: 'Jogar em outro estádio',
@@ -1751,11 +1761,11 @@ const ptBR = {
         attack: 'Ataque',
       },
       players: 'Salários do elenco ({count})',
-      sortBy: 'Ordenar por',
-      sort: {
-        salary: 'Maior salário',
-        contract: 'Fim do contrato',
+      loans: {
+        lentTo: 'Emprestado ao {club}',
+        borrowedFrom: 'Emprestado pelo {club}',
       },
+      partOf: '{share}% de {value}',
       player: 'Jogador',
       share: 'Da folha',
       contract: 'Contrato até',
@@ -1902,13 +1912,7 @@ const ptBR = {
       age: 'Idade',
       fitness: 'Condição: hoje → próxima semana',
       trend: 'Tendência',
-      sortBy: 'Ordenar por',
-      sort: {
-        trend: 'Quem mais evolui',
-        fitness: 'Mais cansados',
-        position: 'Posição',
-        age: 'Mais jovens',
-      },
+      position: 'Posição',
     },
     trends: {
       fast: 'Evoluindo rápido',
@@ -1951,6 +1955,7 @@ const ptBR = {
     },
     columns: {
       player: 'Jogador',
+      position: 'Posição',
       age: 'Idade',
       club: 'Clube',
       value: 'Valor',
@@ -3192,6 +3197,7 @@ const ptBR = {
     transferBanFederation:
       'Registro bloqueado: o clube está proibido pela federação nacional de contratar.',
     releaseOnLoan: 'O jogador está emprestado e só o clube dono pode dispensá-lo.',
+    renewOnLoan: 'O jogador está emprestado e só o clube dono pode renovar o contrato dele.',
     partiesUnavailable: 'O jogador ou um dos clubes não está mais disponível.',
     transferBudget:
       '{club} tem {available} de orçamento para contratações em {year}, e a proposta pede {required}.',
@@ -3207,6 +3213,7 @@ const ptBR = {
     patchImage: 'Não foi possível ler a imagem {file}. Tente exportar de novo.',
     counterUnanswered: 'O clube ainda não respondeu à sua contraproposta.',
     listOnLoan: 'Um jogador emprestado ao seu clube não pode ser negociado.',
+    sellOnLoan: 'Um jogador emprestado ao seu clube não pode ser vendido.',
     stadiumNotOwned: 'O clube não é dono deste estádio.',
   },
 

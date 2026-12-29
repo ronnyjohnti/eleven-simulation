@@ -19,13 +19,13 @@
     <ul class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-on-surface">
       <li>
         {{ t('transfers.obligations.remaining') }}:
-        <strong>{{ formatMoney(getObligationRemainingTotal(obligation)) }}</strong>
+        <strong>{{ money(getObligationRemainingTotal(obligation)) }}</strong>
       </li>
       <li v-if="overdue > 0" class="text-error">
-        {{ t('transfers.obligations.overdue') }}: <strong>{{ formatMoney(overdue) }}</strong>
+        {{ t('transfers.obligations.overdue') }}: <strong>{{ money(overdue) }}</strong>
       </li>
       <li v-if="interest > 0">
-        {{ t('transfers.obligations.interest') }}: <strong>{{ formatMoney(interest) }}</strong>
+        {{ t('transfers.obligations.interest') }}: <strong>{{ money(interest) }}</strong>
       </li>
       <li>
         {{ t('transfers.obligations.renegotiationsUsed', { count: obligation.renegotiationCount }) }}
@@ -66,10 +66,10 @@
         <span class="font-data-mono">{{ formatGameDate(item.dueDate) }}</span>
         <span>
           <strong class="font-data-mono text-sm">
-            {{ formatMoney(getInstallmentTotalDue(item)) }}
+            {{ money(getInstallmentTotalDue(item)) }}
           </strong>
           <span v-if="item.accruedInterest > 0" class="text-on-surface-variant">
-            (+{{ formatMoney(item.accruedInterest) }})
+            (+{{ money(item.accruedInterest) }})
           </span>
         </span>
         <span class="ml-auto text-on-surface-variant">
@@ -108,7 +108,7 @@ import {
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePill from '@/components/base/BasePill.vue'
 import { formatGameDate } from '@/utils/gameText'
-import { formatMoney } from '@/utils/money'
+import { currencyOfDeal, formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   obligation: TransferObligation
@@ -123,6 +123,11 @@ const props = defineProps<{
 defineEmits<{ pay: [installmentId: string]; renegotiate: [] }>()
 
 const { t } = useI18n()
+const money = (euros: number) =>
+  formatOriginalMoney(
+    euros,
+    currencyOfDeal(props.obligation.debtorClubId, props.obligation.creditorClubId),
+  )
 
 const overdue = computed(() => getObligationOverdueTotal(props.obligation, props.currentDate))
 const interest = computed(() =>

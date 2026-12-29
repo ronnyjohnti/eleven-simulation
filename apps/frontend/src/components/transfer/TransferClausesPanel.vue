@@ -20,7 +20,7 @@
         </span>
         <span class="flex flex-col text-right">
           <strong class="font-data-mono text-sm">
-            {{ clause.type === 'sellOn' ? `${clause.value}%` : formatMoney(clause.value) }}
+            {{ clause.type === 'sellOn' ? `${clause.value}%` : formatOriginalMoney(clause.value, currencyOfDeal(clause.offer.fromClubId, clause.offer.toClubId)) }}
           </strong>
           <span class="text-on-surface-variant">{{ partyText(clause) }}</span>
         </span>
@@ -34,7 +34,7 @@ import { useI18n } from 'vue-i18n'
 import type { ActiveClause } from '@eleven/simulation-engine'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { formatGameDate } from '@/utils/gameText'
-import { formatMoney } from '@/utils/money'
+import { currencyOfDeal, formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   clauses: ActiveClause[]

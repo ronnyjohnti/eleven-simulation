@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createSave } from './helpers'
+import { advanceToMatch, createSave } from './helpers'
 
 const shot = async (page: Page, name: string) => {
   if (process.env['SHOTS']) {
@@ -131,8 +131,7 @@ test('inbox: the cup draw opens its bracket and the match report comes on top', 
   await shot(page, 'bracket')
 
   const advance = page.locator('.glow-action-btn')
-  await advance.click()
-  await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+  await advanceToMatch(page)
   await advance.click()
   await shot(page, 'press')
   await page.getByRole('button', { name: 'Delegar para o Assistente Técnico' }).click()

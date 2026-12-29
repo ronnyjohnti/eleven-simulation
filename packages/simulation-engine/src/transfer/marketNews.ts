@@ -2,6 +2,7 @@ import type { Club, Competition, InboxMessage, Player } from '@eleven/shared-typ
 import { currentSeasonCompetitions } from '../competition/currentSeason'
 import { localized } from '../utils/localized'
 import type { ClubDeal } from './clubMarket'
+import { negotiationCurrency } from '../finance/currency'
 import { toCareerDateKey } from './dates'
 
 /** Only deals worth this much of the most expensive player of the league make the news. */
@@ -43,7 +44,13 @@ export function describeClubMarket(
     player: nameOf(main.player),
     from: clubName(main.record.fromClubId),
     to: clubName(main.record.toClubId),
-    fee: { money: main.record.fee },
+    fee: {
+      money: main.record.fee,
+      currency: negotiationCurrency(
+        clubs.get(main.record.fromClubId),
+        clubs.get(main.record.toClubId),
+      ),
+    },
   }
   const list = others
     .slice(0, OTHER_DEALS)

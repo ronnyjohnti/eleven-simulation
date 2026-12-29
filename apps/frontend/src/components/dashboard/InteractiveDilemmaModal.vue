@@ -2,7 +2,7 @@
   <div
     v-if="message"
     class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-    @click.self="$emit('close')"
+    @mousedown.self="$emit('close')"
   >
     <div
       class="w-full max-w-xl bg-surface-container-lowest border border-outline-variant/25 rounded-2xl p-6 shadow-2xl space-y-4"

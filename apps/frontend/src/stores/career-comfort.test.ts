@@ -10,6 +10,7 @@ import { needsBackup, nextBackupReminder } from '@/utils/backup'
 import { useCalendarStore } from './useCalendarStore'
 import { useGuideStore } from './useGuideStore'
 import { useSaveStore } from './useSaveStore'
+import { useTransferStore } from './useTransferStore'
 
 vi.hoisted(() => {
   const values = new Map<string, string>()
@@ -81,13 +82,47 @@ describe('comforts of the career', () => {
     expect(await advancing).toBeNull()
     expect(calendar.currentDate.slice(0, 10)).toBe('2025-01-08')
 
-    const matchId = await calendar.advanceToNextMatch()
-    // A good offer may stop it on the way, and then he goes on
-    const id = matchId ?? (await calendar.advanceToNextMatch()) ?? (await calendar.advanceToNextMatch())
+    let id: string | null = null
+    for (let stops = 0; !id && stops < 5; stops++) {
+      id = await calendar.advanceToNextMatch()
+      // A good offer, or one in its last day, may stop it on the way, and then he goes on
+      for (const offerId of calendar.offersToAnswer) await useTransferStore().rejectOffer(offerId)
+    }
     const live = await useActiveDb().activeDb.value!.matches.get(id!)
     expect(live).toMatchObject({ status: 'live' })
     expect(live!.date >= '2025-01-20').toBe(true)
     expect(calendar.isSkipping).toBe(false)
+  })
+
+  it('does not let the last day of an offer pass before the answer', async () => {
+    const calendar = await createCareer('2025-03-01')
+    const db = useActiveDb().activeDb.value!
+    const [player] = await db.players.where('clubId').equals('flamengo').toArray()
+    await db.transfer_offers.put({
+      id: 'last_day',
+      playerId: player!.id,
+      fromClubId: 'palmeiras',
+      toClubId: 'flamengo',
+      type: 'permanent',
+      fee: 1_000_000,
+      salary: 10_000,
+      contractYears: 3,
+      status: 'pending',
+      date: '2025-01-01',
+      responseDeadline: '2025-01-08',
+    })
+    // The offer arrives with a week to answer, which passes
+    await calendar.advanceWeek()
+    expect(calendar.currentDate.slice(0, 10)).toBe('2025-01-08')
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await calendar.advanceWeek()
+      expect(calendar.offersToAnswer).toEqual(['last_day'])
+      expect(calendar.currentDate.slice(0, 10)).toBe('2025-01-08')
+    }
+    await useTransferStore().rejectOffer('last_day')
+    await calendar.advanceWeek()
+    expect(calendar.offersToAnswer).toEqual([])
+    expect(calendar.currentDate.slice(0, 10)).toBe('2025-01-15')
   })
 
   it('arranges a friendly, plays it and keeps it out of the tables', async () => {

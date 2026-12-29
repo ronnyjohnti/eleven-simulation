@@ -24,18 +24,20 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
+import { currencyOfCountry } from '@eleven/simulation-engine'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { formatMonthlyWage } from '@/utils/gameText'
-import { formatMoney } from '@/utils/money'
+import { formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{ club: Club }>()
 
 const { t, locale } = useI18n()
+const currency = currencyOfCountry(props.club.countryCode)
 
 const facts = computed(() => [
   t('clubView.reputation', { value: Math.round(props.club.reputation) }),
-  t('clubView.budget', { value: formatMoney(props.club.finances.transferBudget) }),
-  t('clubView.monthlyWage', { value: formatMonthlyWage(props.club.finances.weeklyWage) }),
+  t('clubView.budget', { value: formatOriginalMoney(props.club.finances.transferBudget, currency) }),
+  t('clubView.monthlyWage', { value: formatMonthlyWage(props.club.finances.weeklyWage, currency) }),
   t('clubView.academy', { level: props.club.youthAcademy.level }),
 ])
 </script>

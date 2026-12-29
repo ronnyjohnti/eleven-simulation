@@ -1,4 +1,5 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
+import { toMonthlyWage } from './gameText'
 import { calculatePlayerOverall, primaryPosition } from './playerPositions'
 
 /** Chosen in the club filter to see who has no club. */
@@ -14,6 +15,9 @@ export interface TransferMarketFilters {
   maxOvr: number | null
   minValue: number | null
   maxValue: number | null
+  /** Of a month, as the screens show the wages. */
+  minWage: number | null
+  maxWage: number | null
 }
 
 export function createDefaultMarketFilters(): TransferMarketFilters {
@@ -27,6 +31,8 @@ export function createDefaultMarketFilters(): TransferMarketFilters {
     maxOvr: null,
     minValue: null,
     maxValue: null,
+    minWage: null,
+    maxWage: null,
   }
 }
 
@@ -40,7 +46,9 @@ export function hasActiveMarketFilters(filters: TransferMarketFilters): boolean 
       filters.minOvr !== null ||
       filters.maxOvr !== null ||
       filters.minValue !== null ||
-      filters.maxValue !== null,
+      filters.maxValue !== null ||
+      filters.minWage !== null ||
+      filters.maxWage !== null,
   )
 }
 
@@ -86,6 +94,9 @@ export function filterMarketPlayers(
     if (isFiniteNumber(filters.maxValue) && player.value > filters.maxValue) {
       return false
     }
+    const wage = toMonthlyWage(player.salary)
+    if (isFiniteNumber(filters.minWage) && wage < filters.minWage) return false
+    if (isFiniteNumber(filters.maxWage) && wage > filters.maxWage) return false
     return true
   })
 }

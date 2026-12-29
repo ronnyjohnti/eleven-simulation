@@ -153,14 +153,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, negotiationCurrency, sustainableWeeklyWages } from '@eleven/simulation-engine'
+import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, negotiationCurrency, playersOnPayroll, sustainableWeeklyWages, wagePaidBy } from '@eleven/simulation-engine'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
+import { useScreenState } from '@/composables/useScreenState'
 import { useStaffStore } from '@/stores/useStaffStore'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTransferStore, type CounterOfferPayload } from '@/stores/useTransferStore'
@@ -169,7 +170,6 @@ import {
   createDefaultMarketFilters,
   filterMarketPlayers,
   hasActiveMarketFilters as checkActiveFilters,
-  type TransferMarketFilters,
 } from '@/utils/transferMarketFilters'
 import PageShell from '@/components/base/PageShell.vue'
 import TransferHeaderKpis from '@/components/transfer/TransferHeaderKpis.vue'
@@ -199,11 +199,15 @@ const tabs = [
   { id: 'history', icon: 'history' },
 ]
 
-const currentTab = ref('market')
-const filters = ref<TransferMarketFilters>(createDefaultMarketFilters())
+/** In the address, so that coming back to the screen opens the same tab. */
+const currentTab = computed({
+  get: () => tabs.find(({ id }) => id === route.query.tab)?.id ?? 'market',
+  set: (tab) => void router.replace({ query: { tab } }),
+})
+const filters = useScreenState('transfers.filters', createDefaultMarketFilters)
 const calendarStore = useCalendarStore()
-const allPlayers = ref<Player[]>([])
-const allClubs = ref<Club[]>([])
+const allPlayers = shallowRef<Player[]>([])
+const allClubs = shallowRef<Club[]>([])
 const currentClub = ref<Club | null>(null)
 
 const negotiatingPlayer = ref<Player | null>(null)
@@ -222,10 +226,7 @@ const actionBusy = ref(false)
 const actionError = ref('')
 const modalError = ref('')
 
-onMounted(async () => {
-  // The messages open the tab they talk about, without waiting for the data
-  const wantedTab = tabs.find(({ id }) => id === route.query.tab)
-  if (wantedTab) currentTab.value = wantedTab.id
+async function loadData(): Promise<void> {
   const clubId = saveStore.currentSave?.playerClubId
   const currentDate = saveStore.currentSave?.currentDate
   if (currentDate) {
@@ -239,6 +240,11 @@ onMounted(async () => {
   allClubs.value = await clubsRepo.getAll()
   await calendarStore.loadMatches()
   await staffStore.loadStaff()
+}
+
+watch(() => saveStore.currentSave?.currentDate, loadData)
+onMounted(async () => {
+  await loadData()
   // The scouts' screen links straight to the negotiation of a player
   const wanted = allPlayers.value.find((player) => player.id === route.query.player)
   if (wanted) openNegotiationModal(wanted)
@@ -259,7 +265,7 @@ const filteredPlayers = computed(() => {
   const availablePlayers = allPlayers.value.filter(
     (player) => !player.retired && player.clubId !== clubId,
   )
-  return filterMarketPlayers(availablePlayers, filters.value).slice(0, 60)
+  return filterMarketPlayers(availablePlayers, filters.value)
 })
 
 const watchlistedPlayers = computed(() => {
@@ -300,9 +306,10 @@ const weeklyWageLimit = computed(() => {
 const currentWagesTotal = computed(() => {
   const clubId = saveStore.currentSave?.playerClubId
   if (!clubId) return 0
-  return allPlayers.value
-    .filter((p) => p.clubId === clubId)
-    .reduce((sum, p) => sum + p.salary, 0)
+  return playersOnPayroll(allPlayers.value, clubId).reduce(
+    (sum, player) => sum + wagePaidBy(player, clubId),
+    0,
+  )
 })
 
 const activeClauses = computed(() =>

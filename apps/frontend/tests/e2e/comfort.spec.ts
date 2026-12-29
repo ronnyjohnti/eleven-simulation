@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseClub, createSave } from './helpers'
+import { advanceToMatch, chooseClub, createSave, rejectWaitingOffers } from './helpers'
 
 const shot = async (page: Page, name: string) => {
   if (process.env['SHOTS']) {
@@ -62,8 +62,7 @@ test('the pre-season: guide, friendly and straight to the next match', async ({ 
   await page.goto('/#/game')
   await expect(guide).toContainText('1/7')
   await expect(page.getByText('Preparação', { exact: true })).toBeVisible()
-  await page.locator('.glow-action-btn').click()
-  await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+  await advanceToMatch(page)
   await page.locator('.glow-action-btn').click()
   await page.getByRole('button', { name: 'Delegar para o Assistente Técnico' }).click()
   await page.locator('.glow-action-btn').click()
@@ -79,6 +78,7 @@ test('the pre-season: guide, friendly and straight to the next match', async ({ 
     await skip.click()
     await expect(page.getByRole('button', { name: 'Parar' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Parar' })).toBeHidden({ timeout: 60_000 })
+    await rejectWaitingOffers(page)
   }
   if (!page.url().includes('/match/')) await page.locator('.glow-action-btn').click()
   await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
@@ -87,8 +87,7 @@ test('the pre-season: guide, friendly and straight to the next match', async ({ 
 test('a level final goes to extra time', async ({ page }) => {
   test.setTimeout(90_000)
   await createSave(page)
-  await page.locator('.glow-action-btn').click()
-  await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+  await advanceToMatch(page)
   await page.getByTitle('Pausar Partida').click()
   await editRows(
     page,

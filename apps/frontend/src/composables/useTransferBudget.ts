@@ -16,14 +16,24 @@ export function useTransferBudget() {
   const years = computed(() => {
     const { currentSave, playerClub } = saveStore
     if (!currentSave || !playerClub) return []
-    return getTransferBudgetYears(playerClub, transferStore.obligations, currentSave.currentDate)
+    return getTransferBudgetYears(
+      playerClub,
+      transferStore.obligations,
+      currentSave.currentDate,
+      transferStore.outlook,
+    )
   })
   const currentYear = computed(() => years.value[0])
   const laterYears = computed(() => years.value.slice(1))
 
   function checkSchedule(schedule: TransferInstallment[]): ScheduleBudgetYear[] {
     return saveStore.playerClub
-      ? checkScheduleBudget(saveStore.playerClub, transferStore.obligations, schedule)
+      ? checkScheduleBudget(
+          saveStore.playerClub,
+          transferStore.obligations,
+          schedule,
+          transferStore.outlook,
+        )
       : []
   }
 

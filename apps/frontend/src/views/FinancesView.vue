@@ -34,7 +34,9 @@
       <FinanceStatement v-else-if="tab === 'statement'" :entries="entries" />
       <FinanceWages
         v-else-if="tab === 'wages'"
-        :players="squad"
+        :players="payroll"
+        :club-id="clubId"
+        :club-names="clubNames"
         :projection="projection"
         :date="date"
       />
@@ -142,7 +144,7 @@ const {
   clubId,
   date,
   club,
-  squad,
+  payroll,
   clubNames,
   playerNames,
   entries,

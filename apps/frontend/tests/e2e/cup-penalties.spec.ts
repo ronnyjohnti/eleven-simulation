@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createSave, openRealWorldInEditor } from './helpers'
+import { advanceToMatch, createSave, openRealWorldInEditor } from './helpers'
 
 const shot = async (page: Page, name: string) => {
   if (process.env['SHOTS']) {
@@ -63,8 +63,7 @@ test('a cup tie level on aggregate shows the penalty shootout and who goes throu
 }) => {
   test.setTimeout(90_000)
   await createSave(page)
-  await page.locator('.glow-action-btn').click()
-  await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+  await advanceToMatch(page)
   await page.getByTitle('Pausar Partida').click()
   await moveToLevelSecondLeg(page)
   await page.reload()

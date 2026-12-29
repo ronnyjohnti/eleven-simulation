@@ -43,14 +43,12 @@
         </label>
         <div class="flex flex-col gap-1 text-xs text-on-surface-variant">
           {{ t('calendar.friendlies.opponent') }}
-          <SearchSelector
+          <ClubSelect
             v-model="rivalId"
             :label="t('calendar.friendlies.opponent')"
-            :options="opponents"
+            :clubs="opponents"
             :placeholder="t('calendar.friendlies.choose')"
-          >
-            <template #icon="{ option }"><ClubCrest :club-id="option.id" :size="18" /></template>
-          </SearchSelector>
+          />
           <span>{{ t('calendar.friendlies.opponentHint') }}</span>
         </div>
         <ChoiceButtons v-model="venue" :label="t('calendar.friendlies.venue')" :options="venues" />
@@ -79,8 +77,8 @@ import {
 } from '@eleven/simulation-engine'
 import AppModal from '@/components/app/AppModal.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
+import ClubSelect from '@/components/app/ClubSelect.vue'
 import RowButton from '@/components/app/RowButton.vue'
-import SearchSelector from '@/components/app/SearchSelector.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ChoiceButtons from '@/components/settings/ChoiceButtons.vue'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -123,9 +121,7 @@ const weeks = computed(() => freeWeeks(matches.value, ownId.value, calendarStore
 const opponents = computed(() => {
   const own = saveStore.playerClub
   if (!own || !week.value) return []
-  return friendlyOpponents(own, clubs.value, matches.value, week.value).sort((a, b) =>
-    a.name.localeCompare(b.name),
-  )
+  return friendlyOpponents(own, clubs.value, matches.value, week.value)
 })
 const rival = computed(() => opponents.value.find(({ id }) => id === rivalId.value))
 const blocked = computed(() => {

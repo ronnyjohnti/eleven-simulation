@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createSave } from './helpers'
+import { advanceToMatch, createSave } from './helpers'
 
 test('finances: sponsor, stadium and the first week change the club books', async ({ page }) => {
   await createSave(page)
@@ -20,14 +20,13 @@ test('finances: sponsor, stadium and the first week change the club books', asyn
   await expect(capacity).not.toHaveText(before, { useInnerText: true })
 
   const advance = page.locator('.glow-action-btn')
-  await advance.click()
-  await expect(page).toHaveURL(/#\/game\/match\//, { timeout: 30_000 })
+  await advanceToMatch(page)
   await advance.click()
   await page.getByRole('button', { name: 'Delegar para o Assistente Técnico' }).click()
   await advance.click()
   await expect(page).toHaveURL(/#\/game\/inbox$/)
 
-  await page.goto('/#/game/finances')
+  await page.goto('/#/game/finances?tab=overview')
   const chart = page.getByRole('img', { name: /Evolução do saldo/ })
   await expect(chart).toBeVisible()
   const latest = await chart.getAttribute('aria-label')

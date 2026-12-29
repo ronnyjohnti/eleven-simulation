@@ -69,7 +69,7 @@ export function planResales(input: ResalesInput): Resale[] {
   const withClause = new Set(offers.filter((o) => o.sellOnClause).map((o) => o.playerId))
 
   return input.players.flatMap((player) => {
-    if (!withClause.has(player.id) || player.retired || negotiated.has(player.id)) return []
+    if (!withClause.has(player.id) || player.retired || player.loan || negotiated.has(player.id)) return []
     const purchase = getLatestSale(offers, player)
     const seller = clubs.get(player.clubId ?? '')
     if (!purchase?.sellOnClause || !seller || seller.id === managedClubId) return []

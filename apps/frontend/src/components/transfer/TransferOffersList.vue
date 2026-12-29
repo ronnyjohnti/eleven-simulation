@@ -37,9 +37,9 @@
           </div>
 
           <div class="flex items-center gap-3 text-body-sm font-data-mono flex-wrap">
-            <span class="text-primary font-bold">{{ formatMoney(o.fee, getCurrency(o)) }}</span>
+            <span class="text-primary font-bold">{{ formatOriginalMoney(o.fee, getCurrency(o)) }}</span>
             <span class="text-outline">•</span>
-            <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary) }}</span>
+            <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary, currencyOfClub(o.fromClubId)) }}</span>
             <span class="text-outline">•</span>
             <span class="text-outline text-xs">
               {{ isIncoming ? getClubName(o.fromClubId) : getClubName(o.toClubId) }}
@@ -53,7 +53,7 @@
           <!-- Patience or Waiting Indicator -->
           <div v-if="isIncoming && o.status === 'pending' && (o.patienceDays || o.responseDeadline)" class="flex items-center gap-1 text-[11px] font-data-mono text-tertiary-container font-semibold mt-0.5">
             <span class="material-symbols-outlined text-[14px]">schedule</span>
-            <span>{{ t('transfers.expiresInDays', { days: calculateRemainingDays(o) }) }}</span>
+            <span>{{ t('transfers.expiresInDays', { days: remainingDays(o) }, remainingDays(o)) }}</span>
           </div>
 
           <div v-else-if="o.responseScheduledDate && (o.status === 'countered' || (!isIncoming && o.status === 'pending'))" class="flex items-center gap-1 text-[11px] font-data-mono text-secondary font-semibold mt-0.5">
@@ -115,7 +115,7 @@
 import { useI18n } from 'vue-i18n'
 import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import { formatMonthlyWage, offerResponse } from '@/utils/gameText'
-import { formatMoney } from '@/utils/money'
+import { currencyOfClub, formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   currentDate: string
@@ -135,10 +135,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-function calculateRemainingDays(offer: TransferOffer): number {
+function remainingDays(offer: TransferOffer): number {
   if (offer.responseDeadline) {
     const diff = new Date(offer.responseDeadline).getTime() - new Date(props.currentDate).getTime()
-    return Math.max(1, Math.ceil(diff / (24 * 3600 * 1000)))
+    return Math.max(0, Math.ceil(diff / (24 * 3600 * 1000)))
   }
   return offer.patienceDays ?? 7
 }

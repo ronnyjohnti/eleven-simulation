@@ -1263,6 +1263,7 @@ const enUS: TranslationSchema = {
       advice: 'Lower the down payment or move instalments to another year: each one only counts in the year it is due.',
       ofYear: 'of {total} for {year}',
       later: '{year}: {available} available',
+      laterHint: 'The current budget plus the result of a year, if the weeks stay like the projected average.',
     },
     windowBudget: 'Transfer Budget',
     windowCash: 'Net Cash Balance',
@@ -1337,7 +1338,12 @@ const enUS: TranslationSchema = {
     counterDispatched: 'Counter-offer dispatched to club! Response expected within 1 to 3 days.',
     offerDispatched: 'Offer dispatched to club! Response expected within 1 to 3 days.',
     patienceDays: 'Patience',
-    expiresInDays: 'Expires in {days} days',
+    expiresInDays: 'Last day to answer | Expires in 1 day | Expires in {days} days',
+    deadline: {
+      message:
+        'An offer is on its last day. Time only passes after your answer. | {count} offers are on their last day. Time only passes after your answers.',
+      open: 'See offers',
+    },
     patienceExpired: 'Expired by deadline',
     counterFeeLabel: 'Total Demanded Fee',
     counterDifference: '{diff}% relative to original offer',
@@ -1350,6 +1356,8 @@ const enUS: TranslationSchema = {
       allPositions: 'All',
       club: 'Club',
       allClubs: 'All',
+      value: 'Value ({currency} M)',
+      wage: 'Monthly wage ({currency} k)',
       minAge: 'Min Age',
       maxAge: 'Max Age',
       minOvr: 'Min OVR',
@@ -1423,6 +1431,7 @@ const enUS: TranslationSchema = {
     reasons: {
       retired: 'The player has retired',
       contractEnded: 'The contract of the player ended',
+      playerUnavailable: 'The player is no longer at the club that received the offer',
       expired: 'Offer withdrawn: the buying club ran out of patience waiting for an answer.',
       counterAccepted: '{club} accepted your counter-offer of {fee}!',
       counterRejected: '{club} found the counter-offer beyond their budget.',
@@ -1488,6 +1497,7 @@ const enUS: TranslationSchema = {
       tenant: '{club} plays here and pays {value} a year',
       endRent: 'End rent',
       rentPerYear: 'Rent per year',
+      rentHint: 'The new price is for the next contracts. The clubs that already play here keep paying the agreed amount.',
       rentTo: 'Rent to {club}',
       nobody: 'No club is interested at this price.',
       rentAnother: 'Play in another stadium',
@@ -1717,11 +1727,11 @@ const enUS: TranslationSchema = {
         attack: 'Attack',
       },
       players: 'Squad wages ({count})',
-      sortBy: 'Sort by',
-      sort: {
-        salary: 'Highest wage',
-        contract: 'Contract end',
+      loans: {
+        lentTo: 'On loan at {club}',
+        borrowedFrom: 'On loan from {club}',
       },
+      partOf: '{share}% of {value}',
       player: 'Player',
       share: 'Of total',
       contract: 'Contract until',
@@ -1862,13 +1872,7 @@ const enUS: TranslationSchema = {
       age: 'Age',
       fitness: 'Fitness: now → next week',
       trend: 'Trend',
-      sortBy: 'Sort by',
-      sort: {
-        trend: 'Fastest growing',
-        fitness: 'Most tired',
-        position: 'Position',
-        age: 'Youngest',
-      },
+      position: 'Position',
     },
     trends: {
       fast: 'Growing fast',
@@ -1909,6 +1913,7 @@ const enUS: TranslationSchema = {
     },
     columns: {
       player: 'Player',
+      position: 'Position',
       age: 'Age',
       club: 'Club',
       value: 'Value',
@@ -3142,6 +3147,7 @@ const enUS: TranslationSchema = {
     transferBanFederation:
       'Registration blocked: the club is under a transfer ban from its national federation.',
     releaseOnLoan: 'The player is on loan, and only the owner club can release them.',
+    renewOnLoan: 'The player is on loan, and only the owner club can renew their contract.',
     partiesUnavailable: 'The player or one of the clubs is no longer available.',
     transferBudget:
       '{club} has {available} left for signings in {year}, and the offer needs {required}.',
@@ -3157,6 +3163,7 @@ const enUS: TranslationSchema = {
     patchImage: 'The image {file} could not be read. Try to export again.',
     counterUnanswered: 'The club has not answered your counter-offer yet.',
     listOnLoan: 'A player on loan at your club cannot be put on the market.',
+    sellOnLoan: 'A player on loan at your club cannot be sold.',
     stadiumNotOwned: 'The club does not own this stadium.',
   },
 
