@@ -39,7 +39,7 @@
       <div class="hidden xl:flex items-center gap-2 text-on-surface-variant">
         <span class="material-symbols-outlined text-[18px] text-secondary">calendar_today</span>
         <div class="flex flex-col">
-          <span class="font-data-mono text-xs text-on-surface font-semibold leading-tight capitalize">
+          <span class="font-data-mono text-xs text-on-surface font-semibold leading-tight capitalize whitespace-nowrap">
             {{ formattedDate }}
           </span>
           <span class="font-label-xs text-[10px] text-outline leading-tight">
@@ -83,6 +83,17 @@
         </span>
       </RouterLink>
 
+      <button
+        type="button"
+        class="flex items-center gap-2 p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        :aria-label="t('globalSearch.open')"
+        :title="`${t('globalSearch.open')} (Ctrl+Alt+F)`"
+        aria-keyshortcuts="Control+Alt+F"
+        @click="$emit('search')"
+      >
+        <span class="material-symbols-outlined text-[20px]">search</span>
+      </button>
+
       <!-- Notifications Bell -->
       <RouterLink
         :to="{ name: 'inbox' }"
@@ -110,7 +121,7 @@
         <span class="material-symbols-outlined text-[18px]">
           {{ skipping ? 'stop_circle' : 'fast_forward' }}
         </span>
-        <span class="hidden xl:inline">
+        <span class="hidden 2xl:inline">
           {{ t(skipping ? 'topHeader.stop' : 'topHeader.toNextMatch') }}
         </span>
       </button>
@@ -206,6 +217,7 @@ defineEmits<{
   (e: 'advance'): void
   (e: 'skip'): void
   (e: 'stop'): void
+  (e: 'search'): void
   (e: 'toggle-sidebar'): void
 }>()
 

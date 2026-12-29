@@ -36,7 +36,10 @@ import { getTransferBudgetYear, installmentYear, nextTransferBudget } from '../t
 import {
   isBorrowed,
   loansInProgress,
+  loanTalksOpenOn,
+  planLoanPurchases,
   payrollsByClub,
+  ownerIdOf,
   playersOnPayroll,
 } from '../transfer/loans'
 import { negotiationCurrency } from '../finance/currency'
@@ -312,7 +315,16 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     currentClubsById.set(c.id, c)
   }
 
-  // 5. Expired Loan Deals
+  // 5. Loans that end, with a sale or with the return of the player
+  const loanPurchases = planLoanPurchases({
+    managedClubId: snapshot.playerClubId,
+    date: nextDate,
+    players: Array.from(currentPlayersById.values()),
+    clubs: Array.from(currentClubsById.values()),
+    offers: snapshot.transferOffers,
+    obligations: obligationResult.obligations,
+  })
+  for (const { player } of loanPurchases) currentPlayersById.set(player.id, player)
   const activeLoans = loansInProgress(
     snapshot.transferOffers,
     Array.from(currentPlayersById.values()),
@@ -369,6 +381,56 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       actionRoute: `/game/finances?tab=${deal === 'broadcast' ? 'broadcast' : 'sponsors'}`,
     })
   }
+  const clubName = (id: string) => currentClubsById.get(id)?.name ?? id
+  for (const { player, offer } of loanPurchases) {
+    if (![offer.fromClubId, offer.toClubId].includes(snapshot.playerClubId)) continue
+    inboxMessages.push({
+      id: `inbox_${offer.id}`,
+      clubId: snapshot.playerClubId,
+      date: nextDate,
+      category: 'transfer',
+      text: {
+        title: localized('news.loanPurchase.title', { player: player.displayName ?? player.name }),
+        subtitle: localized('news.loanPurchase.subtitle', {
+          club: clubName(offer.fromClubId),
+          fee: {
+            money: offer.fee,
+            currency: negotiationCurrency(
+              currentClubsById.get(offer.fromClubId),
+              currentClubsById.get(offer.toClubId),
+            ),
+          },
+        }),
+        body: localized('news.loanPurchase.body'),
+      },
+      read: false,
+      actionRoute: `/game/player/${player.id}`,
+    })
+  }
+  for (const player of currentPlayersById.values()) {
+    if (player.clubId !== snapshot.playerClubId || !player.loan || !isBorrowed(player)) continue
+    if (player.loan.purchase?.type === 'obligation') continue
+    const opensOn = loanTalksOpenOn(player.loan)
+    if (
+      compareCareerDates(opensOn, nextDate) > 0 ||
+      compareCareerDates(opensOn, snapshot.currentDate) <= 0
+    ) {
+      continue
+    }
+    inboxMessages.push({
+      id: `inbox_loan_ending_${player.id}_${nextDate.slice(0, 10)}`,
+      clubId: snapshot.playerClubId,
+      date: nextDate,
+      category: 'transfer',
+      text: {
+        title: localized('news.loanEnding.title', { player: player.displayName ?? player.name }),
+        subtitle: localized('news.loanEnding.subtitle', { date: { date: player.loan.loanUntil } }),
+        body: localized('news.loanEnding.body', { club: clubName(player.loan.loanedFromClubId) }),
+      },
+      read: false,
+      actionRoute: `/game/player/${player.id}`,
+    })
+  }
   const ownReturns = loanResult.records.filter(({ fromClubId, toClubId }) =>
     [fromClubId, toClubId].includes(snapshot.playerClubId),
   ).length
@@ -403,7 +465,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     if (
       isOpen &&
       negotiated &&
-      (negotiated.clubId !== offer.toClubId || isBorrowed(negotiated))
+      // The club that borrowed him may be negotiating with the owner
+      (ownerIdOf(negotiated) !== offer.toClubId ||
+        (isBorrowed(negotiated) && negotiated.clubId !== offer.fromClubId))
     ) {
       transferOffersToPut.push({
         ...offer,
@@ -451,8 +515,11 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
           money: offer.fee,
           currency: negotiationCurrency(buyer, currentClubsById.get(offer.toClubId)),
         }
+        const isLoan = offer.type === 'loan'
         const responseText = accepted
-          ? localized('transfers.reasons.counterAccepted', { club: buyer.name, fee })
+          ? isLoan
+            ? localized('transfers.reasons.loanCounterAccepted', { club: buyer.name })
+            : localized('transfers.reasons.counterAccepted', { club: buyer.name, fee })
           : localized('transfers.reasons.counterRejected', { club: buyer.name })
         // An accepted counter-offer goes back to the manager, who closes the sale
         const updated: TransferOffer = {
@@ -477,7 +544,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
             title: accepted
               ? localized('news.counterAccepted.title', params)
               : localized('news.counterRejected.title', params),
-            subtitle: localized('news.counterSubtitle', { club: buyer.name, fee }),
+            subtitle: isLoan
+              ? localized('news.counterLoanSubtitle', { club: buyer.name })
+              : localized('news.counterSubtitle', { club: buyer.name, fee }),
             body: responseText,
           },
           read: false,
@@ -780,9 +849,14 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     updatedPlayers: Array.from(currentPlayersById.values()),
     updatedClubs: Array.from(currentClubsById.values()),
     updatedCompetitions: Array.from(competitionById.values()),
-    transferOffersToPut,
-    transferObligationsToPut: [...obligationResult.obligations, ...clauses.obligations],
+    transferOffersToPut: [...transferOffersToPut, ...loanPurchases.map(({ offer }) => offer)],
+    transferObligationsToPut: [
+      ...obligationResult.obligations,
+      ...loanPurchases.flatMap(({ obligations }) => obligations),
+      ...clauses.obligations,
+    ],
     transfersToPut: [
+      ...loanPurchases.map(({ record }) => record),
       ...loanResult.records,
       ...signings.records,
       ...market.deals.map(({ record }) => record),

@@ -161,8 +161,9 @@ export function useClubFinances() {
   const upgradeAcademy = () => run(() => financeStore.upgradeAcademy(date.value))
   const improveTrainingCenter = () => run(() => financeStore.improveTrainingCenter(date.value))
 
-  // The week can be advanced from the header with this screen open
-  watch([clubId, () => calendarStore.upcomingMatches], load, { immediate: true })
+  // The week can be advanced from the header with this screen open. The matches themselves are
+  // read by `load`, so watching them would load everything again without end
+  watch([clubId, date], load, { immediate: true })
 
   return {
     loading,

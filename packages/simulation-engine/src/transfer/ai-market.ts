@@ -13,6 +13,9 @@ const LISTED_RATIO_RANGE = 0.35
 /** A fee above the budget of the year is paid in this many yearly parts. */
 const LISTED_INSTALLMENTS = 3
 const LOAN_MONTHS = 12
+/** Some borrowers ask for a price to keep the player, and a few commit to paying it. */
+const LOAN_OPTION_CHANCE = 0.35
+const LOAN_OBLIGATION_CHANCE = 0.1
 /** A loan is for clubs up to this much bigger, where the player would still get minutes. */
 const LOAN_REPUTATION_MARGIN = 5
 
@@ -151,21 +154,30 @@ export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferO
       const borrower = borrowers[rng.nextInt(0, Math.max(0, borrowers.length - 1))]
       if (!borrower) return []
       const offer = offerFrom(borrower)
-      return [
-        {
+      const loan = {
+        id: `loan_${offer.id}`,
+        playerId: player.id,
+        fromClubId: seller.id,
+        toClubId: borrower.id,
+        startDate: today,
+        endDate: addCareerMonths(today, LOAN_MONTHS),
+        salaryShare: rng.nextInt(5, 10) / 10,
+      }
+      const roll = rng.next()
+      const fee = Math.round(player.value * (0.9 + rng.next() * 0.3))
+      const canCommit =
+        roll < LOAN_OBLIGATION_CHANCE &&
+        canAffordOffer(borrower, obligations, {
           ...offer,
-          type: 'loan' as const,
-          loan: {
-            id: `loan_${offer.id}`,
-            playerId: player.id,
-            fromClubId: seller.id,
-            toClubId: borrower.id,
-            startDate: today,
-            endDate: addCareerMonths(today, LOAN_MONTHS),
-            salaryShare: rng.nextInt(5, 10) / 10,
-          },
-        },
-      ]
+          fee,
+          paymentSchedule: [{ id: `inst_${loan.id}`, amount: fee, dueDate: loan.endDate }],
+        })
+      const purchase = canCommit
+        ? { purchase: { type: 'obligation' as const, fee } }
+        : roll < LOAN_OBLIGATION_CHANCE + LOAN_OPTION_CHANCE
+          ? { purchase: { type: 'option' as const, fee } }
+          : {}
+      return [{ ...offer, type: 'loan' as const, loan: { ...loan, ...purchase } }]
     }
 
     const fee = Math.max(

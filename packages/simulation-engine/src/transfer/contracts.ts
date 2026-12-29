@@ -8,6 +8,7 @@ import type {
   TransferResponse,
 } from '@eleven/shared-types'
 import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
+import { getAskingPrice } from './negotiation'
 import { fairWeeklyWage } from './wages'
 import { localized } from '../utils/localized'
 
@@ -78,9 +79,14 @@ export function acceptContractTerms(
   }
 }
 
-/**
- * Evaluates a loan transfer proposal based on salary share and optional loan fee.
- */
+/** How much each term weighs for the owner, which lends from this score on. */
+const LOAN_SCORE_ACCEPTED = 0.5
+const LOAN_SCORE_NEGOTIABLE = 0.25
+const LOAN_SCORES = { fee: 0.15, noEarlyReturn: 0.1, option: 0.1, obligation: 0.3 }
+/** The owner does not agree on a price below this share of what it would ask in a sale. */
+const MIN_PURCHASE_SHARE = 0.9
+
+/** Evaluates a loan proposal by the share of the wage, the fee and the clauses. */
 export function evaluateLoanOffer(
   offer: TransferOffer,
   player: Player,
@@ -91,25 +97,64 @@ export function evaluateLoanOffer(
     return { decision: 'rejected', reason: localized('transfers.reasons.missingLoanTerms') }
   }
 
+  const { purchase } = loan
+  const askingPrice = getAskingPrice(player, sellingClub)
+  const isPriceFair = !purchase || purchase.fee >= askingPrice * MIN_PURCHASE_SHARE
   const salaryShare = Math.max(0, Math.min(1, loan.salaryShare))
   const ageBonus = player.age <= 22 && sellingClub.aiProfile.type === 'developer' ? 0.2 : 0
-  const effectiveScore = salaryShare + ageBonus + (offer.fee > 0 ? 0.15 : 0)
+  const effectiveScore =
+    salaryShare +
+    ageBonus +
+    (offer.fee > 0 ? LOAN_SCORES.fee : 0) +
+    (loan.noEarlyReturn ? LOAN_SCORES.noEarlyReturn : 0) +
+    (purchase ? LOAN_SCORES[purchase.type] : 0)
 
-  if (effectiveScore >= 0.5) {
-    return { decision: 'accepted' }
+  if (effectiveScore < LOAN_SCORE_NEGOTIABLE) {
+    return { decision: 'rejected', reason: localized('transfers.reasons.loanNotAttractive') }
   }
-  if (effectiveScore >= 0.25) {
-    return {
-      decision: 'countered',
-      counterOffer: {
-        ...offer,
-        loan: { ...loan, salaryShare: 0.6 },
-        status: 'pending',
+  const isShareFair = effectiveScore >= LOAN_SCORE_ACCEPTED
+  if (isShareFair && isPriceFair) return { decision: 'accepted' }
+  return {
+    decision: 'countered',
+    counterOffer: {
+      ...offer,
+      loan: {
+        ...loan,
+        salaryShare: isShareFair ? salaryShare : Math.max(0.6, salaryShare),
+        ...(purchase && !isPriceFair ? { purchase: { ...purchase, fee: askingPrice } } : {}),
       },
-      reason: localized('transfers.reasons.loanWageShare'),
-    }
+      status: 'pending',
+    },
+    reason: localized(
+      isPriceFair ? 'transfers.reasons.loanWageShare' : 'transfers.reasons.loanPurchaseFee',
+    ),
   }
-  return { decision: 'rejected', reason: localized('transfers.reasons.loanNotAttractive') }
+}
+
+/** Sends the player back to his owner. Leaves the squads and the player as they were given. */
+export function returnBorrowedPlayer(
+  player: Player,
+  owner: Club,
+  borrower: Club,
+  date: string,
+): { player: Player; owner: Club; borrower: Club; record: TransferRecord } {
+  const today = toCareerDateKey(date)
+  const returned: Player = { ...player, clubId: owner.id }
+  delete returned.loan
+  return {
+    player: returned,
+    owner: { ...owner, playerIds: [...new Set([...owner.playerIds, player.id])] },
+    borrower: { ...borrower, playerIds: borrower.playerIds.filter((id) => id !== player.id) },
+    record: {
+      id: `loan_return_${player.id}_${today}`,
+      playerId: player.id,
+      fromClubId: borrower.id,
+      toClubId: owner.id,
+      type: 'loan',
+      fee: 0,
+      date: today,
+    },
+  }
 }
 
 export interface ExpiredLoansResult {
@@ -129,10 +174,8 @@ export function processExpiredLoans(
   currentDate: string,
 ): ExpiredLoansResult {
   const currentKey = toCareerDateKey(currentDate)
-  const playerMap = new Map(players.map((p) => [p.id, { ...p }]))
-  const clubMap = new Map(
-    clubs.map((c) => [c.id, { ...c, playerIds: [...c.playerIds] }]),
-  )
+  const playerMap = new Map(players.map((player) => [player.id, player]))
+  const clubMap = new Map(clubs.map((club) => [club.id, club]))
   const returnedLoanIds: string[] = []
   const records: TransferRecord[] = []
 
@@ -146,23 +189,12 @@ export function processExpiredLoans(
     // The same club may borrow him again: only the loan in progress sends him back
     if (player.loan && compareCareerDates(player.loan.loanUntil, loan.endDate) !== 0) continue
 
-    player.clubId = parentClub.id
-    delete player.loan
-    borrowingClub.playerIds = borrowingClub.playerIds.filter((id) => id !== player.id)
-    if (!parentClub.playerIds.includes(player.id)) {
-      parentClub.playerIds.push(player.id)
-    }
-
+    const result = returnBorrowedPlayer(player, parentClub, borrowingClub, currentKey)
+    playerMap.set(player.id, result.player)
+    clubMap.set(parentClub.id, result.owner)
+    clubMap.set(borrowingClub.id, result.borrower)
     returnedLoanIds.push(loan.id)
-    records.push({
-      id: `loan_return_${loan.id}_${currentKey}`,
-      playerId: player.id,
-      fromClubId: borrowingClub.id,
-      toClubId: parentClub.id,
-      type: 'loan',
-      fee: 0,
-      date: currentKey,
-    })
+    records.push({ ...result.record, id: `loan_return_${loan.id}_${currentKey}` })
   }
 
   return {

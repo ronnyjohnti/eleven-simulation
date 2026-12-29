@@ -255,6 +255,7 @@ const enUS: TranslationSchema = {
       viewFinances: 'View Finances',
       viewYouth: 'View Youth Academy',
       viewSquad: 'View Squad',
+      viewPlayer: 'View player',
       decisionDeferred: 'Decision deferred for 48 hours.',
       offerAccepted: 'Offer accepted! Transfer completed successfully.',
       offerRejected: 'Offer rejected.',
@@ -1317,7 +1318,29 @@ const enUS: TranslationSchema = {
       rejected: 'Rejected',
       countered: 'Counter Offer',
     },
+    loanTerms: {
+      share: 'Part of the wage you pay',
+      borrowerShare: 'Wage paid by the borrower',
+      extension: 'Extend by',
+      until: 'Until {date}',
+      purchase: 'Purchase at the end of the loan',
+      kinds: { none: 'No clause', option: 'Option', obligation: 'Obligation' },
+      clauses: { option: 'Option to buy', obligation: 'Obligation to buy' },
+      price: 'Agreed purchase price',
+      hints: {
+        option:
+          'The borrower can buy for this amount at any time during the loan. The player keeps his wage and signs for {count} years.',
+        obligation:
+          'The purchase happens at the end of the loan and counts in the budget of that year. The player keeps his wage and signs for {count} years.',
+      },
+      noEarlyReturn: 'No return before the end',
+      noEarlyReturnHint:
+        'You commit to keeping the player until the end, and the club accepts the loan more easily.',
+      returnWithObligation: 'The obligation to buy already prevents a return.',
+      yes: 'Yes',
+    },
     types: {
+      extension: 'Loan extension',
       permanent: 'Permanent Transfer',
       buy: 'Purchase',
       sell: 'Sale',
@@ -1448,6 +1471,8 @@ const enUS: TranslationSchema = {
       missingLoanTerms: 'The loan terms are missing',
       loanWageShare: 'The club expects a larger share of the wages to be paid during the loan',
       loanNotAttractive: 'The loan terms are not attractive',
+      loanPurchaseFee: 'The club wants a higher purchase price in the clause',
+      loanCounterAccepted: '{club} accepted the loan terms you asked for!',
     },
     minimum: 'Min',
     maximum: 'Max',
@@ -2072,6 +2097,9 @@ const enUS: TranslationSchema = {
     },
     monthlySalary: 'Monthly Wage',
     contractTerm: 'Contract Expiry',
+    contractWith: 'Contract with {club} until',
+    loanWith: 'On loan at {club} until',
+    wageShare: '{club}: {value}',
     clauseRelease: 'Release Clause',
     technicalRadar: 'Attributes Radar',
     attributesMatrix: 'Attributes Matrix',
@@ -2088,6 +2116,41 @@ const enUS: TranslationSchema = {
     avgRating: 'Avg Rating',
     noHistory: 'No history available for this player.',
     freeAgent: 'Free Agent',
+    offers: {
+      make: 'Make an offer',
+      empty: 'No offers received for this player.',
+    },
+    loan: {
+      title: 'Loan',
+      owner: 'Parent club',
+      borrower: 'Plays for',
+      useOption: 'Buy for {value}',
+      proposePurchase: 'Offer to buy',
+      extend: 'Extend loan',
+      return: 'Send player back',
+      talksOpen: 'You can now offer to buy him or extend the loan.',
+      talksFrom: 'From {date} you can offer to buy him or extend the loan.',
+      sold: 'The player joins the club on {date}, for {value}.',
+      lent: 'The player is yours and returns at the end of the loan, unless he is bought.',
+      elsewhere: 'During the loan, only the club he plays for can negotiate with his owner.',
+      blocked: {
+        clause: 'The loan has the clause that prevents a return before the end.',
+        obligation: 'The obligation to buy prevents a return.',
+      },
+      confirm: {
+        return: {
+          title: 'Send player back',
+          message: '{player} returns to {club} now, and you stop paying his wage.',
+          action: 'Send back',
+        },
+        buy: {
+          title: 'Use the option to buy',
+          message:
+            '{player} stays for {value}, with the same wage and a {count}-year contract. The amount counts in the budget of this year.',
+          action: 'Buy',
+        },
+      },
+    },
     listing: {
       title: 'Put on the market',
       hint: 'Interested clubs send offers to your inbox over the weeks. Players up for sale tend to get slightly lower offers.',
@@ -2178,6 +2241,16 @@ const enUS: TranslationSchema = {
     'gb-sct': 'Scotland',
     'gb-wls': 'Wales',
     'gb-nir': 'Northern Ireland',
+  },
+  globalSearch: {
+    title: 'Search',
+    open: 'Search',
+    placeholder: 'Club, player or competition',
+    hint: 'Type at least 2 letters.',
+    loading: 'Loading the players…',
+    empty: 'Nothing found for “{term}”.',
+    keys: '↑ ↓ to choose • Enter to open • Esc to close',
+    groups: { clubs: 'Clubs', players: 'Players', competitions: 'Competitions' },
   },
   searchSelector: {
     search: 'Search in: {list}',
@@ -2932,6 +3005,17 @@ const enUS: TranslationSchema = {
       body:
         '{count} player finished their loan spell and returned to their parent club. | {count} players finished their loan spells and returned to their parent clubs.',
     },
+    loanPurchase: {
+      title: '{player}: bought at the end of the loan',
+      subtitle: '{club} • {fee}',
+      body: 'The purchase clause of the loan was fulfilled, and the transfer is now permanent.',
+    },
+    loanEnding: {
+      title: 'Loan of {player} close to its end',
+      subtitle: 'Ends on {date}',
+      body: 'You can now offer {club} to buy the player or to extend the loan.',
+    },
+    counterLoanSubtitle: '{club} • loan',
     transferBonus: {
       receive: 'Bonus to receive: {player}',
       pay: 'Bonus to pay: {player}',
@@ -3164,6 +3248,10 @@ const enUS: TranslationSchema = {
     counterUnanswered: 'The club has not answered your counter-offer yet.',
     listOnLoan: 'A player on loan at your club cannot be put on the market.',
     sellOnLoan: 'A player on loan at your club cannot be sold.',
+    playerOnLoan: 'The player is on loan at another club until {date} and can only be negotiated after that.',
+    loanTalksClosed: 'Buying or extending this loan can only be proposed from {date}.',
+    loanAlreadySold: 'The loan has an obligation to buy: the player stays at the club when it ends.',
+    noEarlyReturn: 'The loan does not allow the player to be sent back before the end.',
     stadiumNotOwned: 'The club does not own this stadium.',
   },
 

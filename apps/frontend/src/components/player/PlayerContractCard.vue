@@ -31,23 +31,38 @@
     </div>
 
     <!-- Contract Terms Grid -->
-    <div class="grid grid-cols-2 gap-3 text-body-sm">
+    <div class="grid gap-3 text-body-sm" :class="loan ? 'grid-cols-1' : 'grid-cols-2'">
       <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
         <span class="text-outline text-label-xs font-label-xs">{{ t('player.monthlySalary') }}</span>
         <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
           {{ formatPlayerWage(player) }}
         </span>
+        <template v-if="loan">
+          <span v-for="share in wageShares" :key="share.clubId" class="text-label-xs text-on-surface-variant mt-1">
+            {{ share.text }}
+          </span>
+        </template>
       </div>
       <div class="p-3 rounded bg-surface-container border border-outline-variant/50 flex flex-col">
-        <span class="text-outline text-label-xs font-label-xs">{{ t('player.contractTerm') }}</span>
+        <span class="text-outline text-label-xs font-label-xs">
+          {{ loan ? t('player.contractWith', { club: clubName(loan.loanedFromClubId) }) : t('player.contractTerm') }}
+        </span>
         <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
           {{ player.clubId ? formatMonthYear(player.contractUntil, locale) : '—' }}
         </span>
+        <template v-if="loan">
+          <span class="text-outline text-label-xs font-label-xs mt-2">
+            {{ t('player.loanWith', { club: clubName(player.clubId ?? '') }) }}
+          </span>
+          <span class="text-on-surface font-data-mono font-bold mt-1 text-body-md">
+            {{ formatMonthYear(loan.loanUntil, locale) }}
+          </span>
+        </template>
       </div>
     </div>
 
     <!-- Operational Action Buttons (Only for club's own player) -->
-    <div v-if="isOwnPlayer" class="flex flex-col gap-3 pt-2 border-t border-outline-variant/60">
+    <div v-if="isOwnPlayer && !loan" class="flex flex-col gap-3 pt-2 border-t border-outline-variant/60">
       <div v-if="!showRenewForm && !confirmingRelease" class="flex flex-col gap-2">
         <button
           type="button"
@@ -153,14 +168,15 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
-import { getPlayerForm } from '@eleven/simulation-engine'
+import { getPlayerForm, isBorrowed, wagePaidBy } from '@eleven/simulation-engine'
 import { formatMonthYear } from '@/utils/formatters'
-import { formatPlayerWage } from '@/utils/gameText'
+import { formatMonthlyWage, formatPlayerWage } from '@/utils/gameText'
 import MoneyInput from '@/components/app/MoneyInput.vue'
-import { formatMoney } from '@/utils/money'
+import { currencyOfClub, formatMoney } from '@/utils/money'
 
 const props = defineProps<{
   player: Player
+  clubName: (id: string) => string
   isOwnPlayer: boolean
   actionBusy: boolean
   showRenewForm: boolean
@@ -183,6 +199,20 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+
+const loan = computed(() => (isBorrowed(props.player) ? props.player.loan : undefined))
+/** What each club pays while the player is on loan. */
+const wageShares = computed(() => {
+  const { player } = props
+  const ownerId = player.loan?.loanedFromClubId ?? ''
+  return [player.clubId ?? '', ownerId].map((clubId) => ({
+    clubId,
+    text: t('player.wageShare', {
+      club: props.clubName(clubId),
+      value: formatMonthlyWage(wagePaidBy(player, clubId), currencyOfClub(ownerId)),
+    }),
+  }))
+})
 
 const form = computed(() => getPlayerForm(props.player))
 const formText = computed(() => {

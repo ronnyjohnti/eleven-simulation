@@ -21,6 +21,7 @@
       :can-skip="canSkip"
       :has-live-match="Boolean(ongoingMatch) && !isSavingResult"
       :has-pending-match="calendarStore.pendingWeekMatches.length > 0"
+      @search="openSearch"
       @toggle-sidebar="mobileSidebarOpen = !mobileSidebarOpen"
       @advance="advanceWeek"
       @skip="passTime(calendarStore.advanceToNextMatch)"
@@ -47,11 +48,13 @@
         </RouterView>
       </div>
     </main>
+
+    <GlobalSearch v-if="isSearching" @close="isSearching = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
@@ -65,6 +68,7 @@ import competitionsRepo from '@/db/repositories/competitionsRepo'
 import inboxRepo from '@/db/repositories/inboxRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import { calculateStandings } from '@eleven/simulation-engine'
+import GlobalSearch from '@/components/app/GlobalSearch.vue'
 import OfferDeadlineBanner from '@/components/app/OfferDeadlineBanner.vue'
 import Sidebar from '@/components/app/Sidebar.vue'
 import TopHeader from '@/components/app/TopHeader.vue'
@@ -166,6 +170,20 @@ async function loadHeaderMeta() {
     leagueRank.value = idx >= 0 ? idx + 1 : null
   }
 }
+
+const isSearching = ref(false)
+/** Another screen could not be used while a week is being played. */
+function openSearch() {
+  if (!isBusy.value) isSearching.value = true
+}
+function onShortcut(event: KeyboardEvent) {
+  // By the place of the key, since Alt changes the letter in some keyboards
+  if (!event.altKey || !(event.ctrlKey || event.metaKey) || event.code !== 'KeyF') return
+  event.preventDefault()
+  openSearch()
+}
+onMounted(() => window.addEventListener('keydown', onShortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
 
 onMounted(() => {
   void calendarStore.loadMatches()

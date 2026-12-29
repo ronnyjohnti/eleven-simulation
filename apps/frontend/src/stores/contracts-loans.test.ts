@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import type { LoanDeal } from '@eleven/shared-types'
 import type { Club, Player, Save, TransferOffer } from '@eleven/shared-types'
 import type { SaveDatabase } from '@/db/saveDatabase'
 import { useActiveDb } from '@/composables/useActiveDb'
@@ -308,5 +309,125 @@ describe('contracts & loans store flows', () => {
     expect(returnedPlayer?.loan).toBeUndefined()
     expect(userClubAfter?.playerIds).not.toContain('p_loan')
     expect(aiClubAfter?.playerIds).toContain('p_loan')
+  })
+
+  /** A loan of the player of the other club, in which the manager pays all of the wage. */
+  function loanOffer(id: string, loan: Partial<LoanDeal> = {}, date = '2026-01-10'): TransferOffer {
+    return {
+      id,
+      playerId: 'p_loan',
+      fromClubId: 'user_club',
+      toClubId: 'ai_club',
+      type: 'loan',
+      fee: 0,
+      salary: 20_000,
+      contractYears: 1,
+      status: 'pending',
+      date,
+      loan: {
+        id: `deal_${id}`,
+        playerId: 'p_loan',
+        fromClubId: 'ai_club',
+        toClubId: 'user_club',
+        startDate: date,
+        endDate: '2026-07-10',
+        salaryShare: 1,
+        ...loan,
+      },
+    }
+  }
+  const borrowed = (db: Dexie) => db.table<Player>('players').get('p_loan')
+
+  it('sends a borrowed player back, unless the loan forbids it', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    await store.sendOffer(loanOffer('free'))
+    await store.returnLoan('p_loan', '2026-02-10')
+    expect(await borrowed(db)).toMatchObject({ clubId: 'ai_club' })
+    expect((await borrowed(db))?.loan).toBeUndefined()
+    expect(await db.table<Club>('clubs').get('user_club')).toMatchObject({ playerIds: ['p_own'] })
+
+    await store.sendOffer(loanOffer('bound', { noEarlyReturn: true }))
+    await expect(store.returnLoan('p_loan', '2026-02-10')).rejects.toMatchObject({
+      text: { key: 'errors.noEarlyReturn' },
+    })
+    expect((await borrowed(db))?.clubId).toBe('user_club')
+  })
+
+  it('buys with the option of the loan, and the save opens with him still bought', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    await store.loadTransferData('user_club')
+    await db.table('players').update('p_loan', { value: 2_000_000 })
+    await store.sendOffer(loanOffer('loan', { purchase: { type: 'option', fee: 4_000_000 } }))
+    expect((await borrowed(db))?.loan?.purchase).toEqual({ type: 'option', fee: 4_000_000 })
+    expect(store.obligations).toEqual([])
+
+    await store.buyFromLoan('p_loan', '2026-02-10')
+    await recordLoansOnPlayers(db as SaveDatabase, '2026-02-10')
+    const bought = await borrowed(db)
+    expect(bought).toMatchObject({ clubId: 'user_club', contractUntil: '2029-02-10' })
+    expect(bought?.loan).toBeUndefined()
+    expect(store.obligations).toMatchObject([
+      { debtorClubId: 'user_club', creditorClubId: 'ai_club', originalFee: 4_000_000 },
+    ])
+    expect(await store.processDueLoanReturns('2026-07-10')).toEqual([])
+    expect((await borrowed(db))?.clubId).toBe('user_club')
+  })
+
+  it('counts an obligation to buy in the budget from the first day', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    await store.loadTransferData('user_club')
+    await db.table('players').update('p_loan', { value: 2_000_000 })
+    const obligation = (fee: number) => ({ purchase: { type: 'obligation' as const, fee } })
+    await expect(
+      store.sendOffer(loanOffer('dear', obligation(900_000_000))),
+    ).rejects.toMatchObject({ text: { key: 'errors.transferBudget' } })
+    await store.sendOffer(loanOffer('loan', obligation(4_000_000)))
+    expect(store.obligations[0]?.installments).toMatchObject([
+      { amount: 4_000_000, dueDate: '2026-07-10' },
+    ])
+    await expect(store.returnLoan('p_loan', '2026-02-10')).rejects.toMatchObject({
+      text: { key: 'errors.loanAlreadySold' },
+    })
+    expect((await borrowed(db))?.clubId).toBe('user_club')
+  })
+
+  it('extends the loan only in its last two months, even with the window closed', async () => {
+    const { db, saveStore } = await seedSave()
+    const store = useTransferStore()
+    await store.sendOffer(loanOffer('first'))
+    const longer = (date: string) => loanOffer(`longer_${date}`, { endDate: '2027-01-10' }, date)
+    await expect(store.sendOffer(longer('2026-05-09'))).rejects.toMatchObject({
+      text: { key: 'errors.loanTalksClosed' },
+    })
+    saveStore.updateCurrentSaveDate('2026-05-10')
+    await store.sendOffer(longer('2026-05-10'))
+    expect((await borrowed(db))?.loan?.loanUntil).toBe('2027-01-10')
+    expect(await store.processDueLoanReturns('2026-07-10')).toEqual([])
+  })
+
+  it('answers who wants to borrow a player with other terms', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    const offer: TransferOffer = {
+      ...loanOffer('incoming', { salaryShare: 0.5 }),
+      playerId: 'p_own',
+      fromClubId: 'ai_club',
+      toClubId: 'user_club',
+    }
+    await db.table('transfer_offers').put(offer)
+    await store.loadTransferData('user_club')
+    const purchase = { type: 'option' as const, fee: 2_000_000 }
+    await store.counterOffer('incoming', { fee: 0, loan: { salaryShare: 0.75, purchase } })
+    expect(store.offers[0]).toMatchObject({
+      status: 'pending',
+      loan: { salaryShare: 0.75, purchase },
+      originalTerms: { loan: { salaryShare: 0.5 } },
+    })
+    await store.counterOffer('incoming', { fee: 0, loan: { salaryShare: 1 } })
+    // The limit counts from what the club first offered
+    expect(store.offers[0]?.status).toBe('rejected')
   })
 })

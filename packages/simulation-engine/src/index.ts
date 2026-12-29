@@ -197,6 +197,7 @@ export {
   evaluateContractRenewal,
   evaluateLoanOffer,
   processExpiredLoans,
+  returnBorrowedPlayer,
   type ContractRenewalResult,
   type ExpiredLoansResult,
 } from './transfer/contracts'

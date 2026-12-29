@@ -37,9 +37,16 @@
           </div>
 
           <div class="flex items-center gap-3 text-body-sm font-data-mono flex-wrap">
-            <span class="text-primary font-bold">{{ formatOriginalMoney(o.fee, getCurrency(o)) }}</span>
-            <span class="text-outline">•</span>
-            <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary, currencyOfClub(o.fromClubId)) }}</span>
+            <template v-if="o.type === 'loan' && o.loan">
+              <span v-for="row in loanTermRows(o.loan, getCurrency(o))" :key="row.icon" class="text-on-surface-variant">
+                {{ row.label }}: <strong class="text-on-surface">{{ row.value }}</strong>
+              </span>
+            </template>
+            <template v-else>
+              <span class="text-primary font-bold">{{ formatOriginalMoney(o.fee, getCurrency(o)) }}</span>
+              <span class="text-outline">•</span>
+              <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary, currencyOfClub(o.fromClubId)) }}</span>
+            </template>
             <span class="text-outline">•</span>
             <span class="text-outline text-xs">
               {{ isIncoming ? getClubName(o.fromClubId) : getClubName(o.toClubId) }}
@@ -115,6 +122,7 @@
 import { useI18n } from 'vue-i18n'
 import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import { formatMonthlyWage, offerResponse } from '@/utils/gameText'
+import { loanTermRows } from '@/utils/transferTerms'
 import { currencyOfClub, formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{

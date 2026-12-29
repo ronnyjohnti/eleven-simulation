@@ -108,7 +108,7 @@
               {{ t('transfers.counterModalTitle') }}
             </span>
             <span class="text-xs text-on-surface flex items-center gap-2 flex-wrap">
-              <span>{{ t('transfers.counterModalOriginalOffer', { value: dealMoney(incomingOffer?.fee ?? player.value) }) }}</span>
+              <span>{{ t('transfers.counterModalOriginalOffer', { value: isLoanCounter ? t('transfers.types.loan') : dealMoney(incomingOffer?.fee ?? player.value) }) }}</span>
               <span class="text-outline">•</span>
               <span class="font-bold text-on-surface-variant">{{ buyerClub.name }}</span>
             </span>
@@ -154,6 +154,26 @@
         </div>
 
         <!-- COUNTER-PROPOSAL PANEL (mode === 'counter') -->
+        <div v-else-if="isLoanCounter" class="flex flex-col gap-5">
+          <LoanTermsFields
+            v-model="loanTerms"
+            counter
+            :player="player"
+            :currency="dealCurrency"
+            :current-date="currentDate"
+          />
+          <div class="flex items-center justify-between gap-3">
+            <span
+              class="px-2 py-0.5 rounded text-label-xs font-bold border"
+              :class="FORECAST_CLASSES[feeForecast]"
+            >
+              {{ t(`transfers.negotiation.forecast.${feeForecast}`) }}
+            </span>
+            <BaseButton variant="accent" :disabled="actionBusy" @click="handleSendCounterOffer">
+              {{ t('transfers.counterModalSubmit') }}
+            </BaseButton>
+          </div>
+        </div>
         <div v-else-if="mode === 'counter'" class="flex flex-col gap-5">
           <!-- Counter Fee Slider & Numeric input -->
           <div class="p-4 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-3">
@@ -303,7 +323,7 @@
                   :class="offerType === 'loan' ? 'bg-secondary text-on-secondary shadow-sm' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'"
                   @click="offerType = 'loan'"
                 >
-                  {{ t('transfers.types.loan') }}
+                  {{ t(loanInProgress ? 'transfers.types.extension' : 'transfers.types.loan') }}
                 </button>
               </div>
             </div>
@@ -417,29 +437,23 @@
             </div>
 
             <!-- LOAN STRUCTURE -->
-            <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-1.5">
-                <span class="text-label-xs uppercase text-outline">{{ t('transfers.loanDuration') }}</span>
-                <select
-                  v-model.number="loanMonths"
-                  class="bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-data-mono text-on-surface"
+            <div v-else class="flex flex-col gap-4">
+              <LoanTermsFields
+                v-model="loanTerms"
+                :player="player"
+                :currency="dealCurrency"
+                :current-date="currentDate"
+                :extends-from="loanInProgress?.loanUntil"
+              />
+              <p class="text-body-sm text-on-surface-variant">
+                <span
+                  class="px-2 py-0.5 rounded text-label-xs font-bold border"
+                  :class="FORECAST_CLASSES[loanForecast]"
                 >
-                  <option :value="6">{{ t('transfers.monthsCount', { count: 6 }) }}</option>
-                  <option :value="12">{{ t('transfers.monthsCount', { count: 12 }) }}</option>
-                </select>
-              </div>
-
-              <div class="p-3 rounded-lg bg-surface-container border border-outline-variant flex flex-col gap-1.5">
-                <span class="text-label-xs uppercase text-outline">{{ t('transfers.salaryShare') }}</span>
-                <select
-                  v-model.number="salaryShare"
-                  class="bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-data-mono text-on-surface"
-                >
-                  <option :value="0.5">50%</option>
-                  <option :value="0.75">75%</option>
-                  <option :value="1">100%</option>
-                </select>
-              </div>
+                  {{ t(`transfers.negotiation.forecast.${loanForecast}`) }}
+                </span>
+              </p>
+              <TransferBudgetCheck v-if="loanBudgetYears.length > 0" :years="loanBudgetYears" />
             </div>
 
             <!-- Button: Enviar Proposta ao Clube com tempo realista (1h a 3 dias) -->
@@ -447,7 +461,7 @@
               <button
                 type="button"
                 class="px-5 py-2.5 rounded bg-primary-container hover:bg-primary text-on-primary font-headline-sm font-bold text-label-md uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                :disabled="actionBusy || (offerType === 'permanent' && (!plan.isBalanced.value || !fitsBudget))"
+                :disabled="actionBusy || !canSend"
                 @click="handleSendOfferToClub"
               >
                 <span>{{ t('transfers.sendOfferToClub') }}</span>
@@ -561,15 +575,15 @@
       <!-- Modal Footer Telemetry -->
       <footer class="bg-surface-container px-4 sm:px-6 py-3 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shrink-0">
         <div class="flex items-center gap-4 text-on-surface-variant flex-wrap">
-          <span class="flex items-center gap-1.5">
+          <span v-if="!isLoanCounter && offerType === 'permanent'" class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-primary-container"></span>
-            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ dealMoney(!isFree && (offerType === 'permanent' || mode === 'counter') ? downpayment : 0) }}</strong></span>
+            <span>{{ t('transfers.negotiation.downpayment') }} <strong class="text-primary font-data-mono">{{ dealMoney(isFree ? 0 : downpayment) }}</strong></span>
           </span>
           <span v-if="mode !== 'counter'" class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
             <span>{{ t('transfers.negotiation.salary') }} <strong class="text-on-surface font-data-mono">{{ formatMoney(playerMonthlySalary) }}{{ t('player.monthly') }}</strong></span>
           </span>
-          <span v-else class="flex items-center gap-1.5">
+          <span v-else-if="!isLoanCounter" class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
             <span>{{ t('transfers.negotiation.sellOn') }} <strong class="text-on-surface font-data-mono">{{ sellOnPercent }}%</strong></span>
           </span>
@@ -594,18 +608,29 @@ import { ref, computed } from 'vue'
 import { usePaymentPlan } from '@/composables/usePaymentPlan'
 import { useTransferBudget } from '@/composables/useTransferBudget'
 import TransferClauseFields from '@/components/transfer/TransferClauseFields.vue'
+import LoanTermsFields from '@/components/transfer/LoanTermsFields.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import {
+  buildLoanDeal,
+  type CounterTerms,
+  type LoanTerms,
+  type OfferTerms,
+} from '@/utils/transferTerms'
 import TransferBudgetCheck from '@/components/transfer/TransferBudgetCheck.vue'
 import { useI18n } from 'vue-i18n'
-import type { Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import type { Player, Club, TransferBonuses, TransferOffer } from '@eleven/shared-types'
 import {
   buyerAcceptsCounter,
   createDefaultPaymentSchedule,
   evaluateFreeAgentOffer,
+  evaluateLoanOffer,
   evaluatePlayerInterest,
   forecastFeeResponse,
   getFreeAgentDemand,
   getOfferWorth,
+  isBorrowed,
   isFreeAgent,
+  obligationSchedule,
   negotiationCurrency,
   type FeeForecast,
 } from '@eleven/simulation-engine'
@@ -617,7 +642,6 @@ import CountryFlag from '@/components/app/CountryFlag.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { calculatePlayerOverall, primaryPosition } from '@/utils/playerPositions'
 import { toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
-import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
 import { currencyOfClub, formatMoney, formatOriginalMoney } from '@/utils/money'
 
 const props = withDefaults(
@@ -630,47 +654,21 @@ const props = withDefaults(
     actionBusy: boolean
     modalError?: string
     currentDate: string
+    initialType?: 'permanent' | 'loan'
   }>(),
   {
     mode: 'outgoing',
     sellerClub: null,
     incomingOffer: null,
     modalError: '',
+    initialType: 'permanent',
   },
 )
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (
-    e: 'submit',
-    offerData: {
-      type: 'permanent' | 'loan'
-      fee: number
-      salary: number
-      loanMonths?: number
-      salaryShare?: number
-      schedule: TransferInstallment[]
-      contractYears: number
-      squadRole: string
-      bonuses?: TransferBonuses
-      sellOnClause?: number
-      responseScheduledDate?: string
-      delayHours?: number
-    },
-  ): void
-  (
-    e: 'submit-counter',
-    counterData: {
-      offerId: string
-      fee: number
-      downpayment?: number
-      schedule: TransferInstallment[]
-      bonuses?: TransferBonuses
-      sellOnClause?: number
-      responseScheduledDate: string
-      delayHours: number
-    },
-  ): void
+  close: []
+  submit: [terms: OfferTerms]
+  'submit-counter': [terms: CounterTerms]
 }>()
 
 const { t } = useI18n()
@@ -700,7 +698,17 @@ const initialFee = props.mode === 'counter'
   ? Math.round(props.incomingOffer?.fee ? props.incomingOffer.fee * 1.25 : (props.player.value || 1000000))
   : Math.round(props.player.value || 1000000)
 
-const offerType = ref<'permanent' | 'loan'>('permanent')
+/** The player is already here on loan: he may be bought, or stay for longer. */
+const loanInProgress = computed(() =>
+  props.mode !== 'counter' && isBorrowed(props.player) && props.player.clubId === props.buyerClub.id
+    ? props.player.loan
+    : undefined,
+)
+const isLoanCounter = computed(
+  () => props.mode === 'counter' && props.incomingOffer?.type === 'loan',
+)
+
+const offerType = ref<'permanent' | 'loan'>(props.initialType)
 const offerFee = ref<number>(initialFee)
 const plan = usePaymentPlan(offerFee, () => props.currentDate)
 const { downpayment, rows: scheduleRows, remainder: installmentRemainder } = plan
@@ -714,8 +722,41 @@ const budgetYears = computed(() =>
   ),
 )
 const fitsBudget = computed(() => budgetYears.value.every((item) => item.fits))
-const loanMonths = ref<6 | 12>(12)
-const salaryShare = ref<number>(1.0)
+const loanTerms = ref<LoanTerms>({
+  months: 12,
+  salaryShare:
+    props.incomingOffer?.loan?.salaryShare ??
+    (loanInProgress.value?.wageSharePercentage ?? 100) / 100,
+  ...(props.incomingOffer?.loan?.purchase
+    ? { purchase: { ...props.incomingOffer.loan.purchase } }
+    : {}),
+  noEarlyReturn: false,
+})
+const loanDeal = computed(() =>
+  buildLoanDeal(props.player, props.buyerClub.id, loanTerms.value, props.currentDate),
+)
+const loanForecast = computed<FeeForecast>(() => {
+  if (!props.sellerClub) return 'rejected'
+  const offer = { type: 'loan', fee: 0, loan: loanDeal.value } as TransferOffer
+  const { decision } = evaluateLoanOffer(offer, props.player, props.sellerClub)
+  return decision === 'pending' ? 'countered' : decision
+})
+/** Only a purchase that is certain takes from the budget. */
+const loanBudgetYears = computed(() =>
+  loanTerms.value.purchase?.type === 'obligation'
+    ? checkSchedule(obligationSchedule(loanTerms.value.purchase, loanDeal.value.endDate, 'loan'))
+    : [],
+)
+const canSend = computed(() => {
+  if (offerType.value === 'permanent') return plan.isBalanced.value && fitsBudget.value
+  const { purchase } = loanTerms.value
+  return (!purchase || purchase.fee > 0) && loanBudgetYears.value.every((item) => item.fits)
+})
+/** The terms of a loan that the manager may ask of who wants his player. */
+const counterLoan = computed(() => ({
+  salaryShare: loanTerms.value.salaryShare,
+  ...(loanTerms.value.purchase ? { purchase: { ...loanTerms.value.purchase } } : {}),
+}))
 const sellOnPercent = ref<number>(props.incomingOffer?.sellOnClause ?? 0)
 const bonuses = ref<TransferBonuses>({
   championsLeague: props.incomingOffer?.bonuses?.championsLeague ?? false,
@@ -759,6 +800,19 @@ const clauses = computed(() => ({
 }))
 
 const feeForecast = computed<FeeForecast>(() => {
+  if (isLoanCounter.value && props.incomingOffer?.loan) {
+    const { incomingOffer } = props
+    const agreed = { ...props.incomingOffer.loan }
+    delete agreed.purchase
+    const offer: TransferOffer = {
+      ...incomingOffer,
+      originalTerms: { fee: 0, loan: props.incomingOffer.loan },
+      loan: { ...agreed, ...counterLoan.value },
+    }
+    return buyerAcceptsCounter(props.buyerClub, transferStore.obligations, offer, props.player)
+      ? 'accepted'
+      : 'rejected'
+  }
   if (props.mode === 'counter' && props.incomingOffer) {
     const schedule = plan.toSchedule()
     const offer: TransferOffer = {
@@ -818,14 +872,11 @@ function handleSendOfferToClub(): void {
     // The loan terms have no fee, only the share of the wages
     fee: offerType.value === 'loan' ? 0 : offerFee.value,
     salary: toWeeklyWage(playerMonthlySalary.value),
-    loanMonths: loanMonths.value,
-    salaryShare: salaryShare.value,
+    ...(offerType.value === 'loan' ? { loan: loanTerms.value } : {}),
     schedule: finalSchedule,
     contractYears: contractYears.value,
     squadRole: squadRole.value,
     ...(offerType.value === 'permanent' && !isFree.value ? clauses.value : {}),
-    responseScheduledDate,
-    delayHours,
   })
 }
 
@@ -839,6 +890,17 @@ function handleSendCounterOffer(): void {
     type: 'counter',
     delayHours,
     date: responseScheduledDate,
+  }
+
+  if (isLoanCounter.value) {
+    emit('submit-counter', {
+      offerId: props.incomingOffer.id,
+      fee: props.incomingOffer.fee,
+      loan: counterLoan.value,
+      responseScheduledDate,
+      delayHours,
+    })
+    return
   }
 
   emit('submit-counter', {
@@ -876,8 +938,7 @@ function handleSubmitFinal(): void {
     // There is no fee in a loan, only the share of the wages, nor for a player without a club
     fee: hasFee ? offerFee.value : 0,
     salary: weeklyOfferedSalary,
-    loanMonths: loanMonths.value,
-    salaryShare: salaryShare.value,
+    ...(offerType.value === 'loan' ? { loan: loanTerms.value } : {}),
     schedule: hasFee ? plan.toSchedule() : [],
     ...(hasFee ? { bonuses: { ...bonuses.value } } : {}),
     contractYears: contractYears.value,

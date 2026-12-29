@@ -98,8 +98,9 @@ import {
   offerIdFromMessage,
   offerResponse,
 } from '@/utils/gameText'
+import type { CounterTerms } from '@/utils/transferTerms'
 import { useActiveDb } from '@/composables/useActiveDb'
-import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import type { Club, InboxCategory, InboxMessage, InboxOption, Player, TransferOffer } from '@eleven/shared-types'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -270,16 +271,7 @@ async function handleDeferProposal(msg: InboxMessage): Promise<void> {
   await inboxRepo.update(msg.id, { selectedOptionId: 'deferred', read: true })
 }
 
-async function handleCounterSubmit(counterData: {
-  offerId: string
-  fee: number
-  downpayment?: number
-  schedule: TransferInstallment[]
-  bonuses?: TransferBonuses
-  sellOnClause?: number
-  responseScheduledDate: string
-  delayHours: number
-}): Promise<void> {
+async function handleCounterSubmit(counterData: CounterTerms): Promise<void> {
   actionBusy.value = true
   modalError.value = ''
   try {

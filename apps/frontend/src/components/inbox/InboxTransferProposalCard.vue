@@ -84,8 +84,7 @@
         <BaseButton variant="ghost" @click="$emit('reject')">
           {{ t('inbox.actions.rejectOffer') }}
         </BaseButton>
-        <!-- A loan has no fee to discuss -->
-        <BaseButton v-if="!isLoan" variant="ghost" @click="$emit('negotiate')">
+        <BaseButton variant="ghost" @click="$emit('negotiate')">
           {{ t('inbox.actions.negotiate') }}
         </BaseButton>
         <BaseButton @click="$emit('accept')">

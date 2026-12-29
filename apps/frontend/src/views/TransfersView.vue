@@ -121,32 +121,13 @@
       </div>
 
       <!-- 4. Modals -->
-      <!-- Two-Stage Sequential Negotiation Modal (Bifacial Modal) -->
-      <TransferNegotiationModal
-        v-if="negotiatingPlayer && currentClub"
+      <NegotiationDialogs
+        :clubs="allClubs"
         :player="negotiatingPlayer"
-        :seller-club="sellerClubOfNegotiation"
-        :buyer-club="currentClub"
-        :action-busy="actionBusy"
-        :modal-error="modalError"
-        :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
-        @close="negotiatingPlayer = null"
-        @submit="handleSubmitNegotiation"
-      />
-
-      <!-- Counter Offer Modal using full TransferNegotiationModal in mode="counter" -->
-      <TransferNegotiationModal
-        v-if="counteringOffer && counteringPlayer && counteringBuyerClub && currentClub"
-        mode="counter"
-        :player="counteringPlayer"
-        :seller-club="currentClub"
-        :buyer-club="counteringBuyerClub"
-        :incoming-offer="counteringOffer"
-        :action-busy="actionBusy"
-        :modal-error="modalError"
-        :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
-        @close="counteringOffer = null"
-        @submit-counter="submitCounterOffer"
+        :counter="counter"
+        @close="closeDialogs"
+        @sent="handleSent"
+        @answered="handleAnswered"
       />
     </div>
   </PageShell>
@@ -156,16 +137,15 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Player, Club, TransferBonuses, TransferInstallment, TransferOffer } from '@eleven/shared-types'
-import { addCareerMonths, getActiveClauses, toCareerDateKey, homeMatchesPerWeek, negotiationCurrency, playersOnPayroll, sustainableWeeklyWages, wagePaidBy } from '@eleven/simulation-engine'
+import type { Player, Club, TransferInstallment, TransferOffer } from '@eleven/shared-types'
+import { getActiveClauses, homeMatchesPerWeek, negotiationCurrency, playersOnPayroll, sustainableWeeklyWages, wagePaidBy } from '@eleven/simulation-engine'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import { useScreenState } from '@/composables/useScreenState'
 import { useStaffStore } from '@/stores/useStaffStore'
 import { useSaveStore } from '@/stores/useSaveStore'
-import { useTransferStore, type CounterOfferPayload } from '@/stores/useTransferStore'
-import { generateUuid } from '@/utils/uuid'
+import { useTransferStore } from '@/stores/useTransferStore'
 import {
   createDefaultMarketFilters,
   filterMarketPlayers,
@@ -179,8 +159,7 @@ import TransferWatchlistTable from '@/components/transfer/TransferWatchlistTable
 import TransferObligationsPanel from '@/components/transfer/TransferObligationsPanel.vue'
 import TransferOffersList from '@/components/transfer/TransferOffersList.vue'
 import TransferHistoryPanel from '@/components/transfer/TransferHistoryPanel.vue'
-import TransferNegotiationModal from '@/components/transfer/TransferNegotiationModal.vue'
-import TransferCounterModal from '@/components/transfer/TransferCounterModal.vue'
+import NegotiationDialogs from '@/components/transfer/NegotiationDialogs.vue'
 import { errorText } from '@/utils/gameText'
 
 const { t } = useI18n()
@@ -213,18 +192,12 @@ const currentClub = ref<Club | null>(null)
 const negotiatingPlayer = ref<Player | null>(null)
 const counteringOffer = ref<TransferOffer | null>(null)
 
-const counteringPlayer = computed(() => {
-  if (!counteringOffer.value) return null
-  return allPlayers.value.find((p) => p.id === counteringOffer.value?.playerId) ?? null
+const counter = computed(() => {
+  const offer = counteringOffer.value
+  const player = allPlayers.value.find(({ id }) => id === offer?.playerId)
+  return offer && player ? { offer, player } : null
 })
-
-const counteringBuyerClub = computed(() => {
-  if (!counteringOffer.value) return null
-  return allClubs.value.find((c) => c.id === counteringOffer.value?.fromClubId) ?? null
-})
-const actionBusy = ref(false)
 const actionError = ref('')
-const modalError = ref('')
 
 async function loadData(): Promise<void> {
   const clubId = saveStore.currentSave?.playerClubId
@@ -334,11 +307,6 @@ const obligationsPayableTotal = computed(() => {
     }, 0)
 })
 
-const sellerClubOfNegotiation = computed(() => {
-  if (!negotiatingPlayer.value?.clubId) return null
-  return allClubs.value.find((c) => c.id === negotiatingPlayer.value?.clubId) ?? null
-})
-
 function tabBadge(tabId: string): number | null {
   switch (tabId) {
     case 'market':
@@ -393,93 +361,27 @@ async function toggleWatchlist(playerId: string): Promise<void> {
 
 function openNegotiationModal(player: Player): void {
   negotiatingPlayer.value = player
-  modalError.value = ''
-}
-
-async function handleSubmitNegotiation(offerData: {
-  type: 'permanent' | 'loan'
-  fee: number
-  salary: number
-  loanMonths?: number
-  salaryShare?: number
-  schedule: TransferInstallment[]
-  contractYears: number
-  squadRole: string
-  bonuses?: TransferBonuses
-  sellOnClause?: number
-}): Promise<void> {
-  const save = saveStore.currentSave
-  if (!negotiatingPlayer.value || !save) return
-
-  actionBusy.value = true
-  modalError.value = ''
-  actionError.value = ''
-
-  const isLoan = offerData.type === 'loan'
-  const baseDate = toCareerDateKey(save.currentDate)
-
-  const offer: TransferOffer = {
-    id: generateUuid(),
-    playerId: negotiatingPlayer.value.id,
-    fromClubId: save.playerClubId,
-    toClubId: negotiatingPlayer.value.clubId ?? '',
-    type: offerData.type,
-    fee: offerData.fee,
-    salary: offerData.salary,
-    contractYears: offerData.contractYears,
-    status: 'pending',
-    date: save.currentDate,
-    ...(offerData.bonuses ? { bonuses: offerData.bonuses } : {}),
-    ...(offerData.sellOnClause ? { sellOnClause: offerData.sellOnClause } : {}),
-    ...(isLoan
-      ? {
-          loan: {
-            id: generateUuid(),
-            playerId: negotiatingPlayer.value.id,
-            fromClubId: negotiatingPlayer.value.clubId ?? '',
-            toClubId: save.playerClubId,
-            startDate: baseDate,
-            endDate: addCareerMonths(baseDate, offerData.loanMonths ?? 12),
-            salaryShare: offerData.salaryShare ?? 1,
-          },
-        }
-      : {
-          ...(offerData.schedule && offerData.schedule.length > 0
-            ? { paymentSchedule: offerData.schedule.map((inst) => ({ ...inst })) }
-            : {}),
-        }),
-  }
-
-  try {
-    await transferStore.sendOffer(offer)
-    allPlayers.value = await playersRepo.getAll()
-    negotiatingPlayer.value = null
-    currentTab.value = 'outgoing'
-  } catch (err) {
-    modalError.value = errorText(err, 'transfers.actionFailed')
-  } finally {
-    actionBusy.value = false
-  }
 }
 
 function openCounterModal(offer: TransferOffer): void {
   counteringOffer.value = offer
-  modalError.value = ''
 }
 
-async function submitCounterOffer(counterData: number | CounterOfferPayload): Promise<void> {
-  if (!counteringOffer.value) return
-  actionBusy.value = true
-  modalError.value = ''
-  try {
-    await transferStore.counterOffer(counteringOffer.value.id, counterData)
-    counteringOffer.value = null
-    allPlayers.value = await playersRepo.getAll()
-  } catch (err) {
-    modalError.value = errorText(err, 'transfers.actionFailed')
-  } finally {
-    actionBusy.value = false
-  }
+function closeDialogs(): void {
+  negotiatingPlayer.value = null
+  counteringOffer.value = null
+}
+
+async function handleSent(): Promise<void> {
+  actionError.value = ''
+  allPlayers.value = await playersRepo.getAll()
+  closeDialogs()
+  currentTab.value = 'outgoing'
+}
+
+async function handleAnswered(): Promise<void> {
+  closeDialogs()
+  allPlayers.value = await playersRepo.getAll()
 }
 
 async function handleOffer(id: string, action: 'accept' | 'reject'): Promise<void> {

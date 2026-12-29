@@ -3,9 +3,10 @@ import type { LocalizedText } from './text'
 export type TransferStatus = 'pending' | 'accepted' | 'rejected' | 'countered'
 export type TransferType = 'permanent' | 'loan'
 
-export interface BuyOption {
+/** Price for which the club that borrows the player may, or must, keep him. */
+export interface LoanPurchase {
+  type: 'option' | 'obligation'
   fee: number
-  deadline: string // ISO date
 }
 
 export interface LoanDeal {
@@ -16,7 +17,9 @@ export interface LoanDeal {
   startDate: string // ISO date
   endDate: string // ISO date
   salaryShare: number // 0-1 proportion paid by borrowing club
-  buyOption?: BuyOption
+  purchase?: LoanPurchase
+  /** The club that borrows him cannot send him back before the end. */
+  noEarlyReturn?: boolean
 }
 
 export interface TransferInstallment {
@@ -106,7 +109,7 @@ export interface TransferOffer {
   type: TransferType
   fee: number
   /** What the buyer first offered, kept when a counter-offer changes the terms. */
-  originalTerms?: { fee: number; paymentSchedule?: TransferInstallment[] }
+  originalTerms?: { fee: number; paymentSchedule?: TransferInstallment[]; loan?: LoanDeal }
   salary: number
   contractYears: number
   status: TransferStatus

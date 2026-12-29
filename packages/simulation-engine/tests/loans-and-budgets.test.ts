@@ -3,13 +3,18 @@ import type { Club, Match, Player, TransferOffer, Venue } from '@eleven/shared-t
 import {
   averageWeekResult,
   calculateWeeklyFinances,
+  canDiscussLoan,
   checkScheduleBudget,
+  earlyReturnBlock,
+  evaluateLoanOffer,
   getTransferBudgetYear,
   homeMatchesPerWeek,
   loansInProgress,
   offersForClub,
   payrollsByClub,
+  planLoanPurchases,
   playersOnPayroll,
+  returnBorrowedPlayer,
   tenantRent,
   wagePaidBy,
   withAgreedRents,
@@ -111,5 +116,95 @@ describe('rent of a stadium', () => {
     // Who leaves and comes back pays the price of the day
     const back = withAgreedRents({ clubs: [club('tenant', 'other')], venues: [venue(50)] }, [twice[0]!], [venue(50)])
     expect(tenantRent(back[0]!, venue(50))).toBe(50)
+  })
+})
+
+describe('clauses of a loan', () => {
+  const owner = { id: 'owner', playerIds: [], aiProfile: { type: 'balanced' } } as unknown as Club
+  const rich = {
+    id: 'borrower',
+    playerIds: ['lent'],
+    finances: { balance: 1e9, transferBudget: 1e9 },
+  } as unknown as Club
+  const borrowed = (loan: Partial<NonNullable<Player['loan']>> = {}) =>
+    player('lent', 'borrower', {
+      value: 1_000_000,
+      age: 25,
+      history: [],
+      loan: { loanedFromClubId: 'owner', loanUntil: '2026-12-31', ...loan },
+    })
+  const request = (loan: Partial<NonNullable<TransferOffer['loan']>>) =>
+    evaluateLoanOffer(
+      { type: 'loan', fee: 0, loan: { salaryShare: 0.25, ...loan } } as TransferOffer,
+      player('p', 'owner', { value: 1_000_000, age: 25 }),
+      owner,
+    )
+
+  it('make the owner more willing, as long as the price is fair', () => {
+    expect(request({}).decision).toBe('countered')
+    expect(request({ purchase: { type: 'obligation', fee: 1_000_000 } }).decision).toBe('accepted')
+    expect(request({ salaryShare: 0.4 }).decision).toBe('countered')
+    expect(request({ salaryShare: 0.4, noEarlyReturn: true }).decision).toBe('accepted')
+    const cheap = request({ salaryShare: 1, purchase: { type: 'option', fee: 100_000 } })
+    expect(cheap.decision).toBe('countered')
+    expect(cheap.counterOffer?.loan).toMatchObject({
+      salaryShare: 1,
+      purchase: { type: 'option', fee: 1_000_000 },
+    })
+  })
+
+  it('open the talks two months before the end, unless the sale is agreed', () => {
+    expect(canDiscussLoan(borrowed(), 'borrower', '2026-10-30')).toBe(false)
+    expect(canDiscussLoan(borrowed(), 'borrower', '2026-10-31')).toBe(true)
+    expect(canDiscussLoan(borrowed(), 'other', '2026-10-31')).toBe(false)
+    const sold = borrowed({ purchase: { type: 'obligation', fee: 1 } })
+    expect(canDiscussLoan(sold, 'borrower', '2026-12-01')).toBe(false)
+    expect(earlyReturnBlock(sold)).toBe('obligation')
+    expect(earlyReturnBlock(borrowed({ noEarlyReturn: true }))).toBe('clause')
+    expect(earlyReturnBlock(borrowed())).toBeUndefined()
+  })
+
+  it('keep the player at the end when it is an obligation or a good option', () => {
+    const plan = (purchase: { type: 'option' | 'obligation'; fee: number }, managed = 'x') =>
+      planLoanPurchases({
+        managedClubId: managed,
+        date: '2027-01-01',
+        players: [borrowed({ purchase })],
+        clubs: [owner, rich],
+        offers: [],
+        obligations: [],
+      })
+    const [option] = plan({ type: 'option', fee: 900_000 })
+    expect(option?.player).toMatchObject({ clubId: 'borrower', contractUntil: '2030-01-01' })
+    expect(option?.player.loan).toBeUndefined()
+    expect(option?.obligations).toMatchObject([
+      { debtorClubId: 'borrower', creditorClubId: 'owner', originalFee: 900_000 },
+    ])
+    expect(plan({ type: 'option', fee: 2_000_000 })).toEqual([])
+    // The manager decides on the options of his club
+    expect(plan({ type: 'option', fee: 900_000 }, 'borrower')).toEqual([])
+    // The debt of an obligation was recorded with the loan
+    expect(plan({ type: 'obligation', fee: 2_000_000 }, 'borrower')[0]?.obligations).toEqual([])
+  })
+
+  it('forget the deal of a player who was sent back or bought', () => {
+    const deal = {
+      id: 'old',
+      playerId: 'lent',
+      fromClubId: 'owner',
+      toClubId: 'borrower',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      salaryShare: 1,
+    }
+    const offers = [{ status: 'accepted', type: 'loan', loan: deal }] as TransferOffer[]
+    expect(loansInProgress(offers, [borrowed()]).map(({ id }) => id)).toEqual(['old'])
+    expect(loansInProgress(offers, [player('lent', 'borrower')])).toEqual([])
+    const back = returnBorrowedPlayer(borrowed(), owner, rich, '2026-06-01')
+    expect(back.player).toMatchObject({ clubId: 'owner' })
+    expect(back.player.loan).toBeUndefined()
+    expect(back.owner.playerIds).toEqual(['lent'])
+    expect(back.borrower.playerIds).toEqual([])
+    expect(loansInProgress(offers, [back.player])).toEqual([])
   })
 })

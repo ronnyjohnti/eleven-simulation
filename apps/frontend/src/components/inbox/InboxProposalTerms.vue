@@ -26,7 +26,7 @@ import { useI18n } from 'vue-i18n'
 import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import { formatMonthYear } from '@/utils/formatters'
-import { offerBonuses } from '@/utils/transferTerms'
+import { loanTermRows, offerBonuses } from '@/utils/transferTerms'
 import { formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
@@ -46,20 +46,8 @@ const headline = computed(() =>
 )
 
 const loanRows = computed(() => {
-  const loan = props.offer.loan
-  if (!loan) return []
-  return [
-    {
-      icon: 'event',
-      label: t('inbox.financialBreakdown.loanUntil'),
-      value: formatMonthYear(loan.endDate, locale.value),
-    },
-    {
-      icon: 'payments',
-      label: t('inbox.financialBreakdown.salaryShare'),
-      value: `${Math.round(loan.salaryShare * 100)}%`,
-    },
-  ]
+  const loan = terms.value.loan ?? props.offer.loan
+  return loan ? loanTermRows(loan, props.currency) : []
 })
 
 const saleRows = computed(() => {

@@ -1,3 +1,5 @@
+import type { LoanPurchase } from './transfer'
+
 export type PositionCode =
   | 'GK'
   | 'CB'
@@ -72,6 +74,8 @@ export interface PlayerLoan {
   loanedFromClubId: string // Clube detentor dos direitos
   loanUntil: string // ISO date
   wageSharePercentage?: number // 0-100
+  purchase?: LoanPurchase // Preço combinado para ficar com o jogador
+  noEarlyReturn?: boolean // Não pode ser devolvido antes do fim
 }
 
 /** Cartões e suspensão de um jogador em uma competição */

@@ -34,6 +34,13 @@
               <ClubCrest :club="club" :club-id="player.clubId ?? ''" :size="16" />
               <span class="truncate max-w-[160px]">{{ club?.name ?? t(player.retired ? 'player.retired' : 'player.freeAgent') }}</span>
             </div>
+            <div
+              v-if="owner"
+              class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-secondary/10 text-secondary border border-secondary/30 text-label-xs font-label-xs"
+            >
+              <ClubCrest :club="owner" :club-id="owner.id" :size="16" />
+              <span>{{ t('finances.wages.loans.borrowedFrom', { club: owner.name }) }}</span>
+            </div>
           </div>
 
           <h1 class="text-headline-md lg:text-headline-lg font-headline-lg font-bold text-on-surface tracking-tight flex items-center gap-3">
@@ -174,6 +181,8 @@ import { calculatePlayerOverall } from '@/utils/playerPositions'
 const props = defineProps<{
   player: Player
   club?: Club | null
+  /** The club that lent him. */
+  owner?: Club | null
 }>()
 
 const { t } = useI18n()

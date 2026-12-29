@@ -255,6 +255,7 @@ const esES: TranslationSchema = {
       viewFinances: 'Ver Finanzas',
       viewYouth: 'Ver Cantera',
       viewSquad: 'Ver Plantilla',
+      viewPlayer: 'Ver jugador',
       decisionDeferred: 'Decisión pospuesta durante 48 horas.',
       offerAccepted: '¡Oferta aceptada con éxito! Traspaso completado.',
       offerRejected: 'Oferta rechazada.',
@@ -1317,7 +1318,29 @@ const esES: TranslationSchema = {
       rejected: 'Rechazada',
       countered: 'Contraoferta',
     },
+    loanTerms: {
+      share: 'Parte del salario que pagas',
+      borrowerShare: 'Salario que paga quien recibe la cesión',
+      extension: 'Prolongar por',
+      until: 'Hasta el {date}',
+      purchase: 'Compra al final de la cesión',
+      kinds: { none: 'Sin cláusula', option: 'Opción', obligation: 'Obligación' },
+      clauses: { option: 'Opción de compra', obligation: 'Obligación de compra' },
+      price: 'Precio de compra acordado',
+      hints: {
+        option:
+          'Quien recibe la cesión puede comprar por ese valor en cualquier momento. El jugador mantiene el salario y firma por {count} años.',
+        obligation:
+          'La compra ocurre al final de la cesión y cuenta en el presupuesto de ese año. El jugador mantiene el salario y firma por {count} años.',
+      },
+      noEarlyReturn: 'Sin devolución antes del final',
+      noEarlyReturnHint:
+        'Te comprometes a quedarte con el jugador hasta el final, y el club acepta la cesión con más facilidad.',
+      returnWithObligation: 'La obligación de compra ya impide la devolución.',
+      yes: 'Sí',
+    },
     types: {
+      extension: 'Extensión de la cesión',
       permanent: 'Traspaso Definitivo',
       buy: 'Compra',
       sell: 'Venta',
@@ -1449,6 +1472,8 @@ const esES: TranslationSchema = {
       missingLoanTerms: 'Faltan los términos de la cesión',
       loanWageShare: 'El club espera que se pague una mayor parte del salario durante la cesión',
       loanNotAttractive: 'Los términos de la cesión no son atractivos',
+      loanPurchaseFee: 'El club quiere un precio de compra mayor en la cláusula',
+      loanCounterAccepted: '¡El {club} aceptó los términos que pediste para la cesión!',
     },
     minimum: 'Mín',
     maximum: 'Máx',
@@ -2075,6 +2100,9 @@ const esES: TranslationSchema = {
     },
     monthlySalary: 'Salario Mensual',
     contractTerm: 'Vencimiento de Contrato',
+    contractWith: 'Contrato con {club} hasta',
+    loanWith: 'Cesión al {club} hasta',
+    wageShare: '{club}: {value}',
     clauseRelease: 'Cláusula de Rescisión',
     technicalRadar: 'Radar de Atributos',
     attributesMatrix: 'Matriz de Atributos',
@@ -2091,6 +2119,41 @@ const esES: TranslationSchema = {
     avgRating: 'Nota Media',
     noHistory: 'No hay historial disponible para este jugador.',
     freeAgent: 'Agente Libre',
+    offers: {
+      make: 'Hacer oferta',
+      empty: 'Ninguna oferta recibida por este jugador.',
+    },
+    loan: {
+      title: 'Cesión',
+      owner: 'Club propietario',
+      borrower: 'Juega en',
+      useOption: 'Comprar por {value}',
+      proposePurchase: 'Proponer compra',
+      extend: 'Prolongar cesión',
+      return: 'Devolver jugador',
+      talksOpen: 'Ya puedes proponer la compra o prolongar la cesión.',
+      talksFrom: 'A partir del {date} puedes proponer la compra o prolongar la cesión.',
+      sold: 'El jugador se queda en el club el {date}, por {value}.',
+      lent: 'El jugador es tuyo y vuelve al final de la cesión, si no hay compra.',
+      elsewhere: 'Mientras dure la cesión, solo el club en el que juega puede negociar con el propietario.',
+      blocked: {
+        clause: 'La cesión tiene la cláusula que impide la devolución antes del final.',
+        obligation: 'La obligación de compra impide la devolución.',
+      },
+      confirm: {
+        return: {
+          title: 'Devolver jugador',
+          message: '{player} vuelve ahora al {club}, y dejas de pagar su salario.',
+          action: 'Devolver',
+        },
+        buy: {
+          title: 'Usar la opción de compra',
+          message:
+            '{player} se queda por {value}, con el mismo salario y contrato de {count} años. El valor cuenta en el presupuesto de este año.',
+          action: 'Comprar',
+        },
+      },
+    },
     listing: {
       title: 'Ofrecer al mercado',
       hint: 'Los clubes interesados envían ofertas a la bandeja de entrada con el paso de las semanas. Los transferibles suelen recibir ofertas algo más bajas.',
@@ -2181,6 +2244,16 @@ const esES: TranslationSchema = {
     'gb-sct': 'Escocia',
     'gb-wls': 'Gales',
     'gb-nir': 'Irlanda del Norte',
+  },
+  globalSearch: {
+    title: 'Búsqueda',
+    open: 'Buscar',
+    placeholder: 'Club, jugador o competición',
+    hint: 'Escribe al menos 2 letras.',
+    loading: 'Cargando los jugadores…',
+    empty: 'Nada encontrado para «{term}».',
+    keys: '↑ ↓ para elegir • Enter para abrir • Esc para cerrar',
+    groups: { clubs: 'Clubes', players: 'Jugadores', competitions: 'Competiciones' },
   },
   searchSelector: {
     search: 'Buscar en: {list}',
@@ -2937,6 +3010,17 @@ const esES: TranslationSchema = {
       body:
         '{count} jugador terminó su cesión y regresó a su club de origen. | {count} jugadores terminaron su cesión y regresaron a su club de origen.',
     },
+    loanPurchase: {
+      title: '{player}: compra al final de la cesión',
+      subtitle: '{club} • {fee}',
+      body: 'Se cumplió la cláusula de compra de la cesión, y el traspaso ahora es definitivo.',
+    },
+    loanEnding: {
+      title: 'La cesión de {player} está cerca del final',
+      subtitle: 'Termina el {date}',
+      body: 'Ya puedes proponer al {club} la compra del jugador o una cesión más larga.',
+    },
+    counterLoanSubtitle: '{club} • cesión',
     transferBonus: {
       receive: 'Bono a cobrar: {player}',
       pay: 'Bono a pagar: {player}',
@@ -3168,6 +3252,10 @@ const esES: TranslationSchema = {
     counterUnanswered: 'El club aún no respondió a su contraoferta.',
     listOnLoan: 'Un jugador cedido a su club no se puede negociar.',
     sellOnLoan: 'Un jugador cedido a su club no se puede vender.',
+    playerOnLoan: 'El jugador está cedido a otro club hasta el {date} y solo se puede negociar después.',
+    loanTalksClosed: 'La compra o la extensión de esta cesión solo se puede proponer a partir del {date}.',
+    loanAlreadySold: 'La cesión tiene obligación de compra: el jugador se queda en el club al final.',
+    noEarlyReturn: 'La cesión no permite devolver al jugador antes del final.',
     stadiumNotOwned: 'El club no es dueño de este estadio.',
   },
 

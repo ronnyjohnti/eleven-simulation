@@ -48,6 +48,35 @@ export function forecastFeeResponse(
   return fee >= askingPrice * MIN_NEGOTIABLE_SHARE ? 'countered' : 'rejected'
 }
 
+/** How much more of the wage a club accepts to pay for a player it wants to borrow. */
+const MAX_SHARE_RAISE = 0.25
+/** An obligation to buy is not worth more than this many times the value. */
+const MAX_OBLIGATION_RATIO = 1.1
+
+/** Whether the club that wants the player on loan takes the terms the managed club asked for. */
+function borrowerAcceptsCounter(
+  borrower: Club,
+  obligations: TransferObligation[],
+  offer: TransferOffer,
+  player: Player,
+): boolean {
+  const { loan, originalTerms } = offer
+  if (!loan) return false
+  const before = originalTerms?.loan ?? loan
+  if (loan.salaryShare > before.salaryShare + MAX_SHARE_RAISE + 0.001) return false
+  // An option only gives the borrower a choice
+  if (loan.purchase?.type !== 'obligation') return true
+  const { fee } = loan.purchase
+  return (
+    fee <= player.value * MAX_OBLIGATION_RATIO &&
+    canAffordOffer(borrower, obligations, {
+      ...offer,
+      fee,
+      paymentSchedule: [{ id: `inst_${loan.id}`, amount: fee, dueDate: loan.endDate }],
+    })
+  )
+}
+
 /** Whether the buyer takes the terms the managed club asked for, clauses included. */
 export function buyerAcceptsCounter(
   buyer: Club,
@@ -55,6 +84,7 @@ export function buyerAcceptsCounter(
   offer: TransferOffer,
   player: Player,
 ): boolean {
+  if (offer.type === 'loan') return borrowerAcceptsCounter(buyer, obligations, offer, player)
   const cost = offer.fee + expectedClauseCost(offer, player, buyer)
   return cost <= player.value * MAX_BUYER_RATIO && canAffordOffer(buyer, obligations, offer)
 }

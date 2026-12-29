@@ -7,6 +7,7 @@ import type {
   Competition,
   InboxMessage,
   LocalizedText,
+  LoanPurchase,
   Player,
   PlayerListing,
   TransferBanStatus,
@@ -21,9 +22,12 @@ import {
   addCareerMonths,
   buildObligationFromTransfer,
   buildSellOnObligation,
+  buyBorrowedPlayer,
   buyerAcceptsCounter,
+  canDiscussLoan,
   checkScheduleBudget,
   createDefaultPaymentSchedule,
+  earlyReturnBlock,
   evaluateContractRenewal,
   evaluateFreeAgentOffer,
   evaluateLoanOffer,
@@ -36,12 +40,16 @@ import {
   joinClub,
   loanOfDeal,
   loansInProgress,
+  loanTalksOpenOn,
   localized,
   LocalizedError,
+  obligationSchedule,
+  ownerIdOf,
   payObligationInstallment,
   processExpiredLoans,
   renegotiateTransferObligation,
   rescaleSchedule,
+  returnBorrowedPlayer,
   transferWindowOfClubs,
   validatePaymentSchedule,
   type BudgetOutlook,
@@ -70,6 +78,8 @@ export interface CounterOfferPayload {
   bonuses?: TransferBonuses
   sellOnClause?: number
   responseScheduledDate?: string
+  /** What changes in the terms of a loan. */
+  loan?: { salaryShare: number; purchase?: LoanPurchase }
 }
 
 function getDb(): TransferDatabase {
@@ -140,6 +150,31 @@ function withResponse(offer: TransferOffer, responseText?: LocalizedText): Trans
   return responseText ? { ...updated, responseText } : updated
 }
 
+/** Only the owner of a player may sell or lend him and, while he is away, only to who has him. */
+function assertNegotiable(player: Player, sellerId: string, buyerId: string, date: string): void {
+  const { loan } = player
+  if (!loan || !isBorrowed(player)) return
+  if (loan.loanedFromClubId !== sellerId) throw new LocalizedError(localized('errors.sellOnLoan'))
+  if (canDiscussLoan(player, buyerId, date)) return
+  if (player.clubId !== buyerId) {
+    throw new LocalizedError(
+      localized('errors.playerOnLoan', { date: { date: loan.loanUntil } }),
+    )
+  }
+  throw new LocalizedError(
+    loan.purchase?.type === 'obligation'
+      ? localized('errors.loanAlreadySold')
+      : localized('errors.loanTalksClosed', { date: { date: loanTalksOpenOn(loan) } }),
+  )
+}
+
+/** The price that a loan makes the buyer pay at its end, in the budget of that year. */
+function purchaseSchedule({ id, loan }: TransferOffer): TransferInstallment[] {
+  return loan?.purchase?.type === 'obligation'
+    ? obligationSchedule(loan.purchase, loan.endDate, `${id}_purchase`)
+    : []
+}
+
 function withoutListing(player: Player): Player {
   const unlisted = { ...player }
   delete unlisted.listedFor
@@ -151,6 +186,7 @@ async function completeTransfer(
   offer: TransferOffer,
 ): Promise<{ offer: TransferOffer; obligations: TransferObligation[] }> {
   const outlook = await outlookOf(db, offer.fromClubId)
+  const today = useSaveStore().currentSave?.currentDate ?? offer.date
   return db.transaction(
     'rw',
     [db.clubs, db.players, db.transfer_offers, db.transfers, db.transfer_obligations],
@@ -162,11 +198,10 @@ async function completeTransfer(
         db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
         db.transfer_offers.filter(({ playerId }) => playerId === offer.playerId).toArray(),
       ])
-      if (!player || !seller || !buyer || player.clubId !== seller.id) {
+      if (!player || !seller || !buyer || ![player.clubId, ownerIdOf(player)].includes(seller.id)) {
         throw new LocalizedError(localized('errors.partiesUnavailable'))
       }
-      // Only the club that owns the rights of a player may sell or lend him
-      if (isBorrowed(player)) throw new LocalizedError(localized('errors.sellOnLoan'))
+      assertNegotiable(player, seller.id, buyer.id, today)
 
       const ban = getClubTransferBan(buyerObligations, buyer.id)
       if (ban.active) {
@@ -194,6 +229,9 @@ async function completeTransfer(
         assertWithinBudget(buyer, buyerObligations, schedule, outlook)
       }
 
+      const laterPrice = purchaseSchedule(offer)
+      if (laterPrice.length > 0) assertWithinBudget(buyer, buyerObligations, laterPrice, outlook)
+
       const date = offer.date
       const updatedOffer: TransferOffer = {
         ...withResponse(offer),
@@ -220,9 +258,11 @@ async function completeTransfer(
         playerIds: [...new Set([...buyer.playerIds, player.id])],
       }
 
+      const unbound = withoutListing(player)
+      delete unbound.loan
       const writes: Promise<unknown>[] = [
         db.players.put({
-          ...withoutListing(player),
+          ...unbound,
           clubId: buyer.id,
           ...(offer.type === 'permanent'
             ? {
@@ -238,14 +278,29 @@ async function completeTransfer(
 
       if (offer.fee > 0) {
         obligations.push(buildObligationFromTransfer(updatedOffer, record.id, date))
-        // The club that sold him to the seller may be due part of the profit
-        const sellOn =
-          offer.type === 'permanent' && schedule
-            ? buildSellOnObligation(playerOffers, player, { fee: offer.fee, schedule, date })
-            : undefined
-        if (sellOn) obligations.push(sellOn)
-        writes.push(db.transfer_obligations.bulkPut(obligations))
       }
+      if (laterPrice.length > 0) {
+        const fee = laterPrice[0]!.amount
+        obligations.push(
+          buildObligationFromTransfer(
+            { ...updatedOffer, fee, paymentSchedule: laterPrice },
+            `${record.id}_purchase`,
+            date,
+          ),
+        )
+      }
+      // The club that sold him to the seller may be due part of the profit
+      const sale =
+        offer.type === 'permanent'
+          ? { fee: offer.fee, schedule: schedule ?? [] }
+          : { fee: laterPrice[0]?.amount ?? 0, schedule: laterPrice }
+      const sellOn = buildSellOnObligation(
+        playerOffers,
+        { id: player.id, clubId: seller.id },
+        { ...sale, date },
+      )
+      if (sellOn) obligations.push(sellOn)
+      if (obligations.length > 0) writes.push(db.transfer_obligations.bulkPut(obligations))
 
       await Promise.all(writes)
       return { offer: updatedOffer, obligations }
@@ -428,22 +483,24 @@ export const useTransferStore = defineStore('transfer', () => {
       !player ||
       !buyer ||
       !seller ||
-      player.clubId !== seller.id ||
+      ![player.clubId, ownerIdOf(player)].includes(seller.id) ||
       !Number.isFinite(offer.fee) ||
       (offer.type === 'permanent' && offer.fee <= 0) ||
       (offer.type === 'loan' && (offer.fee < 0 || !offer.loan)) ||
+      (offer.loan?.purchase && !(offer.loan.purchase.fee > 0)) ||
       !Number.isFinite(offer.salary) ||
       offer.salary < 0
     ) {
       throw new LocalizedError(localized('errors.invalidOffer'))
     }
-    if (isBorrowed(player)) throw new LocalizedError(localized('errors.sellOnLoan'))
+    assertNegotiable(player, seller.id, buyer.id, offer.date)
 
     const ban = getClubTransferBan(buyerObligations, buyer.id)
     if (ban.active) {
       throw banError(ban)
     }
-    await assertCanSign(db, buyer, offer.date)
+    // Who already plays for the club does not need the window to stay
+    await assertCanSign(db, buyer, offer.date, player.clubId !== buyer.id)
 
     let schedule = offer.paymentSchedule
     if (offer.fee > 0) {
@@ -456,6 +513,11 @@ export const useTransferStore = defineStore('transfer', () => {
         throw new LocalizedError(validation.reason ?? localized('errors.invalidOffer'))
       }
       assertWithinBudget(buyer, buyerObligations, schedule, await outlookOf(db, buyer.id))
+    }
+
+    const laterPrice = purchaseSchedule(offer)
+    if (laterPrice.length > 0) {
+      assertWithinBudget(buyer, buyerObligations, laterPrice, await outlookOf(db, buyer.id))
     }
 
     const normalizedOffer: TransferOffer = {
@@ -500,6 +562,7 @@ export const useTransferStore = defineStore('transfer', () => {
         ...withResponse(normalizedOffer, response.reason),
         status: response.decision,
         fee,
+        ...(response.counterOffer?.loan ? { loan: response.counterOffer.loan } : {}),
         ...(schedule && fee > 0 ? { paymentSchedule: rescaleSchedule(schedule, fee) } : {}),
       }
       await db.transfer_offers.put(updatedOffer)
@@ -524,7 +587,7 @@ export const useTransferStore = defineStore('transfer', () => {
       db.clubs.get(offer.fromClubId),
       db.transfer_obligations.where('debtorClubId').equals(offer.fromClubId).toArray(),
     ])
-    if (!player || !buyer || player.clubId !== offer.toClubId) {
+    if (!player || !buyer || ![player.clubId, ownerIdOf(player)].includes(offer.toClubId)) {
       throw new LocalizedError(localized('errors.partiesUnavailable'))
     }
 
@@ -532,7 +595,12 @@ export const useTransferStore = defineStore('transfer', () => {
     if (ban.active) {
       throw banError(ban)
     }
-    await assertCanSign(db, buyer, useSaveStore().currentSave?.currentDate ?? offer.date)
+    await assertCanSign(
+      db,
+      buyer,
+      useSaveStore().currentSave?.currentDate ?? offer.date,
+      player.clubId !== buyer.id,
+    )
 
     if (offer.type !== 'loan') {
       const interest = evaluatePlayerInterest(player, buyer, offer.salary)
@@ -582,9 +650,16 @@ export const useTransferStore = defineStore('transfer', () => {
       originalTerms: offer.originalTerms ?? {
         fee: offer.fee,
         ...(offer.paymentSchedule ? { paymentSchedule: offer.paymentSchedule } : {}),
+        ...(offer.loan ? { loan: offer.loan } : {}),
       },
     }
     delete baseOffer.paymentSchedule
+    const newLoan = typeof counterData === 'object' ? counterData.loan : undefined
+    if (offer.loan && newLoan) {
+      const agreed = { ...offer.loan }
+      delete agreed.purchase
+      baseOffer.loan = { ...agreed, ...newLoan }
+    }
     const countered: TransferOffer = {
       ...baseOffer,
       fee: counterFee,
@@ -763,6 +838,74 @@ export const useTransferStore = defineStore('transfer', () => {
     })
   }
 
+  /** Sends a borrowed player back before the end, when the loan allows it. */
+  async function returnLoan(playerId: string, date: string): Promise<void> {
+    const db = getDb()
+    await db.transaction('rw', [db.players, db.clubs, db.transfers], async () => {
+      const player = await db.players.get(playerId)
+      if (!player?.loan || !isBorrowed(player)) {
+        throw new LocalizedError(localized('errors.partiesUnavailable'))
+      }
+      const block = earlyReturnBlock(player)
+      if (block) {
+        throw new LocalizedError(
+          localized(block === 'obligation' ? 'errors.loanAlreadySold' : 'errors.noEarlyReturn'),
+        )
+      }
+      const [owner, borrower] = await Promise.all([
+        db.clubs.get(player.loan.loanedFromClubId),
+        db.clubs.get(player.clubId!),
+      ])
+      if (!owner || !borrower) throw new LocalizedError(localized('errors.partiesUnavailable'))
+      const result = returnBorrowedPlayer(player, owner, borrower, date)
+      await Promise.all([
+        db.players.put(result.player),
+        db.clubs.bulkPut([result.owner, result.borrower]),
+        db.transfers.put(result.record),
+      ])
+    })
+    await refreshHistory()
+  }
+
+  /** Uses the option to buy that was agreed in the loan. */
+  async function buyFromLoan(playerId: string, date: string): Promise<void> {
+    const db = getDb()
+    const player = await db.players.get(playerId)
+    if (!player?.clubId || !isBorrowed(player) || player.loan?.purchase?.type !== 'option') {
+      throw new LocalizedError(localized('errors.partiesUnavailable'))
+    }
+    const [buyer, buyerObligations, playerOffers] = await Promise.all([
+      db.clubs.get(player.clubId),
+      db.transfer_obligations.where('debtorClubId').equals(player.clubId).toArray(),
+      db.transfer_offers.filter((offer) => offer.playerId === playerId).toArray(),
+    ])
+    if (!buyer) throw new LocalizedError(localized('errors.partiesUnavailable'))
+    const ban = getClubTransferBan(buyerObligations, buyer.id)
+    if (ban.active) throw banError(ban)
+    await assertCanSign(db, buyer, date, false)
+    const result = buyBorrowedPlayer(player, playerOffers, date)
+    assertWithinBudget(
+      buyer,
+      buyerObligations,
+      result.offer.paymentSchedule ?? [],
+      await outlookOf(db, buyer.id),
+    )
+    await db.transaction(
+      'rw',
+      [db.players, db.transfer_offers, db.transfers, db.transfer_obligations],
+      () =>
+        Promise.all([
+          db.players.put(result.player),
+          db.transfer_offers.put(result.offer),
+          db.transfers.put(result.record),
+          db.transfer_obligations.bulkPut(result.obligations),
+        ]),
+    )
+    offers.value = [result.offer, ...offers.value]
+    showObligations(result.obligations)
+    await refreshHistory()
+  }
+
   /** Puts the player on the market, or takes him off it with an empty list. */
   async function setPlayerListing(playerId: string, listedFor: PlayerListing[]): Promise<Player> {
     const db = getDb()
@@ -823,6 +966,8 @@ export const useTransferStore = defineStore('transfer', () => {
     renegotiateDebt,
     renewContract,
     releaseClubPlayer,
+    returnLoan,
+    buyFromLoan,
     setPlayerListing,
     processDueLoanReturns,
   }

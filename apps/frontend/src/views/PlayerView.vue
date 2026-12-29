@@ -29,11 +29,22 @@
         <div class="flex items-center gap-2 text-label-xs font-label-xs text-outline">
           <span class="text-on-surface font-semibold">{{ player.name }}</span>
           <span v-if="player.shirtNumber != null" class="text-secondary font-bold">#{{ player.shirtNumber }}</span>
+          <RowButton v-if="canPropose" icon="handshake" tone="primary" @click="proposal = 'permanent'">
+            {{ t('player.offers.make') }}
+          </RowButton>
         </div>
       </section>
 
       <!-- SECTION 1: Hero Header & Player Identity Banner -->
-      <PlayerHeroHeader :player="player" :club="club" />
+      <PlayerHeroHeader :player="player" :club="club" :owner="owner" />
+
+      <PlayerOffers
+        v-model:proposal="proposal"
+        :player="player"
+        :clubs="clubs"
+        :club-name="clubName"
+        @changed="load"
+      />
 
       <!-- SECTION 2: Bento Grid (Left Analytics, Right Contracts & Positions) -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -54,8 +65,17 @@
 
         <!-- Right Column (4 cols): Financial Dock & Pitch Versatility -->
         <div class="xl:col-span-4 flex flex-col gap-6">
+          <PlayerLoanCard
+            v-if="player.loan && isBorrowed(player)"
+            :player="player"
+            :loan="player.loan"
+            :club-name="clubName"
+            @propose="proposal = $event"
+            @changed="load"
+          />
           <PlayerContractCard
             :player="player"
+            :club-name="clubName"
             :is-own-player="isOwnPlayer"
             :action-busy="actionBusy"
             :show-renew-form="showRenewForm"
@@ -73,7 +93,7 @@
             @update:renew-salary="renewSalary = $event"
             @update:renew-years="renewYears = $event"
           />
-          <PlayerListingCard v-if="isOwnPlayer" :player="player" @updated="player = $event" />
+          <PlayerListingCard v-if="isOwnPlayer && !isBorrowed(player)" :player="player" @updated="player = $event" />
           <PlayerDevelopmentCard v-if="isOwnPlayer && club" :player="player" :club="club" />
           <PlayerPositionsPitch :positions="player.positions" />
         </div>
@@ -83,10 +103,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, Player, PlayerHistoryEntry } from '@eleven/shared-types'
+import { isBorrowed, ownerIdOf } from '@eleven/simulation-engine'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
@@ -99,6 +120,9 @@ import PlayerAttributesMatrix from '@/components/player/PlayerAttributesMatrix.v
 import PlayerAwards from '@/components/player/PlayerAwards.vue'
 import PlayerHistoryTable from '@/components/player/PlayerHistoryTable.vue'
 import PlayerContractCard from '@/components/player/PlayerContractCard.vue'
+import PlayerLoanCard from '@/components/player/PlayerLoanCard.vue'
+import PlayerOffers from '@/components/player/PlayerOffers.vue'
+import RowButton from '@/components/app/RowButton.vue'
 import PlayerListingCard from '@/components/player/PlayerListingCard.vue'
 import PlayerDevelopmentCard from '@/components/player/PlayerDevelopmentCard.vue'
 import PlayerPositionsPitch from '@/components/player/PlayerPositionsPitch.vue'
@@ -111,9 +135,19 @@ const saveStore = useSaveStore()
 const transferStore = useTransferStore()
 
 const player = ref<Player | null>(null)
-const club = ref<Club | null>(null)
+const clubs = shallowRef<Club[]>([])
+const proposal = ref<'permanent' | 'loan' | null>(null)
 const history = ref<PlayerHistoryEntry[]>([])
-const clubNames = ref(new Map<string, string>())
+const clubNames = computed(() => new Map(clubs.value.map((item) => [item.id, item.name])))
+const clubName = (id: string) => clubNames.value.get(id) ?? id
+const club = computed(() => clubs.value.find(({ id }) => id === player.value?.clubId) ?? null)
+/** Who has the contract of the player, when he is on loan. */
+const owner = computed(() => {
+  const { value } = player
+  return value && isBorrowed(value)
+    ? (clubs.value.find(({ id }) => id === ownerIdOf(value)) ?? null)
+    : null
+})
 const competitionNames = ref(new Map<string, string>())
 const loading = ref(true)
 const showRenewForm = ref(false)
@@ -131,6 +165,16 @@ const isOwnPlayer = computed(
         saveStore.currentSave?.playerClubId &&
         player.value.clubId === saveStore.currentSave.playerClubId,
     ),
+)
+
+/** Who is on loan at another club comes back before he is negotiated. */
+const canPropose = computed(
+  () =>
+    player.value !== null &&
+    !player.value.retired &&
+    !isOwnPlayer.value &&
+    !isBorrowed(player.value) &&
+    !saveStore.currentSave?.manager?.dismissal,
 )
 
 function openRenewForm(): void {
@@ -189,25 +233,48 @@ async function handleRelease(): Promise<void> {
   }
 }
 
-onMounted(async () => {
-  const id = route.params.id as string
+async function load(): Promise<void> {
+  const id = String(route.params.id)
   try {
-    const p = await playersRepo.getById(id)
-    player.value = p ?? null
-    if (!p) return
-    const [clubs, competitions, seasons] = await Promise.all([
+    const [loaded, allClubs, competitions] = await Promise.all([
+      playersRepo.getById(id),
       clubsRepo.getAll(),
       competitionsRepo.getAll(),
-      playersRepo.getWholeHistory(p),
     ])
-    club.value = clubs.find((item) => item.id === p.clubId) ?? null
+    const seasons = loaded ? await playersRepo.getWholeHistory(loaded) : []
+    // Another player may have been opened meanwhile
+    if (route.params.id !== id) return
+    clubs.value = allClubs
     history.value = seasons
-    clubNames.value = new Map(clubs.map((item) => [item.id, item.name]))
     competitionNames.value = new Map(competitions.map((item) => [item.id, item.name]))
+    player.value = loaded ?? null
   } catch (e) {
     console.error(e)
   } finally {
     loading.value = false
   }
-})
+}
+
+// The search links from one player straight to another, which keeps this same screen open
+watch(
+  () => (route.name === 'player' ? route.params.id : null),
+  (id) => {
+    if (!id) return
+    proposal.value = null
+    showRenewForm.value = false
+    confirmingRelease.value = false
+    feedbackMsg.value = ''
+    void load()
+  },
+  { immediate: true },
+)
+watch(
+  () => saveStore.currentSave?.currentDate,
+  () => {
+    if (route.name === 'player') void load()
+    const clubId = saveStore.currentSave?.playerClubId
+    if (clubId) void transferStore.loadTransferData(clubId)
+  },
+  { immediate: true },
+)
 </script>

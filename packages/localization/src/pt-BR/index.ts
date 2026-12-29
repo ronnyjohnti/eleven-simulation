@@ -266,6 +266,7 @@ const ptBR = {
       viewFinances: 'Ver Finanças',
       viewYouth: 'Ver Base & Jovens',
       viewSquad: 'Ver Elenco',
+      viewPlayer: 'Ver jogador',
       decisionDeferred: 'Decisão adiada por 48 horas.',
       offerAccepted: 'Proposta aceita com sucesso! Transferência concluída.',
       offerRejected: 'Proposta recusada.',
@@ -1346,7 +1347,29 @@ const ptBR = {
       rejected: 'Recusada',
       countered: 'Contraproposta',
     },
+    loanTerms: {
+      share: 'Parte do salário que você paga',
+      borrowerShare: 'Salário pago por quem pega emprestado',
+      extension: 'Prolongar por',
+      until: 'Até {date}',
+      purchase: 'Compra ao fim do empréstimo',
+      kinds: { none: 'Sem cláusula', option: 'Opção', obligation: 'Obrigação' },
+      clauses: { option: 'Opção de compra', obligation: 'Obrigação de compra' },
+      price: 'Preço de compra combinado',
+      hints: {
+        option:
+          'Quem pega emprestado pode comprar por esse valor a qualquer momento do empréstimo. O jogador mantém o salário e assina por {count} anos.',
+        obligation:
+          'A compra acontece no fim do empréstimo e conta no orçamento daquele ano. O jogador mantém o salário e assina por {count} anos.',
+      },
+      noEarlyReturn: 'Sem devolução antes do fim',
+      noEarlyReturnHint:
+        'Você se compromete a ficar com o jogador até o fim, e o clube aceita o empréstimo mais fácil.',
+      returnWithObligation: 'A obrigação de compra já impede a devolução.',
+      yes: 'Sim',
+    },
     types: {
+      extension: 'Extensão do Empréstimo',
       permanent: 'Compra Definitiva',
       buy: 'Compra',
       sell: 'Venda',
@@ -1479,6 +1502,8 @@ const ptBR = {
       missingLoanTerms: 'Faltam os termos do empréstimo',
       loanWageShare: 'O clube espera que uma parte maior do salário seja paga no empréstimo',
       loanNotAttractive: 'Os termos do empréstimo não são atrativos',
+      loanPurchaseFee: 'O clube quer um preço de compra maior na cláusula',
+      loanCounterAccepted: 'O {club} aceitou os termos que você pediu para o empréstimo!',
     },
     minimum: 'Mín',
     maximum: 'Máx',
@@ -2117,6 +2142,9 @@ const ptBR = {
     },
     monthlySalary: 'Salário Mensal',
     contractTerm: 'Vencimento do Contrato',
+    contractWith: 'Contrato com {club} até',
+    loanWith: 'Empréstimo ao {club} até',
+    wageShare: '{club}: {value}',
     clauseRelease: 'Multa Rescisória',
     technicalRadar: 'Radar de Atributos',
     attributesMatrix: 'Matriz de Atributos',
@@ -2133,6 +2161,41 @@ const ptBR = {
     avgRating: 'Nota Média',
     noHistory: 'Nenhum histórico disponível para este jogador.',
     freeAgent: 'Livre no Mercado',
+    offers: {
+      make: 'Fazer proposta',
+      empty: 'Nenhuma proposta recebida por este jogador.',
+    },
+    loan: {
+      title: 'Empréstimo',
+      owner: 'Clube dono',
+      borrower: 'Joga por',
+      useOption: 'Comprar por {value}',
+      proposePurchase: 'Propor compra',
+      extend: 'Prolongar empréstimo',
+      return: 'Devolver jogador',
+      talksOpen: 'Você já pode propor a compra ou prolongar o empréstimo.',
+      talksFrom: 'A partir de {date} você pode propor a compra ou prolongar o empréstimo.',
+      sold: 'O jogador fica no clube em {date}, por {value}.',
+      lent: 'O jogador é seu e volta ao fim do empréstimo, se não houver compra.',
+      elsewhere: 'Enquanto durar o empréstimo, só o clube em que ele joga pode negociar com o dono.',
+      blocked: {
+        clause: 'O empréstimo tem a cláusula que impede a devolução antes do fim.',
+        obligation: 'A obrigação de compra impede a devolução.',
+      },
+      confirm: {
+        return: {
+          title: 'Devolver jogador',
+          message: '{player} volta agora ao {club}, e você deixa de pagar o salário dele.',
+          action: 'Devolver',
+        },
+        buy: {
+          title: 'Usar a opção de compra',
+          message:
+            '{player} fica por {value}, com o mesmo salário e contrato de {count} anos. O valor conta no orçamento deste ano.',
+          action: 'Comprar',
+        },
+      },
+    },
     listing: {
       title: 'Oferecer ao mercado',
       hint: 'Clubes interessados mandam propostas para a caixa de entrada ao longo das semanas. Quem está à venda costuma receber ofertas um pouco mais baixas.',
@@ -2226,6 +2289,16 @@ const ptBR = {
     'gb-sct': 'Escócia',
     'gb-wls': 'País de Gales',
     'gb-nir': 'Irlanda do Norte',
+  },
+  globalSearch: {
+    title: 'Pesquisa',
+    open: 'Pesquisar',
+    placeholder: 'Clube, jogador ou competição',
+    hint: 'Digite pelo menos 2 letras.',
+    loading: 'Carregando os jogadores…',
+    empty: 'Nada encontrado para “{term}”.',
+    keys: '↑ ↓ para escolher • Enter para abrir • Esc para fechar',
+    groups: { clubs: 'Clubes', players: 'Jogadores', competitions: 'Competições' },
   },
   searchSelector: {
     search: 'Buscar em: {list}',
@@ -2980,6 +3053,17 @@ const ptBR = {
       body:
         '{count} jogador concluiu o período de empréstimo e retornou ao clube de origem. | {count} jogadores concluíram o período de empréstimo e retornaram ao clube de origem.',
     },
+    loanPurchase: {
+      title: '{player}: compra ao fim do empréstimo',
+      subtitle: '{club} • {fee}',
+      body: 'A cláusula de compra do empréstimo foi cumprida, e a transferência agora é definitiva.',
+    },
+    loanEnding: {
+      title: 'Empréstimo de {player} perto do fim',
+      subtitle: 'Termina em {date}',
+      body: 'Você já pode propor ao {club} a compra do jogador ou um empréstimo mais longo.',
+    },
+    counterLoanSubtitle: '{club} • empréstimo',
     transferBonus: {
       receive: 'Bônus a receber: {player}',
       pay: 'Bônus a pagar: {player}',
@@ -3214,6 +3298,10 @@ const ptBR = {
     counterUnanswered: 'O clube ainda não respondeu à sua contraproposta.',
     listOnLoan: 'Um jogador emprestado ao seu clube não pode ser negociado.',
     sellOnLoan: 'Um jogador emprestado ao seu clube não pode ser vendido.',
+    playerOnLoan: 'O jogador está emprestado a outro clube até {date} e só pode ser negociado depois.',
+    loanTalksClosed: 'A compra ou a extensão deste empréstimo só pode ser proposta a partir de {date}.',
+    loanAlreadySold: 'O empréstimo tem obrigação de compra: o jogador fica no clube ao fim dele.',
+    noEarlyReturn: 'O empréstimo não permite devolver o jogador antes do fim.',
     stadiumNotOwned: 'O clube não é dono deste estádio.',
   },
 

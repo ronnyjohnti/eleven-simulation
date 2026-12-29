@@ -34,7 +34,10 @@ test('finances: television deal, debts, loan and the exchange rate', async ({ pa
   await expect(sign).toHaveCount(0)
   await page.getByRole('tab', { name: 'Visão geral' }).click()
   await expect(page.getByText('Semana média projetada')).toBeVisible()
-  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+  // The sponsors are drawn for each career: with small ones the wages may pass what is advised
+  await expect(
+    page.getByRole('main').getByRole('alert').filter({ hasNotText: 'A folha está acima' }),
+  ).toHaveCount(0)
   if (shots) await page.screenshot({ path: `${shots}/economy-signed.png`, fullPage: true })
 
   await page.getByRole('tab', { name: 'Movimentações' }).click()
