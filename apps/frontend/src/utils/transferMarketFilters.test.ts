@@ -102,6 +102,8 @@ describe('transfer market filters & OVR calculation', () => {
       minValue: 1_000_000,
       minWage: null,
       maxWage: null,
+      country: 'BR',
+      endingContract: false,
       maxValue: 3_000_000,
     })
     expect(combined.map((p) => p.id)).toEqual(['p1'])
@@ -120,5 +122,21 @@ describe('transfer market filters & OVR calculation', () => {
     expect(found({ maxWage: 40_000 })).toEqual(['cheap'])
     expect(found({ minWage: 40_001 })).toEqual(['star'])
     expect(found({ minValue: 2_000_000, maxValue: 50_000_000 })).toEqual(['star'])
+  })
+
+  it('finds players by nationality, however it is written, and by the end of the contract', () => {
+    const players = [
+      makePlayer({ id: 'br', name: 'A', nationality: 'BRA' }),
+      makePlayer({ id: 'br2', name: 'B', nationality: 'br', contractUntil: '2026-12-31' }),
+      makePlayer({ id: 'ar', name: 'C', nationality: 'ARG', contractUntil: '2026-12-31' }),
+    ]
+    const find = (chosen: object, date = '2026-08-01') =>
+      filterMarketPlayers(players, { ...createDefaultMarketFilters(), ...chosen }, date).map(
+        ({ id }) => id,
+      )
+    expect(find({ country: 'BRA' })).toEqual(['br', 'br2'])
+    expect(find({ endingContract: true })).toEqual(['br2', 'ar'])
+    expect(find({ endingContract: true }, '2026-05-01')).toEqual([])
+    expect(find({ country: 'ARG', endingContract: true })).toEqual(['ar'])
   })
 })

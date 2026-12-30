@@ -172,7 +172,7 @@ test('player: each tab has its part, and the link of a tab opens it', async ({ p
   await expect(page).toHaveURL(/tab=contract/)
   await page.reload()
   await page.getByRole('button', { name: 'Renovar Contrato' }).click()
-  await expect(page.getByLabel('Anos de Contrato')).toBeVisible()
+  await expect(page.getByLabel('Mês', { exact: true })).toBeVisible()
   await shot(page, 'player-contract')
   await page.getByRole('tab', { name: /Histórico/ }).click()
   await expect(page.getByText('Histórico de Temporadas')).toBeVisible()

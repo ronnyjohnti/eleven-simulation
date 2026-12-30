@@ -7,8 +7,14 @@ import type {
   TransferRecord,
   TransferResponse,
 } from '@eleven/shared-types'
-import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
+import { compareCareerDates, toCareerDateKey } from './dates'
 import { getAskingPrice } from './negotiation'
+import {
+  MAX_CONTRACT_MONTHS,
+  MIN_CONTRACT_MONTHS,
+  clauseWageFactor,
+  isContractLengthValid,
+} from './terms'
 import { fairWeeklyWage } from './wages'
 import { localized } from '../utils/localized'
 
@@ -37,39 +43,47 @@ export function evaluateContractRenewal(
   player: Player,
   club: Club,
   offeredSalary: number,
-  contractYears: number,
+  contractUntil: string,
   currentDate: string,
+  releaseClause?: number,
 ): ContractRenewalResult {
   const repDiscount = club.reputation >= 80 ? 0.92 : 1.0
   const moraleFactor = player.morale < 40 ? 1.15 : player.morale >= 80 ? 0.95 : 1.0
   const requestedSalary = Math.max(
     1000,
-    Math.round(getExpectedSalary(player, club) * repDiscount * moraleFactor),
+    Math.round(
+      getExpectedSalary(player, club) *
+        repDiscount *
+        moraleFactor *
+        clauseWageFactor(player, releaseClause),
+    ),
   )
-  return acceptContractTerms(requestedSalary, offeredSalary, contractYears, currentDate)
+  return acceptContractTerms(requestedSalary, offeredSalary, contractUntil, currentDate)
 }
 
 /** The player signs when the salary is close enough to the requested one. */
 export function acceptContractTerms(
   requestedSalary: number,
   offeredSalary: number,
-  contractYears: number,
-  currentDate: string,
+  contractUntil: string,
+  /** The day in which the contract begins. */
+  startDate: string,
 ): ContractRenewalResult {
   if (!Number.isFinite(offeredSalary) || offeredSalary <= 0) {
     return { accepted: false, reason: localized('transfers.reasons.salaryNotPositive') }
   }
-  if (!Number.isInteger(contractYears) || contractYears < 1 || contractYears > 5) {
-    return { accepted: false, reason: localized('transfers.reasons.contractLength', { min: 1, max: 5 }) }
+  if (!isContractLengthValid(startDate, contractUntil)) {
+    return {
+      accepted: false,
+      reason: localized('transfers.reasons.contractLength', {
+        min: MIN_CONTRACT_MONTHS,
+        max: MAX_CONTRACT_MONTHS / 12,
+      }),
+    }
   }
 
   if (offeredSalary >= Math.round(requestedSalary * 0.95)) {
-    const startKey = toCareerDateKey(currentDate)
-    const newContractUntil = addCareerMonths(startKey, contractYears * 12)
-    return {
-      accepted: true,
-      newContractUntil,
-    }
+    return { accepted: true, newContractUntil: toCareerDateKey(contractUntil) }
   }
 
   return {

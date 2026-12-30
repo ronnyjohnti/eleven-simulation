@@ -7,6 +7,7 @@ import {
   type ContractRenewalResult,
 } from './contracts'
 import { addCareerMonths, daysBetweenCareerDates, hashSeed } from './dates'
+import { clauseWageFactor, withoutContractTerms } from './terms'
 
 /** Who leaves a club wants a raise to join another, unless it is a big one. */
 const RAISE_TO_JOIN = 1.2
@@ -22,10 +23,10 @@ const WEEKLY_SIGNING_CHANCE = 0.35
 const SHORT_SQUAD = 30
 const WANTED_PER_POSITION = 2
 const WEEKS_OF_WAGES_IN_CASH = 52
-const AI_CONTRACT_YEARS = 2
+export const AI_CONTRACT_YEARS = 2
 
 export function isFreeAgent(player: Player): boolean {
-  return !player.clubId && !player.retired
+  return !player.clubId && !player.retired && !player.preContract
 }
 
 /** The weekly salary a player without a club asks to join this one. */
@@ -42,13 +43,16 @@ export function evaluateFreeAgentOffer(
   player: Player,
   club: Club,
   offeredSalary: number,
-  contractYears: number,
+  contractUntil: string,
   currentDate: string,
+  releaseClause?: number,
 ): ContractRenewalResult {
   return acceptContractTerms(
-    getFreeAgentDemand(player, club, currentDate),
+    Math.round(
+      getFreeAgentDemand(player, club, currentDate) * clauseWageFactor(player, releaseClause),
+    ),
     offeredSalary,
-    contractYears,
+    contractUntil,
     currentDate,
   )
 }
@@ -59,9 +63,16 @@ export function joinClub(
   clubId: string,
   salary: number,
   contractUntil: string,
+  releaseClause?: number,
 ): Player {
-  const joined: Player = { ...player, clubId, salary: Math.round(salary), contractUntil }
+  const joined: Player = {
+    ...withoutContractTerms(player),
+    clubId,
+    salary: Math.round(salary),
+    contractUntil,
+  }
   delete joined.freeSince
+  if (releaseClause) joined.releaseClause = releaseClause
   return joined
 }
 
@@ -79,20 +90,13 @@ export interface FreeAgentSignings {
   records: TransferRecord[]
 }
 
-/**
- * A week of the clubs of the computer in the market of players without a club: the biggest club
- * that needs the player takes him.
- */
-export function signFreeAgents(input: FreeAgentMarketInput): FreeAgentSignings {
-  const { saveId, managedClubId, date, clubs, players } = input
-  const signings: FreeAgentSignings = { players: [], clubs: [], records: [] }
-  const available = players
-    .filter((player) => isFreeAgent(player) && player.freeSince && player.positions?.length)
-    .filter((player) => daysBetweenCareerDates(player.freeSince!, date) >= DAYS_BEFORE_AI_SIGNS)
-    .map((player) => ({ player, ability: calculateAbility(player) }))
-    .sort((a, b) => b.ability - a.ability || a.player.id.localeCompare(b.player.id))
-  if (available.length === 0) return signings
-
+/** Finds the biggest club of the computer that needs a player and can pay him; each one signs once. */
+export function createSquadFinder({
+  managedClubId,
+  date,
+  clubs,
+  players,
+}: Omit<FreeAgentMarketInput, 'saveId'>) {
   const squads = new Map<string, { size: number; abilities: Map<PositionCode, number[]> }>()
   for (const player of players) {
     if (!player.clubId || !player.positions?.length) continue
@@ -108,13 +112,15 @@ export function signFreeAgents(input: FreeAgentMarketInput): FreeAgentSignings {
     .sort((a, b) => b.reputation - a.reputation || a.id.localeCompare(b.id))
   const busy = new Set<string>()
 
-  for (const { player, ability } of available) {
-    const rng = new SeededRandom(hashSeed(`${saveId}:${player.id}:free:${date}`))
-    if (rng.next() >= WEEKLY_SIGNING_CHANCE) continue
+  return (
+    player: Player,
+    ability: number,
+    suits: (club: Club) => boolean = () => true,
+  ): Club | undefined => {
     const position = getMainPosition(player)
-    const club = buyers.find((buyer) => {
+    const found = buyers.find((buyer) => {
       const squad = squads.get(buyer.id)
-      if (!squad || busy.has(buyer.id)) return false
+      if (!squad || busy.has(buyer.id) || !suits(buyer)) return false
       const wanted = squad.size < SHORT_SQUAD ? WANTED_PER_POSITION : 1
       const better = (squad.abilities.get(position) ?? []).filter((other) => other >= ability)
       return (
@@ -122,8 +128,32 @@ export function signFreeAgents(input: FreeAgentMarketInput): FreeAgentSignings {
         buyer.finances.balance >= getFreeAgentDemand(player, buyer, date) * WEEKS_OF_WAGES_IN_CASH
       )
     })
+    if (found) busy.add(found.id)
+    return found
+  }
+}
+
+/**
+ * A week of the clubs of the computer in the market of players without a club: the biggest club
+ * that needs the player takes him.
+ */
+export function signFreeAgents(input: FreeAgentMarketInput): FreeAgentSignings {
+  const { saveId, date, players } = input
+  const signings: FreeAgentSignings = { players: [], clubs: [], records: [] }
+  const available = players
+    .filter((player) => isFreeAgent(player) && player.freeSince && player.positions?.length)
+    .filter((player) => daysBetweenCareerDates(player.freeSince!, date) >= DAYS_BEFORE_AI_SIGNS)
+    .map((player) => ({ player, ability: calculateAbility(player) }))
+    .sort((a, b) => b.ability - a.ability || a.player.id.localeCompare(b.player.id))
+  if (available.length === 0) return signings
+
+  const findClub = createSquadFinder(input)
+
+  for (const { player, ability } of available) {
+    const rng = new SeededRandom(hashSeed(`${saveId}:${player.id}:free:${date}`))
+    if (rng.next() >= WEEKLY_SIGNING_CHANCE) continue
+    const club = findClub(player, ability)
     if (!club) continue
-    busy.add(club.id)
     signings.players.push(
       joinClub(
         player,

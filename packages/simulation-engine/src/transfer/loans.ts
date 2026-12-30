@@ -12,6 +12,7 @@ import { canAffordOffer } from './budget'
 import { buildSellOnObligation, goalsBeforeTransfer } from './clauses'
 import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
 import { buildObligationFromTransfer, createDefaultPaymentSchedule } from './obligations'
+import { withoutContractTerms } from './terms'
 
 /** The clubs may discuss a sale or a longer loan in the last months of the loan. */
 export const LOAN_TALKS_MONTHS = 2
@@ -107,11 +108,10 @@ export function buyBorrowedPlayer(
     date: today,
   }
   const bought: Player = {
-    ...player,
+    ...withoutContractTerms(player),
     contractUntil: addCareerMonths(today, LOAN_PURCHASE_YEARS * 12),
   }
   delete bought.loan
-  delete bought.listedFor
   // The debt of an obligation begins with the loan, so that the budget counts on it
   const sellOn =
     purchase!.type === 'option'

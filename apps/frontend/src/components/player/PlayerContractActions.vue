@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-3 pt-3 border-t border-outline-variant/15">
     <div v-if="!renewing" class="flex flex-wrap items-center gap-2">
-      <RowButton icon="history_edu" tone="primary" @click="openRenewal">
+      <RowButton v-if="!player.preContract" icon="history_edu" tone="primary" @click="openRenewal">
         {{ t('player.renewContract') }}
       </RowButton>
       <RowButton icon="person_remove" tone="danger" @click="releasing = true">
@@ -9,18 +9,7 @@
       </RowButton>
     </div>
     <form v-else class="flex flex-col gap-4" @submit.prevent="renew">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label class="flex flex-col min-w-0 gap-1.5 text-xs text-on-surface-variant">
-          {{ t('transfers.salary') }} ({{ t('player.monthly') }})
-          <MoneyInput v-model="wage" required :class="FIELD" />
-        </label>
-        <label class="flex flex-col min-w-0 gap-1.5 text-xs text-on-surface-variant">
-          {{ t('player.contractYears') }}
-          <select v-model.number="years" :class="FIELD">
-            <option v-for="count in 5" :key="count" :value="count">{{ count }}</option>
-          </select>
-        </label>
-      </div>
+      <PlayerTermsFields v-model="terms" :player="player" :start="today" :wage-hint="wageHint" />
       <div class="flex gap-2">
         <RowButton type="submit" icon="check" tone="primary" :disabled="busy">
           {{ t('common.confirm') }}
@@ -51,19 +40,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Player } from '@eleven/shared-types'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
-import MoneyInput from '@/components/app/MoneyInput.vue'
 import RowButton from '@/components/app/RowButton.vue'
+import PlayerTermsFields from '@/components/transfer/PlayerTermsFields.vue'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useTransferStore } from '@/stores/useTransferStore'
-import { errorText, formatMonthlyWage, toMonthlyWage, toWeeklyWage } from '@/utils/gameText'
+import { currencyOfClub, formatOriginalMoney } from '@/utils/money'
+import { contractEnds, endOfMonthAfter } from '@/utils/contractDates'
+import { errorText, formatMonthlyWage, toMonthlyWage, translate } from '@/utils/gameText'
+import type { ContractTerms } from '@/utils/transferTerms'
 
-const FIELD =
-  'w-full min-w-0 bg-surface-container-high border border-outline-variant/40 rounded-lg px-3 py-2 text-sm text-on-surface font-data-mono focus:border-primary focus:outline-none'
+const FIRST_RAISE = 1.1
+const EXTRA_MONTHS = 24
 
 /** Renews or ends the contract of a player of the club. */
 const props = defineProps<{ player: Player }>()
@@ -77,13 +69,30 @@ const transferStore = useTransferStore()
 const renewing = ref(false)
 const releasing = ref(false)
 const busy = ref(false)
-const wage = ref(0)
-const years = ref(2)
+const terms = ref<ContractTerms>({ salary: 0, contractUntil: '' })
 const feedback = ref<{ text: string; isError: boolean } | null>(null)
 
+const today = computed(() => saveStore.currentSave?.currentDate ?? '')
+const playerWage = computed(() =>
+  formatOriginalMoney(toMonthlyWage(props.player.salary), currencyOfClub(props.player.clubId)),
+)
+const wageHint = computed(() =>
+  t('transfers.negotiation.currentSalary', { value: playerWage.value }),
+)
+
 function openRenewal() {
-  wage.value = Math.max(500, Math.round(toMonthlyWage(props.player.salary) * 1.1))
-  years.value = 2
+  const { salary, contractUntil, releaseClause } = props.player
+  // Two more years, as far as a contract may go
+  const longer = endOfMonthAfter(
+    contractUntil > today.value ? contractUntil : today.value,
+    EXTRA_MONTHS,
+  )
+  const last = contractEnds(today.value).at(-1)!
+  terms.value = {
+    salary: Math.max(500, Math.round(salary * FIRST_RAISE)),
+    contractUntil: longer < last ? longer : last,
+    ...(releaseClause ? { releaseClause } : {}),
+  }
   feedback.value = null
   renewing.value = true
 }
@@ -104,9 +113,10 @@ const renew = () =>
   run(async () => {
     const answer = await transferStore.renewContract(
       props.player.id,
-      toWeeklyWage(wage.value),
-      years.value,
-      saveStore.currentSave?.currentDate ?? '',
+      terms.value.salary,
+      terms.value.contractUntil,
+      today.value,
+      terms.value.releaseClause || undefined,
     )
     if (answer.accepted) {
       renewing.value = false
@@ -115,7 +125,8 @@ const renew = () =>
       return
     }
     const asked = answer.requestedSalary ? ` (${formatMonthlyWage(answer.requestedSalary)})` : ''
-    feedback.value = { text: `${t('player.renewRejected')}${asked}`, isError: true }
+    const reason = answer.reason ? translate(answer.reason) : t('player.renewRejected')
+    feedback.value = { text: `${reason}${asked}`, isError: true }
   }, 'player.renewRejected')
 
 const release = () =>

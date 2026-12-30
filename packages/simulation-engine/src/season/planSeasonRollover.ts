@@ -170,6 +170,7 @@ function renewSquads(
     rolledPlayers: [
       ...players.map((player) => {
         if (retiring.has(player.id)) return retirePlayer(player)
+        // Who signed a pre-contract joins his new club in the next week
         return gone.has(player.id) ? { ...player, clubId: null, freeSince: date } : player
       }),
       ...newcomers,

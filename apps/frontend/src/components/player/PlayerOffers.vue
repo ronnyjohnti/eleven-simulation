@@ -4,14 +4,16 @@
     <TransferOffersList
       v-if="offers.length > 0"
       :offers="offers"
+      :players="[player]"
       :is-incoming="isOwn"
       :current-date="currentDate"
       :get-player-name="() => player.name"
       :get-club-name="clubName"
       :get-currency="(offer) => currencyOfDeal(offer.toClubId, offer.fromClubId)"
-      @accept="run(() => transferStore.acceptOffer($event))"
+      @accept="run(() => accept($event))"
       @reject="run(() => transferStore.rejectOffer($event))"
       @counter="countering = $event"
+      @talk="talking = $event"
     />
     <SectionPanel v-else :title="t('transfers.tabs.incoming')" icon="inbox">
       <p class="text-xs text-on-surface-variant">{{ t('player.offers.empty') }}</p>
@@ -20,6 +22,7 @@
   <NegotiationDialogs
     :clubs="clubs"
     :player="proposal ? player : null"
+    :talks="talking ? { offer: talking, player } : null"
     :counter="countering ? { offer: countering, player } : null"
     :initial-type="proposal ?? 'permanent'"
     @close="closeDialogs"
@@ -55,6 +58,7 @@ const { t } = useI18n()
 const saveStore = useSaveStore()
 const transferStore = useTransferStore()
 const countering = ref<TransferOffer | null>(null)
+const talking = ref<TransferOffer | null>(null)
 const error = ref('')
 
 const ownId = computed(() => saveStore.currentSave?.playerClubId ?? '')
@@ -73,10 +77,17 @@ const offers = computed(() =>
 function closeDialogs() {
   proposal.value = null
   countering.value = null
+  talking.value = null
 }
 function finish() {
   closeDialogs()
   emit('changed')
+}
+
+/** What the club accepted goes on at once with the player. */
+async function accept(id: string) {
+  const offer = await transferStore.acceptOffer(id)
+  if (offer.clubAgreed && offer.status === 'pending') talking.value = offer
 }
 
 async function run(action: () => Promise<void>) {

@@ -191,5 +191,5 @@ const reports = computed(() =>
 )
 
 const filters = useScreenState('scout.filters', createDefaultMarketFilters)
-const found = computed(() => filterMarketPlayers(market.value, filters.value))
+const found = computed(() => filterMarketPlayers(market.value, filters.value, date.value))
 </script>

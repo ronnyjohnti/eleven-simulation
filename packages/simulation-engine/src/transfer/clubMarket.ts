@@ -5,6 +5,7 @@ import { SeededRandom } from '../utils/rng'
 import { valueOfFuture } from '../youth/focus'
 import { installmentYear } from './budget'
 import { addCareerMonths, daysBetweenCareerDates, hashSeed, toCareerDateKey } from './dates'
+import { withoutContractTerms } from './terms'
 import { fairWeeklyWage } from './wages'
 
 /** Chance, in a week with the window open, of a club of ordinary ambition looking for a player. */
@@ -166,7 +167,7 @@ export function planClubMarket(input: ClubMarketInput): ClubMarket {
     if (squad) squad.push(item)
     else bySquad.set(player.clubId, [item])
     if (player.clubId === managedClubId || player.age > MAX_AGE_TO_BUY) continue
-    if (unavailableIds.has(player.id) || player.loan) continue
+    if (unavailableIds.has(player.id) || player.loan || player.preContract) continue
     if (player.joinedAt && daysBetweenCareerDates(player.joinedAt, today) < MIN_DAYS_AT_CLUB) continue
     market[group]!.push(item)
   }
@@ -229,14 +230,13 @@ export function planClubMarket(input: ClubMarketInput): ClubMarket {
 
     const { item, seller, fee, salary } = best
     const player: Player = {
-      ...item.player,
+      ...withoutContractTerms(item.player),
       clubId: buyer.id,
       salary,
       contractUntil: addCareerMonths(today, contractYears(item.player.age) * 12),
       joinedAt: today,
     }
     delete player.shirtNumber
-    delete player.listedFor
     moved.add(player.id)
     const signed = (target: Club, amount: number, playerIds: string[]): Club => ({
       ...target,

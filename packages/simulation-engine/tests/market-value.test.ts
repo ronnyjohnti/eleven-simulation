@@ -182,7 +182,7 @@ describe('negotiation by the market value', () => {
 
   it('does not multiply the salary a star asks for when renewing', () => {
     const star = makePlayer(75, { value: 12_000_000, salary: 20_000 })
-    const result = evaluateContractRenewal(star, makeClub('seller', 'seller'), 20_000, 3, '2026-01-10')
+    const result = evaluateContractRenewal(star, makeClub('seller', 'seller'), 20_000, '2029-01-31', '2026-01-10')
     expect(result).toMatchObject({ accepted: false, requestedSalary: 30_000 })
   })
 })

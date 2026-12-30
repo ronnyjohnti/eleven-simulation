@@ -77,7 +77,8 @@ export interface TransferBanStatus {
 
 /** Bonuses the buyer pays when the player or the club reaches the goal. */
 export type TransferBonusId = 'championsLeague' | 'goals15'
-export type TransferBonuses = Partial<Record<TransferBonusId, boolean>>
+/** What each one pays, in euros. Older saves only say whether it exists, at the usual price. */
+export type TransferBonuses = Partial<Record<TransferBonusId, number | boolean>>
 
 export interface TransferObligation {
   id: string
@@ -112,6 +113,16 @@ export interface TransferOffer {
   originalTerms?: { fee: number; paymentSchedule?: TransferInstallment[]; loan?: LoanDeal }
   salary: number
   contractYears: number
+  /** Last day of the contract. Without it, the years count from the day of the offer. */
+  contractUntil?: string
+  /** Price that lets any club take the player, agreed with him. */
+  releaseClause?: number
+  /** The manager settles the terms with the player only after the club accepts. */
+  awaitsPlayer?: boolean
+  /** The club accepted, and the terms with the player are still open. */
+  clubAgreed?: boolean
+  /** The player comes for free at the end of his contract with `toClubId`. */
+  preContract?: boolean
   status: TransferStatus
   date: string // ISO date
   loan?: LoanDeal

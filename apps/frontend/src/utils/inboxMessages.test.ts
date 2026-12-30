@@ -36,6 +36,7 @@ const cases: [InboxMessage, string[]][] = [
   [message('youth', { player }), ['viewPlayer /game/player/p1', 'viewYouth /game/youth']],
   [message('scoutReport', { player }), ['viewPlayer /game/player/p1', 'viewReports /game/scout?tab=reports']],
   [message('loanEnding', { player, club }), ['viewContract /game/player/p1?tab=contract']],
+  [message('preContractLost', { player, club }), ['viewContract /game/player/p1?tab=contract']],
   [message('seasonEnd', { club, league: cup, season: '2026' }), ['viewFinalTable /game/competitions?id=br-copa&tab=table&season=2026']],
   [message('cupChampion', { cup, club }), ['viewCompetition /game/competitions?id=br-copa&tab=overview']],
   [message('boardWarning'), ['viewBoard /game/finances?tab=overview']],

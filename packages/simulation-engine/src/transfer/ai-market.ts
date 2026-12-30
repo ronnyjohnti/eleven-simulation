@@ -27,6 +27,9 @@ const MAX_WEEKS_WAITING = 2
 const MIN_OFFER_RATIO = 0.9
 const OFFER_RATIO_RANGE = 0.4
 
+/** Nobody offers more than the price that takes the player at once. */
+const clauseOf = (player: Player): number => player.releaseClause || Infinity
+
 /**
  * Generate AI offers deterministically. Only clubs with type 'buyer' make offers, and only for
  * players whose market value they can pay.
@@ -47,14 +50,14 @@ export function generateAIOffers(
   // pick up to 5 random seller players as targets
   const clubIds = new Set<string | null>(clubs.map((club) => club.id))
   const sellerPlayers = players.filter(
-    (player) => clubIds.has(player.clubId) && !isBorrowed(player),
+    (player) => clubIds.has(player.clubId) && !isBorrowed(player) && !player.preContract,
   )
 
   const targets = managedClubId
     ? sellerPlayers.filter((player) => player.clubId === managedClubId)
     : sellerPlayers
   const buyersFor = (player: Player): Club[] => {
-    const minFee = Math.max(10_000, player.value * MIN_OFFER_RATIO)
+    const minFee = Math.max(10_000, Math.min(player.value * MIN_OFFER_RATIO, clauseOf(player)))
     return buyers.filter(
       (buyer) =>
         buyer.id !== player.clubId &&
@@ -65,11 +68,16 @@ export function generateAIOffers(
   const wanted = rng
     .shuffle(targets)
     .filter((player) => buyersFor(player).length > 0)
+    // A clause below the value is a bargain that nobody lets pass
+    .sort((a, b) => Number(clauseOf(b) < b.value) - Number(clauseOf(a) < a.value))
     .slice(0, managedClubId ? 1 : 5)
   for (const player of wanted) {
     const seller = clubs.find((club) => club.id === player.clubId)
     if (!seller) continue
-    const targetFee = Math.round(player.value * (MIN_OFFER_RATIO + rng.next() * OFFER_RATIO_RANGE))
+    const targetFee = Math.min(
+      clauseOf(player),
+      Math.round(player.value * (MIN_OFFER_RATIO + rng.next() * OFFER_RATIO_RANGE)),
+    )
     const eligibleBuyers = buyersFor(player)
     const buyer = eligibleBuyers[rng.nextInt(0, eligibleBuyers.length - 1)]
     if (!buyer) continue
@@ -125,7 +133,7 @@ export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferO
   const buyers = clubs.filter(input.canRegister ?? (() => true))
   return players.flatMap((player) => {
     const seller = clubs.find((club) => club.id === player.clubId)
-    if (!seller || !player.listedFor?.length || isBorrowed(player)) return []
+    if (!seller || !player.listedFor?.length || isBorrowed(player) || player.preContract) return []
     const rng = new SeededRandom(hashSeed(`${input.seed}:${player.id}:listed`))
     if (rng.next() >= LISTED_OFFER_CHANCE) return []
 
@@ -182,7 +190,10 @@ export function generateListedPlayerOffers(input: ListedPlayerMarket): TransferO
 
     const fee = Math.max(
       10_000,
-      Math.round(player.value * (LISTED_MIN_RATIO + rng.next() * LISTED_RATIO_RANGE)),
+      Math.min(
+        clauseOf(player),
+        Math.round(player.value * (LISTED_MIN_RATIO + rng.next() * LISTED_RATIO_RANGE)),
+      ),
     )
     const terms = {
       fee,

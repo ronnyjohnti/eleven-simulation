@@ -63,6 +63,9 @@
       {{ feedback }}
     </p>
 
+    <p v-if="paysClause" class="p-3 rounded-xl bg-error/10 text-xs text-error">
+      {{ t('errors.releaseClausePaid') }}
+    </p>
     <InboxProposalStatus
       v-if="status !== 'pending'"
       :status="status"
@@ -81,12 +84,14 @@
         </BaseButton>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <BaseButton variant="ghost" @click="$emit('reject')">
-          {{ t('inbox.actions.rejectOffer') }}
-        </BaseButton>
-        <BaseButton variant="ghost" @click="$emit('negotiate')">
-          {{ t('inbox.actions.negotiate') }}
-        </BaseButton>
+        <template v-if="!paysClause">
+          <BaseButton variant="ghost" @click="$emit('reject')">
+            {{ t('inbox.actions.rejectOffer') }}
+          </BaseButton>
+          <BaseButton variant="ghost" @click="$emit('negotiate')">
+            {{ t('inbox.actions.negotiate') }}
+          </BaseButton>
+        </template>
         <BaseButton @click="$emit('accept')">
           {{
             isLoan
@@ -104,7 +109,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Club, InboxMessage, Player, TransferOffer } from '@eleven/shared-types'
-import { negotiationCurrency } from '@eleven/simulation-engine'
+import { negotiationCurrency, paysReleaseClause } from '@eleven/simulation-engine'
 import { useSaveStore } from '@/stores/useSaveStore'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
@@ -136,6 +141,14 @@ const currency = computed(() => negotiationCurrency(saveStore.playerClub, props.
 /** The offer knows better than the message: it can also be answered in the transfers screen. */
 const status = computed(() => props.transferOffer?.status ?? 'pending')
 const isLoan = computed(() => props.transferOffer?.type === 'loan')
+/** The club cannot refuse who pays the release clause. */
+const paysClause = computed(
+  () =>
+    status.value === 'pending' &&
+    Boolean(
+      props.player && props.transferOffer && paysReleaseClause(props.transferOffer, props.player),
+    ),
+)
 const wasNegotiated = computed(() => props.transferOffer?.originalTerms !== undefined)
 
 const patienceDays = computed(() => {

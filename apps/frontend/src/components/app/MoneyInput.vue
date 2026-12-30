@@ -20,7 +20,7 @@ import { currencySymbol, displayCurrency, fromEuros, toEuros } from '@/utils/mon
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
-  currency?: CurrencyCode
+  currency?: CurrencyCode | undefined
   /** Waits for the end of the typing, for amounts that change others. */
   lazy?: boolean
 }>()

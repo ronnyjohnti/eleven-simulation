@@ -143,12 +143,113 @@ describe('contracts & loans store flows', () => {
     const { db } = await seedSave()
     const transferStore = useTransferStore()
 
-    const res = await transferStore.renewContract('p_own', 23_000, 3, '2026-01-10')
+    const res = await transferStore.renewContract(
+      'p_own',
+      23_000,
+      '2029-06-30',
+      '2026-01-10',
+      4_000_000,
+    )
     expect(res.accepted).toBe(true)
 
     const updated = await db.table<Player>('players').get('p_own')
     expect(updated?.salary).toBe(23_000)
-    expect(updated?.contractUntil).toBe('2029-01-10')
+    expect(updated?.contractUntil).toBe('2029-06-30')
+    expect(updated?.releaseClause).toBe(4_000_000)
+  })
+
+  const purchase: TransferOffer = {
+    id: 'buy',
+    playerId: 'p_loan',
+    fromClubId: 'user_club',
+    toClubId: 'ai_club',
+    type: 'permanent',
+    fee: 3_000_000,
+    salary: 20_000,
+    contractYears: 3,
+    status: 'pending',
+    date: '2026-01-10',
+    awaitsPlayer: true,
+  }
+
+  /** The career values the players again when it opens. */
+  const priceOf = async (db: SaveDatabase, ratio: number) => {
+    const player = (await db.table<Player>('players').get('p_loan'))!
+    const club = (await db.table<Club>('clubs').get('user_club'))!
+    const finances = { ...club.finances, balance: 900_000_000, transferBudget: 900_000_000 }
+    await db.table('clubs').put({ ...club, finances })
+    return Math.round(player.value * ratio)
+  }
+
+  it('agrees with the club first, and then with the player on wage, end and clause', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    const agreed = await store.sendOffer({ ...purchase, fee: await priceOf(db, 1.5) })
+    expect(agreed).toMatchObject({ status: 'pending', clubAgreed: true })
+    expect((await db.table<Player>('players').get('p_loan'))?.clubId).toBe('ai_club')
+
+    const terms = { salary: 25_000, contractUntil: '2028-06-30', releaseClause: 6_000_000 }
+    await expect(store.signPlayer('buy', { ...terms, salary: 5_000 })).rejects.toThrow()
+    await expect(
+      store.signPlayer('buy', { ...terms, contractUntil: '2026-03-31' }),
+    ).rejects.toMatchObject({ text: { key: 'transfers.reasons.contractLength' } })
+    expect((await store.signPlayer('buy', terms)).status).toBe('accepted')
+    expect(await db.table<Player>('players').get('p_loan')).toMatchObject({
+      clubId: 'user_club',
+      ...terms,
+    })
+    expect(store.offers[0]).toMatchObject({ id: 'buy', status: 'accepted' })
+  })
+
+  it('opens the talks with the player when the manager accepts what the club asks', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    const offer = await store.sendOffer({ ...purchase, fee: await priceOf(db, 1.1) })
+    expect(offer.status).toBe('countered')
+    expect(await store.acceptOffer('buy')).toMatchObject({ clubAgreed: true, status: 'pending' })
+  })
+
+  it('signs a pre-contract out of the window, and then nobody else takes the player', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    const offer: TransferOffer = {
+      ...purchase,
+      id: 'pre',
+      fee: 0,
+      salary: 40_000,
+      contractUntil: '2029-12-31',
+      releaseClause: 5_000_000,
+      preContract: true,
+      date: '2026-07-10',
+    }
+    await expect(store.sendOffer({ ...offer, date: '2026-05-10' })).rejects.toMatchObject({
+      text: { key: 'errors.preContractUnavailable' },
+    })
+    expect((await store.sendOffer(offer)).status).toBe('accepted')
+    const player = await db.table<Player>('players').get('p_loan')
+    expect(player).toMatchObject({
+      clubId: 'ai_club',
+      preContract: { clubId: 'user_club', salary: 40_000, contractUntil: '2029-12-31' },
+    })
+    expect(await db.table('transfer_obligations').count()).toBe(0)
+    await expect(store.sendOffer({ ...purchase, id: 'late' })).rejects.toMatchObject({
+      text: { key: 'errors.preContractSigned' },
+    })
+  })
+
+  it('cannot refuse who pays the release clause until the player signs another one', async () => {
+    const { db } = await seedSave()
+    const store = useTransferStore()
+    const own = (await db.table<Player>('players').get('p_own'))!
+    await db.table('players').put({ ...own, releaseClause: 2_000_000 })
+    const incoming = { ...purchase, id: 'in', playerId: 'p_own', fromClubId: 'ai_club' }
+    await db.table('transfer_offers').put({ ...incoming, toClubId: 'user_club', fee: 2_000_000 })
+    const blocked = { text: { key: 'errors.releaseClausePaid' } }
+    await expect(store.rejectOffer('in')).rejects.toMatchObject(blocked)
+    await expect(store.counterOffer('in', 3_000_000)).rejects.toMatchObject(blocked)
+    await store.renewContract('p_own', 30_000, '2030-12-31', '2026-01-10', 4_000_000)
+    await store.rejectOffer('in')
+    expect((await db.table('transfer_offers').get('in')).status).toBe('rejected')
   })
 
   it('releases a club player into free agency and removes from club roster', async () => {

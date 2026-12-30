@@ -11,6 +11,7 @@ import type {
 } from '@eleven/shared-types'
 import {
   addCareerMonths,
+  bonusValue,
   isBorrowed,
   ownerIdOf,
   toCareerDateKey,
@@ -29,8 +30,8 @@ export interface TransferBonus {
 /** The bonuses that are part of the terms of an offer. */
 export function offerBonuses(offer: Pick<TransferOffer, 'bonuses'>): TransferBonus[] {
   return (Object.keys(TRANSFER_BONUSES) as TransferBonusId[])
-    .filter((id) => offer.bonuses?.[id])
-    .map((id) => ({ id, value: TRANSFER_BONUSES[id] }))
+    .map((id) => ({ id, value: bonusValue(offer.bonuses, id) }))
+    .filter(({ value }) => value > 0)
 }
 
 /** What the manager chooses when he asks for a loan. */
@@ -41,15 +42,26 @@ export interface LoanTerms {
   noEarlyReturn: boolean
 }
 
+/** What is agreed with the player himself. */
+export interface ContractTerms {
+  /** By the week, in euros. */
+  salary: number
+  /** Last day of the contract. */
+  contractUntil: string
+  releaseClause?: number
+  squadRole?: string
+}
+
 /** What the negotiation gives when the manager sends his offer. */
 export interface OfferTerms {
+  /** The player comes for free when his contract ends. */
+  preContract?: boolean
   type: 'permanent' | 'loan'
   fee: number
-  salary: number
   loan?: LoanTerms
   schedule: TransferInstallment[]
-  contractYears: number
-  squadRole: string
+  /** Already known when there is no club to convince first. */
+  contract?: ContractTerms
   bonuses?: TransferBonuses
   sellOnClause?: number
 }
@@ -89,22 +101,29 @@ export function buildLoanDeal(
   }
 }
 
+/** Length of the contract while the player was not heard yet. */
+const DEFAULT_CONTRACT_YEARS = 3
+
 export function buildOffer(
   player: Player,
   { playerClubId, currentDate }: Pick<Save, 'playerClubId' | 'currentDate'>,
   terms: OfferTerms,
 ): TransferOffer {
+  const toClubId = ownerIdOf(player) ?? ''
   return {
     id: generateUuid(),
     playerId: player.id,
     fromClubId: playerClubId,
-    toClubId: ownerIdOf(player) ?? '',
+    toClubId,
     type: terms.type,
     fee: terms.fee,
-    salary: terms.salary,
-    contractYears: terms.contractYears,
+    salary: player.salary,
+    contractYears: DEFAULT_CONTRACT_YEARS,
     status: 'pending',
     date: currentDate,
+    ...terms.contract,
+    ...(terms.preContract ? { preContract: true } : {}),
+    ...(terms.type === 'permanent' && toClubId && !terms.contract ? { awaitsPlayer: true } : {}),
     ...(terms.bonuses ? { bonuses: terms.bonuses } : {}),
     ...(terms.sellOnClause ? { sellOnClause: terms.sellOnClause } : {}),
     ...(terms.type === 'loan' && terms.loan

@@ -1,4 +1,6 @@
 import type { Player, PositionCode } from '@eleven/shared-types'
+import { canSignPreContract } from '@eleven/simulation-engine'
+import { countryIso2 } from './countries'
 import { toMonthlyWage } from './gameText'
 import { calculatePlayerOverall, primaryPosition } from './playerPositions'
 
@@ -9,6 +11,10 @@ export interface TransferMarketFilters {
   query: string
   position: PositionCode | ''
   clubId: string
+  /** Nationality of the player. */
+  country: string
+  /** Only who may already sign with another club. */
+  endingContract: boolean
   minAge: number | null
   maxAge: number | null
   minOvr: number | null
@@ -25,6 +31,8 @@ export function createDefaultMarketFilters(): TransferMarketFilters {
     query: '',
     position: '',
     clubId: '',
+    country: '',
+    endingContract: false,
     minAge: null,
     maxAge: null,
     minOvr: null,
@@ -41,6 +49,8 @@ export function hasActiveMarketFilters(filters: TransferMarketFilters): boolean 
     filters.query.trim() ||
       filters.position ||
       filters.clubId ||
+      filters.country ||
+      filters.endingContract ||
       filters.minAge !== null ||
       filters.maxAge !== null ||
       filters.minOvr !== null ||
@@ -59,7 +69,10 @@ function isFiniteNumber(value: number | null | undefined): value is number {
 export function filterMarketPlayers(
   players: Player[],
   filters: TransferMarketFilters,
+  currentDate = '',
 ): Player[] {
+  // The same country may be written with two or three letters
+  const country = filters.country ? (countryIso2(filters.country) ?? filters.country) : ''
   const normalizedQuery = filters.query.trim().toLowerCase()
 
   return players.filter((player) => {
@@ -73,6 +86,10 @@ export function filterMarketPlayers(
     if (filters.clubId && player.clubId !== wantedClub) {
       return false
     }
+    if (country && (countryIso2(player.nationality) ?? player.nationality) !== country) {
+      return false
+    }
+    if (filters.endingContract && !canSignPreContract(player, '', currentDate)) return false
     if (isFiniteNumber(filters.minAge) && player.age < filters.minAge) {
       return false
     }

@@ -78,6 +78,15 @@ export interface PlayerLoan {
   noEarlyReturn?: boolean // Não pode ser devolvido antes do fim
 }
 
+/** Contrato já assinado com outro clube, que começa quando o atual termina */
+export interface PlayerPreContract {
+  clubId: string
+  salary: number
+  contractUntil: string // ISO date
+  releaseClause?: number
+  signedAt: string // ISO date
+}
+
 /** Cartões e suspensão de um jogador em uma competição */
 export interface PlayerDiscipline {
   yellowCards: number
@@ -112,6 +121,8 @@ export interface Player {
   discipline?: Record<string, PlayerDiscipline> // Por id da competição
   contractUntil: string // ISO date
   salary: number
+  releaseClause?: number // Multa: por este valor, o clube não pode recusar a venda
+  preContract?: PlayerPreContract
   value: number
   clubId: string | null // null = sem clube (agente livre)
   freeSince?: string // ISO date em que ficou sem clube

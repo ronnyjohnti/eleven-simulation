@@ -120,7 +120,7 @@ test('the transfer window opens and closes, and squad actions work once a week',
   await shot(page, 'window-open')
   await updateSave(page, { currentDate: '2026-05-04T00:00:00.000Z' })
   await expect(page.getByText('Janela de Transferências: Fechada')).toBeVisible()
-  await expect(page.getByText(/Só jogadores livres podem ser contratados/)).toBeVisible()
+  await expect(page.getByText(/Só jogadores livres ou no fim do contrato podem ser contratados/)).toBeVisible()
   await shot(page, 'window-closed')
 
   await page.goto('/#/game/squad')

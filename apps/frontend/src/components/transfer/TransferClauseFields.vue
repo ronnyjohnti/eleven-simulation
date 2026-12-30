@@ -7,19 +7,29 @@
       {{ t('transfers.clauses.title') }}
     </span>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <label
+      <div
         v-for="item in options"
         :key="item.id"
-        class="flex items-center gap-2 p-2 rounded bg-surface-container-high cursor-pointer text-xs"
+        class="flex flex-col gap-2 p-2.5 rounded bg-surface-container-high text-xs"
       >
-        <input
-          type="checkbox"
-          class="accent-primary"
-          :checked="bonuses[item.id] ?? false"
-          @change="toggle(item.id)"
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            class="accent-primary"
+            :checked="Boolean(bonuses[item.id])"
+            @change="toggle(item.id)"
+          />
+          {{ item.label }}
+        </label>
+        <MoneyInput
+          v-if="item.id in bonuses"
+          :model-value="bonusValue(bonuses, item.id)"
+          :currency="currency"
+          :aria-label="item.label"
+          class="w-full min-w-0 bg-surface-container-highest border border-outline-variant rounded px-2.5 py-1.5 text-sm font-data-mono text-on-surface focus:border-primary focus:outline-none"
+          @update:model-value="bonuses = { ...bonuses, [item.id]: $event }"
         />
-        {{ item.label }}
-      </label>
+      </div>
     </div>
     <div
       class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/40"
@@ -51,34 +61,26 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CurrencyCode, TransferBonuses, TransferBonusId } from '@eleven/shared-types'
-import { BONUS_GOALS, TRANSFER_BONUSES } from '@eleven/simulation-engine'
-import { formatMoney } from '@/utils/money'
+import { BONUS_GOALS, TRANSFER_BONUSES, bonusValue } from '@eleven/simulation-engine'
+import MoneyInput from '@/components/app/MoneyInput.vue'
 
 const SELL_ON_OPTIONS = [0, 10, 15, 20, 25]
 
-const props = defineProps<{ currency?: CurrencyCode }>()
+defineProps<{ currency?: CurrencyCode }>()
 const bonuses = defineModel<TransferBonuses>('bonuses', { required: true })
 const sellOn = defineModel<number>('sellOn', { required: true })
 
 const { t } = useI18n()
 
 const options = computed<{ id: TransferBonusId; label: string }[]>(() => [
-  {
-    id: 'championsLeague',
-    label: t('transfers.negotiation.bonusContinental', {
-      value: formatMoney(TRANSFER_BONUSES.championsLeague, props.currency),
-    }),
-  },
-  {
-    id: 'goals15',
-    label: t('transfers.negotiation.bonusGoals', {
-      value: formatMoney(TRANSFER_BONUSES.goals15, props.currency),
-      goals: BONUS_GOALS,
-    }),
-  },
+  { id: 'championsLeague', label: t('transfers.negotiation.bonusContinental') },
+  { id: 'goals15', label: t('transfers.negotiation.bonusGoals', { goals: BONUS_GOALS }) },
 ])
 
 function toggle(id: TransferBonusId) {
-  bonuses.value = { ...bonuses.value, [id]: !bonuses.value[id] }
+  const next = { ...bonuses.value }
+  if (next[id]) delete next[id]
+  else next[id] = TRANSFER_BONUSES[id]
+  bonuses.value = next
 }
 </script>

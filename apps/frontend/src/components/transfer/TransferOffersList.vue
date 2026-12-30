@@ -32,7 +32,14 @@
               {{ getPlayerName(o.playerId) }}
             </h3>
             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface-container-high border border-outline-variant text-on-surface-variant uppercase">
-              {{ o.type === 'loan' ? t('transfers.types.loan') : t('transfers.types.buy') }}
+              {{ t(`transfers.types.${o.preContract ? 'preContract' : o.type === 'loan' ? 'loan' : 'buy'}`) }}
+            </span>
+            <span
+              v-if="paysClause(o)"
+              class="px-2 py-0.5 rounded text-[11px] font-bold bg-error/15 text-error"
+              :title="t('errors.releaseClausePaid')"
+            >
+              {{ t('transfers.releaseClausePaid') }}
             </span>
           </div>
 
@@ -43,13 +50,19 @@
               </span>
             </template>
             <template v-else>
-              <span class="text-primary font-bold">{{ formatOriginalMoney(o.fee, getCurrency(o)) }}</span>
-              <span class="text-outline">•</span>
-              <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary, currencyOfClub(o.fromClubId)) }}</span>
+              <span v-if="o.fee > 0" class="text-primary font-bold">{{ formatOriginalMoney(o.fee, getCurrency(o)) }}</span>
+              <!-- The wage is only known after the talks with the player -->
+              <template v-if="!o.awaitsPlayer || o.status === 'accepted'">
+                <span v-if="o.fee > 0" class="text-outline">•</span>
+                <span class="text-on-surface-variant">{{ formatMonthlyWage(o.salary, currencyOfClub(o.fromClubId)) }}</span>
+              </template>
+              <template v-if="o.contractUntil">
+                <span class="text-outline">•</span>
+                <span class="text-on-surface-variant">{{ t('transfers.playerTerms.untilDate', { date: formatMonthYear(o.contractUntil, locale) }) }}</span>
+              </template>
             </template>
-            <span class="text-outline">•</span>
             <span class="text-outline text-xs">
-              {{ isIncoming ? getClubName(o.fromClubId) : getClubName(o.toClubId) }}
+              • {{ isIncoming ? getClubName(o.fromClubId) : getClubName(o.toClubId) }}
             </span>
           </div>
 
@@ -58,7 +71,7 @@
           </div>
 
           <!-- Patience or Waiting Indicator -->
-          <div v-if="isIncoming && o.status === 'pending' && (o.patienceDays || o.responseDeadline)" class="flex items-center gap-1 text-[11px] font-data-mono text-tertiary-container font-semibold mt-0.5">
+          <div v-if="(isIncoming || o.clubAgreed) && o.status === 'pending' && (o.patienceDays || o.responseDeadline)" class="flex items-center gap-1 text-[11px] font-data-mono text-tertiary-container font-semibold mt-0.5">
             <span class="material-symbols-outlined text-[14px]">schedule</span>
             <span>{{ t('transfers.expiresInDays', { days: remainingDays(o) }, remainingDays(o)) }}</span>
           </div>
@@ -73,11 +86,20 @@
         <div class="flex items-center gap-3 justify-between md:justify-end shrink-0">
           <span
             class="px-2.5 py-1 rounded text-label-xs font-bold uppercase tracking-wider border"
-            :class="statusBadgeClass(o.status)"
+            :class="statusBadgeClass(o.clubAgreed && o.status === 'pending' ? 'accepted' : o.status)"
           >
-            {{ t(`transfers.status.${o.status}`) }}
+            {{ t(`transfers.status.${o.clubAgreed && o.status === 'pending' ? 'clubAgreed' : o.status}`) }}
           </span>
 
+          <!-- The club accepted, and the player is waiting -->
+          <div v-if="!isIncoming && o.clubAgreed && o.status === 'pending'" class="flex items-center gap-2">
+            <RowButton icon="handshake" tone="primary" @click="emit('talk', o)">
+              {{ t('transfers.talkToPlayer') }}
+            </RowButton>
+            <RowButton icon="close" tone="danger" @click="emit('reject', o.id)">
+              {{ t('transfers.giveUp') }}
+            </RowButton>
+          </div>
           <!-- Incoming pending / countered actions -->
           <div
             v-if="(isIncoming && o.status === 'pending') || (o.status === 'countered' && !o.responseScheduledDate)"
@@ -91,7 +113,7 @@
               {{ t('transfers.accept') }}
             </button>
             <button
-              v-if="isIncoming && o.status === 'pending'"
+              v-if="isIncoming && o.status === 'pending' && !paysClause(o)"
               type="button"
               class="px-3 py-1 rounded bg-surface-container-high hover:bg-surface-container border border-outline-variant text-on-surface font-bold text-label-xs uppercase tracking-wider transition-colors"
               @click="emit('counter', o)"
@@ -99,6 +121,7 @@
               {{ t('transfers.counter') }}
             </button>
             <button
+              v-if="!paysClause(o)"
               type="button"
               class="px-3 py-1 rounded bg-surface-container hover:bg-error-container text-on-surface-variant hover:text-error border border-outline-variant hover:border-error font-bold text-label-xs uppercase tracking-wider transition-colors"
               @click="emit('reject', o.id)"
@@ -119,14 +142,20 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CurrencyCode, TransferOffer } from '@eleven/shared-types'
+import type { CurrencyCode, Player, TransferOffer } from '@eleven/shared-types'
+import { paysReleaseClause } from '@eleven/simulation-engine'
+import RowButton from '@/components/app/RowButton.vue'
+import { formatMonthYear } from '@/utils/formatters'
 import { formatMonthlyWage, offerResponse } from '@/utils/gameText'
 import { loanTermRows } from '@/utils/transferTerms'
 import { currencyOfClub, formatOriginalMoney } from '@/utils/money'
 
 const props = defineProps<{
   currentDate: string
+  /** The players of the offers, or some of them. */
+  players: Player[]
   offers: TransferOffer[]
   isIncoming: boolean
   getPlayerName: (id: string) => string
@@ -138,10 +167,20 @@ const emit = defineEmits<{
   (e: 'accept', offerId: string): void
   (e: 'reject', offerId: string): void
   (e: 'counter', offer: TransferOffer): void
+  (e: 'talk', offer: TransferOffer): void
   (e: 'viewPlayer', playerId: string): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+const playersById = computed(() => new Map(props.players.map((player) => [player.id, player])))
+/** The club cannot refuse who pays the release clause. */
+function paysClause(offer: TransferOffer): boolean {
+  const player = playersById.value.get(offer.playerId)
+  return Boolean(
+    props.isIncoming && offer.status === 'pending' && player && paysReleaseClause(offer, player),
+  )
+}
 
 function remainingDays(offer: TransferOffer): number {
   if (offer.responseDeadline) {

@@ -137,6 +137,7 @@ const canPropose = computed(
   () =>
     player.value !== null &&
     !player.value.retired &&
+    !player.value.preContract &&
     !isOwnPlayer.value &&
     !isBorrowed(player.value) &&
     !saveStore.currentSave?.manager?.dismissal,

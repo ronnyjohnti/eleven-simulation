@@ -56,6 +56,8 @@ const LOOKS = {
   resale: { icon: 'sell', tone: 'tertiary' },
   contractsEnding: { icon: 'history_edu', tone: 'tertiary' },
   contractsEnded: { icon: 'person_remove', tone: 'error' },
+  preContractsJoined: { icon: 'person_add', tone: 'primary' },
+  preContractLost: { icon: 'contract', tone: 'error' },
   staffExpiring: { icon: 'badge', tone: 'tertiary' },
   staffLeft: { icon: 'person_remove', tone: 'error' },
   dealEnded: { icon: 'contract', tone: 'tertiary' },
@@ -209,6 +211,7 @@ const FACTS: Partial<Record<InboxKind, [param: string, label: string, icon: stri
   clubDeal: [['fee', 'fee', 'payments']],
   loanPurchase: [['fee', 'fee', 'payments']],
   loanEnding: [['date', 'loanUntil', 'event']],
+  preContractLost: [['date', 'contractUntil', 'event']],
   transferBonus: [
     ['value', 'bonus', 'paid'],
     ['date', 'dueDate', 'event'],
@@ -267,6 +270,7 @@ const ACTIONS: Partial<Record<InboxKind, InboxAction[]>> = {
   transferBonus: [go('viewObligations', 'receipt_long', 'transfers', 'obligations')],
   resale: [go('viewObligations', 'receipt_long', 'transfers', 'obligations')],
   contractsEnding: [go('viewSquad', 'groups', 'squad')],
+  preContractsJoined: [go('viewSquad', 'groups', 'squad'), go('viewTactics', 'strategy', 'tactics')],
   contractsEnded: [go('viewSquad', 'groups', 'squad'), go('goToMarket', 'storefront', 'transfers', 'market')],
   staffExpiring: [go('viewStaff', 'badge', 'staff')],
   staffLeft: [go('viewStaff', 'badge', 'staff')],
@@ -300,6 +304,7 @@ const PLAYER_ACTIONS: Partial<Record<InboxKind, 'viewPlayer' | 'viewContract'>> 
   counterRejected: 'viewPlayer',
   loanPurchase: 'viewContract',
   loanEnding: 'viewContract',
+  preContractLost: 'viewContract',
 }
 
 const inCompetition = (

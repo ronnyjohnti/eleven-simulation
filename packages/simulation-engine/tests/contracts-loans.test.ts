@@ -83,27 +83,28 @@ describe('evaluateContractRenewal', () => {
     const player = makePlayer({ salary: 20_000, value: 2_500_000, morale: 75 })
     const club = makeClub({ reputation: 82 })
 
-    const res = evaluateContractRenewal(player, club, 22_000, 3, '2026-01-15')
+    const res = evaluateContractRenewal(player, club, 22_000, '2029-06-30', '2026-01-15')
     expect(res.accepted).toBe(true)
-    expect(res.newContractUntil).toBe('2029-01-15')
+    expect(res.newContractUntil).toBe('2029-06-30')
   })
 
   it('rejects low salary offers and returns requestedSalary', () => {
     const player = makePlayer({ salary: 30_000, value: 4_000_000, morale: 35 })
     const club = makeClub({ reputation: 65 })
 
-    const res = evaluateContractRenewal(player, club, 15_000, 2, '2026-01-15')
+    const res = evaluateContractRenewal(player, club, 15_000, '2028-01-31', '2026-01-15')
     expect(res.accepted).toBe(false)
     expect(res.requestedSalary).toBeGreaterThan(15_000)
     expect(res.reason).toBeDefined()
   })
 
-  it('rejects invalid salary or contract years', () => {
+  it('rejects invalid salary or contract end', () => {
     const player = makePlayer()
     const club = makeClub()
 
-    expect(evaluateContractRenewal(player, club, 0, 2, '2026-01-15').accepted).toBe(false)
-    expect(evaluateContractRenewal(player, club, 25_000, 6, '2026-01-15').accepted).toBe(false)
+    expect(evaluateContractRenewal(player, club, 0, '2028-01-31', '2026-01-15').accepted).toBe(false)
+    expect(evaluateContractRenewal(player, club, 25_000, '2031-02-28', '2026-01-15').accepted).toBe(false)
+    expect(evaluateContractRenewal(player, club, 25_000, '2026-06-30', '2026-01-15').accepted).toBe(false)
   })
 })
 

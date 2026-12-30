@@ -4,6 +4,7 @@ import { getPlayerForm, ratingAboveUsual } from '../match/form'
 import { calculateAbility, getMainPosition } from '../match/strength'
 import { hashSeed } from '../transfer/dates'
 import { developPlayer } from '../training/development'
+import { withoutContractTerms } from '../transfer/terms'
 import { withMarketValue } from '../transfer/valuation'
 import { SeededRandom } from '../utils/rng'
 import { createYouthPlayer, getYouthAcademyQuality } from '../youth/academy'
@@ -60,7 +61,7 @@ export function getRetirementChance(player: Player): number {
 }
 
 export function retirePlayer(player: Player): Player {
-  const retired: Player = { ...player, clubId: null, retired: true }
+  const retired: Player = { ...withoutContractTerms(player), clubId: null, retired: true }
   delete retired.loan
   delete retired.freeSince
   return retired
@@ -97,6 +98,8 @@ export function pickRetirements(players: Player[], saveId: string, year: number)
   for (const player of [...players].sort((a, b) => b.age - a.age)) {
     // Players of imported databases may come incomplete
     if (!player.positions) continue
+    // He already agreed to keep playing
+    if (player.preContract) continue
     const chance = isForgotten(player, year) ? 1 : getRetirementChance(player)
     if (chance === 0) continue
     const roll = new SeededRandom(hashSeed(`${saveId}:${player.id}:retirement:${year}`)).next()

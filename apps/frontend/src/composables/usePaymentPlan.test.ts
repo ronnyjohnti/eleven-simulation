@@ -31,7 +31,6 @@ describe('payment plan', () => {
     expect(isAccepted()).toBe(true)
 
     fee.value = 7_777_777
-    plan.useDefaultDownpayment()
     expect(isAccepted()).toBe(true)
     plan.removeRow(0)
     expect(isAccepted()).toBe(true)
@@ -39,5 +38,29 @@ describe('payment plan', () => {
     plan.rows.value[0]!.amount += 500
     expect(plan.missingAmount.value).toBe(-500)
     expect(plan.isBalanced.value).toBe(false)
+  })
+
+  it('keeps the down payment when the fee changes, and moves only the instalments', () => {
+    const fee = ref(10_000_000)
+    const plan = usePaymentPlan(fee, () => TODAY)
+    fee.value = 12_000_000
+    expect(plan.downpayment.value).toBe(10_000_000)
+    expect(plan.rows.value.map(({ amount }) => amount)).toEqual([2_000_000])
+
+    plan.setDownpayment(4_000_000)
+    plan.addRow()
+    plan.rows.value[1]!.dueDate = '2026-09-01'
+    fee.value = 20_000_000
+    expect(plan.downpayment.value).toBe(4_000_000)
+    expect(plan.rows.value.map(({ amount }) => amount)).toEqual([8_000_000, 8_000_000])
+
+    // Below it there is nothing left to pay later, but the choice is not lost
+    fee.value = 3_000_000
+    expect(plan.downpayment.value).toBe(3_000_000)
+    expect(plan.toSchedule()).toEqual([])
+    fee.value = 5_000_000
+    expect(plan.downpayment.value).toBe(4_000_000)
+    expect(plan.rows.value.map(({ dueDate }) => dueDate)).toContain('2026-09-01')
+    expect(plan.isBalanced.value).toBe(true)
   })
 })

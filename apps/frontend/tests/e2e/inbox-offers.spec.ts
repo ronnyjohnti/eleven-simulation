@@ -80,7 +80,7 @@ test('inbox: a negotiated offer shows its terms in place of the buttons', async 
 
   await negotiate.click()
   await page.getByRole('button', { name: '20%', exact: true }).click()
-  await page.getByRole('checkbox', { name: /15\+ gols/ }).check()
+  await page.getByRole('checkbox', { name: /15 ou mais gols/ }).check()
   await shot(page, 'modal')
   await page.getByRole('button', { name: 'Enviar Contraproposta' }).click()
 

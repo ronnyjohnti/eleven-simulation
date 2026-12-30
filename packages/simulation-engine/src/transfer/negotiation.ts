@@ -8,6 +8,7 @@ import type {
 } from '@eleven/shared-types'
 import { canAffordOffer } from './budget'
 import { expectedClauseCost } from './clauses'
+import { clauseWageFactor } from './terms'
 import { localized } from '../utils/localized'
 
 /** Below this share of the asking price the club does not even make a counter-offer. */
@@ -22,7 +23,8 @@ const MAX_CLAUSE_SHARE = 0.2
 export function getAskingPrice(player: Player, sellingClub: Club): number {
   const type = sellingClub.aiProfile.type
   const ratio = type === 'seller' ? 0.8 : type === 'developer' ? 1.4 : type === 'buyer' ? 1.3 : 1.0
-  return Math.round(player.value * ratio)
+  // Nobody has to pay more than the release clause
+  return Math.min(Math.round(player.value * ratio), player.releaseClause || Infinity)
 }
 
 /** What the offer is worth to the selling club: the fee plus what the clauses are likely to bring. */
@@ -117,8 +119,10 @@ export function evaluatePlayerInterest(
   player: Player,
   buyingClub: Club,
   offeredSalary: number,
+  releaseClause?: number,
 ): { interested: boolean; reason?: LocalizedText } {
-  const salaryRatio = offeredSalary / Math.max(1, player.salary)
+  const salaryRatio =
+    offeredSalary / clauseWageFactor(player, releaseClause) / Math.max(1, player.salary)
   if (salaryRatio >= 1.2) return { interested: true }
   if (salaryRatio >= 1.0 && buyingClub.reputation >= 80) return { interested: true }
   if (player.morale < 40) return { interested: true, reason: localized('transfers.reasons.lowMorale') }

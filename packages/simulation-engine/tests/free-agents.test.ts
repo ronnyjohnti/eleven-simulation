@@ -56,11 +56,11 @@ describe('terms of a player without a club', () => {
   it('signs for what he asks and refuses much less', () => {
     const club = makeClub('c', 70)
     const demand = getFreeAgentDemand(free(), club, FREED)
-    expect(evaluateFreeAgentOffer(free(), club, demand, 3, FREED)).toMatchObject({
+    expect(evaluateFreeAgentOffer(free(), club, demand, '2030-01-31', FREED)).toMatchObject({
       accepted: true,
-      newContractUntil: '2030-01-05',
+      newContractUntil: '2030-01-31',
     })
-    expect(evaluateFreeAgentOffer(free(), club, demand / 2, 3, FREED).accepted).toBe(false)
+    expect(evaluateFreeAgentOffer(free(), club, demand / 2, '2030-01-31', FREED).accepted).toBe(false)
   })
 
   it('does not include who retired', () => {

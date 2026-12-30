@@ -21,6 +21,7 @@ import {
   createDefaultPaymentSchedule,
   getClubTransferBan,
 } from './obligations'
+import { withoutContractTerms } from './terms'
 
 /** A club keeps who it bought at least this long before selling. */
 const MIN_DAYS_AT_CLUB = 180
@@ -69,7 +70,8 @@ export function planResales(input: ResalesInput): Resale[] {
   const withClause = new Set(offers.filter((o) => o.sellOnClause).map((o) => o.playerId))
 
   return input.players.flatMap((player) => {
-    if (!withClause.has(player.id) || player.retired || player.loan || negotiated.has(player.id)) return []
+    if (!withClause.has(player.id) || player.retired || player.loan) return []
+    if (player.preContract || negotiated.has(player.id)) return []
     const purchase = getLatestSale(offers, player)
     const seller = clubs.get(player.clubId ?? '')
     if (!purchase?.sellOnClause || !seller || seller.id === managedClubId) return []
@@ -132,7 +134,7 @@ export function planResales(input: ResalesInput): Resale[] {
       return [
         {
           player: {
-            ...player,
+            ...withoutContractTerms(player),
             clubId: buyer.id,
             salary: offer.salary,
             contractUntil: addCareerMonths(today, offer.contractYears * 12),

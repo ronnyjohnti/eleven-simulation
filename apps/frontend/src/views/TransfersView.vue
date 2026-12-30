@@ -98,6 +98,7 @@
       <div v-else-if="currentTab === 'incoming' || currentTab === 'outgoing'">
         <TransferOffersList
           :offers="filteredOffers"
+          :players="allPlayers"
           :is-incoming="currentTab === 'incoming'"
           :current-date="saveStore.currentSave?.currentDate ?? new Date().toISOString()"
           :get-player-name="getPlayerName"
@@ -106,6 +107,7 @@
           @accept="handleOffer($event, 'accept')"
           @reject="handleOffer($event, 'reject')"
           @counter="openCounterModal"
+          @talk="talkingOffer = $event"
           @view-player="goToPlayer"
         />
       </div>
@@ -125,6 +127,7 @@
         :clubs="allClubs"
         :player="negotiatingPlayer"
         :counter="counter"
+        :talks="talks"
         @close="closeDialogs"
         @sent="handleSent"
         @answered="handleAnswered"
@@ -192,11 +195,14 @@ const currentClub = ref<Club | null>(null)
 const negotiatingPlayer = ref<Player | null>(null)
 const counteringOffer = ref<TransferOffer | null>(null)
 
-const counter = computed(() => {
-  const offer = counteringOffer.value
+const talkingOffer = ref<TransferOffer | null>(null)
+
+function withPlayer(offer: TransferOffer | null) {
   const player = allPlayers.value.find(({ id }) => id === offer?.playerId)
   return offer && player ? { offer, player } : null
-})
+}
+const counter = computed(() => withPlayer(counteringOffer.value))
+const talks = computed(() => withPlayer(talkingOffer.value))
 const actionError = ref('')
 
 async function loadData(): Promise<void> {
@@ -238,7 +244,11 @@ const filteredPlayers = computed(() => {
   const availablePlayers = allPlayers.value.filter(
     (player) => !player.retired && player.clubId !== clubId,
   )
-  return filterMarketPlayers(availablePlayers, filters.value)
+  return filterMarketPlayers(
+    availablePlayers,
+    filters.value,
+    saveStore.currentSave?.currentDate,
+  )
 })
 
 const watchlistedPlayers = computed(() => {
@@ -370,6 +380,7 @@ function openCounterModal(offer: TransferOffer): void {
 function closeDialogs(): void {
   negotiatingPlayer.value = null
   counteringOffer.value = null
+  talkingOffer.value = null
 }
 
 async function handleSent(): Promise<void> {
@@ -388,7 +399,9 @@ async function handleOffer(id: string, action: 'accept' | 'reject'): Promise<voi
   actionError.value = ''
   try {
     if (action === 'accept') {
-      await transferStore.acceptOffer(id)
+      const offer = await transferStore.acceptOffer(id)
+      // What the club accepted goes on at once with the player
+      if (offer.clubAgreed && offer.status === 'pending') talkingOffer.value = offer
     } else {
       await transferStore.rejectOffer(id)
     }

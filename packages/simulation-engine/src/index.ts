@@ -173,10 +173,27 @@ export {
   isFreeAgent,
   joinClub,
 } from './transfer/freeAgents'
+export {
+  canSignPreContract,
+  evaluatePreContract,
+  getPreContractDemand,
+  planPreContracts,
+  preContractOpensOn,
+} from './transfer/preContracts'
+export {
+  MAX_CONTRACT_MONTHS,
+  MIN_CONTRACT_MONTHS,
+  TRANSFER_BONUSES,
+  bonusValue,
+  clauseWageFactor,
+  contractEndOf,
+  isContractLengthValid,
+  paysReleaseClause,
+  withoutContractTerms,
+} from './transfer/terms'
 export { generateAIOffers, generateListedPlayerOffers } from './transfer/ai-market'
 export {
   BONUS_GOALS,
-  TRANSFER_BONUSES,
   buildSellOnObligation,
   getActiveClauses,
   goalsBeforeTransfer,

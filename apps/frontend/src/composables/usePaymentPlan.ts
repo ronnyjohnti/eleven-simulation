@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import type { TransferInstallment } from '@eleven/shared-types'
 import { addCareerMonths, toCareerDateKey } from '@eleven/simulation-engine'
 import { roundingTolerance, settleRounding } from '@/utils/paymentRounding'
@@ -9,8 +9,12 @@ const MONTHS_BETWEEN_INSTALLMENTS = 6
 
 /** Down payment plus instalments of a transfer fee. Without instalments, the fee is paid at once. */
 export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
-  const downpayment = ref(fee.value)
+  /** What the manager wants to pay at once: a change of the fee only moves the instalments. */
+  const chosen = ref(fee.value)
+  const downpayment = computed(() => Math.min(chosen.value, fee.value))
   const rows = ref<TransferInstallment[]>([])
+  /** Instalments that a fee below the down payment left without use, for when it rises again. */
+  let parked: TransferInstallment[] = []
 
   const remainder = computed(() => Math.max(0, fee.value - downpayment.value))
   /** What the instalments still need to cover; it is negative when they exceed the fee. */
@@ -33,12 +37,18 @@ export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
     })
   }
 
-  function useDefaultDownpayment(): void {
-    downpayment.value = rows.value.length
-      ? Math.round(fee.value * DEFAULT_DOWNPAYMENT_SHARE)
-      : fee.value
-    splitRemainder()
+  function fitRows(): void {
+    if (remainder.value === 0) {
+      if (rows.value.length > 0) parked = rows.value
+      rows.value = []
+    } else if (rows.value.length > 0) splitRemainder()
+    else if (parked.length > 0) {
+      rows.value = parked
+      parked = []
+      splitRemainder()
+    } else addRow()
   }
+  watch(fee, fitRows, { flush: 'sync' })
 
   function addRow(): void {
     rows.value.push({
@@ -49,21 +59,19 @@ export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
         (rows.value.length + 1) * MONTHS_BETWEEN_INSTALLMENTS,
       ),
     })
-    if (remainder.value === 0) useDefaultDownpayment()
-    else splitRemainder()
+    if (remainder.value === 0) chosen.value = Math.round(fee.value * DEFAULT_DOWNPAYMENT_SHARE)
+    splitRemainder()
   }
 
   function removeRow(index: number): void {
     rows.value.splice(index, 1)
-    if (rows.value.length === 0) downpayment.value = fee.value
+    if (rows.value.length === 0) chosen.value = fee.value
     splitRemainder()
   }
 
   function setDownpayment(value: number): void {
-    downpayment.value = Math.min(fee.value, Math.max(0, Math.round(value) || 0))
-    if (remainder.value === 0) rows.value = []
-    else if (rows.value.length === 0) addRow()
-    else splitRemainder()
+    chosen.value = Math.min(fee.value, Math.max(0, Math.round(value) || 0))
+    fitRows()
   }
 
   /** Every payment, the down payment included, so that it adds up to the fee. */
@@ -93,7 +101,6 @@ export function usePaymentPlan(fee: Ref<number>, currentDate: () => string) {
     addRow,
     removeRow,
     setDownpayment,
-    useDefaultDownpayment,
     toSchedule,
   }
 }

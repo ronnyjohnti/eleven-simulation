@@ -14,13 +14,10 @@ import { calculateStandings } from '../competition/standings'
 import { getMainPosition } from '../match/strength'
 import { historyBySeason, sumHistory } from '../season/playerRecords'
 import { rescaleSchedule } from './budget'
-import { addCareerDays, addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
+import { addCareerDays, compareCareerDates, toCareerDateKey } from './dates'
 import { buildObligationFromTransfer } from './obligations'
+import { TRANSFER_BONUSES, bonusValue, contractEndOf } from './terms'
 
-export const TRANSFER_BONUSES: Record<TransferBonusId, number> = {
-  championsLeague: 5_000_000,
-  goals15: 3_000_000,
-}
 export const BONUS_GOALS = 15
 
 const BONUS_IDS = Object.keys(TRANSFER_BONUSES) as TransferBonusId[]
@@ -70,8 +67,8 @@ export function expectedClauseCost(
   buyer: Club,
 ): number {
   const chances = { championsLeague: continentalChance(buyer), goals15: goalsChance(player) }
-  const bonuses = BONUS_IDS.filter((id) => offer.bonuses?.[id]).reduce(
-    (sum, id) => sum + TRANSFER_BONUSES[id] * chances[id],
+  const bonuses = BONUS_IDS.reduce(
+    (sum, id) => sum + bonusValue(offer.bonuses, id) * chances[id],
     0,
   )
   return bonuses + ((offer.sellOnClause ?? 0) / 100) * offer.fee * resaleProfit(player)
@@ -101,7 +98,11 @@ export function getLatestSale(
   const latest = offers
     .filter(
       (offer) =>
-        offer.playerId === player.id && offer.type === 'permanent' && offer.status === 'accepted',
+        offer.playerId === player.id &&
+        offer.type === 'permanent' &&
+        offer.status === 'accepted' &&
+        // Until the contract ends, he still belongs to who bought him before
+        (!offer.preContract || offer.fromClubId === player.clubId),
     )
     .sort((a, b) => compareCareerDates(a.date, b.date))
     .at(-1)
@@ -132,17 +133,17 @@ export function getActiveClauses(
     .flatMap((offer) => {
       const player = playersById.get(offer.playerId)
       if (!player || player.retired || getLatestSale(offers, player)?.id !== offer.id) return []
-      const expiresAt = addCareerMonths(offer.date, offer.contractYears * 12)
+      const expiresAt = contractEndOf(offer)
       const clauses: ActiveClause[] = BONUS_IDS.filter(
         (id) =>
-          offer.bonuses?.[id] &&
+          bonusValue(offer.bonuses, id) > 0 &&
           !settled.has(bonusObligationId(offer.id, id)) &&
           compareCareerDates(expiresAt, date) >= 0,
       ).map((id) => ({
         id: bonusObligationId(offer.id, id),
         offer,
         type: id,
-        value: TRANSFER_BONUSES[id],
+        value: bonusValue(offer.bonuses, id),
         expiresAt,
       }))
       if (offer.sellOnClause) {

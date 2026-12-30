@@ -90,6 +90,29 @@
         />
       </div>
 
+      <!-- Nationality -->
+      <div class="w-48">
+        <CountrySelector
+          :model-value="filters.country"
+          :label="t('transfers.filters.country')"
+          :empty-label="`${t('transfers.filters.country')}: ${t('transfers.filters.allCountries')}`"
+          @update:model-value="updateField('country', $event ?? '')"
+        />
+      </div>
+
+      <label
+        class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container text-body-sm text-on-surface cursor-pointer"
+        :title="t('transfers.filters.endingContractHint')"
+      >
+        <input
+          type="checkbox"
+          class="accent-primary"
+          :checked="filters.endingContract"
+          @change="updateField('endingContract', !filters.endingContract)"
+        />
+        {{ t('transfers.filters.endingContract') }}
+      </label>
+
       <!-- Age range -->
       <div class="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-lg border border-outline-variant">
         <span class="text-label-xs text-outline">{{ t('squad.columns.age') }}:</span>
@@ -173,6 +196,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Club, PositionCode } from '@eleven/shared-types'
+import CountrySelector from '@/components/app/CountrySelector.vue'
 import ClubSelect from '@/components/app/ClubSelect.vue'
 import { currencySymbol, displayCurrency } from '@/utils/money'
 import AmountRangeFilter from './AmountRangeFilter.vue'

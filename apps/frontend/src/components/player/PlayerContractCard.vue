@@ -90,6 +90,26 @@ const terms = computed(() => {
       value: player.clubId ? until(player.contractUntil) : '—',
       details: [],
     },
+    ...(player.releaseClause
+      ? [
+          {
+            label: t('player.clauseRelease'),
+            value: formatMoney(player.releaseClause),
+            details: [],
+          },
+        ]
+      : []),
+    ...(player.preContract
+      ? [
+          {
+            label: t('player.preContractWith', {
+              club: props.clubName(player.preContract.clubId),
+            }),
+            value: until(player.preContract.contractUntil),
+            details: [t('player.preContractStart', { date: until(player.contractUntil) })],
+          },
+        ]
+      : []),
     ...(loan.value
       ? [
           {

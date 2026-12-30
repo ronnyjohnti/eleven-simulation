@@ -19,6 +19,7 @@ import { planClubMarket } from '../transfer/clubMarket'
 import { describeClubMarket } from '../transfer/marketNews'
 import { leagueOfClub } from '../finance/economy'
 import { planContractExpiries } from '../transfer/expiries'
+import { planPreContracts } from '../transfer/preContracts'
 import { transferWindowOfClubs } from '../transfer/window'
 import {
   applyTrainingFatigue,
@@ -468,6 +469,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       negotiated &&
       // The club that borrowed him may be negotiating with the owner
       (ownerIdOf(negotiated) !== offer.toClubId ||
+        negotiated.preContract !== undefined ||
         (isBorrowed(negotiated) && negotiated.clubId !== offer.fromClubId))
     ) {
       transferOffersToPut.push({
@@ -482,7 +484,9 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         const expiredOffer: TransferOffer = {
           ...offer,
           status: 'rejected',
-          responseText: localized('transfers.reasons.expired'),
+          responseText: localized(
+            offer.clubAgreed ? 'transfers.reasons.agreementExpired' : 'transfers.reasons.expired',
+          ),
         }
         transferOffersToPut.push(expiredOffer)
         if (offer.toClubId === snapshot.playerClubId) {
@@ -682,6 +686,24 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   })
   if (marketNews) inboxMessages.push(marketNews)
 
+  // In a career of coach the directors take care of the contracts
+  if (snapshot.careerMode !== 'coach') {
+    const preContracts = planPreContracts({
+      saveId: snapshot.saveId,
+      managedClubId: snapshot.playerClubId,
+      date: nextDate,
+      clubs: Array.from(currentClubsById.values()),
+      players: Array.from(currentPlayersById.values()),
+      unavailableIds: new Set(
+        openOffers
+          .filter(({ status }) => status === 'pending' || status === 'countered')
+          .map(({ playerId }) => playerId),
+      ),
+    })
+    for (const player of preContracts.players) currentPlayersById.set(player.id, player)
+    inboxMessages.push(...preContracts.messages)
+  }
+
   // 8. Match Simulation & Consequences Fold
   // The manager commands every match of the club: the first one now, and any other of the same
   // week stays scheduled until `scheduledClubMatchesBefore` brings it up on the next advance.
@@ -866,6 +888,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
     transfersToPut: [
       ...loanPurchases.map(({ record }) => record),
       ...loanResult.records,
+      ...contracts.records,
       ...signings.records,
       ...market.deals.map(({ record }) => record),
       ...clauses.resales.map(({ record }) => record),
