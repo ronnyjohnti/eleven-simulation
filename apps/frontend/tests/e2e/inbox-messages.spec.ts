@@ -19,7 +19,7 @@ async function receiveMessages(page: Page) {
         db.close()
         continue
       }
-      const transaction = db.transaction(['players', 'inbox_messages'], 'readwrite')
+      const transaction = db.transaction(['players', 'inbox_messages', 'transfers'], 'readwrite')
       const request = transaction.objectStore('players').index('clubId').getAll('flamengo')
       request.onsuccess = () => {
         const people = request.result.map((item: { id: string; name: string }) => ({
@@ -34,10 +34,33 @@ async function receiveMessages(page: Page) {
         const palmeiras = club('palmeiras', 'Palmeiras')
         const bahia = club('bahia', 'Bahia')
         const deal = { player: first, from: bahia, to: palmeiras, fee: money(8e6), value: money(1e6) }
+        const others = [
+          [second, bahia, palmeiras],
+          [third, palmeiras, bahia],
+        ].map(([player, from, to]) => ({
+          text: { key: 'news.clubDeal.item', params: { player, from, to } },
+        }))
+        const moves: [string, string, string, number, string][] = [
+          ['', 'bahia', 'permanent', 0, '2022-01-12'],
+          ['bahia', 'palmeiras', 'loan', 500_000, '2023-01-20'],
+          ['palmeiras', 'bahia', 'loan', 0, '2023-12-31'],
+          ['bahia', 'flamengo', 'permanent', 8_000_000, '2024-07-15'],
+        ]
+        moves.forEach(([fromClubId, toClubId, type, fee, date], index) =>
+          transaction.objectStore('transfers').put({
+            id: `${type === 'loan' && !fee ? 'loan_return' : 'e2e'}_${index}`,
+            playerId: second.id,
+            fromClubId,
+            toClubId,
+            type,
+            fee,
+            date,
+          }),
+        )
         const awards = { season: '2025', mvp: first, scorer: second, assister: third }
         const kinds: [string, string, object, string?][] = [
           ['injury', 'medical', { player: first, count: 3 }],
-          ['clubDeal', 'transfer', deal],
+          ['clubDeal', 'transfer', { ...deal, deals: { list: others } }, 'others'],
           ['resale', 'transfer', deal, 'profit'],
           ['contractsEnding', 'transfer', { count: 3, players: { list: people.slice(0, 3) } }],
           ['boardWarning', 'board', {}],
@@ -108,6 +131,27 @@ test('inbox: messages link to who they name, and each button opens what it says'
   await open(page, 'clubDeal')
   await message.getByRole('link', { name: 'Palmeiras', exact: true }).first().click()
   await expect(page).toHaveURL(/#\/game\/club\/palmeiras/)
+
+  // The other deals of the week lead to their players, whose changes of club have a price
+  await open(page, 'clubDeal')
+  const others = message.locator('p').filter({ hasText: 'Outros negócios da semana' })
+  await expect(others.locator('a[href*="/player/"]')).toHaveCount(3)
+  const other = others.locator('a[href*="/player/"]').nth(1)
+  const name = (await other.innerText()).trim()
+  await other.click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+  await page.getByRole('tab', { name: /Histórico/ }).click()
+  const moves = page.locator('section').filter({ hasText: 'Transferências' }).getByRole('listitem')
+  await expect(moves).toHaveCount(4)
+  await expect(moves.first()).toContainText(/Bahia.*Flamengo.*R\$/s)
+  await expect(moves.nth(1)).toContainText('Fim do empréstimo')
+  await expect(moves.nth(2)).toContainText('Empréstimo • R$')
+  await expect(moves.nth(3)).toContainText(/Sem clube.*Bahia.*Livre/s)
+  if (process.env['SHOTS']) await page.waitForTimeout(600)
+  await shot(page, 'player-transfers')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot(page, 'player-transfers-mobile')
+  await page.setViewportSize({ width: 1280, height: 720 })
 
   await open(page, 'seasonEnd')
   await expect(message.getByText('Caíram')).toBeVisible()

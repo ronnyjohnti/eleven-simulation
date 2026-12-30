@@ -58,6 +58,7 @@
           :clubs="clubs"
           :competition-names="competitionNames"
         />
+        <PlayerTransfers :transfers="transfers" :clubs="clubs" />
         <PlayerAwards :awards="player.awards ?? []" :club-names="clubNames" />
       </template>
     </div>
@@ -68,7 +69,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { Club, Competition, Player, PlayerHistoryEntry } from '@eleven/shared-types'
+import type { Club, Competition, Player, PlayerHistoryEntry, TransferRecord } from '@eleven/shared-types'
 import { currentSeasonCompetitions, isBorrowed, ownerIdOf } from '@eleven/simulation-engine'
 import playersRepo from '@/db/repositories/playersRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
@@ -82,6 +83,7 @@ import PlayerAwards from '@/components/player/PlayerAwards.vue'
 import PlayerHistoryTable from '@/components/player/PlayerHistoryTable.vue'
 import PlayerContractTab from '@/components/player/PlayerContractTab.vue'
 import PlayerOverview from '@/components/player/PlayerOverview.vue'
+import PlayerTransfers from '@/components/player/PlayerTransfers.vue'
 import TabsNav from '@/components/app/TabsNav.vue'
 import RowButton from '@/components/app/RowButton.vue'
 import PlayerPositionsPitch from '@/components/player/PlayerPositionsPitch.vue'
@@ -96,6 +98,7 @@ const player = ref<Player | null>(null)
 const clubs = shallowRef<Club[]>([])
 const proposal = ref<'permanent' | 'loan' | null>(null)
 const history = ref<PlayerHistoryEntry[]>([])
+const transfers = shallowRef<TransferRecord[]>([])
 const clubNames = computed(() => new Map(clubs.value.map((item) => [item.id, item.name])))
 const clubName = (id: string) => clubNames.value.get(id) ?? id
 const club = computed(() => clubs.value.find(({ id }) => id === player.value?.clubId) ?? null)
@@ -180,16 +183,18 @@ function startProposal() {
 async function load(): Promise<void> {
   const id = String(route.params.id)
   try {
-    const [loaded, allClubs, allCompetitions] = await Promise.all([
+    const [loaded, allClubs, allCompetitions, moves] = await Promise.all([
       playersRepo.getById(id),
       clubsRepo.getAll(),
       competitionsRepo.getAll(),
+      playersRepo.getTransfers(id),
     ])
     const seasons = loaded ? await playersRepo.getWholeHistory(loaded) : []
     // Another player may have been opened meanwhile
     if (route.params.id !== id) return
     clubs.value = allClubs
     history.value = seasons
+    transfers.value = moves
     competitions.value = allCompetitions
     player.value = loaded ?? null
   } catch (e) {

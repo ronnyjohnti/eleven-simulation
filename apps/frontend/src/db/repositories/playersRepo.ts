@@ -1,4 +1,4 @@
-import type { Player, PlayerHistoryEntry } from '@eleven/shared-types'
+import type { Player, PlayerHistoryEntry, TransferRecord } from '@eleven/shared-types'
 import { useActiveDb } from '@/composables/useActiveDb'
 
 function getDb() {
@@ -43,6 +43,12 @@ const playersRepo = {
   async getWholeHistory(player: Player): Promise<PlayerHistoryEntry[]> {
     const archive = await useActiveDb().activeDb.value?.player_archives.get(player.id)
     return [...(archive?.history ?? []), ...(player.history ?? [])]
+  },
+
+  /** Every change of club that the career recorded. */
+  async getTransfers(playerId: string): Promise<TransferRecord[]> {
+    const db = useActiveDb().activeDb.value
+    return db ? db.transfers.filter((record) => record.playerId === playerId).toArray() : []
   },
 
   async getByClubId(clubId: string): Promise<Player[]> {

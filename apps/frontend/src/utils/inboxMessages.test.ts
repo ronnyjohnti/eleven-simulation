@@ -85,6 +85,17 @@ describe('messages of the inbox', () => {
     ])
   })
 
+  it('lists the other deals of the week, each with its links', () => {
+    const bahia = { entity: 'club', id: 'bahia', name: 'Bahia' } as const
+    const leo = { ...player, id: 'p2', name: 'Leo' }
+    const other = { key: 'news.clubDeal.item', params: { player: leo, from: bahia, to: club } }
+    const params = { player, from: club, to: bahia, fee: { money: 1 }, deals: { list: [{ text: other }] } }
+    const parts = textParts({ key: 'news.clubDeal.others', params })
+    const text = parts.map((part) => (typeof part === 'string' ? part : part.name)).join('')
+    expect(text).toContain('Outros negócios da semana: Leo (Bahia → Santos).')
+    expect(parts.slice(-6)).toEqual([leo, ' (', bahia, ' → ', club, ').'])
+  })
+
   it('finds by name who the texts of older saves are about', () => {
     const find = createEntityFinder(
       [{ id: 'santos', name: 'Santos FC', shortName: 'Santos' } as Club],

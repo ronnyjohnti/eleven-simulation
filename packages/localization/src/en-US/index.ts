@@ -2048,6 +2048,15 @@ const enUS: TranslationSchema = {
     yellowCards: 'YC',
     redCards: 'RC',
     careerTotal: 'Career',
+    transfers: {
+      title: 'Transfers',
+      empty: 'No transfers recorded in this career.',
+      noClub: 'No club',
+      free: 'Free',
+      loan: 'Loan',
+      paidLoan: 'Loan • {price}',
+      loanReturn: 'End of loan',
+    },
     awards: {
       title: 'Individual Awards',
       empty: 'No individual awards so far.',

@@ -67,6 +67,8 @@ test('a borrowed player shows both contracts and goes back to his club', async (
   await page.getByRole('dialog').getByRole('button', { name: 'Devolver', exact: true }).click()
   await expect(page.getByText('Emprestado pelo Arsenal FC')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Fazer proposta' })).toBeVisible()
+  await page.getByRole('tab', { name: /Histórico/ }).click()
+  await expect(page.getByText('Fim do empréstimo')).toBeVisible()
 })
 
 test('in the last months the loan is extended, with an option to buy', async ({ page }) => {

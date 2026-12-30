@@ -2093,6 +2093,15 @@ const ptBR = {
     yellowCards: 'CA',
     redCards: 'CV',
     careerTotal: 'Carreira',
+    transfers: {
+      title: 'Transferências',
+      empty: 'Nenhuma transferência registrada nesta carreira.',
+      noClub: 'Sem clube',
+      free: 'Livre',
+      loan: 'Empréstimo',
+      paidLoan: 'Empréstimo • {price}',
+      loanReturn: 'Fim do empréstimo',
+    },
     awards: {
       title: 'Prêmios Individuais',
       empty: 'Nenhum prêmio individual até agora.',

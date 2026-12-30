@@ -2051,6 +2051,15 @@ const esES: TranslationSchema = {
     yellowCards: 'TA',
     redCards: 'TR',
     careerTotal: 'Carrera',
+    transfers: {
+      title: 'Traspasos',
+      empty: 'Ningún traspaso registrado en esta carrera.',
+      noClub: 'Sin club',
+      free: 'Libre',
+      loan: 'Cesión',
+      paidLoan: 'Cesión • {price}',
+      loanReturn: 'Fin de la cesión',
+    },
     awards: {
       title: 'Premios Individuales',
       empty: 'Ningún premio individual por ahora.',

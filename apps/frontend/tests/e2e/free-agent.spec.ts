@@ -55,4 +55,7 @@ test('transfers: release a player, find him in the market and sign him again', a
   await expect(sign).toBeHidden()
   await page.goto(`/#/game/player/${id}?tab=contract`)
   await expect(release).toBeVisible()
+  await page.getByRole('tab', { name: /Histórico/ }).click()
+  const transfers = page.locator('section').filter({ hasText: 'Transferências' })
+  await expect(transfers.getByRole('listitem')).toContainText(/Sem clube.*Flamengo.*Livre/s)
 })
