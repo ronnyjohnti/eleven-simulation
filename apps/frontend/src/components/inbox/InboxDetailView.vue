@@ -145,7 +145,8 @@ const isProposal = computed(
   () =>
     props.message.category === 'transfer' &&
     isOfferMessage(props.message) &&
-    kind.value !== 'offerExpired',
+    kind.value !== 'offerExpired' &&
+    kind.value !== 'offerWindowClosed',
 )
 
 /** From one club to another, in the messages about a sale. */

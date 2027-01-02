@@ -162,7 +162,7 @@ describe('comforts of the career', () => {
       status: 'rejected',
       responseText: { key: 'transfers.reasons.buyerWindowClosed' },
     })
-    expect(await db.inbox_messages.get('inbox_offer_expired_closing')).toBeDefined()
+    expect(await db.inbox_messages.get('inbox_offer_window_closing')).toBeDefined()
   })
 
   it('arranges a friendly, plays it and keeps it out of the tables', async () => {

@@ -46,6 +46,7 @@ const LOOKS = {
   injury: { icon: 'healing', tone: 'error' },
   offer: { icon: 'request_quote', tone: 'secondary' },
   offerExpired: { icon: 'timer_off', tone: 'error' },
+  offerWindowClosed: { icon: 'event_busy', tone: 'error' },
   counterAccepted: { icon: 'handshake', tone: 'primary' },
   counterRejected: { icon: 'cancel', tone: 'error' },
   clubDeal: { icon: 'swap_horiz', tone: 'secondary' },
@@ -92,6 +93,7 @@ export type InboxKind = keyof typeof LOOKS
 const KINDS_BY_ID: [RegExp, InboxKind][] = [
   [/cup_draw/, 'cupDraw'],
   [/^inbox_offer_expired_/, 'offerExpired'],
+  [/^inbox_offer_window_/, 'offerWindowClosed'],
   [/^inbox_offer_/, 'offer'],
   [/^inbox_match_/, 'match'],
   [/^inbox_dm_/, 'injury'],
@@ -262,6 +264,7 @@ const go = (label: string, icon: string, name: string, tab?: string): InboxActio
 const ACTIONS: Partial<Record<InboxKind, InboxAction[]>> = {
   injury: [go('viewSquad', 'groups', 'squad'), go('viewTactics', 'strategy', 'tactics')],
   offerExpired: [go('viewIncoming', 'inbox', 'transfers', 'incoming')],
+  offerWindowClosed: [go('viewIncoming', 'inbox', 'transfers', 'incoming')],
   counterRejected: [go('viewIncoming', 'inbox', 'transfers', 'incoming')],
   clubDeal: [
     { ...go('viewDeals', 'history', 'transfers'), to: { name: 'transfers', query: { tab: 'history', scope: 'league' } } },
@@ -301,6 +304,7 @@ const PLAYER_ACTIONS: Partial<Record<InboxKind, 'viewPlayer' | 'viewContract'>> 
   scoutReport: 'viewPlayer',
   lockerRoom: 'viewPlayer',
   offerExpired: 'viewPlayer',
+  offerWindowClosed: 'viewPlayer',
   counterRejected: 'viewPlayer',
   loanPurchase: 'viewContract',
   loanEnding: 'viewContract',

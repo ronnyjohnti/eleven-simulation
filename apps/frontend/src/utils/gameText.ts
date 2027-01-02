@@ -144,7 +144,7 @@ export function offerResponse(offer: TransferOffer): string {
   return translateOr(offer.responseText, offer.responseReason)
 }
 
-const OFFER_MESSAGE_PREFIX = /^inbox_offer_(expired_|eval_)?/
+const OFFER_MESSAGE_PREFIX = /^inbox_offer_(expired_|window_|eval_)?/
 
 export function isOfferMessage(message: InboxMessage): boolean {
   return OFFER_MESSAGE_PREFIX.test(message.id)

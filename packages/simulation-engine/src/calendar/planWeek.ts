@@ -494,7 +494,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         responseText: localized('transfers.reasons.buyerWindowClosed'),
       })
       inboxMessages.push({
-        id: `inbox_offer_expired_${offer.id}`,
+        id: `inbox_offer_window_${offer.id}`,
         clubId: offer.toClubId,
         date: nextDate,
         category: 'transfer',

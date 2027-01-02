@@ -251,6 +251,11 @@ describe('scout, youth, and season rollover flows', () => {
       { ...offer, id: 'o2', playerId: 'mate_1', status: 'pending', date: '2025-11-01' },
     ])
 
+    // With the window open, the other negotiation goes on
+    await db.table('competitions').toCollection().modify((competition) => {
+      competition.rules.transferWindows = [{ start: '01-01', end: '12-31' }]
+    })
+
     await useCalendarStore().loadMatches()
     await reachNewSeason()
 
