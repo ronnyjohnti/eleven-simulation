@@ -69,6 +69,7 @@ export {
   type MatchScore,
   type MatchSimulationSession,
   type TacticsUpdate,
+  type TeamUpdate,
   type TeamMatchInput,
   type SimulationResult
 } from './match/simulator'
@@ -302,9 +303,10 @@ export { generateWeeklyDilemma } from './calendar/events'
 export { pressTopicOf } from './calendar/press'
 export { advanceDateByDaysUtc } from './utils/date'
 export {
-  projectSubstitutionImpact,
-  type SubstitutionImpact,
+  projectTacticsImpact,
+  type TacticsImpact,
 } from './match/substitutionImpact'
+export type { ChangesLeft } from './match/substitutions'
 export { applyMatchConsequences } from './match/consequences'
 export { createMatchReport, withDetails, withoutDetails } from './match/report'
 export {

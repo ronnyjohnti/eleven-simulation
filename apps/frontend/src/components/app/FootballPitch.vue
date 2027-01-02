@@ -123,6 +123,18 @@
       />
       <span v-else class="init">{{ player.inicial || '+' }}</span>
       <span class="plabel">{{ player.label }}</span>
+      <span v-if="player.condition !== undefined" class="pstatus">
+        <span v-if="player.isArriving" class="arriving">↑</span>
+        <RatingBadge
+          v-else-if="player.rating"
+          class="!px-1 !py-0 !text-[10px]"
+          :rating="player.rating"
+        />
+        <span class="condition" :class="conditionLevel(player.condition)">
+          {{ Math.round(player.condition) }}%
+        </span>
+        <span v-if="player.isBooked" class="booked" :title="t('match.cards.yellow')" />
+      </span>
     </button>
   </div>
 </template>
@@ -132,6 +144,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PositionCode } from '@eleven/shared-types'
 import PlayerPhoto from '@/components/app/PlayerPhoto.vue'
+import RatingBadge from '@/components/app/RatingBadge.vue'
+import { conditionLevel } from '@/utils/condition'
 
 export interface PitchPlayer {
   id?: string
@@ -143,6 +157,12 @@ export interface PitchPlayer {
   position?: PositionCode
   positionOptions?: PositionCode[]
   isGK?: boolean
+  /** How the player is in the match being played; absent when preparing one. */
+  condition?: number
+  rating?: number | null
+  isBooked?: boolean
+  /** About to come on. */
+  isArriving?: boolean
 }
 
 export interface PitchZone {
@@ -321,7 +341,7 @@ svg {
   stroke: rgba(255, 255, 255, 0.8);
   stroke-width: 2;
 }
-.lines circle[fill] {
+.lines circle:not([fill]) {
   fill: rgba(255, 255, 255, 0.8);
   stroke: none;
 }
@@ -449,6 +469,37 @@ svg {
   color: rgba(255, 255, 255, 0.98);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
+}
+.pstatus {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.condition,
+.arriving {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--color-surface-container-lowest);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+}
+.condition.secure,
+.arriving {
+  color: var(--color-primary);
+}
+.condition.warning {
+  color: var(--color-tertiary-container);
+}
+.condition.critical {
+  color: var(--color-error);
+}
+.booked {
+  width: 7px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--color-tertiary-container);
 }
 @media (max-width: 700px) {
   .quadrant {

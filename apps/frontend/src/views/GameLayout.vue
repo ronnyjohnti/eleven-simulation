@@ -1,6 +1,7 @@
 <template>
   <div class="min-h-screen bg-surface text-on-surface">
     <Sidebar
+      v-if="!isMatchOnScreen"
       :unread-count="unreadCount"
       :manager-name="managerName"
       :mobile-open="mobileSidebarOpen"
@@ -9,6 +10,7 @@
     />
 
     <TopHeader
+      v-if="!isMatchOnScreen"
       :club="playerClub"
       :current-date="currentDate"
       :matchday="matchday"
@@ -38,9 +40,9 @@
     </div>
 
     <!-- What the manager changed while the week runs would be lost when it is saved -->
-    <main class="lg:pl-64 pt-16 min-h-screen" :inert="isBusy">
-      <div class="max-w-[1600px] mx-auto p-4 lg:p-6">
-        <OfferDeadlineBanner @open="openIncomingOffers" />
+    <main :class="isMatchOnScreen ? '' : 'lg:pl-64 pt-16 min-h-screen'" :inert="isBusy">
+      <div :class="isMatchOnScreen ? '' : 'max-w-[1600px] mx-auto p-4 lg:p-6'">
+        <OfferDeadlineBanner v-if="!isMatchOnScreen" @open="openIncomingOffers" />
         <RouterView v-slot="{ Component }">
           <transition name="fade" mode="out-in">
             <component :is="Component" />
@@ -105,6 +107,11 @@ const isSavingResult = computed(
     liveMatch.finished &&
     !liveMatch.error &&
     liveMatch.activeMatchId === ongoingMatch.value?.id,
+)
+
+/** While the ball rolls, the match has the whole screen. */
+const isMatchOnScreen = computed(
+  () => route.name === 'match' && (liveMatch.isPreparing || liveMatch.isOnScreen),
 )
 
 const isBusy = computed(() => calendarStore.isAdvancing || calendarStore.isSkipping)

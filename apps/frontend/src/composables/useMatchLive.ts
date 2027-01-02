@@ -4,50 +4,36 @@ import { useI18n } from 'vue-i18n'
 import type {
   Competition,
   Club,
-  Formation,
   Match,
   MatchEvent,
   MatchStats,
   Player,
   PlayerMatchPerformance,
-  PositionCode,
 } from '@eleven/shared-types'
 import {
-  DEFAULT_FORMATION,
   EXTRA_TIME_MINUTES,
   MATCH_MINUTES,
   getDisciplineRules,
   getMatchSuspensions,
-  projectSubstitutionImpact,
+  type TeamUpdate,
 } from '@eleven/simulation-engine'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import playersRepo from '@/db/repositories/playersRepo'
-import { primaryPosition } from '@/utils/playerPositions'
 import { useCupDecision } from '@/composables/useCupDecision'
+import { useMatchTeams } from '@/composables/useMatchTeams'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useMatchSettingsStore, type MatchDuration } from '@/stores/useMatchSettingsStore'
-import type { PitchPlayer } from '@/components/app/FootballPitch.vue'
-import type { PitchStarterToken } from '@/components/match/MatchLivePitch.vue'
-import {
-  HORIZONTAL_PITCH_SLOTS,
-  MATCH_FORMATIONS,
-  MATCH_SPEED_OPTIONS,
-  TACTICAL_PRESETS,
-  VERTICAL_PITCH_SLOTS,
-  calculatePerformanceRating,
-  placeOnFormation,
-  type TacticalPreset,
-} from '@/utils/matchPitchSlots'
+import { calculatePerformanceRating } from '@/utils/matchPitchSlots'
 import { errorText } from '@/utils/gameText'
 import { formatPoints } from '@/utils/formatters'
 import { describeMatchStats, statsAtShare } from '@/utils/matchStats'
 import { postMatchPress } from '@/utils/pressConference'
 
+const HALF_TIME = 45
 const FIRST_EXTRA_HALF_END = 105
-const SUBSTITUTIONS = 5
 
 function createEmptyStats(): MatchStats {
   return {
@@ -81,10 +67,9 @@ export function useMatchLive() {
   const match = ref<Match | null>(null)
   const matchError = ref('')
   const isLiveMatch = ref(false)
-  const showSubDrawer = ref(false)
-  const teamActionError = ref('')
-  const selectedOutgoingId = ref('')
-  const selectedIncomingId = ref('')
+  const isTacticsOpen = ref(false)
+  const tacticsError = ref('')
+  const tacticsPlayerId = ref('')
   const competition = ref<Competition>()
   const playerDirectory = ref(new Map<string, Player>())
   const homeClub = ref<Club | null>(null)
@@ -95,10 +80,7 @@ export function useMatchLive() {
   const currentHomeGoals = ref(0)
   const currentAwayGoals = ref(0)
   const currentMinute = ref(0)
-  const layerPassingLines = ref(true)
-  const layerHeatMap = ref(false)
   const replayStats = ref<MatchStats>(createEmptyStats())
-  const activePresetId = ref('')
   const selectedPressIndex = ref<number | null>(null)
   const pressFeedbackMessage = ref('')
 
@@ -117,15 +99,6 @@ export function useMatchLive() {
       (match.value?.homeClubId === saveStore.currentSave?.playerClubId ||
         match.value?.awayClubId === saveStore.currentSave?.playerClubId),
   )
-
-  const managedTactics = computed(() => {
-    const tactics = liveMatch.currentTactics || match.value?.tactics
-    const clubId = saveStore.currentSave?.playerClubId
-    if (!tactics || !clubId || !match.value) return null
-    if (match.value.homeClubId === clubId) return tactics.home
-    if (match.value.awayClubId === clubId) return tactics.away
-    return tactics.home
-  })
 
   const currentStats = computed(() => (isLiveMatch.value ? liveMatch.stats : replayStats.value))
 
@@ -164,21 +137,6 @@ export function useMatchLive() {
     return latest ? describeEvent(latest) : ''
   })
 
-  const activeTacticalStyleLabel = computed(() => {
-    const style = managedTactics.value?.style
-    if (style === 'offensive') return t('tactics.styles.offensive')
-    if (style === 'defensive') return t('tactics.styles.defensive')
-    return t('tactics.styles.balanced')
-  })
-
-  const remainingSubs = computed(() => {
-    const used = allEvents.value.filter(
-      (e) => e.type === 'substitution' && e.clubId === saveStore.currentSave?.playerClubId,
-    ).length
-    // Extra time brings one more
-    return Math.max(0, SUBSTITUTIONS + (hasExtraTime.value ? 1 : 0) - used)
-  })
-
   const matchPerformances = computed(
     () => match.value?.playerPerformances ?? liveMatch.playerPerformances,
   )
@@ -214,28 +172,6 @@ export function useMatchLive() {
     return '—'
   }
 
-  function getPlayerShirtNumber(playerId: string): number | string {
-    return playerDirectory.value.get(playerId)?.shirtNumber ?? '—'
-  }
-
-  function getPlayerPosition(playerId: string): string {
-    const player = playerDirectory.value.get(playerId)
-    return player ? primaryPosition(player) : '—'
-  }
-
-  function getPlayerCondition(playerId: string): number {
-    const current = matchPerformances.value.find((p) => p.playerId === playerId)?.fitness
-    return Math.round(current ?? playerDirectory.value.get(playerId)?.fitness ?? 95)
-  }
-
-  function getPlayerYellowCards(playerId: string): number {
-    return matchPerformances.value.find((p) => p.playerId === playerId)?.yellowCards || 0
-  }
-
-  function getPlayerGoals(playerId: string): number {
-    return matchPerformances.value.find((p) => p.playerId === playerId)?.goals || 0
-  }
-
   function performanceRating(performance: PlayerMatchPerformance): number {
     if (performance.rating !== undefined) return performance.rating
     const playerClubId = playerDirectory.value.get(performance.playerId)?.clubId
@@ -249,142 +185,28 @@ export function useMatchLive() {
     return calculatePerformanceRating(performance, won, lost)
   }
 
-  function getPlayerLiveRating(playerId: string): number {
-    const perf = matchPerformances.value.find((p) => p.playerId === playerId)
-    return perf ? performanceRating(perf) : 7.0
-  }
-
-  const sentOffIds = computed(
-    () => new Set(allEvents.value.filter((e) => e.type === 'red_card').map((e) => e.playerId)),
-  )
-
-  const managedLineupIds = computed(() =>
-    (managedTactics.value?.lineup ?? []).flatMap((entry) =>
-      entry.playerId && !sentOffIds.value.has(entry.playerId) ? [entry.playerId] : [],
-    ),
-  )
-
-  const managedBenchIds = computed(() =>
-    (managedTactics.value?.substitutes ?? []).map((item) =>
-      typeof item === 'string' ? item : item.id,
-    ),
-  )
-
-  const hasFatiguedOrCardedPlayer = computed(() =>
-    managedLineupIds.value.some(
-      (playerId) => getPlayerCondition(playerId) < 70 || getPlayerYellowCards(playerId) > 0,
-    ),
-  )
+  const teams = useMatchTeams({
+    match,
+    isLiveMatch,
+    displayedEvents,
+    playerDirectory,
+    performances: matchPerformances,
+    ratingOf: performanceRating,
+    playerName,
+  })
 
   const tacticalAdviceText = computed(() => {
-    const tiredPlayerId = managedLineupIds.value.find((id) => getPlayerCondition(id) < 70)
-    if (tiredPlayerId) {
-      return t('match.advice.tired', {
-        player: playerName(tiredPlayerId),
-        condition: getPlayerCondition(tiredPlayerId),
-      })
+    const own = teams.managedRows.value.filter(({ hasLeft }) => !hasLeft)
+    const tired = own.find(({ condition }) => condition !== null && condition < 70)
+    if (tired) {
+      return t('match.advice.tired', { player: tired.name, condition: tired.condition ?? 0 })
     }
-    const bookedPlayerId = managedLineupIds.value.find((id) => getPlayerYellowCards(id) > 0)
-    if (bookedPlayerId) {
-      return t('match.advice.booked', { player: playerName(bookedPlayerId) })
-    }
-    if (
-      currentAwayGoals.value > currentHomeGoals.value &&
-      match.value?.homeClubId === saveStore.currentSave?.playerClubId
-    ) {
-      return t('match.advice.losing')
-    }
-    return t('match.advice.balanced')
+    const booked = own.find(({ yellowCards }) => yellowCards > 0)
+    if (booked) return t('match.advice.booked', { player: booked.name })
+    return userGoalDifference.value < 0 ? t('match.advice.losing') : t('match.advice.balanced')
   })
 
   const verticalStatsList = computed(() => describeMatchStats(currentStats.value, t))
-
-  /** The other team in its own formation, on the opposite half. */
-  const opponentTokens = computed(() => {
-    const sides = liveMatch.currentTactics || match.value?.tactics
-    const own = managedTactics.value
-    if (!sides || !own) return []
-    const tactics = sides.home === own ? sides.away : sides.home
-    const formation = tactics.formation as Formation
-    const slots = HORIZONTAL_PITCH_SLOTS[formation] ?? []
-    const placement = placeOnFormation(tactics.lineup.map((entry) => entry.position), formation)
-    return tactics.lineup.slice(0, slots.length).flatMap((entry, index) => {
-      const point = slots[placement[index] ?? index]
-      if (!entry.playerId || !point || sentOffIds.value.has(entry.playerId)) return []
-      const number = playerDirectory.value.get(entry.playerId)?.shirtNumber || index + 1
-      return { id: entry.playerId, number, x: 100 - point.x, y: 100 - point.y }
-    })
-  })
-
-  const startersOnPitch = computed<PitchStarterToken[]>(() => {
-    const formation = managedTactics.value?.formation || DEFAULT_FORMATION
-    const slots = HORIZONTAL_PITCH_SLOTS[formation] ?? HORIZONTAL_PITCH_SLOTS['4-3-3'] ?? []
-    const lineup = managedTactics.value?.lineup || []
-    const placement = placeOnFormation(lineup.map((entry) => entry.position), formation)
-
-    return lineup.slice(0, slots.length).flatMap((entry, index) => {
-      if (!entry.playerId || sentOffIds.value.has(entry.playerId)) return []
-      const point = slots[placement[index] ?? index] || { x: 50, y: 50 }
-      const player = playerDirectory.value.get(entry.playerId)
-      const rating = getPlayerLiveRating(entry.playerId)
-      const condition = getPlayerCondition(entry.playerId)
-      const yellowCards = getPlayerYellowCards(entry.playerId)
-      const goals = getPlayerGoals(entry.playerId)
-
-      return {
-        id: entry.playerId,
-        number: player?.shirtNumber || index + 1,
-        name: player?.name.split(' ').pop() || player?.name || `J${index + 1}`,
-        position: entry.position,
-        x: point.x,
-        y: point.y,
-        rating,
-        condition,
-        yellowCards,
-        goals,
-        isWarning: condition < 70 || yellowCards > 0,
-        isStar: rating >= 8.0,
-      }
-    })
-  })
-
-  const pitchPlayersVertical = computed<PitchPlayer[]>(() => {
-    const formation = managedTactics.value?.formation || DEFAULT_FORMATION
-    const slots = VERTICAL_PITCH_SLOTS[formation] ?? VERTICAL_PITCH_SLOTS['4-3-3'] ?? []
-    const lineup = managedTactics.value?.lineup || []
-    const placement = placeOnFormation(lineup.map((entry) => entry.position), formation)
-
-    return lineup.slice(0, slots.length).flatMap((entry, index) => {
-      if (!entry.playerId || sentOffIds.value.has(entry.playerId)) return []
-      const point = slots[placement[index] ?? index] || { x: 50, y: 50 }
-      const player = playerDirectory.value.get(entry.playerId)
-      return {
-        id: entry.playerId,
-        slot: entry.slot ?? index,
-        x: point.x,
-        y: point.y,
-        inicial: String(player?.shirtNumber || index + 1),
-        label: playerName(entry.playerId),
-        position: entry.position as PositionCode,
-        fitness: player?.fitness ?? 95,
-        isGK: entry.position === 'GK',
-      }
-    })
-  })
-
-  const substitutionImpact = computed(() => {
-    if (!managedTactics.value || !selectedOutgoingId.value || !selectedIncomingId.value) return null
-    const players = [...managedLineupIds.value, ...managedBenchIds.value].flatMap((id) => {
-      const player = playerDirectory.value.get(id)
-      return player ? [{ ...player, fitness: getPlayerCondition(id) }] : []
-    })
-    return projectSubstitutionImpact(
-      managedTactics.value,
-      players,
-      selectedOutgoingId.value,
-      selectedIncomingId.value,
-    )
-  })
 
   const rankedPerformances = computed(() =>
     matchPerformances.value
@@ -411,8 +233,6 @@ export function useMatchLive() {
       : currentHomeGoals.value - currentAwayGoals.value
     return match.value.homeClubId === clubId ? difference : -difference
   })
-  const userClubWon = computed(() => userGoalDifference.value > 0)
-  const userClubLost = computed(() => userGoalDifference.value < 0)
 
   const press = computed(() => {
     const clubId = saveStore.currentSave?.playerClubId
@@ -511,33 +331,6 @@ export function useMatchLive() {
     return injured
   })
 
-  function getEventHeadline(e: MatchEvent): string {
-    const pName = e.playerId ? playerName(e.playerId) : ''
-    switch (e.type) {
-      case 'goal':
-        return pName ? `${t('match.postMatch.actionGoal')} — ${pName}` : t('match.postMatch.actionGoal')
-      case 'yellow_card':
-        return pName
-          ? `${t('match.postMatch.actionYellowCard')} — ${pName}`
-          : t('match.postMatch.actionYellowCard')
-      case 'red_card':
-        return pName
-          ? `${t('match.postMatch.actionRedCard')} — ${pName}`
-          : t('match.postMatch.actionRedCard')
-      case 'substitution': {
-        const inName = e.playerId ? playerName(e.playerId) : '—'
-        const outName = e.relatedPlayerId ? playerName(e.relatedPlayerId) : '—'
-        return `${t('match.postMatch.actionSub')}: ${outName} ➔ ${inName}`
-      }
-      case 'injury':
-        return pName
-          ? `${t('match.postMatch.actionInjury')} — ${pName}`
-          : t('match.postMatch.actionInjury')
-      default:
-        return t('tactics.instructionsList.counter_attack')
-    }
-  }
-
   /** The saved description is in English: the text is built from the event itself. */
   function describeEvent(event: MatchEvent): string {
     const player = event.playerId ? playerName(event.playerId) : '—'
@@ -561,24 +354,45 @@ export function useMatchLive() {
     }
   }
 
-  function openSubDrawer() {
-    showSubDrawer.value = true
-    teamActionError.value = ''
-    if (isLiveMatch.value) liveMatch.pause()
+  const canChangeTeam = computed(
+    () => isLiveMatch.value && isManagedTeamInMatch.value && !matchFinished.value,
+  )
+  /** The period has ended and the next one has not started. */
+  const isBreak = computed(
+    () =>
+      isLiveMatch.value &&
+      (currentMinute.value === HALF_TIME ||
+        (hasExtraTime.value && currentMinute.value === MATCH_MINUTES)),
+  )
+  const breakLabel = computed(() => {
+    if (!isBreak.value) return ''
+    return t(
+      currentMinute.value === HALF_TIME ? 'match.halftime' : 'match.tacticsWindow.extraTimeBreak',
+    )
+  })
+  let wasPausedBefore = false
+
+  function openTactics(playerId = '') {
+    if (!canChangeTeam.value || isTacticsOpen.value) return
+    wasPausedBefore = liveMatch.isPaused
+    liveMatch.pause()
+    tacticsPlayerId.value = playerId
+    tacticsError.value = ''
+    isTacticsOpen.value = true
   }
 
-  function closeSubDrawer() {
-    showSubDrawer.value = false
-    selectedOutgoingId.value = ''
-    selectedIncomingId.value = ''
-    teamActionError.value = ''
-    if (isLiveMatch.value && !matchFinished.value) liveMatch.resume()
+  function closeTactics() {
+    isTacticsOpen.value = false
+    if (!wasPausedBefore && !matchFinished.value) liveMatch.resume()
   }
 
-  function onPitchPlayerClick(playerId: string) {
-    if (!isLiveMatch.value || !isManagedTeamInMatch.value) return
-    selectedOutgoingId.value = playerId
-    openSubDrawer()
+  async function confirmTactics(update: TeamUpdate) {
+    try {
+      await liveMatch.changeTeam(update)
+      closeTactics()
+    } catch (cause) {
+      tacticsError.value = errorText(cause)
+    }
   }
 
   function toggleSimPlayback() {
@@ -589,26 +403,6 @@ export function useMatchLive() {
 
   function setSimSpeed(duration: MatchDuration) {
     matchSettings.setDuration(duration)
-  }
-
-  async function onFormationChange(event: Event) {
-    const form = (event.target as HTMLSelectElement).value as Formation
-    await liveMatch.setTactics({ formation: form })
-  }
-
-  async function applyPreset(preset: TacticalPreset) {
-    activePresetId.value = preset.id
-    await liveMatch.setTactics({ style: preset.style, instructions: preset.instructions })
-  }
-
-  async function confirmSubstitution() {
-    if (!selectedOutgoingId.value || !selectedIncomingId.value) return
-    try {
-      await liveMatch.substitute(selectedOutgoingId.value, selectedIncomingId.value)
-      closeSubDrawer()
-    } catch (cause) {
-      teamActionError.value = errorText(cause)
-    }
   }
 
   function choosePressResponse(index: number) {
@@ -623,6 +417,10 @@ export function useMatchLive() {
     if (liveMatch.pressResolved) return
     liveMatch.delegatePress()
     pressFeedbackMessage.value = t('match.pressDelegateFeedback')
+  }
+
+  function leaveReplay(): void {
+    void router.push({ name: 'inbox' })
   }
 
   function goToPlayer(playerId: string): void {
@@ -721,12 +519,8 @@ export function useMatchLive() {
           saveStore.currentSave?.id ?? '',
         )
         isLiveMatch.value = true
-        currentMinute.value = liveMatch.minute
-        allEvents.value = liveMatch.events
-        displayedEvents.value = liveMatch.events.filter((event) => event.type !== 'tactic_highlight')
-        currentHomeGoals.value = liveMatch.score.homeGoals
-        currentAwayGoals.value = liveMatch.score.awayGoals
-        matchFinished.value = liveMatch.finished
+        followLiveMatch()
+        if (isBreak.value) openTactics()
       } else {
         if (m.events) allEvents.value = [...m.events].sort((a, b) => a.minute - b.minute)
         if (m.result) {
@@ -743,6 +537,16 @@ export function useMatchLive() {
     }
   }
 
+  /** What happened so far, from the match being played. */
+  function followLiveMatch() {
+    currentMinute.value = liveMatch.minute
+    allEvents.value = liveMatch.events
+    displayedEvents.value = liveMatch.events.filter((event) => event.type !== 'tactic_highlight')
+    currentHomeGoals.value = liveMatch.score.homeGoals
+    currentAwayGoals.value = liveMatch.score.awayGoals
+    matchFinished.value = liveMatch.finished
+  }
+
   onBeforeRouteLeave((to) => {
     if (isLiveMatch.value && !matchFinished.value) {
       window.alert(t('match.alerts.inProgress'))
@@ -757,15 +561,20 @@ export function useMatchLive() {
   })
 
   watch(
-    () => liveMatch.minute,
-    (minute) => {
-      if (!isLiveMatch.value) return
-      currentMinute.value = minute
-      allEvents.value = liveMatch.events
-      displayedEvents.value = liveMatch.events.filter((event) => event.type !== 'tactic_highlight')
-      currentHomeGoals.value = liveMatch.score.homeGoals
-      currentAwayGoals.value = liveMatch.score.awayGoals
-      matchFinished.value = liveMatch.finished
+    () => liveMatch.events,
+    () => {
+      if (isLiveMatch.value) followLiveMatch()
+    },
+  )
+  watch(isBreak, (started) => {
+    if (started && !loading.value) openTactics()
+  })
+
+  // The match takes the whole screen while it is played
+  watch(
+    () => !loading.value && Boolean(match.value) && !matchFinished.value,
+    (isPlaying) => {
+      liveMatch.isOnScreen = isPlaying
     },
   )
 
@@ -780,17 +589,25 @@ export function useMatchLive() {
 
   onUnmounted(() => {
     if (eventTimer) clearInterval(eventTimer)
+    liveMatch.isOnScreen = false
   })
 
   return {
     loading,
+    homeClub,
+    awayClub,
+    teams,
+    isTacticsOpen,
+    tacticsError,
+    tacticsPlayerId,
+    canChangeTeam,
+    breakLabel,
+    openTactics,
+    closeTactics,
+    confirmTactics,
     match,
     matchError,
     isLiveMatch,
-    showSubDrawer,
-    teamActionError,
-    selectedOutgoingId,
-    selectedIncomingId,
     playerDirectory,
     allEvents,
     displayedEvents,
@@ -800,39 +617,20 @@ export function useMatchLive() {
     decisionLines,
     currentHomeGoals,
     currentAwayGoals,
-    currentMinute,
-    layerPassingLines,
-    layerHeatMap,
     liveMatch,
     matchSettings,
-    speedOptions: MATCH_SPEED_OPTIONS,
-    formations: MATCH_FORMATIONS,
-    tacticalPresets: TACTICAL_PRESETS,
-    opponentTokens,
-    activePresetId,
     selectedPressIndex,
     pressFeedbackMessage,
     homeClubName,
     awayClubName,
-    isManagedTeamInMatch,
-    managedBenchIds,
-    managedTactics,
     currentMinuteFormatted,
     currentPeriodLabel,
     homeGoalEvents,
     awayGoalEvents,
     latestEventText,
-    activeTacticalStyleLabel,
-    remainingSubs,
-    hasFatiguedOrCardedPlayer,
     tacticalAdviceText,
     verticalStatsList,
-    startersOnPitch,
-    pitchPlayersVertical,
-    substitutionImpact,
     playerOfTheMatch,
-    userClubWon,
-    userClubLost,
     pressQuestionText,
     pressAnswers,
     matchSuspendedPlayers,
@@ -840,22 +638,13 @@ export function useMatchLive() {
     playerName,
     getClubName,
     teamNameForPlayer,
-    getPlayerShirtNumber,
-    getPlayerPosition,
-    getPlayerCondition,
-    getEventHeadline,
     describeEvent,
-    openSubDrawer,
-    closeSubDrawer,
-    onPitchPlayerClick,
     toggleSimPlayback,
     setSimSpeed,
-    onFormationChange,
-    applyPreset,
-    confirmSubstitution,
     choosePressResponse,
     delegatePressToAssistant,
     goToPlayer,
+    leaveReplay,
     skipToSummary,
     loadMatch,
   }

@@ -15,14 +15,6 @@ export const MATCH_SPEED_OPTIONS: Array<{ label: string; labelKey: string; durat
   { label: '4x', labelKey: 'settings.matchDuration.veryFast', duration: 'very-fast' },
 ]
 
-export const MATCH_FORMATIONS: Formation[] = [
-  '4-3-3',
-  '4-4-2',
-  '4-2-3-1',
-  '3-5-2',
-  '5-4-1',
-]
-
 export interface TacticalPreset {
   id: string
   style: TacticalStyle
@@ -109,74 +101,6 @@ export const HORIZONTAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: num
     { x: 62, y: 40 },
     { x: 58, y: 20 },
     { x: 28, y: 50 },
-  ],
-}
-
-export const VERTICAL_PITCH_SLOTS: Record<Formation, Array<{ x: number; y: number }>> = {
-  '4-3-3': [
-    { x: 50, y: 86 },
-    { x: 14, y: 66 },
-    { x: 36, y: 71 },
-    { x: 64, y: 71 },
-    { x: 86, y: 66 },
-    { x: 28, y: 47 },
-    { x: 50, y: 52 },
-    { x: 72, y: 47 },
-    { x: 18, y: 24 },
-    { x: 50, y: 16 },
-    { x: 82, y: 24 },
-  ],
-  '4-4-2': [
-    { x: 50, y: 86 },
-    { x: 14, y: 66 },
-    { x: 36, y: 71 },
-    { x: 64, y: 71 },
-    { x: 86, y: 66 },
-    { x: 14, y: 48 },
-    { x: 36, y: 51 },
-    { x: 64, y: 51 },
-    { x: 86, y: 48 },
-    { x: 39, y: 24 },
-    { x: 61, y: 24 },
-  ],
-  '4-2-3-1': [
-    { x: 50, y: 86 },
-    { x: 14, y: 66 },
-    { x: 36, y: 71 },
-    { x: 64, y: 71 },
-    { x: 86, y: 66 },
-    { x: 36, y: 54 },
-    { x: 64, y: 54 },
-    { x: 18, y: 34 },
-    { x: 50, y: 36 },
-    { x: 82, y: 34 },
-    { x: 50, y: 17 },
-  ],
-  '3-5-2': [
-    { x: 50, y: 86 },
-    { x: 25, y: 69 },
-    { x: 50, y: 73 },
-    { x: 75, y: 69 },
-    { x: 10, y: 48 },
-    { x: 30, y: 51 },
-    { x: 50, y: 55 },
-    { x: 70, y: 51 },
-    { x: 90, y: 48 },
-    { x: 42, y: 24 },
-    { x: 58, y: 24 },
-  ],
-  '5-4-1': [
-    { x: 50, y: 86 },
-    { x: 10, y: 66 },
-    { x: 30, y: 71 },
-    { x: 50, y: 73 },
-    { x: 70, y: 71 },
-    { x: 90, y: 66 },
-    { x: 17, y: 48 },
-    { x: 39, y: 51 },
-    { x: 61, y: 51 },
-    { x: 83, y: 48 },
-    { x: 50, y: 24 },
   ],
 }
 

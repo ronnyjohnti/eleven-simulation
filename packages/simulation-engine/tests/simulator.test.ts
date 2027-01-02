@@ -259,7 +259,7 @@ describe('simulator', () => {
     const incomingPlayerId = typeof incomingSub === 'string' ? incomingSub : incomingSub.id
     const substitution = changed.substitute('home', outgoingId, incomingPlayerId)
     expect(substitution).toMatchObject({
-      minute: 1,
+      minute: 2, // After the first minute, so during the second
       type: 'substitution',
       playerId: incomingPlayerId,
       clubId: 'home',

@@ -75,6 +75,8 @@ test('calendar and competitions show the match just played, for any club', async
   await page.goto(matchUrl)
   await page.reload()
   await expect(advance).toContainText('Continuar')
+  if (process.env['SHOTS']) await page.waitForTimeout(4000)
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/replay.png` })
   await advance.click()
   await expect(page).toHaveURL(/#\/game\/inbox$/)
 })

@@ -1,7 +1,6 @@
 <template>
   <section
-    class="relative overflow-hidden rounded-2xl bg-surface-container-low border border-outline-variant/15 p-5 lg:p-6 shadow-xl flex flex-col justify-between"
-    :class="matchFinished ? 'xl:col-span-7' : 'w-full'"
+    class="relative overflow-hidden rounded-2xl bg-surface-container-low border border-outline-variant/15 p-5 lg:p-6 shadow-xl flex flex-col justify-between xl:col-span-7"
   >
     <div
       class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none"
@@ -14,13 +13,12 @@
     <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
       <!-- CLUBE MANDANTE -->
       <div
-        class="flex items-center gap-3.5 w-full sm:flex-1 sm:basis-0 justify-start min-w-0"
-        :class="{ 'xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center': matchFinished }"
+        class="flex items-center gap-3.5 w-full sm:flex-1 sm:basis-0 justify-start min-w-0 xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center"
       >
         <div
           class="w-14 h-14 rounded-2xl bg-surface-container-high border border-outline-variant/20 flex items-center justify-center shadow-md shrink-0 p-1.5"
         >
-          <ClubCrest :club-id="homeClubId" :size="42" />
+          <ClubCrest :club-id="homeClubId" :club="homeClub" :size="42" />
         </div>
         <div class="flex flex-col min-w-0">
           <div class="flex flex-col items-start gap-1">
@@ -58,14 +56,12 @@
       >
         <div class="flex items-center gap-2 mb-0.5">
           <span
-            class="w-2 h-2 rounded-full"
-            :class="matchFinished ? 'bg-outline' : 'bg-error animate-ping'"
+            class="w-2 h-2 rounded-full bg-outline"
           />
           <span
-            class="font-headline text-[10px] font-bold uppercase tracking-wider"
-            :class="matchFinished ? 'text-on-surface-variant' : 'text-error'"
+            class="font-headline text-[10px] font-bold uppercase tracking-wider text-on-surface-variant"
           >
-            {{ matchFinished ? t('match.fulltime') : t('match.live') }}
+            {{ t('match.fulltime') }}
           </span>
           <span class="text-outline text-[10px]">•</span>
           <span class="font-data text-xs text-primary font-bold">
@@ -100,8 +96,7 @@
 
       <!-- CLUBE VISITANTE -->
       <div
-        class="flex items-center gap-3.5 w-full sm:flex-1 sm:basis-0 justify-end text-right min-w-0"
-        :class="{ 'xl:flex-col-reverse xl:items-end 2xl:flex-row 2xl:items-center': matchFinished }"
+        class="flex items-center gap-3.5 w-full sm:flex-1 sm:basis-0 justify-end text-right min-w-0 xl:flex-col-reverse xl:items-end 2xl:flex-row 2xl:items-center"
       >
         <div class="flex flex-col items-end min-w-0">
           <div class="flex flex-col-reverse items-end gap-1">
@@ -135,7 +130,7 @@
         <div
           class="w-14 h-14 rounded-2xl bg-surface-container-high border border-outline-variant/20 flex items-center justify-center shadow-md shrink-0 p-1.5"
         >
-          <ClubCrest :club-id="awayClubId" :size="42" />
+          <ClubCrest :club-id="awayClubId" :club="awayClub" :size="42" />
         </div>
       </div>
     </div>
@@ -150,78 +145,34 @@
         <span>{{ awayClubName }}</span>
       </div>
 
-      <div
-        v-for="st in stats"
-        :key="st.key"
-        class="flex items-center justify-between gap-3 text-xs py-0.5"
-      >
-        <span class="w-20 text-right whitespace-nowrap font-data text-xs font-bold text-on-surface shrink-0">
-          {{ st.homeDisplay }}
-        </span>
-
-        <div class="flex-1 flex items-center gap-2 min-w-0">
-          <div
-            class="flex-1 h-1.5 bg-surface-container-highest rounded-full overflow-hidden flex justify-end"
-          >
-            <div
-              class="h-full bg-tertiary-container rounded-full transition-all duration-300"
-              :style="{ width: `${st.barHomePct}%` }"
-            />
-          </div>
-
-          <span
-            class="font-data text-[10px] text-outline font-semibold text-center whitespace-nowrap min-w-[85px] sm:min-w-[100px] shrink-0 uppercase tracking-wider"
-          >
-            {{ st.label }}
-          </span>
-
-          <div
-            class="flex-1 h-1.5 bg-surface-container-highest rounded-full overflow-hidden flex justify-start"
-          >
-            <div
-              class="h-full bg-primary rounded-full transition-all duration-300"
-              :style="{ width: `${st.barAwayPct}%` }"
-            />
-          </div>
-        </div>
-
-        <span class="w-20 text-left whitespace-nowrap font-data text-xs font-bold text-primary shrink-0">
-          {{ st.awayDisplay }}
-        </span>
-      </div>
+      <MatchStatBars :stats="stats" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { MatchEvent } from '@eleven/shared-types'
+import type { Club, MatchEvent } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
-
-export interface VerticalStatItem {
-  key: string
-  label: string
-  homeDisplay: string
-  awayDisplay: string
-  barHomePct: number
-  barAwayPct: number
-}
+import MatchStatBars from '@/components/match/MatchStatBars.vue'
+import type { MatchStatRow } from '@/utils/matchStats'
 
 defineProps<{
   homeClubId: string
   awayClubId: string
+  homeClub: Club | null
+  awayClub: Club | null
   homeClubName: string
   awayClubName: string
   homeGoalEvents: MatchEvent[]
   awayGoalEvents: MatchEvent[]
-  matchFinished: boolean
   currentMinuteFormatted: string
   currentPeriodLabel: string
   currentHomeGoals: number
   currentAwayGoals: number
   /** Aggregate, penalties and who goes through, in a cup. */
   decisionLines: string[]
-  stats: VerticalStatItem[]
+  stats: MatchStatRow[]
   playerName: (playerId: string) => string
 }>()
 

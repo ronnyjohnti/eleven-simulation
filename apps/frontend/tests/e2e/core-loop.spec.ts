@@ -4,18 +4,16 @@ import { advanceToMatch, createSave, finishMatch } from './helpers'
 const advanceButton = (page: Page) => page.locator('.glow-action-btn')
 
 async function makeSubstitution(page: Page, formation: string) {
-  await page.getByRole('button', { name: 'Abrir Substituições' }).click()
-  const confirm = page.getByRole('button', { name: 'Confirmar Substituição' })
-  const drawer = page.locator('.fixed').filter({ has: confirm })
+  await page.getByRole('button', { name: 'Tática e trocas' }).click()
+  const tactics = page.getByTestId('match-tactics')
+  await expect(tactics.getByRole('button', { name: formation })).toHaveAttribute('aria-pressed', 'true')
+  await tactics.locator('button.token').last().click()
+  await tactics.getByTestId('match-bench').getByRole('button').first().click()
+  await expect(tactics.getByTestId('tactics-impact')).toContainText('%')
+  await tactics.getByRole('button', { name: 'Confirmar e voltar ao jogo' }).click()
 
-  await expect(drawer.locator('select')).toHaveValue(formation)
-  await drawer.locator('button.token').last().click()
-  await drawer.getByText('+ Escalar').first().click()
-  await expect(drawer.getByTestId('substitution-impact')).toContainText('%')
-  await confirm.click()
-
-  // The drawer only closes when the engine accepts the substitution.
-  await expect(confirm).toBeHidden()
+  // The window only closes when the engine accepts the substitution.
+  await expect(tactics).toBeHidden()
 }
 
 test('core loop: create save, play matches, and persist data', async ({ page }) => {

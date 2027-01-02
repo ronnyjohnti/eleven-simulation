@@ -75,6 +75,16 @@ export async function advanceCareer(
   return playWeek(db, save, { ...(await world), competitions, matches }, olderSetup)
 }
 
+/**
+ * The luck of a match is drawn when it begins, and saved with it: until then nothing is decided,
+ * and a match left halfway goes on being the same.
+ */
+function withFreshSeed(match: Match): Match {
+  if (match.status !== 'scheduled') return match
+  const [seed = match.seed] = crypto.getRandomValues(new Uint32Array(1))
+  return { ...match, seed }
+}
+
 async function startPendingMatch(
   db: SaveDatabase,
   save: Save,
@@ -97,7 +107,7 @@ async function startPendingMatch(
     match.firstLegId ? db.matches.get(match.firstLegId) : undefined,
   ])
   await db.matches.put(
-    createLiveMatch(match, players, save.playerClubId, savedTactics, {
+    createLiveMatch(withFreshSeed(match), players, save.playerClubId, savedTactics, {
       clubs,
       competition,
       firstLeg,
@@ -163,7 +173,7 @@ async function playWeek(
     playerClubId: save.playerClubId,
     currentDate: save.currentDate,
     careerMode: save.careerMode,
-    matches: world.matches,
+    matches: world.matches.map(withFreshSeed),
     competitions: world.competitions,
     clubs: world.clubs,
     players: world.players,

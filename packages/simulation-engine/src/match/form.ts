@@ -38,16 +38,18 @@ export function calculateMatchRating(
   >,
   { scored, conceded }: MatchGoals,
   day = 1,
+  /** How much of the match has been played: a good day and a clean sheet show little by little. */
+  playedShare = 1,
 ): number {
   const defending =
     ROLE[getMainPosition(player)] !== 'defense'
       ? 0
       : conceded === 0
-        ? 0.5
+        ? 0.5 * playedShare
         : -0.2 * Math.min(3, conceded - 1)
   const rating =
     6 +
-    (day - 1) * DAY_WEIGHT +
+    (day - 1) * DAY_WEIGHT * playedShare +
     Math.sign(scored - conceded) * 0.2 +
     defending +
     performance.goals * 0.8 +

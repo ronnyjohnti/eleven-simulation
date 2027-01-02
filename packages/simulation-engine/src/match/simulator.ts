@@ -17,9 +17,15 @@ import { calculateCondition, calculateEffectiveStrength, dayForm, teamShape } fr
 import { pitchEffects, type PitchEffects } from './pitch'
 import { makeComputerChange, plannedChanges } from './computerSubstitutions'
 import { styleForScore } from './computerTactics'
-import { processSubstitutions, type TeamSubState } from './substitutions'
+import {
+  applyTeamChanges,
+  countChangesLeft,
+  processSubstitutions,
+  type ChangesLeft,
+  type TeamChanges,
+  type TeamSubState,
+} from './substitutions'
 import { simulateMinute, type TeamMatchState } from './events'
-import { LocalizedError, localized } from '../utils/localized'
 
 export interface TeamMatchInput {
   clubId: string
@@ -44,6 +50,7 @@ export interface MatchScore {
 }
 
 export type TacticsUpdate = Partial<Pick<TacticalSetup, 'style' | 'formation' | 'instructions'>>
+export type TeamUpdate = TacticsUpdate & TeamChanges
 export type HomeTacticsUpdate = TacticsUpdate
 
 export interface MatchSimulationSession {
@@ -55,16 +62,22 @@ export interface MatchSimulationSession {
   readonly tactics: SimulationResult['tactics']
   readonly finished: boolean
   readonly finalResult: SimulationResult | undefined
+  /** How each player is doing, with the rating of this minute until the match ends. */
+  readonly performances: PlayerMatchPerformance[]
   snapshot(): MatchSimulationSnapshot
   advanceMinute(): MatchEvent[]
   updateTactics(clubId: string, update: TacticsUpdate): void
   updateHomeTactics(update: HomeTacticsUpdate): void
   substitute(clubId: string, outgoingPlayerId: string, incomingPlayerId: string): MatchEvent
+  /** Everything the manager changes in one stop: all of it is accepted, or nothing is. */
+  changeTeam(clubId: string, update: TeamUpdate): MatchEvent[]
+  changesLeft(clubId: string): ChangesLeft
 }
 
 export const MATCH_MINUTES = 90
 export const EXTRA_TIME_MINUTES = 120
 const MAX_SUBSTITUTIONS = 5
+const MAX_STOPS = 3
 /** Stats that a match resumed from an older version does not have yet. */
 const COUNTED_STATS = [
   'homeCorners',
@@ -208,12 +221,14 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       bench: toBenchIds(snapshot?.homeTeam.substitutes ?? this.homeTactics.substitutes),
       subsMade: snapshot?.homeTeam.substitutionsMade ?? 0,
       maxSubs: MAX_SUBSTITUTIONS,
+      maxStops: MAX_STOPS,
     }
     this.awaySubState = {
       lineup: this.awayTactics.lineup,
       bench: toBenchIds(snapshot?.awayTeam.substitutes ?? this.awayTactics.substitutes),
       subsMade: snapshot?.awayTeam.substitutionsMade ?? 0,
       maxSubs: MAX_SUBSTITUTIONS,
+      maxStops: MAX_STOPS,
     }
     this.homeTactics.substitutes = this.homeSubState.bench
     this.awayTactics.substitutes = this.awaySubState.bench
@@ -273,11 +288,13 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     return this.lastMinute > MATCH_MINUTES
   }
 
-  /** Thirty more minutes, with one more substitution for each side. */
+  /** Thirty more minutes, with one more substitution and one more stop for each side. */
   private startExtraTime(): void {
     this.lastMinute = EXTRA_TIME_MINUTES
-    this.homeSubState.maxSubs = MAX_SUBSTITUTIONS + 1
-    this.awaySubState.maxSubs = MAX_SUBSTITUTIONS + 1
+    for (const state of [this.homeSubState, this.awaySubState]) {
+      state.maxSubs = MAX_SUBSTITUTIONS + 1
+      state.maxStops = MAX_STOPS + 1
+    }
   }
 
   private isTieLevel(): boolean {
@@ -355,65 +372,54 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.updateTactics(this.home.clubId, update)
   }
 
+  private sideOf(clubId: string) {
+    if (clubId === this.home.clubId) {
+      return {
+        state: this.homeSubState,
+        players: this.homePlayersMap,
+        injured: this.homeInjured,
+        sentOff: this.homeRedCarded,
+      }
+    }
+    if (clubId === this.away.clubId) {
+      return {
+        state: this.awaySubState,
+        players: this.awayPlayersMap,
+        injured: this.awayInjured,
+        sentOff: this.awayRedCarded,
+      }
+    }
+    throw new Error(`Unknown club: ${clubId}`)
+  }
+
+  changesLeft(clubId: string): ChangesLeft {
+    const { state } = this.sideOf(clubId)
+    return countChangesLeft(state, this.allEvents, clubId, this.currentMinute + 1)
+  }
+
   substitute(clubId: string, outgoingPlayerId: string, incomingPlayerId: string): MatchEvent {
+    return this.changeTeam(clubId, {
+      substitutions: [{ outgoingPlayerId, incomingPlayerId }],
+    })[0]!
+  }
+
+  changeTeam(clubId: string, { substitutions, positions, ...tactics }: TeamUpdate): MatchEvent[] {
     this.assertCanChangeMatch()
-    const team =
-      clubId === this.home.clubId
-        ? {
-            tactics: this.homeTactics,
-            state: this.homeSubState,
-            players: this.homePlayersMap,
-            injured: this.homeInjured,
-            sentOff: this.homeRedCarded,
-          }
-        : clubId === this.away.clubId
-          ? {
-              tactics: this.awayTactics,
-              state: this.awaySubState,
-              players: this.awayPlayersMap,
-              injured: this.awayInjured,
-              sentOff: this.awayRedCarded,
-            }
-          : undefined
-
-    if (!team) throw new Error(`Unknown club: ${clubId}`)
-    if (team.state.subsMade >= team.state.maxSubs) throw new LocalizedError(localized('errors.maxSubstitutions'), 'Maximum substitutions reached')
-
-    const lineupIndex = team.state.lineup.findIndex((entry) => entry.playerId === outgoingPlayerId)
-    if (lineupIndex < 0) throw new Error(`Player ${outgoingPlayerId} is not in the lineup`)
-    if (team.sentOff.has(outgoingPlayerId))
-      throw new LocalizedError(localized('errors.sentOffPlayer'), 'A sent-off player cannot be replaced')
-    const benchIndex = team.state.bench.indexOf(incomingPlayerId)
-    if (benchIndex < 0)
-      throw new Error(`Player ${incomingPlayerId} is not on the substitutes bench`)
-
-    const incomingPlayer = team.players.get(incomingPlayerId)
-    const outgoingPlayer = team.players.get(outgoingPlayerId)
-    if (!incomingPlayer || !outgoingPlayer)
-      throw new Error('Both players must be included in the match input')
-    if (team.injured.has(incomingPlayerId))
-      throw new LocalizedError(localized('errors.injuredSubstitute'), 'An injured player cannot be substituted on')
-
-    const lineupEntry = team.state.lineup[lineupIndex]
-    if (!lineupEntry) throw new Error('Outgoing player is not in the lineup')
-    team.state.lineup[lineupIndex] = {
-      ...lineupEntry,
-      playerId: incomingPlayerId,
-      ...(lineupEntry.player ? { player: incomingPlayer } : {}),
+    const events = applyTeamChanges(
+      { clubId, ...this.sideOf(clubId) },
+      { ...(substitutions ? { substitutions } : {}), ...(positions ? { positions } : {}) },
+      this.allEvents,
+      // It happens before the next minute is played, so at half-time it is the 46th
+      this.currentMinute + 1,
+    )
+    if (positions && tactics.formation) {
+      // The manager already chose the place of each one
+      const own = clubId === this.home.clubId ? this.homeTactics : this.awayTactics
+      own.formation = tactics.formation
     }
-    team.state.bench.splice(benchIndex, 1)
-    team.state.subsMade++
-
-    const event: MatchEvent = {
-      minute: Math.max(1, this.currentMinute),
-      type: 'substitution',
-      playerId: incomingPlayerId,
-      relatedPlayerId: outgoingPlayerId,
-      clubId,
-      description: `Substitution: ${incomingPlayer.name} comes on for ${outgoingPlayer.name}.`,
-    }
-    this.allEvents.push(event)
-    return clone(event)
+    this.updateTactics(clubId, tactics)
+    this.allEvents.push(...events)
+    return clone(events)
   }
 
   advanceMinute(): MatchEvent[] {
@@ -555,22 +561,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       }
     }
 
-    const homeSubEvents = processSubstitutions(
-      minute,
-      this.home.clubId,
-      this.homeSubState,
-      this.homePlayersMap,
-      this.homeInjured,
-      this.homeRedCarded,
-    )
-    const awaySubEvents = processSubstitutions(
-      minute,
-      this.away.clubId,
-      this.awaySubState,
-      this.awayPlayersMap,
-      this.awayInjured,
-      this.awayRedCarded,
-    )
+    const homeSubEvents = this.automaticChanges(minute, this.home.clubId)
+    const awaySubEvents = this.automaticChanges(minute, this.away.clubId)
     homeSubEvents.push(...this.computerChanges(minute, true))
     awaySubEvents.push(...this.computerChanges(minute, false))
     this.allEvents.push(...homeSubEvents, ...awaySubEvents)
@@ -589,11 +581,22 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
         events: this.copy.value(this.allEvents),
         stats: this.copy.value(this.matchStats),
         tactics: this.tactics,
-        playerPerformances: this.getPlayerPerformances(),
+        playerPerformances: this.performances,
       }
     }
 
     return this.copy.value(minuteEvents)
+  }
+
+  private canStop(minute: number, clubId: string): boolean {
+    const left = countChangesLeft(this.sideOf(clubId).state, this.allEvents, clubId, minute)
+    return left.substitutions > 0 && left.canStop
+  }
+
+  private automaticChanges(minute: number, clubId: string): MatchEvent[] {
+    if (!this.canStop(minute, clubId)) return []
+    const { state, players, injured, sentOff } = this.sideOf(clubId)
+    return processSubstitutions(minute, clubId, state, players, injured, sentOff)
   }
 
   /** The changes that the coach of a club of the computer planned for this minute. */
@@ -602,6 +605,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     if (!tactics.computerStyle) return []
     const { clubId } = isHome ? this.home : this.away
     const due = this.changeMinutes[isHome ? 'home' : 'away'].filter((planned) => planned === minute)
+    if (due.length === 0 || !this.canStop(minute, clubId)) return []
     const lead = (this.homeGoals - this.awayGoals) * (isHome ? 1 : -1)
     // The changes of this minute are not among the events yet
     const cameOn = new Set<string>()
@@ -629,7 +633,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     })
   }
 
-  private getPlayerPerformances(): PlayerMatchPerformance[] {
+  get performances(): PlayerMatchPerformance[] {
+    const playedShare = Math.min(1, this.currentMinute / MATCH_MINUTES)
     const performances = [
       ...this.homePlayersMap.values(),
       ...this.awayPlayersMap.values(),
@@ -660,7 +665,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
         : { scored: this.awayGoals, conceded: this.homeGoals }
       return {
         ...performance,
-        rating: calculateMatchRating(player, performance, goals, this.days.get(playerId)),
+        rating: calculateMatchRating(player, performance, goals, this.days.get(playerId), playedShare),
       }
     })
   }

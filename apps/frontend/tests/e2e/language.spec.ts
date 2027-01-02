@@ -5,8 +5,8 @@ const LANGUAGES = [
   {
     locale: 'en-US',
     delegatePress: 'Delegate to Assistant Coach',
-    substitutions: 'Open Substitutions',
-    close: 'Close',
+    substitutions: 'Tactics and subs',
+    close: 'Return to the match',
     welcome: 'Welcome to',
     wages: 'Weekly wage bill',
     candidates: 'See candidates',
@@ -15,8 +15,8 @@ const LANGUAGES = [
   {
     locale: 'es-ES',
     delegatePress: 'Delegar en el Asistente Técnico',
-    substitutions: 'Abrir Sustituciones',
-    close: 'Cerrar',
+    substitutions: 'Táctica y cambios',
+    close: 'Volver al partido',
     welcome: 'Bienvenido a',
     wages: 'Masa salarial semanal',
     candidates: 'Ver candidatos',
@@ -116,7 +116,7 @@ for (const language of LANGUAGES) {
       if (match === 0) {
         await page.getByRole('button', { name: language.substitutions }).click()
         await expectTranslated(page)
-        const close = page.getByRole('button', { name: language.close, exact: true })
+        const close = page.getByRole('button', { name: language.close })
         await close.click()
         await expect(close).toBeHidden()
       }

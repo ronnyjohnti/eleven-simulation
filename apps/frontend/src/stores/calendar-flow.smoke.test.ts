@@ -160,6 +160,11 @@ describe('calendar save flow', () => {
     let updatedMatches = await matchesTable.toArray()
     const liveMatch = updatedMatches.find((match) => match.status === 'live')
     expect(liveMatch?.id).toBe(liveMatchId)
+    // The luck of each match is only drawn when it begins
+    const seeds = new Map(updatedMatches.map(({ id, seed }) => [id, seed]))
+    const redrawn = scheduledFixtures.filter(({ id, seed }) => seeds.get(id) !== seed)
+    expect(redrawn.map(({ id }) => id)).toContain(liveMatchId)
+    expect(redrawn.length).toBeGreaterThan(scheduledFixtures.length / 2)
     let completed = updatedMatches.filter(
       (match) => match.status === 'simulated' && match.competitionId === 'br-serie-a',
     )

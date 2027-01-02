@@ -98,6 +98,11 @@ test('a level final goes to extra time', async ({ page }) => {
     })`,
   )
   await page.reload()
+  // There is a break before it, with the tactics window
+  const tactics = page.getByTestId('match-tactics')
+  await expect(tactics).toContainText('Antes da prorrogação', { timeout: 30_000 })
+  await expect(tactics.getByTestId('stops-left')).toHaveAttribute('data-left', /[34]/)
+  await tactics.getByRole('button', { name: 'Voltar ao jogo' }).click()
   await expect(page.getByText(/TEMPO DA PRORROGAÇÃO/)).toBeVisible({ timeout: 30_000 })
   await shot(page, 'extra-time')
   await page.locator('.glow-action-btn').click()

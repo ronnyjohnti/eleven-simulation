@@ -3,7 +3,7 @@ import type { Club, Player, PositionCode } from '@eleven/shared-types'
 import {
   buildTactics,
   createTeamMatchInput,
-  projectSubstitutionImpact,
+  projectTacticsImpact,
   replaceUnavailablePlayers,
   sustainableWeeklyWages,
 } from '../src'
@@ -93,25 +93,37 @@ describe('substitution impact', () => {
   const tactics = buildTactics(squad, '4-4-2')
   const striker = tactics.lineup.find((entry) => entry.position === 'ST')!.playerId!
 
+  const replaceStriker = (playerId: string) => ({
+    ...tactics,
+    lineup: tactics.lineup.map((entry) =>
+      entry.playerId === striker ? { ...entry, playerId } : entry,
+    ),
+  })
+  const impact = (playerId: string, players: Player[]) =>
+    projectTacticsImpact(tactics, replaceStriker(playerId), players)
+
   it('rises with a better attacker and falls with a defender out of position', () => {
-    const star = player('star', 'ST', 95)
-    const better = projectSubstitutionImpact(tactics, [...squad, star], striker, 'star')!
-    expect(better.attack).toBeGreaterThan(0)
-    const defender = projectSubstitutionImpact(
-      tactics,
-      [...squad, player('cb', 'CB', 70)],
-      striker,
-      'cb',
-    )!
-    expect(defender.attack).toBeLessThan(0)
+    expect(impact('star', [...squad, player('star', 'ST', 95)]).attack).toBeGreaterThan(0)
+    expect(impact('cb', [...squad, player('cb', 'CB', 70)]).attack).toBeLessThan(0)
   })
 
-  it('takes current fitness into account and rejects unknown players', () => {
+  it('takes current fitness into account', () => {
     const tired = squad.map((p) => (p.id === striker ? { ...p, fitness: 30 } : p))
     const fresh = player('fresh', 'ST', 70)
-    expect(projectSubstitutionImpact(tactics, [...tired, fresh], striker, 'fresh')!.attack)
-      .toBeGreaterThan(projectSubstitutionImpact(tactics, [...squad, fresh], striker, 'fresh')!.attack)
-    expect(projectSubstitutionImpact(tactics, squad, striker, 'nobody')).toBeNull()
+    expect(impact('fresh', [...tired, fresh]).attack).toBeGreaterThan(
+      impact('fresh', [...squad, fresh]).attack,
+    )
+  })
+
+  it('counts the style and the instructions', () => {
+    expect(projectTacticsImpact(tactics, tactics, squad)).toEqual({
+      attack: 0,
+      defense: 0,
+      possession: 0,
+    })
+    expect(
+      projectTacticsImpact(tactics, { ...tactics, style: 'offensive' }, squad).attack,
+    ).toBeGreaterThan(0)
   })
 })
 

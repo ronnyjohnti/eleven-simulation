@@ -1,5 +1,6 @@
 <template>
-  <div class="match-command-engine flex flex-col gap-5 max-w-[1600px] mx-auto pb-16">
+  <div class="match-command-engine flex flex-col gap-5"
+    :class="matchFinished ? 'max-w-[1600px] mx-auto pb-16' : ''">
     <!-- Loading State -->
     <div
       v-if="loading"
@@ -20,19 +21,52 @@
     </div>
 
     <!-- Main Match Container -->
+    <MatchLiveScreen
+      v-else-if="!matchFinished"
+      :match="match"
+      :home-club="homeClub"
+      :away-club="awayClub"
+      :home-club-name="homeClubName"
+      :away-club-name="awayClubName"
+      :home-goals="currentHomeGoals"
+      :away-goals="currentAwayGoals"
+      :events="displayedEvents"
+      :minute="currentMinuteFormatted"
+      :period="breakLabel || currentPeriodLabel"
+      :decision-lines="decisionLines"
+      :stats="verticalStatsList"
+      :advice="canChangeTeam ? tacticalAdviceText : ''"
+      :latest-event-text="latestEventText"
+      :is-managed-away="isManagedAway"
+      :managed-rows="managedRows"
+      :opponent-rows="opponentRows"
+      :managed-tokens="managedTokens"
+      :opponent-tokens="opponentTokens"
+      :is-live="isLiveMatch"
+      :is-paused="isLiveMatch && liveMatch.isPaused"
+      :duration="matchSettings.duration"
+      :can-change="canChangeTeam"
+      :error="isLiveMatch ? liveMatch.error : ''"
+      :player-name="playerName"
+      :describe-event="describeEvent"
+      @toggle-playback="toggleSimPlayback"
+      @set-speed="setSimSpeed"
+      @open-tactics="openTactics"
+      @skip-to-end="skipToSummary"
+      @leave="leaveReplay"
+    />
+
     <template v-else>
-      <div
-        class="grid grid-cols-1 gap-5 items-stretch"
-        :class="matchFinished ? 'xl:grid-cols-12' : 'grid-cols-1'"
-      >
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         <MatchScoreboardHeader
           :home-club-id="match.homeClubId"
           :away-club-id="match.awayClubId"
+          :home-club="homeClub"
+          :away-club="awayClub"
           :home-club-name="homeClubName"
           :away-club-name="awayClubName"
           :home-goal-events="homeGoalEvents"
           :away-goal-events="awayGoalEvents"
-          :match-finished="matchFinished"
           :current-minute-formatted="currentMinuteFormatted"
           :current-period-label="currentPeriodLabel"
           :current-home-goals="currentHomeGoals"
@@ -43,7 +77,7 @@
         />
 
         <MatchPressConferenceCard
-          v-if="matchFinished && (!shootout || shootoutRevealed)"
+          v-if="!shootout || shootoutRevealed"
           :press-resolved="!isLiveMatch || liveMatch.pressResolved"
           :question-text="pressQuestionText"
           :answers="pressAnswers"
@@ -55,7 +89,7 @@
       </div>
 
       <MatchPenaltyShootout
-        v-if="matchFinished && shootout"
+        v-if="shootout"
         :shootout="shootout"
         :home-club-id="match.homeClubId"
         :away-club-id="match.awayClubId"
@@ -65,44 +99,8 @@
         @revealed="shootoutRevealed = true"
       />
 
-      <!-- SIMULAÇÃO AO VIVO -->
-      <div v-show="!matchFinished" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div class="xl:col-span-8 flex flex-col gap-4">
-          <MatchLivePitch
-            :formation="managedTactics?.formation || '4-3-3'"
-            :style-label="activeTacticalStyleLabel"
-            :passing-lines="layerPassingLines"
-            :heat-map="layerHeatMap"
-            :starters="startersOnPitch"
-            :opponents="opponentTokens"
-            :latest-event-text="latestEventText"
-            :is-paused="liveMatch.isPaused"
-            :speed-options="speedOptions"
-            :active-duration="matchSettings.duration"
-            :can-substitute="isLiveMatch && isManagedTeamInMatch"
-            :has-fatigued-or-carded-player="hasFatiguedOrCardedPlayer"
-            @toggle-passing-lines="layerPassingLines = !layerPassingLines"
-            @toggle-heat-map="layerHeatMap = !layerHeatMap"
-            @click-player="onPitchPlayerClick"
-            @toggle-playback="toggleSimPlayback"
-            @set-speed="setSimSpeed"
-            @open-subs="openSubDrawer"
-            @skip-to-end="skipToSummary"
-          />
-        </div>
-
-        <MatchEventFeed
-          :events="displayedEvents"
-          :advice-text="tacticalAdviceText"
-          :can-substitute="isLiveMatch && isManagedTeamInMatch"
-          :get-event-headline="getEventHeadline"
-          :describe-event="describeEvent"
-          @open-subs="openSubDrawer"
-        />
-      </div>
-
       <!-- PÓS-JOGO -->
-      <div v-show="matchFinished" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-4 flex flex-col gap-6">
           <MatchActionsSummaryCard
             :events="allEvents"
@@ -130,32 +128,20 @@
       </div>
     </template>
 
-    <!-- GAVETA DE SUBSTITUIÇÃO -->
-    <MatchSubstitutionDrawer
-      v-if="showSubDrawer"
-      :current-minute="currentMinute"
-      :remaining-subs="remainingSubs"
-      :formation="managedTactics?.formation || '4-3-3'"
-      :formations="formations"
-      :tactical-style="managedTactics?.style"
-      :presets="tacticalPresets"
-      :active-preset-id="activePresetId"
-      :error="teamActionError"
-      :pitch-players="pitchPlayersVertical"
-      :substitutes="managedBenchIds"
-      :selected-outgoing-id="selectedOutgoingId"
-      :selected-incoming-id="selectedIncomingId"
-      :impact="substitutionImpact"
+    <MatchTacticsWindow
+      v-if="isTacticsOpen && managedTactics && liveMatch.changesLeft"
+      :title="breakLabel || t('match.tacticsWindow.title')"
+      :minute="currentMinuteFormatted"
+      :tactics="managedTactics"
+      :players="playerDirectory"
+      :rows="managedRows"
+      :sent-off-ids="sentOffIds"
+      :changes-left="liveMatch.changesLeft"
       :player-name="playerName"
-      :get-shirt-number="getPlayerShirtNumber"
-      :get-position="getPlayerPosition"
-      :get-condition="getPlayerCondition"
-      @close="closeSubDrawer"
-      @formation-change="onFormationChange"
-      @apply-preset="applyPreset"
-      @select-outgoing="(id) => (selectedOutgoingId = id)"
-      @select-incoming="(id) => (selectedIncomingId = id)"
-      @confirm="confirmSubstitution"
+      :initial-player-id="tacticsPlayerId"
+      :error="tacticsError"
+      @close="closeTactics"
+      @confirm="confirmTactics"
     />
   </div>
 </template>
@@ -168,10 +154,9 @@ import MatchDisciplinaryCard from '@/components/match/MatchDisciplinaryCard.vue'
 import MatchScoreboardHeader from '@/components/match/MatchScoreboardHeader.vue'
 import MatchPressConferenceCard from '@/components/match/MatchPressConferenceCard.vue'
 import MatchPenaltyShootout from '@/components/match/MatchPenaltyShootout.vue'
-import MatchLivePitch from '@/components/match/MatchLivePitch.vue'
-import MatchEventFeed from '@/components/match/MatchEventFeed.vue'
+import MatchLiveScreen from '@/components/match/MatchLiveScreen.vue'
 import MatchPostMatchSidebar from '@/components/match/MatchPostMatchSidebar.vue'
-import MatchSubstitutionDrawer from '@/components/match/MatchSubstitutionDrawer.vue'
+import MatchTacticsWindow from '@/components/match/MatchTacticsWindow.vue'
 import { useMatchLive } from '@/composables/useMatchLive'
 
 const { t } = useI18n()
@@ -181,10 +166,17 @@ const {
   match,
   matchError,
   isLiveMatch,
-  showSubDrawer,
-  teamActionError,
-  selectedOutgoingId,
-  selectedIncomingId,
+  homeClub,
+  awayClub,
+  teams,
+  isTacticsOpen,
+  tacticsError,
+  tacticsPlayerId,
+  canChangeTeam,
+  breakLabel,
+  openTactics,
+  closeTactics,
+  confirmTactics,
   playerDirectory,
   allEvents,
   displayedEvents,
@@ -194,36 +186,19 @@ const {
   decisionLines,
   currentHomeGoals,
   currentAwayGoals,
-  currentMinute,
-  layerPassingLines,
-  layerHeatMap,
   liveMatch,
   matchSettings,
-  speedOptions,
-  formations,
-  tacticalPresets,
-  opponentTokens,
-  activePresetId,
   selectedPressIndex,
   pressFeedbackMessage,
   homeClubName,
   awayClubName,
-  isManagedTeamInMatch,
-  managedBenchIds,
-  managedTactics,
   currentMinuteFormatted,
   currentPeriodLabel,
   homeGoalEvents,
   awayGoalEvents,
   latestEventText,
-  activeTacticalStyleLabel,
-  remainingSubs,
-  hasFatiguedOrCardedPlayer,
   tacticalAdviceText,
   verticalStatsList,
-  startersOnPitch,
-  pitchPlayersVertical,
-  substitutionImpact,
   playerOfTheMatch,
   pressQuestionText,
   pressAnswers,
@@ -232,25 +207,25 @@ const {
   playerName,
   getClubName,
   teamNameForPlayer,
-  getPlayerShirtNumber,
-  getPlayerPosition,
-  getPlayerCondition,
-  getEventHeadline,
   describeEvent,
-  openSubDrawer,
-  closeSubDrawer,
-  onPitchPlayerClick,
   toggleSimPlayback,
   setSimSpeed,
-  onFormationChange,
-  applyPreset,
-  confirmSubstitution,
   choosePressResponse,
   delegatePressToAssistant,
   goToPlayer,
+  leaveReplay,
   skipToSummary,
   loadMatch,
 } = useMatchLive()
+const {
+  isManagedAway,
+  managedTactics,
+  managedRows,
+  opponentRows,
+  managedTokens,
+  opponentTokens,
+  sentOffIds,
+} = teams
 
 onMounted(loadMatch)
 </script>

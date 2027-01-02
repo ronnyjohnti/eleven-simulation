@@ -3,8 +3,10 @@ import { ref, watch } from 'vue'
 import type { Match, MatchEvent, MatchSimulationSnapshot, MatchStats, Player } from '@eleven/shared-types'
 import {
   createMatchSession,
+  type ChangesLeft,
   type MatchSimulationSession,
   type TeamMatchInput,
+  type TeamUpdate,
 } from '@eleven/simulation-engine'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useMatchSettingsStore } from '@/stores/useMatchSettingsStore'
@@ -49,14 +51,19 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   const error = ref('')
   const currentTactics = ref<Match['tactics'] | null>(null)
   const playerPerformances = ref<NonNullable<Match['playerPerformances']>>([])
+  /** Substitutions and stops that the managed club still has. */
+  const changesLeft = ref<ChangesLeft | null>(null)
   const finished = ref(false)
   const isExtraTime = ref(false)
   const pressResolved = ref(false)
   /** A new match is opening; the state still shown belongs to the previous one. */
   const isPreparing = ref(false)
+  /** The match is being played on the screen, which it takes whole. */
+  const isOnScreen = ref(false)
   const managedClubId = ref('')
   const { activeDb } = useActiveDb()
   let session: MatchSimulationSession | null = null
+  let managesTeam = false
   let timer: number | undefined
   let tickInProgress = false
   let persistenceQueue = Promise.resolve()
@@ -71,7 +78,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     stats.value = session.stats
     isExtraTime.value = session.isExtraTime
     currentTactics.value = session.tactics
-    playerPerformances.value = session.finalResult?.playerPerformances ?? []
+    playerPerformances.value = session.performances
+    changesLeft.value = managesTeam ? session.changesLeft(managedClubId.value) : null
   }
 
   function persistSnapshot(): Promise<void> {
@@ -197,6 +205,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     activeMatchId.value = match.id
     activeSaveId.value = saveId
     managedClubId.value = clubId
+    managesTeam = [match.homeClubId, match.awayClubId].includes(clubId)
     minute.value = 0
     isExtraTime.value = false
     events.value = []
@@ -235,18 +244,10 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     startTimer()
   }
 
-  async function setTactics(
-    update: Parameters<MatchSimulationSession['updateTactics']>[1],
-  ): Promise<void> {
-    if (!session || !managedClubId.value) return
-    session.updateTactics(managedClubId.value, update)
-    syncSession()
-    await persistSnapshot()
-  }
-
-  async function substitute(outgoingPlayerId: string, incomingPlayerId: string): Promise<void> {
-    if (!session || !managedClubId.value) throw new Error('No live match is available')
-    session.substitute(managedClubId.value, outgoingPlayerId, incomingPlayerId)
+  /** Substitutions and tactics of the managed club, accepted or refused together. */
+  async function changeTeam(update: TeamUpdate): Promise<void> {
+    if (!session || !managesTeam) throw new Error('No live match is available')
+    session.changeTeam(managedClubId.value, update)
     syncSession()
     await persistSnapshot()
   }
@@ -315,16 +316,17 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     error,
     currentTactics,
     playerPerformances,
+    changesLeft,
     finished,
     pressResolved,
     isExtraTime,
     isPreparing,
+    isOnScreen,
     prepareMatch,
     startMatch,
     pause,
     resume,
-    setTactics,
-    substitute,
+    changeTeam,
     finishImmediately,
     resolvePress,
     savedMatch,
