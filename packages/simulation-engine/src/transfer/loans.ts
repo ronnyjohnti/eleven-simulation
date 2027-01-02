@@ -8,6 +8,7 @@ import type {
   TransferOffer,
   TransferRecord,
 } from '@eleven/shared-types'
+import { calculateAbility } from '../match/strength'
 import { canAffordOffer } from './budget'
 import { buildSellOnObligation, goalsBeforeTransfer } from './clauses'
 import { addCareerMonths, compareCareerDates, toCareerDateKey } from './dates'
@@ -21,14 +22,20 @@ export const LOAN_PURCHASE_YEARS = 3
 /** A club of the computer uses its option while the price is up to this many times the value. */
 const MAX_OPTION_RATIO = 1.1
 
-/** What the player carries while he plays for a club that borrowed him. */
-export function loanOfDeal(deal: LoanDeal): PlayerLoan {
+/** What the player, as he was before the deal, carries while he plays for who borrowed him. */
+export function loanOfDeal(deal: LoanDeal, player?: Player): PlayerLoan {
+  // More time in the same club is still the same loan
+  const isExtension = player && isBorrowed(player) && player.clubId === deal.toClubId
+  const abilityAtStart = isExtension
+    ? player.loan?.abilityAtStart
+    : player && Math.round(calculateAbility(player))
   return {
     loanedFromClubId: deal.fromClubId,
     loanUntil: deal.endDate,
     wageSharePercentage: Math.round(Math.max(0, Math.min(1, deal.salaryShare)) * 100),
     ...(deal.purchase ? { purchase: { ...deal.purchase } } : {}),
     ...(deal.noEarlyReturn ? { noEarlyReturn: true } : {}),
+    ...(abilityAtStart === undefined ? {} : { abilityAtStart }),
   }
 }
 

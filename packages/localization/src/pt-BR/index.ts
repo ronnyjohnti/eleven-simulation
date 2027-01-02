@@ -293,6 +293,110 @@ const ptBR = {
       viewCompetitions: 'Ver competições',
       viewFinalTable: 'Ver classificação final',
     },
+    loanReport: {
+      performance: 'Desempenho',
+      roleThere: 'Papel no clube do empréstimo',
+      roleHere: 'Papel de volta ao elenco',
+      startShare: 'Jogos como titular',
+      rank: '{rank}º de {size} na função',
+      rivals: 'Disputa o lugar com',
+      advice: 'Recomendação do analista',
+      stats: {
+        matches: 'Jogos no período',
+        starts: 'Como titular',
+        minutes: 'Minutos',
+        rating: 'Nota média',
+        goals: 'Gols',
+        assists: 'Assistências',
+        cards: 'Amarelos / vermelhos',
+        ability: 'Geral',
+        since: 'Emprestado desde',
+      },
+      performances: {
+        excellent: {
+          label: 'Excelente',
+          text: 'Foi um dos destaques: a nota média ficou bem acima do normal para a função.',
+        },
+        good: {
+          label: 'Bom',
+          text: 'Rendeu acima do normal para a função.',
+        },
+        regular: {
+          label: 'Regular',
+          text: 'Rendeu o que se espera de quem joga na função.',
+        },
+        poor: {
+          label: 'Abaixo do esperado',
+          text: 'A nota média ficou abaixo do normal para a função.',
+        },
+        tooFew: {
+          label: 'Poucos jogos',
+          text: 'Jogou pouco demais para uma avaliação segura.',
+        },
+        unused: {
+          label: 'Não jogou',
+          text: 'Não entrou em campo em jogos oficiais, então não há desempenho para avaliar.',
+        },
+      },
+      rolesThere: {
+        undisputed: {
+          label: 'Titular absoluto',
+          text: 'Começou quase todos os jogos do clube.',
+        },
+        starter: {
+          label: 'Titular',
+          text: 'Começou a maior parte dos jogos do clube.',
+        },
+        rotation: {
+          label: 'Rodízio',
+          text: 'Participou com frequência, mas sem lugar fixo no time.',
+        },
+        backup: {
+          label: 'Reserva',
+          text: 'Teve poucas chances durante o empréstimo.',
+        },
+        unused: {
+          label: 'Não utilizado',
+          text: 'O clube não o usou em nenhum jogo oficial.',
+        },
+        noMatches: {
+          label: 'Sem jogos no período',
+          text: 'O clube não teve jogos oficiais durante o empréstimo.',
+        },
+      },
+      rolesHere: {
+        key: {
+          label: 'Peça-chave',
+          text: 'Volta como um dos melhores jogadores do elenco.',
+          advice: 'Coloque-o no time titular e cuide do contrato dele.',
+        },
+        starter: {
+          label: 'Titular',
+          text: 'Volta entre os melhores do elenco na função.',
+          advice: 'Dê a ele a vaga de titular.',
+        },
+        contender: {
+          label: 'Briga pela vaga',
+          text: 'Está muito perto do nível de quem é titular hoje.',
+          advice: 'Faça rodízio na função e deixe o rendimento decidir.',
+        },
+        prospect: {
+          label: 'Promessa',
+          text: 'Ainda está abaixo dos titulares, mas pode passar deles.',
+          advice: 'Ele precisa jogar: se não houver espaço aqui, empreste de novo.',
+        },
+        backup: {
+          label: 'Reserva',
+          text: 'Serve como opção no banco para a função.',
+          advice: 'Mantenha-o como reserva, ou ouça propostas se quiser renovar a função.',
+        },
+        surplus: {
+          label: 'Sem espaço',
+          text: 'Há jogadores melhores em número suficiente na função.',
+          advice: 'Coloque-o à venda ou procure outro empréstimo.',
+        },
+      },
+    },
     facts: {
       matchesOut: 'Jogos fora',
       fee: 'Valor',
@@ -3129,6 +3233,10 @@ const ptBR = {
         label: '"Se não estiver satisfeito, avaliaremos propostas."',
         response: '{player} foi avisado de que poderá ser negociado caso cheguem ofertas.',
       },
+    },
+    loanReport: {
+      title: 'Relatório do analista: {player}',
+      subtitle: 'Fim do empréstimo no {club}',
     },
     loanReturn: {
       title: 'Retorno de empréstimo',

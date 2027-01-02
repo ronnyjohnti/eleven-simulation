@@ -1,3 +1,4 @@
+import type { LoanReport } from './loanReport'
 import type { LocalizedText } from './text'
 
 export type InboxCategory =
@@ -43,6 +44,8 @@ export interface InboxMessage {
   body?: string | undefined
   /** Ties of the round announced by a cup draw. */
   cupTies?: InboxCupTie[] | undefined
+  /** What the analyst says of a player back from a loan. */
+  loanReport?: LoanReport | undefined
   read: boolean
   actionRoute?: string | undefined
   options?: InboxOption[] | undefined

@@ -58,9 +58,32 @@ async function receiveMessages(page: Page) {
           }),
         )
         const awards = { season: '2025', mvp: first, scorer: second, assister: third }
+        const loanReport = {
+          playerId: first.id,
+          clubId: 'bahia',
+          startedAt: '2024-07-15',
+          clubMatches: 40,
+          appearances: 34,
+          starts: 31,
+          minutes: 2710,
+          goals: 9,
+          assists: 5,
+          yellowCards: 6,
+          redCards: 1,
+          averageRating: 6.5234,
+          performance: 'excellent',
+          roleThere: 'undisputed',
+          roleHere: 'contender',
+          rank: 3,
+          groupSize: 5,
+          rivals: [second, third],
+          ability: 74,
+          abilityAtStart: 70,
+        }
         const kinds: [string, string, object, string?][] = [
           ['injury', 'medical', { player: first, count: 3 }],
           ['clubDeal', 'transfer', { ...deal, deals: { list: others } }, 'others'],
+          ['loanReport', 'transfer', { player: first, club: bahia }],
           ['resale', 'transfer', deal, 'profit'],
           ['contractsEnding', 'transfer', { count: 3, players: { list: people.slice(0, 3) } }],
           ['boardWarning', 'board', {}],
@@ -87,10 +110,11 @@ async function receiveMessages(page: Page) {
             text: {
               title: { key: `news.${kind}.title`, params },
               subtitle: { key: `news.${kind}.subtitle`, params },
-              ...(['injury', 'seasonEnd'].includes(kind)
+              ...(['injury', 'seasonEnd', 'loanReport'].includes(kind)
                 ? {}
                 : { body: { key: `news.${kind}.${body}`, params } }),
             },
+            ...(kind === 'loanReport' ? { loanReport } : {}),
             read: false,
           }),
         )
@@ -151,6 +175,17 @@ test('inbox: messages link to who they name, and each button opens what it says'
   await shot(page, 'player-transfers')
   await page.setViewportSize({ width: 390, height: 844 })
   await shot(page, 'player-transfers-mobile')
+  await page.setViewportSize({ width: 1280, height: 720 })
+
+  await open(page, 'loanReport')
+  await expect(message).toContainText('Titular absoluto')
+  await expect(message).toContainText('34/40')
+  await expect(message).toContainText('70 → 74')
+  await expect(message).toContainText('3º de 5 na função')
+  await expect(message).toContainText('Recomendação do analista')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(message.getByText('Briga pela vaga')).toBeVisible()
+  await shot(page, 'msg-loanReport-mobile')
   await page.setViewportSize({ width: 1280, height: 720 })
 
   await open(page, 'seasonEnd')

@@ -299,7 +299,7 @@ async function completeTransfer(
                 contractUntil: contractEndOf(offer),
                 ...(offer.releaseClause ? { releaseClause: offer.releaseClause } : {}),
               }
-            : { loan: loanOfDeal(offer.loan!) }),
+            : { loan: loanOfDeal(offer.loan!, player) }),
         }),
         db.clubs.bulkPut([updatedSeller, updatedBuyer]),
         db.transfer_offers.put(updatedOffer),

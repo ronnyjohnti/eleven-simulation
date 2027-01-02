@@ -76,6 +76,7 @@ export interface PlayerLoan {
   wageSharePercentage?: number // 0-100
   purchase?: LoanPurchase // Preço combinado para ficar com o jogador
   noEarlyReturn?: boolean // Não pode ser devolvido antes do fim
+  abilityAtStart?: number // Nível com que chegou, para medir a evolução
 }
 
 /** Contrato já assinado com outro clube, que começa quando o atual termina */

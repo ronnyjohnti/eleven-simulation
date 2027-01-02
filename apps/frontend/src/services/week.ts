@@ -21,6 +21,7 @@ import type { Competition, ManagerStatus, Match, Save, SeasonSnapshot } from '@e
 import type { SaveDatabase } from '@/db/saveDatabase'
 import { compareMessages, stampArrival } from '@/utils/inboxOrder'
 import { getCurrentMatches, putMatches, putPlayersWithoutOldSeasons } from './match-storage'
+import { readEndingLoans } from './loan-spells'
 import { getSavedTactics } from './saved-tactics'
 
 const RECENT_PRESS_TOPICS = 4
@@ -195,6 +196,7 @@ async function playWeek(
     transferOffers: world.offers,
     transferObligations: world.obligations,
     areWagesLate: (review.status.board?.weeksInDebt ?? 0) >= WEEKS_TO_LATE_WAGES,
+    loanSpells: await readEndingLoans(db, world.players, save.playerClubId, nextDate),
     recentPressTopics: world.inbox
       .sort(compareMessages)
       .flatMap((message) => pressTopicOf(message) ?? [])

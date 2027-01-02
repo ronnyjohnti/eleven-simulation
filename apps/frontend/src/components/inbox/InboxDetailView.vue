@@ -61,6 +61,12 @@
         :message="message"
         :clubs-map="clubsMap"
       />
+      <InboxLoanReportCard
+        v-else-if="message.loanReport"
+        :report="message.loanReport"
+        :clubs-map="clubsMap"
+        :subjects="subjects"
+      />
       <InboxAwardsCard v-else-if="kind === 'awards'" :message="message" :find="find" />
       <InboxSeasonCard
         v-else-if="kind === 'seasonEnd' || kind === 'cupChampion'"
@@ -110,6 +116,7 @@ import InboxAwardsCard from './InboxAwardsCard.vue'
 import InboxClubStatus from './InboxClubStatus.vue'
 import InboxCupDrawCard from './InboxCupDrawCard.vue'
 import InboxFacts from './InboxFacts.vue'
+import InboxLoanReportCard from './InboxLoanReportCard.vue'
 import InboxMatchReportCard from './InboxMatchReportCard.vue'
 import InboxMove from './InboxMove.vue'
 import InboxOptions from './InboxOptions.vue'

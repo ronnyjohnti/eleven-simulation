@@ -1,10 +1,11 @@
-import type { Club, Player, PositionCode, TransferRecord } from '@eleven/shared-types'
+import type { Club, Player, TransferRecord } from '@eleven/shared-types'
 import { calculateAbility, getMainPosition } from '../match/strength'
 import { isForeigner, type ForeignerRule } from '../match/foreigners'
 import { SeededRandom } from '../utils/rng'
 import { valueOfFuture } from '../youth/focus'
 import { installmentYear } from './budget'
 import { addCareerMonths, daysBetweenCareerDates, hashSeed, toCareerDateKey } from './dates'
+import { SQUAD_GROUPS, squadGroupOf } from './squadGroups'
 import { withoutContractTerms } from './terms'
 import { fairWeeklyWage } from './wages'
 
@@ -19,20 +20,6 @@ const MIN_SQUAD = 21
 /** Nobody moves again before this. */
 const MIN_DAYS_AT_CLUB = 700
 const MAX_AGE_TO_BUY = 33
-
-/** Parts of the squad, with how many play in each one and how many a club wants to have. */
-const GROUPS: { positions: PositionCode[]; starters: number; wanted: number }[] = [
-  { positions: ['GK'], starters: 1, wanted: 3 },
-  { positions: ['CB'], starters: 2, wanted: 4 },
-  { positions: ['LB', 'LWB'], starters: 1, wanted: 2 },
-  { positions: ['RB', 'RWB'], starters: 1, wanted: 2 },
-  { positions: ['CDM', 'CM'], starters: 2, wanted: 5 },
-  { positions: ['CAM', 'LM', 'RM', 'LW', 'RW'], starters: 3, wanted: 6 },
-  { positions: ['CF', 'ST'], starters: 1, wanted: 3 },
-]
-const GROUP_OF = new Map(
-  GROUPS.flatMap(({ positions }, index) => positions.map((position) => [position, index])),
-)
 
 /** Points of ability that each missing player of a part weighs in the choice of what to buy. */
 const MISSING_PLAYER = 4
@@ -105,7 +92,7 @@ interface Squad {
 
 function describeSquad(players: Listed[]): Squad {
   const sorted = [...players].sort((a, b) => b.ability - a.ability)
-  const starters = GROUPS.flatMap((group, index) =>
+  const starters = SQUAD_GROUPS.flatMap((group, index) =>
     sorted.filter((item) => item.group === index).slice(0, group.starters),
   )
   const total = starters.reduce((sum, { ability }) => sum + ability, 0)
@@ -114,7 +101,7 @@ function describeSquad(players: Listed[]): Squad {
 
 /** The part of the squad that most needs someone, and the least that he has to be. */
 function findNeed(squad: Squad, rng: SeededRandom): { group: number; minAbility: number } {
-  const needs = GROUPS.map(({ starters, wanted }, group) => {
+  const needs = SQUAD_GROUPS.map(({ starters, wanted }, group) => {
     const own = squad.players.filter((item) => item.group === group)
     const weakest = own[starters - 1]?.ability ?? 0
     const missing = squad.players.length < FULL_SQUAD ? Math.max(0, wanted - own.length) : 0
@@ -158,10 +145,10 @@ export function planClubMarket(input: ClubMarketInput): ClubMarket {
   if (buyers.length === 0) return { deals: [], clubs: [] }
 
   const bySquad = new Map<string, Listed[]>()
-  const market: Listed[][] = GROUPS.map(() => [])
+  const market: Listed[][] = SQUAD_GROUPS.map(() => [])
   for (const player of input.players) {
     if (!player.clubId || !player.positions?.length) continue
-    const group = GROUP_OF.get(getMainPosition(player)) ?? 4
+    const group = squadGroupOf(getMainPosition(player))
     const item = { player, group, ability: calculateAbility(player) }
     const squad = bySquad.get(player.clubId)
     if (squad) squad.push(item)
@@ -209,7 +196,7 @@ export function planClubMarket(input: ClubMarketInput): ClubMarket {
       const rest = squads.get(seller.id)!
       if (rest.players.length <= MIN_SQUAD) continue
       const mates = rest.players.filter((mate) => mate.group === group).length
-      if (mates <= GROUPS[group]!.starters + 1) continue
+      if (mates <= SQUAD_GROUPS[group]!.starters + 1) continue
       const rank = rest.players.indexOf(item)
       const margin =
         REPUTATION_MARGINS.find(({ until }) => rank < until)?.margin ?? BENCH_REPUTATION_MARGIN

@@ -4,6 +4,7 @@ import type {
   Competition,
   FinanceCategory,
   InboxMessage,
+  LoanSpell,
   Match,
   Player,
   Save,
@@ -48,6 +49,7 @@ import { buyerAcceptsCounter } from '../transfer/negotiation'
 import { withMarketValue } from '../transfer/valuation'
 import { processTransferObligationsForDate } from '../transfer/obligations'
 import { processExpiredLoans } from '../transfer/contracts'
+import { createLoanReport, describeLoanReport } from '../transfer/loanReport'
 import { getStaffEffects, getStaffWages } from '../staff'
 import { planStaffContracts } from '../staff/contracts'
 import { hashSeed } from '../transfer/dates'
@@ -93,6 +95,8 @@ export interface WeekSnapshot {
   areWagesLate?: boolean
   /** Subjects of the last press conferences, so the next one brings another. */
   recentPressTopics?: string[]
+  /** What the players whose loans end this week did for the clubs that borrowed them. */
+  loanSpells?: LoanSpell[]
 }
 
 export interface WeekPatch {
@@ -432,9 +436,34 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
       actionRoute: `/game/player/${player.id}`,
     })
   }
+  const snapshotPlayers = new Map(snapshot.players.map((player) => [player.id, player]))
   const returned = loanResult.records
     .filter(({ fromClubId, toClubId }) => [fromClubId, toClubId].includes(snapshot.playerClubId))
     .flatMap(({ playerId }) => currentPlayersById.get(playerId) ?? [])
+    .filter((player) => {
+      const spell = snapshot.loanSpells?.find(({ playerId }) => playerId === player.id)
+      // Who left at the end of his contract has no place in the squad to talk about
+      if (!spell || player.clubId !== snapshot.playerClubId) return true
+      const club = clubOf(spell.clubId)
+      const report = createLoanReport({
+        spell,
+        player,
+        squad: [...currentPlayersById.values()].filter(
+          ({ clubId, retired }) => clubId === snapshot.playerClubId && !retired,
+        ),
+        judgingPotential: coaching.judgingPotential,
+        abilityAtStart: snapshotPlayers.get(player.id)?.loan?.abilityAtStart,
+      })
+      inboxMessages.push(
+        describeLoanReport(report, {
+          player,
+          club,
+          managedClubId: snapshot.playerClubId,
+          date: nextDate,
+        }),
+      )
+      return false
+    })
   const ownReturns = returned.length
   if (ownReturns > 0) {
     inboxMessages.push({

@@ -65,6 +65,8 @@ export const FORM_MATCHES = 10
 /** Average rating of who plays in each role, which counts as neither good nor bad form. */
 const USUAL_RATING: Record<Role, number> = { defense: 6, midfield: 6.05, attack: 6.25 }
 
+export const usualRating = (player: Player): number => USUAL_RATING[ROLE[getMainPosition(player)]]
+
 const VALUE_OF_ALWAYS_PLAYING = 0.1
 const VALUE_OF_NEVER_PLAYING = -0.25
 /** Change in value for each whole point of rating above or below the usual. */
@@ -89,7 +91,7 @@ export function ratingAboveUsual(player: Player): number {
   const ratings = (player.recentMatches ?? []).filter((rating) => rating !== null)
   if (ratings.length === 0) return 0
   const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
-  return average - USUAL_RATING[ROLE[getMainPosition(player)]]
+  return average - usualRating(player)
 }
 
 /** Few matches weigh little, so the value moves gradually from the start of a career. */

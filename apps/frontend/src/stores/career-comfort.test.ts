@@ -2,10 +2,11 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Save } from '@eleven/shared-types'
+import type { Match, Save } from '@eleven/shared-types'
 import { FRIENDLY_COMPETITION_ID, createFriendly, freeWeeks } from '@eleven/simulation-engine'
 import { useActiveDb } from '@/composables/useActiveDb'
 import savesRepo from '@/db/applicationRepos/savesRepo'
+import { putMatches } from '@/services/match-storage'
 import { needsBackup, nextBackupReminder } from '@/utils/backup'
 import { useCalendarStore } from './useCalendarStore'
 import { useGuideStore } from './useGuideStore'
@@ -163,6 +164,79 @@ describe('comforts of the career', () => {
       responseText: { key: 'transfers.reasons.buyerWindowClosed' },
     })
     expect(await db.inbox_messages.get('inbox_offer_window_closing')).toBeDefined()
+  })
+
+  it('brings the report of the analyst when a player comes back from a loan', async () => {
+    const calendar = await createCareer('2025-03-01')
+    const db = useActiveDb().activeDb.value!
+    const [player] = await db.players.where('clubId').equals('flamengo').toArray()
+    const [other] = await db.players.where('clubId').equals('palmeiras').toArray()
+    const loan = {
+      loanedFromClubId: 'flamengo',
+      loanUntil: '2025-01-05',
+      wageSharePercentage: 100,
+      abilityAtStart: 50,
+    }
+    await db.players.update(player!.id, { clubId: 'palmeiras', loan })
+    const move = { playerId: player!.id, fromClubId: 'flamengo', toClubId: 'palmeiras', fee: 0 }
+    await db.transfers.put({ ...move, id: 'lent', type: 'loan', date: '2024-07-01' })
+    const setup = (ids: string[]) => ({
+      formation: '4-3-3',
+      style: 'balanced' as const,
+      instructions: [],
+      lineup: ids.map((playerId) => ({ playerId, position: 'ST' as const })),
+      substitutes: [],
+    })
+    const performance = { minutesPlayed: 90, goals: 0, yellowCards: 0, redCards: 0, injured: false }
+    // The first match is from before the loan, and he stayed out of the last one
+    const played: [date: string, starter: string][] = [
+      ['2024-06-01', player!.id],
+      ['2024-08-01', player!.id],
+      ['2024-08-08', player!.id],
+      ['2024-08-15', other!.id],
+    ]
+    await putMatches(
+      db,
+      played.map(([date, playerId]) => ({
+        id: `past_${date}`,
+        competitionId: 'past_league',
+        seasonId: '2024',
+        round: 1,
+        date,
+        homeClubId: 'palmeiras',
+        awayClubId: 'bahia',
+        status: 'simulated',
+        seed: 1,
+        result: { homeGoals: 1, awayGoals: 0 },
+        events: [
+          { minute: 9, type: 'goal', clubId: 'palmeiras', playerId, description: '' },
+        ],
+        tactics: { home: setup([playerId]), away: setup([]) },
+        stats: {},
+        playerPerformances: [{ ...performance, playerId, isHome: true, rating: 7 }],
+      })) as unknown as Match[],
+    )
+
+    await calendar.advanceWeek()
+    expect(await db.players.get(player!.id)).toMatchObject({ clubId: 'flamengo' })
+    const messages = await db.inbox_messages.toArray()
+    const message = messages.find(({ loanReport }) => loanReport)
+    expect(message?.loanReport).toMatchObject({
+      playerId: player!.id,
+      clubId: 'palmeiras',
+      startedAt: '2024-07-01',
+      clubMatches: 3,
+      appearances: 2,
+      starts: 2,
+      minutes: 180,
+      goals: 2,
+      averageRating: 7,
+      performance: 'tooFew',
+      roleThere: 'starter',
+      abilityAtStart: 50,
+    })
+    // The report takes the place of the notice of the return
+    expect(messages.some(({ text }) => text?.title.key === 'news.loanReturn.title')).toBe(false)
   })
 
   it('arranges a friendly, plays it and keeps it out of the tables', async () => {

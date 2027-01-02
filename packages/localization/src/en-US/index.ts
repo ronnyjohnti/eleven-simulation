@@ -282,6 +282,110 @@ const enUS: TranslationSchema = {
       viewCompetitions: 'View competitions',
       viewFinalTable: 'View final table',
     },
+    loanReport: {
+      performance: 'Performance',
+      roleThere: 'Role at the loan club',
+      roleHere: 'Role back in the squad',
+      startShare: 'Matches started',
+      rank: 'No. {rank} of {size} in the position',
+      rivals: 'Competes for the place with',
+      advice: "Analyst's recommendation",
+      stats: {
+        matches: 'Matches in the period',
+        starts: 'Started',
+        minutes: 'Minutes',
+        rating: 'Average rating',
+        goals: 'Goals',
+        assists: 'Assists',
+        cards: 'Yellow / red cards',
+        ability: 'Overall',
+        since: 'On loan since',
+      },
+      performances: {
+        excellent: {
+          label: 'Excellent',
+          text: 'A standout: the average rating was well above the usual for the position.',
+        },
+        good: {
+          label: 'Good',
+          text: 'Performed above the usual for the position.',
+        },
+        regular: {
+          label: 'Average',
+          text: 'Performed as expected from someone in the position.',
+        },
+        poor: {
+          label: 'Below expectations',
+          text: 'The average rating was below the usual for the position.',
+        },
+        tooFew: {
+          label: 'Few matches',
+          text: 'Played too little for a reliable assessment.',
+        },
+        unused: {
+          label: 'Did not play',
+          text: 'Never took the field in official matches, so there is no performance to assess.',
+        },
+      },
+      rolesThere: {
+        undisputed: {
+          label: 'Undisputed starter',
+          text: 'Started almost every match of the club.',
+        },
+        starter: {
+          label: 'Starter',
+          text: 'Started most of the matches of the club.',
+        },
+        rotation: {
+          label: 'Rotation',
+          text: 'Took part often, but without a fixed place in the team.',
+        },
+        backup: {
+          label: 'Backup',
+          text: 'Had few chances during the loan.',
+        },
+        unused: {
+          label: 'Unused',
+          text: 'The club did not use the player in any official match.',
+        },
+        noMatches: {
+          label: 'No matches in the period',
+          text: 'The club had no official matches during the loan.',
+        },
+      },
+      rolesHere: {
+        key: {
+          label: 'Key player',
+          text: 'Returns as one of the best players in the squad.',
+          advice: 'Put the player in the starting eleven and look after the contract.',
+        },
+        starter: {
+          label: 'Starter',
+          text: 'Returns among the best in the squad for the position.',
+          advice: 'Hand over the starting place.',
+        },
+        contender: {
+          label: 'Fighting for a place',
+          text: 'Very close to the level of the current starters.',
+          advice: 'Rotate the position and let performances decide.',
+        },
+        prospect: {
+          label: 'Prospect',
+          text: 'Still below the starters, but may overtake them.',
+          advice: 'The player needs matches: if there is no room here, arrange another loan.',
+        },
+        backup: {
+          label: 'Backup',
+          text: 'A bench option for the position.',
+          advice: 'Keep the player as a backup, or listen to offers if you want to renew the position.',
+        },
+        surplus: {
+          label: 'No room',
+          text: 'There are enough better players in the position.',
+          advice: 'List the player for sale or look for another loan.',
+        },
+      },
+    },
     facts: {
       matchesOut: 'Matches out',
       fee: 'Fee',
@@ -3081,6 +3185,10 @@ const enUS: TranslationSchema = {
         label: '"If you are not happy, we will consider offers."',
         response: '{player} was told they may be sold if offers arrive.',
       },
+    },
+    loanReport: {
+      title: "Analyst's report: {player}",
+      subtitle: 'End of the loan at {club}',
     },
     loanReturn: {
       title: 'Loan return',

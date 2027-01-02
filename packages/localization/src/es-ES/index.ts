@@ -282,6 +282,110 @@ const esES: TranslationSchema = {
       viewCompetitions: 'Ver competiciones',
       viewFinalTable: 'Ver clasificación final',
     },
+    loanReport: {
+      performance: 'Rendimiento',
+      roleThere: 'Papel en el club de la cesión',
+      roleHere: 'Papel de vuelta en la plantilla',
+      startShare: 'Partidos como titular',
+      rank: '{rank}.º de {size} en la posición',
+      rivals: 'Compite por el puesto con',
+      advice: 'Recomendación del analista',
+      stats: {
+        matches: 'Partidos en el período',
+        starts: 'Como titular',
+        minutes: 'Minutos',
+        rating: 'Nota media',
+        goals: 'Goles',
+        assists: 'Asistencias',
+        cards: 'Amarillas / rojas',
+        ability: 'General',
+        since: 'Cedido desde',
+      },
+      performances: {
+        excellent: {
+          label: 'Excelente',
+          text: 'Fue uno de los destacados: la nota media quedó muy por encima de lo normal en la posición.',
+        },
+        good: {
+          label: 'Bueno',
+          text: 'Rindió por encima de lo normal en la posición.',
+        },
+        regular: {
+          label: 'Regular',
+          text: 'Rindió lo que se espera de quien juega en la posición.',
+        },
+        poor: {
+          label: 'Por debajo de lo esperado',
+          text: 'La nota media quedó por debajo de lo normal en la posición.',
+        },
+        tooFew: {
+          label: 'Pocos partidos',
+          text: 'Jugó demasiado poco para una evaluación fiable.',
+        },
+        unused: {
+          label: 'No jugó',
+          text: 'No pisó el campo en partidos oficiales, así que no hay rendimiento que evaluar.',
+        },
+      },
+      rolesThere: {
+        undisputed: {
+          label: 'Titular indiscutible',
+          text: 'Empezó casi todos los partidos del club.',
+        },
+        starter: {
+          label: 'Titular',
+          text: 'Empezó la mayoría de los partidos del club.',
+        },
+        rotation: {
+          label: 'Rotación',
+          text: 'Participó con frecuencia, pero sin un puesto fijo.',
+        },
+        backup: {
+          label: 'Suplente',
+          text: 'Tuvo pocas oportunidades durante la cesión.',
+        },
+        unused: {
+          label: 'No utilizado',
+          text: 'El club no lo usó en ningún partido oficial.',
+        },
+        noMatches: {
+          label: 'Sin partidos en el período',
+          text: 'El club no tuvo partidos oficiales durante la cesión.',
+        },
+      },
+      rolesHere: {
+        key: {
+          label: 'Pieza clave',
+          text: 'Vuelve como uno de los mejores jugadores de la plantilla.',
+          advice: 'Ponlo en el once titular y cuida su contrato.',
+        },
+        starter: {
+          label: 'Titular',
+          text: 'Vuelve entre los mejores de la plantilla en la posición.',
+          advice: 'Dale el puesto de titular.',
+        },
+        contender: {
+          label: 'Pelea por el puesto',
+          text: 'Está muy cerca del nivel de los titulares actuales.',
+          advice: 'Rota la posición y deja que el rendimiento decida.',
+        },
+        prospect: {
+          label: 'Promesa',
+          text: 'Aún está por debajo de los titulares, pero puede superarlos.',
+          advice: 'Necesita jugar: si no hay sitio aquí, cédelo de nuevo.',
+        },
+        backup: {
+          label: 'Suplente',
+          text: 'Sirve como opción en el banquillo para la posición.',
+          advice: 'Mantenlo como suplente, o escucha ofertas si quieres renovar la posición.',
+        },
+        surplus: {
+          label: 'Sin sitio',
+          text: 'Hay suficientes jugadores mejores en la posición.',
+          advice: 'Ponlo a la venta o busca otra cesión.',
+        },
+      },
+    },
     facts: {
       matchesOut: 'Partidos de baja',
       fee: 'Importe',
@@ -3086,6 +3190,10 @@ const esES: TranslationSchema = {
         label: '"Si no estás contento, estudiaremos ofertas."',
         response: '{player} fue avisado de que podría ser traspasado si llegan ofertas.',
       },
+    },
+    loanReport: {
+      title: 'Informe del analista: {player}',
+      subtitle: 'Fin de la cesión en {club}',
     },
     loanReturn: {
       title: 'Regreso de cesión',
