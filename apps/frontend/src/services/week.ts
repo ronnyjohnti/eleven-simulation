@@ -14,6 +14,7 @@ import {
   pressTopicOf,
   reviewManagerWeek,
   scheduledClubMatchesBefore,
+  transferWindowOfClubs,
   type WeekSnapshot,
 } from '@eleven/simulation-engine'
 import type { Competition, ManagerStatus, Match, Save, SeasonSnapshot } from '@eleven/shared-types'
@@ -143,9 +144,20 @@ async function playWeek(
 ): Promise<WeekOutcome> {
   const { trainingPlan } = world
   const nextDate = advanceDateByDaysUtc(save.currentDate, 7)
+  const clubs = new Map(world.clubs.map((club) => [club.id, club]))
+  const [windowToday, windowAfter] = [save.currentDate, nextDate].map((date) =>
+    transferWindowOfClubs(world.competitions, date),
+  )
   const offersToAnswer = offersForClub(world.offers, world.players, save.playerClubId).filter(
-    ({ responseDeadline }) =>
-      responseDeadline && compareCareerDates(nextDate, responseDeadline) > 0,
+    ({ responseDeadline, fromClubId }) => {
+      const buyer = clubs.get(fromClubId)
+      // Who can no longer register the player has nothing to wait for: the week withdraws the offer
+      if (buyer && !windowToday!(buyer).isOpen) return false
+      return (
+        (responseDeadline && compareCareerDates(nextDate, responseDeadline) > 0) ||
+        (buyer && !windowAfter!(buyer).isOpen)
+      )
+    },
   )
   if (offersToAnswer.length > 0) return { offersToAnswer: offersToAnswer.map(({ id }) => id) }
   const review = reviewManagerWeek({

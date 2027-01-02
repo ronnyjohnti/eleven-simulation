@@ -67,6 +67,7 @@ const ptBR = {
     notifications: 'Caixa de entrada',
     advance: 'Avançar',
     simulating: 'Simulando...',
+    moreOptions: 'Mais opções',
     simulateWeek: 'Simular semana',
     returnToMatch: 'Voltar ao jogo',
     matchInProgress: 'Partida em andamento',
@@ -1538,6 +1539,7 @@ const ptBR = {
     reasons: {
       retired: 'O jogador encerrou a carreira',
       contractEnded: 'O contrato do jogador terminou',
+      buyerWindowClosed: 'A janela de transferências do comprador fechou',
       playerUnavailable: 'O jogador não está mais no clube que recebeu a proposta',
       expired:
         'Proposta cancelada: o clube comprador perdeu a paciência devido à demora na resposta.',
@@ -3159,6 +3161,11 @@ const ptBR = {
       subtitle: '{from} → {to} • {fee}',
       profit: 'A venda deu lucro, e a sua mais-valia rendeu {value}. O pagamento segue as datas da venda.',
       noProfit: 'A venda não deu lucro sobre o valor que você recebeu, então não há mais-valia a receber.',
+    },
+    offerWindowClosed: {
+      title: 'Proposta retirada: {player}',
+      subtitle: 'A janela de transferências do {club} fechou.',
+      body: 'O {club} não pode mais registrar jogadores nesta janela, e a proposta foi retirada.',
     },
     offerExpired: {
       title: 'Proposta Expirada',

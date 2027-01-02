@@ -76,7 +76,6 @@
         v-if="nextOpponentShort"
         :to="{ name: 'calendar' }"
         class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/15 hover:border-secondary/35 transition-colors"
-        :class="{ 'xl:hidden 2xl:flex': canPlayAtOnce }"
       >
         <span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse" />
         <span class="font-label-xs text-[11px] text-on-surface-variant">
@@ -127,69 +126,66 @@
         </span>
       </button>
 
-      <button
-        v-if="canPlayAtOnce && !isMatchRoute"
-        type="button"
-        class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-surface-container-high border border-outline-variant/20 text-on-surface text-xs font-semibold hover:bg-surface-container-highest transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-        :disabled="advancing"
-        :title="t('match.instantResultHint')"
-        :aria-label="t('match.instantResult')"
-        @click="$emit('instant-result')"
-      >
-        <span class="material-symbols-outlined text-[18px]">bolt</span>
-        <span class="hidden xl:inline">{{ t('match.instantResult') }}</span>
-      </button>
-
       <!-- Primary Advance Action -->
-      <button
-        type="button"
-        :disabled="isMatchRoute ? liveMatch.isPreparing || isPressPending : advancing"
-        class="glow-action-btn flex items-center gap-2 px-4 lg:px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline-sm text-xs lg:text-sm font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-        :class="{ 'opacity-60 ring-2 ring-tertiary-container/50': isMatchRoute && isPressPending }"
-        @click="$emit('advance')"
-      >
-        <span class="material-symbols-outlined text-[18px] material-symbols-filled">
-          {{
-            isMatchRoute
-              ? isMatchOver
-                ? 'check_circle'
-                : 'fast_forward'
-              : advancing
-                ? 'hourglass_top'
-                  : 'play_arrow'
-          }}
-        </span>
-        <div class="flex flex-col items-start leading-none">
-          <span class="text-[11px] lg:text-xs font-bold uppercase tracking-wider">
+      <div class="flex items-stretch">
+        <button
+          type="button"
+          :disabled="isMatchRoute ? liveMatch.isPreparing || isPressPending : advancing"
+          class="glow-action-btn flex items-center gap-2 px-4 lg:px-5 py-2 bg-gradient-to-r from-primary to-primary-container text-on-primary font-headline-sm text-xs lg:text-sm font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          :class="[
+            isSplit ? 'rounded-l-xl' : 'rounded-xl',
+            { 'opacity-60 ring-2 ring-tertiary-container/50': isMatchRoute && isPressPending },
+          ]"
+          @click="$emit('advance')"
+        >
+          <span class="material-symbols-outlined text-[18px] material-symbols-filled">
             {{
               isMatchRoute
                 ? isMatchOver
-                  ? t('topHeader.finishMatch')
-                  : t('topHeader.skipToEnd')
+                  ? 'check_circle'
+                  : 'fast_forward'
                 : advancing
-                  ? t('topHeader.simulating')
+                  ? 'hourglass_top'
+                    : 'play_arrow'
+            }}
+          </span>
+          <div class="flex flex-col items-start leading-none">
+            <span class="text-[11px] lg:text-xs font-bold uppercase tracking-wider">
+              {{
+                isMatchRoute
+                  ? isMatchOver
+                    ? t('topHeader.finishMatch')
+                    : t('topHeader.skipToEnd')
+                  : advancing
+                    ? t('topHeader.simulating')
+                    : hasLiveMatch
+                      ? t('topHeader.returnToMatch')
+                        : t('topHeader.advance')
+              }}
+            </span>
+            <span class="hidden sm:block text-[9px] font-medium opacity-80 mt-0.5">
+              {{
+                isMatchRoute
+                  ? isMatchOver
+                    ? isPressPending
+                      ? t('topHeader.pressRequired')
+                      : t('topHeader.continue')
+                    : t('topHeader.advanceMatch')
                   : hasLiveMatch
-                    ? t('topHeader.returnToMatch')
-                      : t('topHeader.advance')
-            }}
-          </span>
-          <span class="hidden sm:block text-[9px] font-medium opacity-80 mt-0.5">
-            {{
-              isMatchRoute
-                ? isMatchOver
-                  ? isPressPending
-                    ? t('topHeader.pressRequired')
-                    : t('topHeader.continue')
-                  : t('topHeader.advanceMatch')
-                : hasLiveMatch
-                  ? t('topHeader.matchInProgress')
-                  : hasPendingMatch
-                    ? t('topHeader.nextWeekMatch')
-                    : t('topHeader.simulateWeek')
-            }}
-          </span>
-        </div>
-      </button>
+                    ? t('topHeader.matchInProgress')
+                    : hasPendingMatch
+                      ? t('topHeader.nextWeekMatch')
+                      : t('topHeader.simulateWeek')
+              }}
+            </span>
+          </div>
+        </button>
+        <AdvanceMenu
+          v-if="isSplit"
+          :disabled="advancing"
+          @instant-result="$emit('instant-result')"
+        />
+      </div>
     </div>
   </header>
 </template>
@@ -201,6 +197,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club } from '@eleven/shared-types'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useTransferBudget } from '@/composables/useTransferBudget'
+import AdvanceMenu from '@/components/app/AdvanceMenu.vue'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import { formatMoney } from '@/utils/money'
 
@@ -244,6 +241,8 @@ const { currentYear: transferBudget } = useTransferBudget()
 const route = useRoute()
 const liveMatch = useLiveMatchStore()
 const isMatchRoute = computed(() => route.name === 'match')
+/** There is more than one way to play the match of this week. */
+const isSplit = computed(() => Boolean(props.canPlayAtOnce) && !isMatchRoute.value)
 /** A match already in the save, only being looked at: nothing to skip and nobody to answer. */
 const isPastMatch = computed(
   () =>

@@ -452,6 +452,7 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   // 6. Scheduled Offers & Expirations
+  const windowOf = transferWindowOfClubs(snapshot.competitions, nextDate)
   const transferOffersToPut: TransferOffer[] = []
   for (const offer of snapshot.transferOffers) {
     const isOpen = offer.status === 'pending' || offer.status === 'countered'
@@ -476,6 +477,36 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
         ...offer,
         status: 'rejected',
         responseText: localized('transfers.reasons.playerUnavailable'),
+      })
+      continue
+    }
+    const buyingClub = currentClubsById.get(offer.fromClubId)
+    if (
+      isOpen &&
+      offer.toClubId === snapshot.playerClubId &&
+      buyingClub &&
+      negotiated?.clubId !== buyingClub.id &&
+      !windowOf(buyingClub).isOpen
+    ) {
+      transferOffersToPut.push({
+        ...offer,
+        status: 'rejected',
+        responseText: localized('transfers.reasons.buyerWindowClosed'),
+      })
+      inboxMessages.push({
+        id: `inbox_offer_expired_${offer.id}`,
+        clubId: offer.toClubId,
+        date: nextDate,
+        category: 'transfer',
+        text: {
+          title: localized('news.offerWindowClosed.title', {
+            player: playerRef(negotiated ?? { id: offer.playerId, name: offer.playerId }),
+          }),
+          subtitle: localized('news.offerWindowClosed.subtitle', { club: clubRef(buyingClub) }),
+          body: localized('news.offerWindowClosed.body', { club: clubRef(buyingClub) }),
+        },
+        read: false,
+        actionRoute: '/game/transfers',
       })
       continue
     }
@@ -568,7 +599,6 @@ export function planWeek(snapshot: WeekSnapshot): WeekPatch {
   }
 
   // 7. AI Generated Transfer Offers
-  const windowOf = transferWindowOfClubs(snapshot.competitions, nextDate)
   const canRegister = (club: Club) => windowOf(club).isOpen
   const existingOfferIds = new Set(snapshot.transferOffers.map((o) => o.id))
   for (const o of transferOffersToPut) existingOfferIds.add(o.id)

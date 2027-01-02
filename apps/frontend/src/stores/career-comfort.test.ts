@@ -125,6 +125,46 @@ describe('comforts of the career', () => {
     expect(calendar.currentDate.slice(0, 10)).toBe('2025-01-15')
   })
 
+  it('only waits for an offer while the buyer can still register the player', async () => {
+    const calendar = await createCareer('2025-04-20')
+    const db = useActiveDb().activeDb.value!
+    const [player] = await db.players.where('clubId').equals('flamengo').toArray()
+    const offer = {
+      playerId: player!.id,
+      fromClubId: 'palmeiras',
+      toClubId: 'flamengo',
+      type: 'permanent' as const,
+      fee: 1_000_000,
+      salary: 10_000,
+      contractYears: 3,
+      status: 'pending' as const,
+      date: '2025-02-20',
+      responseDeadline: '2025-03-30',
+    }
+    const goTo = async (currentDate: string) => {
+      await savesRepo.update(saveId, { currentDate })
+      useSaveStore().updateCurrentSaveDate(currentDate)
+    }
+    // The window closes on 5 March, before the deadline: this is the last chance
+    await goTo('2025-03-02T00:00:00.000Z')
+    await db.transfer_offers.put({ ...offer, id: 'closing' })
+    await calendar.advanceWeek()
+    expect(calendar.offersToAnswer).toEqual(['closing'])
+    expect(calendar.currentDate.slice(0, 10)).toBe('2025-03-02')
+
+    // With the window closed it cannot be accepted, so the time passes and the offer leaves
+    await goTo('2025-03-07T00:00:00.000Z')
+    await db.transfer_offers.put({ ...offer, id: 'closing', responseDeadline: '2025-03-08' })
+    await calendar.advanceWeek()
+    expect(calendar.offersToAnswer).toEqual([])
+    expect(calendar.currentDate.slice(0, 10)).toBe('2025-03-14')
+    expect(await db.transfer_offers.get('closing')).toMatchObject({
+      status: 'rejected',
+      responseText: { key: 'transfers.reasons.buyerWindowClosed' },
+    })
+    expect(await db.inbox_messages.get('inbox_offer_expired_closing')).toBeDefined()
+  })
+
   it('arranges a friendly, plays it and keeps it out of the tables', async () => {
     const calendar = await createCareer('2025-01-20')
     const db = useActiveDb().activeDb.value!

@@ -64,6 +64,7 @@ const enUS: TranslationSchema = {
     notifications: 'Notifications',
     advance: 'Advance',
     simulating: 'Simulating...',
+    moreOptions: 'More options',
     simulateWeek: 'Simulate week',
     returnToMatch: 'Return to match',
     matchInProgress: 'Match in progress',
@@ -1509,6 +1510,7 @@ const enUS: TranslationSchema = {
     reasons: {
       retired: 'The player has retired',
       contractEnded: 'The contract of the player ended',
+      buyerWindowClosed: "The buyer's transfer window closed",
       playerUnavailable: 'The player is no longer at the club that received the offer',
       expired: 'Offer withdrawn: the buying club ran out of patience waiting for an answer.',
       counterAccepted: '{club} accepted your counter-offer of {fee}!',
@@ -3111,6 +3113,11 @@ const enUS: TranslationSchema = {
       subtitle: '{from} → {to} • {fee}',
       profit: 'The sale made a profit, and your sell-on clause earned {value}. It is paid on the same dates as the sale.',
       noProfit: 'The sale made no profit over what you received, so there is no sell-on to collect.',
+    },
+    offerWindowClosed: {
+      title: 'Offer withdrawn: {player}',
+      subtitle: 'The transfer window of {club} closed.',
+      body: '{club} can no longer register players in this window, so the offer was withdrawn.',
     },
     offerExpired: {
       title: 'Offer Expired',

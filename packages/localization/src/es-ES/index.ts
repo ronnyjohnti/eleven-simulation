@@ -63,6 +63,7 @@ const esES: TranslationSchema = {
     notifications: 'Bandeja de entrada',
     advance: 'Avanzar',
     simulating: 'Simulando...',
+    moreOptions: 'Más opciones',
     simulateWeek: 'Simular semana',
     returnToMatch: 'Volver al partido',
     matchInProgress: 'Partido en curso',
@@ -1509,6 +1510,7 @@ const esES: TranslationSchema = {
     reasons: {
       retired: 'El jugador se ha retirado',
       contractEnded: 'El contrato del jugador terminó',
+      buyerWindowClosed: 'El mercado de fichajes del comprador cerró',
       playerUnavailable: 'El jugador ya no está en el club que recibió la oferta',
       expired:
         'Oferta cancelada: el club comprador perdió la paciencia por la demora en responder.',
@@ -3116,6 +3118,11 @@ const esES: TranslationSchema = {
       subtitle: '{from} → {to} • {fee}',
       profit: 'La venta dio beneficio y tu plusvalía rindió {value}. Se paga en las mismas fechas de la venta.',
       noProfit: 'La venta no dio beneficio sobre lo que recibiste, así que no hay plusvalía que cobrar.',
+    },
+    offerWindowClosed: {
+      title: 'Oferta retirada: {player}',
+      subtitle: 'El mercado de fichajes de {club} cerró.',
+      body: '{club} ya no puede inscribir jugadores en este mercado, y la oferta fue retirada.',
     },
     offerExpired: {
       title: 'Oferta caducada',
