@@ -133,7 +133,7 @@ describe('report of a loan that ended', () => {
     const performance = (count: number, rating: number) =>
       reportOf(spellOf(days(count, { rating })), him).performance
     expect(performance(20, 6.8)).toBe('excellent')
-    expect(performance(20, 6.4)).toBe('good')
+    expect(performance(20, 6.45)).toBe('good')
     expect(performance(20, 6.2)).toBe('regular')
     expect(performance(20, 5.8)).toBe('poor')
     expect(performance(3, 8)).toBe('tooFew')

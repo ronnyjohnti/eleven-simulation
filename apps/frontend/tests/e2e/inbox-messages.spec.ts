@@ -71,6 +71,15 @@ async function receiveMessages(page: Page) {
           yellowCards: 6,
           redCards: 1,
           averageRating: 6.5234,
+          defending: {
+            tackles: 61,
+            interceptions: 1,
+            clearances: 88,
+            blocks: 0,
+            saves: 0,
+            duels: 320,
+            duelsWon: 190,
+          },
           performance: 'excellent',
           roleThere: 'undisputed',
           roleHere: 'contender',
@@ -136,6 +145,7 @@ const open = async (page: Page, kind: string) => {
 test('inbox: messages link to who they name, and each button opens what it says', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await createSave(page)
   await receiveMessages(page)
   await page.goto('/#/game/squad')
@@ -180,6 +190,9 @@ test('inbox: messages link to who they name, and each button opens what it says'
   await open(page, 'loanReport')
   await expect(message).toContainText('Titular absoluto')
   await expect(message).toContainText('34/40')
+  await expect(message).toContainText(
+    '61 desarmes • 1 interceptação • 88 cortes • 190 de 320 duelos ganhos',
+  )
   await expect(message).toContainText('70 → 74')
   await expect(message).toContainText('3º de 5 na função')
   await expect(message).toContainText('Recomendação do analista')

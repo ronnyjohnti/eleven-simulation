@@ -16,13 +16,18 @@
             class="flex items-center gap-2 py-1 text-xs text-on-surface"
           >
             <PositionBadge class="w-10 shrink-0" :position="row.position" size="xs" />
-            <RouterLink
-              :to="{ name: 'player', params: { id: row.id } }"
-              class="truncate flex-1 hover:text-primary hover:underline"
-              @click="$emit('leave')"
-            >
-              {{ nameOf(row.id) }}
-            </RouterLink>
+            <span class="flex flex-col flex-1 min-w-0">
+              <RouterLink
+                :to="{ name: 'player', params: { id: row.id } }"
+                class="truncate hover:text-primary hover:underline"
+                @click="$emit('leave')"
+              >
+                {{ nameOf(row.id) }}
+              </RouterLink>
+              <span v-if="row.defending" class="text-[11px] leading-tight text-on-surface-variant">
+                {{ row.defending }}
+              </span>
+            </span>
             <RatingBadge :rating="row.rating" />
           </li>
         </ul>
@@ -35,7 +40,7 @@
               class="flex items-center gap-2 py-1 text-xs text-on-surface"
             >
               <span class="w-10 shrink-0 font-data-mono text-on-surface-variant">{{ row.minute }}'</span>
-              <span class="truncate flex-1">
+              <span class="flex-1 min-w-0">
                 <RouterLink
                   :to="{ name: 'player', params: { id: row.id } }"
                   class="hover:text-primary hover:underline"
@@ -45,6 +50,12 @@
                 </RouterLink>
                 <span v-if="row.replaced" class="text-on-surface-variant">
                   {{ t('calendar.changedFor', { name: nameOf(row.replaced) }) }}
+                </span>
+                <span
+                  v-if="row.defending"
+                  class="block text-[11px] leading-tight text-on-surface-variant"
+                >
+                  {{ row.defending }}
                 </span>
               </span>
               <RatingBadge :rating="row.rating" />
@@ -63,6 +74,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club, DetailedMatch } from '@eleven/shared-types'
 import PositionBadge from '@/components/app/PositionBadge.vue'
 import RatingBadge from '@/components/app/RatingBadge.vue'
+import { defendingText } from '@/utils/defending'
 
 const props = defineProps<{
   match: DetailedMatch
@@ -74,9 +86,13 @@ defineEmits<{ leave: [] }>()
 const { t } = useI18n()
 
 const nameOf = (id: string) => props.playerNames[id] ?? '—'
-const ratings = computed(
-  () => new Map((props.match.playerPerformances ?? []).map((item) => [item.playerId, item.rating])),
+const performances = computed(
+  () => new Map((props.match.playerPerformances ?? []).map((item) => [item.playerId, item])),
 )
+const numbersOf = (id: string) => {
+  const performance = performances.value.get(id)
+  return { rating: performance?.rating ?? null, defending: defendingText(performance?.defending) }
+}
 
 const sides = computed(() =>
   (['home', 'away'] as const).map((key) => {
@@ -87,7 +103,7 @@ const sides = computed(() =>
       formation,
       name: props.clubs[clubId]?.name ?? clubId,
       starters: lineup.flatMap(({ playerId, position }) =>
-        playerId ? [{ id: playerId, position, rating: ratings.value.get(playerId) ?? null }] : [],
+        playerId ? [{ id: playerId, position, ...numbersOf(playerId) }] : [],
       ),
       bench: props.match.events.flatMap((event) =>
         event.type === 'substitution' && event.clubId === clubId && event.playerId
@@ -96,7 +112,7 @@ const sides = computed(() =>
                 id: event.playerId,
                 minute: event.minute,
                 replaced: event.relatedPlayerId,
-                rating: ratings.value.get(event.playerId) ?? null,
+                ...numbersOf(event.playerId),
               },
             ]
           : [],

@@ -283,6 +283,7 @@ const esES: TranslationSchema = {
       viewFinalTable: 'Ver clasificación final',
     },
     loanReport: {
+      defending: 'Acciones defensivas',
       performance: 'Rendimiento',
       roleThere: 'Papel en el club de la cesión',
       roleHere: 'Papel de vuelta en la plantilla',
@@ -1245,6 +1246,14 @@ const esES: TranslationSchema = {
       possessionControl: 'Controlas la posesión del balón.',
       defensiveLineExposed: 'Tu línea defensiva está expuesta.',
       counterAttackThreat: 'El rival es peligroso al contragolpe.',
+    },
+    defending: {
+      saves: '{count} parada | {count} paradas',
+      tackles: '{count} entrada | {count} entradas',
+      interceptions: '{count} intercepción | {count} intercepciones',
+      clearances: '{count} despeje | {count} despejes',
+      blocks: '{count} bloqueo | {count} bloqueos',
+      duels: '{won} de {total} duelos ganados',
     },
     statLabels: {
       passes: 'Pases',

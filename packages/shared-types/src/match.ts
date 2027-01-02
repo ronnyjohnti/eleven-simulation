@@ -52,6 +52,18 @@ export interface MatchSimulationSnapshot {
   awayGoals: number
   homePossessionTotal: number
   playerMinutes: Record<string, number>
+  defending?: Record<string, DefensiveActions> // Ausente em partidas começadas em versões antigas
+}
+
+/** O que o jogador fez para tirar a bola do adversário ou defender o gol. */
+export interface DefensiveActions {
+  tackles: number
+  interceptions: number
+  clearances: number
+  blocks: number
+  saves: number
+  duels: number
+  duelsWon: number
 }
 
 export interface PlayerMatchPerformance {
@@ -64,6 +76,7 @@ export interface PlayerMatchPerformance {
   redCards: number
   injured: boolean
   fitness?: number // Ausente em partidas lidas do relatório salvo
+  defending?: DefensiveActions // Ausente em partidas antigas
   rating?: number // Nota ao fim do jogo; ausente em partidas antigas
 }
 
@@ -142,6 +155,7 @@ export interface MatchReportSide {
   formation: string
   lineup: [playerId: string, position: string, slot: number | null, rating: number | null][] // Titulares
   bench: [playerId: string, rating: number | null][] // Quem entrou durante o jogo
+  defending?: string // Ações defensivas de cada um, na ordem de `lineup` e `bench`; ausente em partidas antigas
 }
 
 export type MatchReportEvent = [

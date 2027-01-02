@@ -16,6 +16,10 @@
           <dd class="font-data-mono text-lg font-bold text-on-surface">{{ stat.value }}</dd>
         </div>
       </dl>
+      <p v-if="defending" class="text-sm text-on-surface-variant">
+        <strong class="text-on-surface">{{ t('inbox.loanReport.defending') }}:</strong>
+        {{ defending }}
+      </p>
     </section>
 
     <div class="grid md:grid-cols-2 gap-4">
@@ -89,6 +93,7 @@ import { useI18n } from 'vue-i18n'
 import type { Club, LoanPerformance, LoanReport, LocalizedEntity } from '@eleven/shared-types'
 import ClubCrest from '@/components/app/ClubCrest.vue'
 import MeterBar from '@/components/app/MeterBar.vue'
+import { defendingText } from '@/utils/defending'
 import { formatGameDate } from '@/utils/gameText'
 import { TONE_CLASSES, entityRoute, type InboxTone } from '@/utils/inboxMessages'
 import InboxSubjects from './InboxSubjects.vue'
@@ -118,6 +123,7 @@ const performanceClass = computed(() => TONE_CLASSES[TONES[props.report.performa
 const startShare = computed(() =>
   Math.round((props.report.starts / Math.max(1, props.report.clubMatches)) * 100),
 )
+const defending = computed(() => defendingText(props.report.defending))
 const stats = computed(() => {
   const { report } = props
   const label = (name: string) => t(`inbox.loanReport.stats.${name}`)

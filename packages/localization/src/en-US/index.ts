@@ -283,6 +283,7 @@ const enUS: TranslationSchema = {
       viewFinalTable: 'View final table',
     },
     loanReport: {
+      defending: 'Defensive actions',
       performance: 'Performance',
       roleThere: 'Role at the loan club',
       roleHere: 'Role back in the squad',
@@ -1245,6 +1246,14 @@ const enUS: TranslationSchema = {
       possessionControl: 'You are controlling possession.',
       defensiveLineExposed: 'Your defensive line is exposed.',
       counterAttackThreat: 'The opposition is dangerous on the counter.',
+    },
+    defending: {
+      saves: '{count} save | {count} saves',
+      tackles: '{count} tackle | {count} tackles',
+      interceptions: '{count} interception | {count} interceptions',
+      clearances: '{count} clearance | {count} clearances',
+      blocks: '{count} block | {count} blocks',
+      duels: '{won} of {total} duels won',
     },
     statLabels: {
       passes: 'Passes',

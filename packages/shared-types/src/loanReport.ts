@@ -1,3 +1,4 @@
+import type { DefensiveActions } from './match'
 import type { LocalizedEntity } from './text'
 
 /** O que o jogador fez pelo clube que o pegou emprestado. */
@@ -14,6 +15,7 @@ export interface LoanSpell {
   yellowCards: number
   redCards: number
   averageRating: number | null // null = não jogou
+  defending?: DefensiveActions // Só dos jogos que têm esse registro
 }
 
 export type LoanPerformance = 'excellent' | 'good' | 'regular' | 'poor' | 'tooFew' | 'unused'

@@ -1,4 +1,5 @@
 import type {
+  DefensiveActions,
   DetailedMatch,
   Match,
   MatchEvent,
@@ -45,6 +46,29 @@ const REPORT_STATS: (keyof MatchStats)[] = [
   'awayPassesCompleted',
 ]
 
+/** The order is part of the saved format: add new ones at the end. */
+const REPORT_ACTIONS: (keyof DefensiveActions)[] = [
+  'tackles',
+  'interceptions',
+  'clearances',
+  'blocks',
+  'saves',
+  'duels',
+  'duelsWon',
+]
+/** Each count takes one character, as there are hundreds of thousands of them in a save. */
+const COUNT_BASE = 36
+
+const packActions = (actions: DefensiveActions | undefined): string =>
+  REPORT_ACTIONS.map((key) => Math.min(COUNT_BASE - 1, actions?.[key] ?? 0).toString(COUNT_BASE)).join('')
+
+function unpackActions(packed: string, index: number): DefensiveActions {
+  const counts = packed.slice(index * REPORT_ACTIONS.length, (index + 1) * REPORT_ACTIONS.length)
+  return Object.fromEntries(
+    REPORT_ACTIONS.map((key, place) => [key, parseInt(counts[place] ?? '0', COUNT_BASE)]),
+  ) as unknown as DefensiveActions
+}
+
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
 /** The match without what happened on the pitch, light enough to be read every week. */
@@ -90,19 +114,26 @@ export function createMatchReport(match: Match): MatchReport | undefined {
       rating === undefined ? null : round(rating, 1),
     ]),
   )
+  const actions = new Map(playerPerformances.map((item) => [item.playerId, item.defending]))
   const side = (setup: TacticalSetup, isHome: boolean): MatchReportSide => {
     const own = events.filter(({ clubId }) => (clubId === homeClubId) === isHome)
-    return {
-      formation: setup.formation,
-      lineup: startersOf(setup.lineup, own).map(({ id, position, slot }) => [
+    const lineup = startersOf(setup.lineup, own).map(
+      ({ id, position, slot }): MatchReportSide['lineup'][number] => [
         id,
         position,
         slot,
         ratings.get(id) ?? null,
-      ]),
-      bench: own.flatMap(({ type, playerId }) =>
-        type === 'substitution' && playerId ? [[playerId, ratings.get(playerId) ?? null]] : [],
-      ),
+      ],
+    )
+    const bench = own.flatMap(({ type, playerId }): MatchReportSide['bench'] =>
+      type === 'substitution' && playerId ? [[playerId, ratings.get(playerId) ?? null]] : [],
+    )
+    const played = [...lineup, ...bench].map(([id]) => actions.get(id))
+    return {
+      formation: setup.formation,
+      lineup,
+      bench,
+      ...(played.some(Boolean) ? { defending: played.map(packActions).join('') } : {}),
     }
   }
   return {
@@ -134,7 +165,7 @@ const emptySetup = (): TacticalSetup => ({
 })
 
 function performancesOf(
-  { lineup, bench }: MatchReportSide,
+  { lineup, bench, defending }: MatchReportSide,
   isHome: boolean,
   events: MatchEvent[],
   lastMinute: number,
@@ -143,7 +174,7 @@ function performancesOf(
     ...lineup.map(([id, , , rating]) => ({ id, rating })),
     ...bench.map(([id, rating]) => ({ id, rating })),
   ]
-  return played.map(({ id, rating }) => {
+  return played.map(({ id, rating }, index) => {
     const own = events.filter(({ playerId }) => playerId === id)
     const count = (type: MatchEvent['type']) => own.filter((event) => event.type === type).length
     const came = own.find(({ type }) => type === 'substitution')?.minute ?? 0
@@ -162,6 +193,7 @@ function performancesOf(
       yellowCards: count('yellow_card'),
       redCards: count('red_card'),
       injured: count('injury') > 0,
+      ...(defending === undefined ? {} : { defending: unpackActions(defending, index) }),
       ...(rating === null ? {} : { rating }),
     }
   })

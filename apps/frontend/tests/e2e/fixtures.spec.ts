@@ -24,6 +24,15 @@ test('calendar and competitions show the match just played, for any club', async
   // Who started is there, and leads to the record of the player in that competition
   const starters = details.locator('li').filter({ has: page.locator('a[href*="/player/"]') })
   await expect(starters.nth(21)).toBeVisible()
+  await expect(details.getByText(/\d+ desarmes? •|\d+ defesas?/).first()).toBeVisible()
+  if (process.env['SHOTS']) {
+    await starters.first().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${process.env['SHOTS']}/match-defending.png` })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await starters.nth(3).scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${process.env['SHOTS']}/match-defending-phone.png` })
+    await page.setViewportSize({ width: 1280, height: 720 })
+  }
   await starters.first().getByRole('link').click()
   await expect(page).toHaveURL(/#\/game\/player\//)
   const season = page.locator('section').filter({ hasText: 'Esta temporada' })

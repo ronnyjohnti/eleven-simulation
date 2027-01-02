@@ -25,6 +25,7 @@ import {
   type TeamChanges,
   type TeamSubState,
 } from './substitutions'
+import { DefensiveRecord, defendingBonus } from './defending'
 import { simulateMinute, type TeamMatchState } from './events'
 
 export interface TeamMatchInput {
@@ -170,6 +171,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private readonly matchStats = createInitialStats()
   private readonly playerMinutes = new Map<string, number>()
   private readonly days = new Map<string, number>()
+  /** Nothing in a match that began in a version without it, which would be judged by half. */
+  private readonly defending: DefensiveRecord | undefined
   private readonly changeMinutes: { home: number[]; away: number[] }
   private currentMinute = 0
   /** The club whose changes are all made by the manager. */
@@ -221,6 +224,9 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     )
     for (const player of [...this.homePlayersMap.values(), ...this.awayPlayersMap.values()]) {
       this.days.set(player.id, dayForm(player, seed, isBigMatch))
+    }
+    if (!snapshot || snapshot.defending) {
+      this.defending = new DefensiveRecord(seed, snapshot?.defending)
     }
     this.homeTactics = copy.tactics(snapshot?.homeTeam.tactics ?? home.tactics)
     this.awayTactics = copy.tactics(snapshot?.awayTeam.tactics ?? away.tactics)
@@ -345,6 +351,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       awayGoals: this.awayGoals,
       homePossessionTotal: this.homePossessionTotal,
       playerMinutes: Object.fromEntries(this.playerMinutes),
+      ...(this.defending ? { defending: this.defending.toJSON() } : {}),
     }
   }
 
@@ -552,6 +559,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     this.allEvents.push(...minuteResult.events)
 
     const update = minuteResult.statsUpdate
+    this.defending?.addMinute(minute, homeMatchState, awayMatchState, update)
     this.matchStats.homeShots += update.homeShots
     this.matchStats.awayShots += update.awayShots
     this.matchStats.homeShotsOnTarget += update.homeShotsOnTarget
@@ -687,9 +695,20 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       const goals = isHome
         ? { scored: this.homeGoals, conceded: this.awayGoals }
         : { scored: this.awayGoals, conceded: this.homeGoals }
+      const defending = this.defending?.of(playerId)
+      const { homePossession, awayPossession } = this.matchStats
       return {
         ...performance,
-        rating: calculateMatchRating(player, performance, goals, this.days.get(playerId), playedShare),
+        ...(defending ? { defending } : {}),
+        rating: calculateMatchRating(
+          player,
+          performance,
+          goals,
+          this.days.get(playerId),
+          playedShare,
+          defending &&
+            defendingBonus(player, defending, minutesPlayed, isHome ? awayPossession : homePossession),
+        ),
       }
     })
   }

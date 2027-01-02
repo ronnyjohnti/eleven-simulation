@@ -78,8 +78,36 @@ describe('match report', () => {
     expect(played.has('idle')).toBe(false)
     expect(played.get('a')).toMatchObject({ goals: 1, minutesPlayed: 90, rating: 7.8, isHome: true })
     expect(played.get('b')).toMatchObject({ assists: 1, minutesPlayed: 50 })
+    // Matches of older versions say nothing about how they defended
+    expect(played.get('b')).not.toHaveProperty('defending')
     expect(played.get('c')).toMatchObject({ minutesPlayed: 20 })
     expect(played.get('z')).toMatchObject({ redCards: 1, minutesPlayed: 80, isHome: false })
+  })
+
+  it('brings back the defensive actions of who started and of who came on', () => {
+    const actions = (tackles: number, duels: number) => ({
+      tackles,
+      interceptions: 1,
+      clearances: 0,
+      blocks: 2,
+      saves: 0,
+      duels,
+      duelsWon: 3,
+    })
+    const own: Record<string, ReturnType<typeof actions>> = { a: actions(4, 20), c: actions(0, 9) }
+    const played = (match.playerPerformances ?? []).map((item) =>
+      own[item.playerId] ? { ...item, defending: own[item.playerId]! } : item,
+    )
+    const report = createMatchReport({ ...match, playerPerformances: played })
+    const back = new Map(
+      withDetails(withoutDetails(match), report).playerPerformances!.map((item) => [
+        item.playerId,
+        item.defending,
+      ]),
+    )
+    expect(back.get('a')).toEqual(own['a'])
+    expect(back.get('c')).toEqual(own['c'])
+    expect(back.get('b')).toMatchObject({ tackles: 0, duels: 0 })
   })
 
   it('has no report before the match is played', () => {

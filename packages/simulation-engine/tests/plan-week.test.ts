@@ -207,6 +207,17 @@ describe('planWeek (Functional Core)', () => {
     expect(strikerAfterM1.fitness).toBe(85)
     expect(strikerAfterM1.morale).toBeGreaterThan(75)
 
+    // The history keeps the rating that the match showed
+    const [performance] = simResult1.playerPerformances
+    const [rated] = applyMatchConsequences(
+      dummyMatch1,
+      { ...simResult1, playerPerformances: [{ ...performance!, rating: 8.44 }] },
+      [striker],
+      seasonId,
+    )
+    expect(rated!.history[0]?.averageRating).toBe(8.4)
+    expect(rated!.recentMatches).toEqual([8.4])
+
     // Match 2 consequences applied to the ALREADY UPDATED player (fold)
     const dummyMatch2: DetailedMatch = {
       id: 'm2',

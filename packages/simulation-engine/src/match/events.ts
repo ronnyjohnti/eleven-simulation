@@ -56,7 +56,7 @@ function getRandomPlayer(players: Player[], rng: SeededRandom): Player | undefin
 }
 
 /** Picks a player with probability proportional to their weight. */
-function getWeightedPlayer(
+export function getWeightedPlayer(
   players: Player[],
   weightOf: (player: Player) => number,
   rng: SeededRandom,
@@ -212,7 +212,7 @@ function shoot(
   }
 }
 
-const isGoalkeeper = (player: Player) => bestPosition(player) === 'GK'
+export const isGoalkeeper = (player: Player) => bestPosition(player) === 'GK'
 
 /** Who goes up for a corner: the strong ones, and above all the centre-backs and strikers. */
 function headingWeight(player: Player): number {

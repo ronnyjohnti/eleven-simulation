@@ -10,6 +10,7 @@ import type {
 } from '@eleven/shared-types'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useSaveStore } from '@/stores/useSaveStore'
+import { defendingText } from '@/utils/defending'
 import { activeZones, hasZones } from '@/utils/matchDraft'
 import { HORIZONTAL_PITCH_SLOTS, placeOnFormation } from '@/utils/matchPitchSlots'
 import { positionRank } from '@/utils/playerPositions'
@@ -25,6 +26,8 @@ export interface MatchPlayerRow {
   name: string
   position: PositionCode
   rating: number | null
+  /** His tackles, duels and other defensive actions, in words. */
+  defending: string
   /** Physical condition; unknown in matches of the past. */
   condition: number | null
   goals: number
@@ -124,6 +127,7 @@ export function useMatchTeams({
       name: playerName(playerId),
       position: position as PositionCode,
       rating: performance && performance.minutesPlayed > 0 ? ratingOf(performance) : null,
+      defending: defendingText(performance?.defending),
       condition: performance?.fitness === undefined ? null : Math.round(performance.fitness),
       goals: count('goal'),
       yellowCards: count('yellow_card'),

@@ -294,6 +294,7 @@ const ptBR = {
       viewFinalTable: 'Ver classificação final',
     },
     loanReport: {
+      defending: 'Ações defensivas',
       performance: 'Desempenho',
       roleThere: 'Papel no clube do empréstimo',
       roleHere: 'Papel de volta ao elenco',
@@ -1270,6 +1271,14 @@ const ptBR = {
       possessionControl: 'Você controla a posse de bola.',
       defensiveLineExposed: 'Sua linha defensiva está exposta.',
       counterAttackThreat: 'O adversário é perigoso no contra-ataque.',
+    },
+    defending: {
+      saves: '{count} defesa | {count} defesas',
+      tackles: '{count} desarme | {count} desarmes',
+      interceptions: '{count} interceptação | {count} interceptações',
+      clearances: '{count} corte | {count} cortes',
+      blocks: '{count} bloqueio | {count} bloqueios',
+      duels: '{won} de {total} duelos ganhos',
     },
     statLabels: {
       passes: 'Passes',

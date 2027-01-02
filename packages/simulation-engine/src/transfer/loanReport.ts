@@ -12,6 +12,7 @@ import type {
 } from '@eleven/shared-types'
 import { isFriendly } from '../calendar/friendlies'
 import { matchClubIds } from '../calendar/userMatch'
+import { addActions } from '../match/defending'
 import { usualRating } from '../match/form'
 import { calculateAbility, getMainPosition } from '../match/strength'
 import { estimatePotential } from '../scout/report'
@@ -26,8 +27,8 @@ const MIN_MATCHES_TO_JUDGE = 5
  * in ten is excellent and one in four is poor.
  */
 const PERFORMANCES: { above: number; performance: LoanPerformance }[] = [
-  { above: 0.25, performance: 'excellent' },
-  { above: 0.1, performance: 'good' },
+  { above: 0.3, performance: 'excellent' },
+  { above: 0.15, performance: 'good' },
   { above: -0.2, performance: 'regular' },
 ]
 /** Part of the matches of the club that he has to start, or at least play, for each role. */
@@ -102,6 +103,7 @@ export function summarizeLoanSpell(
     spell.assists += own.assists ?? 0
     spell.yellowCards += own.yellowCards
     spell.redCards += own.redCards
+    if (own.defending) spell.defending = addActions(spell.defending, own.defending)
     if (own.rating !== undefined) ratings.push(own.rating)
   }
   if (ratings.length > 0) {

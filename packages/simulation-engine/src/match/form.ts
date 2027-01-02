@@ -40,6 +40,8 @@ export function calculateMatchRating(
   day = 1,
   /** How much of the match has been played: a good day and a clean sheet show little by little. */
   playedShare = 1,
+  /** What `defendingBonus` says of his tackles, duels and saves. */
+  defendingActions = 0,
 ): number {
   const defending =
     ROLE[getMainPosition(player)] !== 'defense'
@@ -52,6 +54,7 @@ export function calculateMatchRating(
     (day - 1) * DAY_WEIGHT * playedShare +
     Math.sign(scored - conceded) * 0.2 +
     defending +
+    defendingActions +
     performance.goals * 0.8 +
     (performance.assists ?? 0) * 0.4 -
     performance.yellowCards * 0.4 -

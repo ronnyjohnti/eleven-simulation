@@ -40,7 +40,7 @@
           </span>
           <ConditionMeter v-if="row.condition !== null" :condition="row.condition" />
           <span v-else class="text-outline text-center">—</span>
-          <RatingBadge class="text-center" :rating="row.rating" />
+          <RatingBadge class="text-center" :rating="row.rating" :title="row.defending || undefined" />
         </component>
       </li>
     </ul>

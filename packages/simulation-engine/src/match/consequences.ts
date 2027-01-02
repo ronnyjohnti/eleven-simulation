@@ -95,13 +95,17 @@ export function applyMatchConsequences(
     if (played) {
       const isHome = player.clubId === homeClubId
       const { homeGoals, awayGoals } = result.result
-      const matchRating = calculateMatchRating(
-        player,
-        { goals, assists, yellowCards, redCards },
-        isHome
-          ? { scored: homeGoals, conceded: awayGoals }
-          : { scored: awayGoals, conceded: homeGoals },
-      )
+      // The same rating that the match showed, which also knows how good his day was
+      const rating =
+        performance?.rating ??
+        calculateMatchRating(
+          player,
+          { goals, assists, yellowCards, redCards },
+          isHome
+            ? { scored: homeGoals, conceded: awayGoals }
+            : { scored: awayGoals, conceded: homeGoals },
+        )
+      const matchRating = Math.round(rating * 10) / 10
       updatedPlayer.recentMatches = addRecentMatch(player, matchRating)
 
       const before = player.history ?? []
