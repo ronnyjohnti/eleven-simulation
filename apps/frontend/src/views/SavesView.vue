@@ -70,7 +70,7 @@
         :save="save"
         :busy="isBusy || openingId !== null"
         @open="open(save)"
-        @export="exportSave(save.id)"
+        @export="exporting = save"
         @remove="removing = save"
       />
     </section>
@@ -83,6 +83,14 @@
       :busy="isRemoving"
       @confirm="remove(removing)"
       @cancel="removing = null"
+    />
+
+    <ExportCareerDialog
+      v-if="exporting"
+      :save="exporting"
+      :busy="isBusy"
+      @confirm="exportCareer(exporting, $event)"
+      @close="exporting = null"
     />
 
     <UpdateCareerDialog
@@ -104,6 +112,7 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import PageShell from '@/components/base/PageShell.vue'
 import CareerRow from '@/components/start/CareerRow.vue'
 import ContinueCard from '@/components/start/ContinueCard.vue'
+import ExportCareerDialog from '@/components/start/ExportCareerDialog.vue'
 import MenuCard from '@/components/start/MenuCard.vue'
 import PitchBanner from '@/components/start/PitchBanner.vue'
 import UpdateCareerDialog from '@/components/start/UpdateCareerDialog.vue'
@@ -122,6 +131,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const openingId = ref<string | null>(null)
 const removing = ref<Save | null>(null)
 const isRemoving = ref(false)
+const exporting = ref<Save | null>(null)
 /** Career that waits for the manager to agree with its conversion. */
 const updating = ref<Save | null>(null)
 const failure = ref('')
@@ -159,6 +169,12 @@ async function open(save: Save, canConvert = false) {
   } finally {
     openingId.value = null
   }
+}
+
+async function exportCareer(save: Save, name: string) {
+  failure.value = ''
+  await exportSave(save.id, name)
+  exporting.value = null
 }
 
 async function remove(save: Save) {

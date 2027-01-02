@@ -121,6 +121,7 @@ test('an old career is reminded to export the save', async ({ page }) => {
   await shot(page, 'backup')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Exportar agora' }).click()
+  await page.getByRole('button', { name: 'Salvar e exportar' }).click()
   await download
   await expect(reminder).toBeHidden()
   await page.reload()

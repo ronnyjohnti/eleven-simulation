@@ -7,12 +7,18 @@ test('saves: export a career, delete it and bring it back from the file', async 
 
   const rows = page.locator('.save-row')
   await expect(rows).toHaveCount(1)
-  const name = await rows.locator('.name').innerText()
+  const name = 'Minha carreira no Fla'
 
   const downloadPromise = page.waitForEvent('download')
   await rows.getByRole('button', { name: 'Exportar' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nome da carreira').fill(name)
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/export.png` })
+  await dialog.getByRole('button', { name: 'Salvar e exportar' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toMatch(/\.elevensave$/)
+  expect(download.suggestedFilename()).toMatch(/^Minha_carreira_no_Fla-.*\.elevensave$/)
+  await expect(dialog).toBeHidden()
+  await expect(rows.locator('.name')).toHaveText(name)
   const path = info.outputPath(download.suggestedFilename())
   await download.saveAs(path)
 

@@ -21,6 +21,7 @@
       :advancing="isBusy || isSavingResult"
       :skipping="calendarStore.isSkipping"
       :can-skip="canSkip"
+      :can-play-at-once="canPlayAtOnce"
       :has-live-match="Boolean(ongoingMatch) && !isSavingResult"
       :has-pending-match="calendarStore.pendingWeekMatches.length > 0"
       @search="openSearch"
@@ -28,6 +29,7 @@
       @advance="advanceWeek"
       @skip="passTime(calendarStore.advanceToNextMatch)"
       @stop="calendarStore.stopAdvancing"
+      @instant-result="passTime(calendarStore.advanceWeek, true)"
     />
 
     <div
@@ -56,18 +58,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterView, useRoute, useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { useCalendarStore } from '@/stores/useCalendarStore'
 import { useLiveMatchStore } from '@/stores/useLiveMatchStore'
 import { useGuideStore } from '@/stores/useGuideStore'
 import { useTransferStore } from '@/stores/useTransferStore'
-import { useActiveDb } from '@/composables/useActiveDb'
+import { useUnreadCount } from '@/composables/useUnreadCount'
 import clubsRepo from '@/db/repositories/clubsRepo'
 import competitionsRepo from '@/db/repositories/competitionsRepo'
-import inboxRepo from '@/db/repositories/inboxRepo'
 import matchesRepo from '@/db/repositories/matchesRepo'
 import { calculateStandings } from '@eleven/simulation-engine'
 import GlobalSearch from '@/components/app/GlobalSearch.vue'
@@ -84,10 +85,9 @@ const liveMatch = useLiveMatchStore()
 const transferStore = useTransferStore()
 const guide = useGuideStore()
 const { t } = useI18n()
-const { setActiveSaveId } = useActiveDb()
 
 const mobileSidebarOpen = ref(false)
-const unreadCount = ref(0)
+const unreadCount = useUnreadCount(() => saveStore.currentSave?.playerClubId)
 const mainCompetitionName = ref('')
 const leagueRank = ref<number | null>(null)
 const nextOpponentShort = ref('')
@@ -123,6 +123,13 @@ const canSkip = computed(
     calendarStore.isMatchFarAway,
 )
 
+const canPlayAtOnce = computed(
+  () =>
+    !ongoingMatch.value &&
+    !saveStore.currentSave?.manager?.dismissal &&
+    (!calendarStore.isMatchFarAway || calendarStore.pendingWeekMatches.length > 0),
+)
+
 const matchday = computed(
   () =>
     calendarStore.upcomingMatches.find(
@@ -137,15 +144,12 @@ async function loadHeaderMeta() {
   const clubId = saveStore.currentSave?.playerClubId
   if (!clubId) return
 
-  const [inbox, clubs, competitions, matches] = await Promise.all([
-    inboxRepo.getByClubId(clubId),
+  const [clubs, competitions, matches] = await Promise.all([
     clubsRepo.getAll(),
     competitionsRepo.getCurrentSeason(),
     matchesRepo.getByClubId(clubId),
     transferStore.loadObligations(clubId),
   ])
-
-  unreadCount.value = inbox.filter((m) => !m.read).length
 
   const clubMap = new Map(clubs.map((c) => [c.id, c]))
 
@@ -205,16 +209,23 @@ watch(() => route.name, (name) => guide.complete(String(name)), { immediate: tru
 
 function goToSaves() {
   if (isBusy.value) return
-  setActiveSaveId(null)
   router.push({ name: 'saves' })
 }
+
+// However the manager leaves the career, its database is closed after the last thing is saved
+onBeforeRouteLeave(async () => {
+  if (isBusy.value) return false
+  if (liveMatch.finished) await liveMatch.savedMatch()
+  return true
+})
+onUnmounted(() => saveStore.closeCareer())
 
 const openOffers = () => router.push({ name: 'history', query: { tab: 'jobs' } })
 
 const openIncomingOffers = () => router.push({ name: 'transfers', query: { tab: 'incoming' } })
 
 /** Lets the time pass and takes the manager to what stopped it. */
-async function passTime(advance: () => Promise<string | null>) {
+async function passTime(advance: () => Promise<string | null>, onlyResult = false) {
   try {
     const seasons = saveStore.currentSave?.seasons.length
     const liveMatchId = await advance()
@@ -226,7 +237,7 @@ async function passTime(advance: () => Promise<string | null>) {
       await openIncomingOffers()
     }
     if (liveMatchId) {
-      liveMatch.prepareMatch()
+      liveMatch.prepareMatch(onlyResult)
       await router.push({ name: 'match', params: { id: liveMatchId } })
     }
   } catch (error) {

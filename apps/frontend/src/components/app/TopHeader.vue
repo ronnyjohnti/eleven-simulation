@@ -76,6 +76,7 @@
         v-if="nextOpponentShort"
         :to="{ name: 'calendar' }"
         class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/15 hover:border-secondary/35 transition-colors"
+        :class="{ 'xl:hidden 2xl:flex': canPlayAtOnce }"
       >
         <span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse" />
         <span class="font-label-xs text-[11px] text-on-surface-variant">
@@ -124,6 +125,19 @@
         <span class="hidden 2xl:inline">
           {{ t(skipping ? 'topHeader.stop' : 'topHeader.toNextMatch') }}
         </span>
+      </button>
+
+      <button
+        v-if="canPlayAtOnce && !isMatchRoute"
+        type="button"
+        class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-surface-container-high border border-outline-variant/20 text-on-surface text-xs font-semibold hover:bg-surface-container-highest transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        :disabled="advancing"
+        :title="t('match.instantResultHint')"
+        :aria-label="t('match.instantResult')"
+        @click="$emit('instant-result')"
+      >
+        <span class="material-symbols-outlined text-[18px]">bolt</span>
+        <span class="hidden xl:inline">{{ t('match.instantResult') }}</span>
       </button>
 
       <!-- Primary Advance Action -->
@@ -203,6 +217,8 @@ interface Props {
   hasPendingMatch?: boolean
   /** The manager left a match that is still being played. */
   hasLiveMatch?: boolean
+  /** The club plays this week, and only the result may be seen. */
+  canPlayAtOnce?: boolean
   /** There are weeks without matches ahead, which may pass at once. */
   canSkip?: boolean
   skipping?: boolean
@@ -217,6 +233,8 @@ defineEmits<{
   (e: 'advance'): void
   (e: 'skip'): void
   (e: 'stop'): void
+  /** The match of this week, without watching it. */
+  (e: 'instant-result'): void
   (e: 'search'): void
   (e: 'toggle-sidebar'): void
 }>()

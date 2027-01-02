@@ -142,6 +142,11 @@ const ptBR = {
     deleteConfirm: 'Tem certeza que deseja excluir esta carreira? Esta ação não pode ser desfeita.',
     lastPlayed: 'Última jogada: {date}',
     currentDate: 'Data no jogo: {date}',
+    exportDialog: {
+      title: 'Salvar e exportar carreira',
+      hint: 'O nome também muda na sua lista de carreiras.',
+      confirm: 'Salvar e exportar',
+    },
     file: {
       import: 'Importar carreira',
       working: 'Aguarde...',
@@ -1028,6 +1033,8 @@ const ptBR = {
     defaultEventText: 'Times em disputa posicional no meio-campo.',
     resumeMatch: 'Retomar Partida',
     pauseMatch: 'Pausar Partida',
+    instantResult: 'Resultado imediato',
+    instantResultHint: 'O time entra como você escalou, e o assistente cuida das trocas e da tática até o fim.',
     skipToEnd: 'Pular para o Fim',
     minuteByMinute: 'Feed Minuto a Minuto',
     startingEvents: 'Iniciando lances da partida...',
@@ -1064,6 +1071,7 @@ const ptBR = {
       speed: 'Velocidade do jogo',
     },
     tacticsWindow: {
+      hurt: '{player} se machucou',
       extraTimeBreak: 'Antes da prorrogação',
       title: 'Janela tática',
       substitutions: 'Trocas',
@@ -2300,6 +2308,7 @@ const ptBR = {
     theme: 'Tema',
     themes: {
       light: 'Claro',
+      soft: 'Suave',
       dark: 'Escuro',
       system: 'Automático',
     },

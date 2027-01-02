@@ -84,7 +84,7 @@ test('inbox: a negotiated offer shows its terms in place of the buttons', async 
   await shot(page, 'modal')
   await page.getByRole('button', { name: 'Enviar Contraproposta' }).click()
 
-  await page.getByRole('button', { name: 'Fechar', exact: true }).first().click()
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   const terms = page.locator('section', { hasText: 'Valores negociados' }).last()
   await expect(page.getByText('Contraproposta enviada')).toBeVisible()

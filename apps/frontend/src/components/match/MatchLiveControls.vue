@@ -62,10 +62,13 @@
         type="button"
         class="h-10 flex items-center gap-1.5 px-3 lg:px-4 rounded-xl bg-surface-container-high text-on-surface text-xs font-bold hover:bg-surface-container-highest cursor-pointer"
         :class="{ 'glow-action-btn': isLive }"
-        :aria-label="t('match.skipToEnd')"
+        :aria-label="t(isLive ? 'match.instantResult' : 'match.skipToEnd')"
+        :title="isLive ? t('match.instantResultHint') : undefined"
         @click="$emit('skip-to-end')"
       >
-        <span class="hidden sm:inline">{{ t('match.skipToEnd') }}</span>
+        <span class="hidden sm:inline">
+          {{ t(isLive ? 'match.instantResult' : 'match.skipToEnd') }}
+        </span>
         <span class="material-symbols-outlined text-[20px]">fast_forward</span>
       </button>
       <button

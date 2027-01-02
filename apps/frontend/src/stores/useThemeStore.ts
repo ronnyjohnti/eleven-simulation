@@ -2,8 +2,11 @@ import { LocalizedError, localized } from '@eleven/simulation-engine'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-export type Theme = 'light' | 'dark'
+export const THEMES = ['light', 'soft', 'dark'] as const
+export type Theme = (typeof THEMES)[number]
 export type ThemePreference = Theme | 'system'
+
+const isTheme = (value: unknown): value is Theme => THEMES.some((theme) => theme === value)
 
 const STORAGE_THEME = 'eleven:theme'
 const STORAGE_SKIN = 'eleven:custom-skin'
@@ -76,7 +79,7 @@ const THEME_VARIABLES = [
   '--shadow-lift',
 ] as const
 
-/** A theme file of the player, on top of the light or dark theme it was made from. */
+/** A theme file of the player, on top of the theme of the game it was made from. */
 interface CustomSkin {
   theme: Theme
   tokens: Record<string, string>
@@ -88,7 +91,7 @@ function systemTheme(): Theme {
 
 function readPreference(): ThemePreference {
   const saved = localStorage.getItem(STORAGE_THEME)
-  return saved === 'light' || saved === 'dark' ? saved : 'system'
+  return isTheme(saved) ? saved : 'system'
 }
 
 function readSkin(): CustomSkin | null {
@@ -103,7 +106,7 @@ function readSkin(): CustomSkin | null {
 /** The base theme a skin file asks for; without one, it goes on top of the theme in use. */
 function readBaseTheme(skin: unknown): Theme | null {
   const base = skin && typeof skin === 'object' && 'theme' in skin ? skin.theme : null
-  return base === 'light' || base === 'dark' ? base : null
+  return isTheme(base) ? base : null
 }
 
 /** Only the known tokens, so that a file cannot set anything else on the page. */
@@ -132,7 +135,7 @@ export const useThemeStore = defineStore('theme', () => {
   function apply(): void {
     const root = document.documentElement
     root.dataset.theme = activeTheme.value
-    root.style.colorScheme = activeTheme.value
+    root.style.colorScheme = activeTheme.value === 'light' ? 'light' : 'dark'
     for (const name of THEME_VARIABLES) {
       const value = skin.value?.tokens[name]
       if (value) root.style.setProperty(name, value)
@@ -158,8 +161,12 @@ export const useThemeStore = defineStore('theme', () => {
     removeSkin()
   }
 
+  const nextTheme = computed<Theme>(
+    () => THEMES[(THEMES.indexOf(activeTheme.value) + 1) % THEMES.length]!,
+  )
+
   function toggleTheme(): void {
-    setPreference(activeTheme.value === 'dark' ? 'light' : 'dark')
+    setPreference(nextTheme.value)
   }
 
   /** Applies a skin file and keeps it for the next visits; throws when it holds no token. */
@@ -206,6 +213,7 @@ export const useThemeStore = defineStore('theme', () => {
   return {
     preference,
     activeTheme,
+    nextTheme,
     isCustom,
     init,
     setPreference,

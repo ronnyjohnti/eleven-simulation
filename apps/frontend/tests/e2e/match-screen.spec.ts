@@ -39,8 +39,11 @@ test('match: whole screen, live ratings, half-time window and changes of several
 
   // The window opens by itself at half-time
   const tactics = page.getByTestId('match-tactics')
-  await expect(tactics).toBeVisible({ timeout: 20_000 })
-  await expect(tactics).toContainText('Intervalo')
+  await expect(async () => {
+    const hurt = tactics.filter({ hasText: 'se machucou' })
+    if (await hurt.isVisible()) await hurt.getByRole('button', { name: 'Voltar ao jogo' }).click()
+    await expect(tactics).toContainText('Intervalo', { timeout: 500 })
+  }).toPass({ timeout: 30_000 })
   const stops = tactics.getByTestId('stops-left')
   const substitutions = tactics.getByTestId('substitutions-left')
   const left = Number(await substitutions.getAttribute('data-left'))

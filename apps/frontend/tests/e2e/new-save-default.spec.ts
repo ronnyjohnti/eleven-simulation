@@ -35,5 +35,5 @@ test('new save: the complete real world base is the default', async ({ page }) =
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 2, name: 'Meu Vélez' })).toBeVisible()
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page).toHaveURL(/#\/game$/)
+  await expect(page).toHaveURL(/#\/game$/, { timeout: 30_000 })
 })

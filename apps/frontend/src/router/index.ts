@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { useActiveDb } from '@/composables/useActiveDb'
 import { forgetScreenStates } from '@/composables/useScreenState'
 import {
   forgetScreens,
@@ -135,6 +136,12 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHashHistory(),
   routes,
+})
+
+// The career is closed on the way out, so its screens only open again through the list of careers
+router.beforeEach((to) => {
+  const { activeSaveId } = useActiveDb()
+  return isGameScreen(to.path) && !activeSaveId.value ? { name: 'saves' } : undefined
 })
 
 // Coming back to a screen shows it as it was left, with the same tab and filters

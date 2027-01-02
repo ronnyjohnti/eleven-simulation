@@ -23,9 +23,9 @@
         const saved = localStorage.getItem('eleven:theme');
         const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         const theme =
-          (skin && skin.theme) || (saved === 'light' || saved === 'dark' ? saved : system);
+          (skin && skin.theme) || (['light', 'soft', 'dark'].includes(saved) ? saved : system);
         document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme;
+        document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
       } catch {}
     </script>
   </head>

@@ -9,7 +9,7 @@
       {{ message?.text ?? t('backup.reminder') }}
     </p>
     <template v-if="isDue">
-      <RowButton icon="download" tone="primary" :disabled="isBusy" @click="exportSave(save.id)">
+      <RowButton icon="download" tone="primary" :disabled="isBusy" @click="isNaming = true">
         {{ t(isBusy ? 'saves.file.working' : 'backup.export') }}
       </RowButton>
       <RowButton icon="schedule" :disabled="isBusy" @click="postpone">
@@ -17,12 +17,20 @@
       </RowButton>
     </template>
   </div>
+  <ExportCareerDialog
+    v-if="isNaming && save"
+    :save="save"
+    :busy="isBusy"
+    @confirm="exportCareer"
+    @close="isNaming = false"
+  />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RowButton from '@/components/app/RowButton.vue'
+import ExportCareerDialog from '@/components/start/ExportCareerDialog.vue'
 import { useSaveFile } from '@/composables/useSaveFile'
 import { useSaveStore } from '@/stores/useSaveStore'
 import { needsBackup, postponedBackupReminder } from '@/utils/backup'
@@ -31,8 +39,15 @@ const { t } = useI18n()
 const saveStore = useSaveStore()
 const { isBusy, message, exportSave } = useSaveFile()
 
+/** The manager is choosing the name of the exported career. */
+const isNaming = ref(false)
 const save = computed(() => saveStore.currentSave)
 const isDue = computed(() => save.value !== null && needsBackup(save.value))
+
+async function exportCareer(name: string) {
+  if (save.value) await exportSave(save.value.id, name)
+  isNaming.value = false
+}
 
 async function postpone() {
   if (!save.value) return

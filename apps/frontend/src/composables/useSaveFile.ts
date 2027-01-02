@@ -34,8 +34,10 @@ export function useSaveFile() {
     return t('saves.file.failed', { message: errorText(error) })
   }
 
-  const exportSave = (saveId: string) =>
+  /** With a name, the career takes it before the file is made. */
+  const exportSave = (saveId: string, name?: string) =>
     run(async () => {
+      if (name) await saveStore.renameSave(saveId, name)
       const { currentDate } = await downloadSaveFile(saveId)
       await saveStore.setBackupReminder(saveId, nextBackupReminder(currentDate))
       return t('saves.file.exported')

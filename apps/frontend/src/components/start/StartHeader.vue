@@ -30,7 +30,7 @@
           @click="theme.toggleTheme()"
         >
           <span class="material-symbols-outlined text-[20px]">
-            {{ theme.activeTheme === 'dark' ? 'light_mode' : 'dark_mode' }}
+            {{ THEME_ICONS[theme.nextTheme] }}
           </span>
         </button>
       </nav>
@@ -42,6 +42,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { THEME_ICONS } from '@/utils/themeIcons'
 import { useThemeStore } from '@/stores/useThemeStore'
 
 const LINKS = [

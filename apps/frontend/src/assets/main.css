@@ -91,8 +91,8 @@
 
 body {
   margin: 0;
-  background-color: #0e131f;
-  color: #dee2f3;
+  background-color: var(--color-bg);
+  color: var(--color-text);
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -131,11 +131,11 @@ body {
 }
 
 .glow-action-btn {
-  box-shadow: 0 0 24px color-mix(in srgb, var(--color-primary) 28%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--color-primary) var(--glow-strength, 28%), transparent);
 }
 
 .glow-action-btn:hover:not(:disabled) {
-  box-shadow: 0 0 32px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--color-primary) calc(var(--glow-strength, 28%) * 1.6), transparent);
 }
 
 .win-prob-bar {
@@ -148,14 +148,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090e1a;
+  background: var(--color-surface-container-lowest);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #252a37;
+  background: var(--color-surface-container-highest);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #303542;
+  background: var(--color-outline);
 }

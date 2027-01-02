@@ -135,6 +135,11 @@ const enUS: TranslationSchema = {
     deleteConfirm: 'Are you sure you want to delete this career? This cannot be undone.',
     lastPlayed: 'Last played: {date}',
     currentDate: 'Game date: {date}',
+    exportDialog: {
+      title: 'Save and export career',
+      hint: 'The name also changes in your list of careers.',
+      confirm: 'Save and export',
+    },
     file: {
       import: 'Import career',
       working: 'Please wait...',
@@ -1003,6 +1008,8 @@ const enUS: TranslationSchema = {
     defaultEventText: 'Teams jostling for positional control in midfield.',
     resumeMatch: 'Resume Match',
     pauseMatch: 'Pause Match',
+    instantResult: 'Instant result',
+    instantResultHint: 'The team starts as you picked it, and the assistant handles subs and tactics until the end.',
     skipToEnd: 'Skip to Full Time',
     minuteByMinute: 'Minute-by-Minute Commentary',
     startingEvents: 'Starting match events...',
@@ -1039,6 +1046,7 @@ const enUS: TranslationSchema = {
       speed: 'Match speed',
     },
     tacticsWindow: {
+      hurt: '{player} is injured',
       extraTimeBreak: 'Before extra time',
       title: 'Tactics window',
       substitutions: 'Subs',
@@ -2253,6 +2261,7 @@ const enUS: TranslationSchema = {
     theme: 'Theme',
     themes: {
       light: 'Light',
+      soft: 'Soft',
       dark: 'Dark',
       system: 'Automatic',
     },

@@ -30,7 +30,7 @@
         <button
           type="button"
           class="px-2.5 py-1 rounded text-label-xs font-label-xs font-bold transition-all"
-          :class="filters.position === 'GK' ? 'bg-[var(--color-position-goalkeeper)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-goalkeeper)_var(--position-text-strength),black)] bg-[var(--color-position-goalkeeper)]/10 hover:bg-[var(--color-position-goalkeeper)]/20'"
+          :class="filters.position === 'GK' ? 'bg-[var(--color-position-goalkeeper)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-goalkeeper)_var(--position-text-strength),var(--position-text-shade))] bg-[var(--color-position-goalkeeper)]/10 hover:bg-[var(--color-position-goalkeeper)]/20'"
           @click="updateField('position', filters.position === 'GK' ? '' : 'GK')"
         >
           {{ t('transfers.quadrants.gk') }}
@@ -39,7 +39,7 @@
         <button
           type="button"
           class="px-2.5 py-1 rounded text-label-xs font-label-xs font-bold transition-all"
-          :class="isDefActive ? 'bg-[var(--color-position-defense)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-defense)_var(--position-text-strength),black)] bg-[var(--color-position-defense)]/10 hover:bg-[var(--color-position-defense)]/20'"
+          :class="isDefActive ? 'bg-[var(--color-position-defense)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-defense)_var(--position-text-strength),var(--position-text-shade))] bg-[var(--color-position-defense)]/10 hover:bg-[var(--color-position-defense)]/20'"
           @click="toggleQuadrant('def')"
         >
           {{ t('transfers.quadrants.def') }}
@@ -48,7 +48,7 @@
         <button
           type="button"
           class="px-2.5 py-1 rounded text-label-xs font-label-xs font-bold transition-all"
-          :class="isMidActive ? 'bg-[var(--color-position-midfield)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-midfield)_var(--position-text-strength),black)] bg-[var(--color-position-midfield)]/10 hover:bg-[var(--color-position-midfield)]/20'"
+          :class="isMidActive ? 'bg-[var(--color-position-midfield)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-midfield)_var(--position-text-strength),var(--position-text-shade))] bg-[var(--color-position-midfield)]/10 hover:bg-[var(--color-position-midfield)]/20'"
           @click="toggleQuadrant('mid')"
         >
           {{ t('transfers.quadrants.mid') }}
@@ -57,7 +57,7 @@
         <button
           type="button"
           class="px-2.5 py-1 rounded text-label-xs font-label-xs font-bold transition-all"
-          :class="isAttActive ? 'bg-[var(--color-position-attack)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-attack)_var(--position-text-strength),black)] bg-[var(--color-position-attack)]/10 hover:bg-[var(--color-position-attack)]/20'"
+          :class="isAttActive ? 'bg-[var(--color-position-attack)] text-black shadow-sm' : 'text-[color-mix(in_srgb,var(--color-position-attack)_var(--position-text-strength),var(--position-text-shade))] bg-[var(--color-position-attack)]/10 hover:bg-[var(--color-position-attack)]/20'"
           @click="toggleQuadrant('att')"
         >
           {{ t('transfers.quadrants.att') }}

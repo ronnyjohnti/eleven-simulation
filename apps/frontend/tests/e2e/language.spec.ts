@@ -190,6 +190,9 @@ for (const language of LANGUAGES) {
 
     // A message of an older save stays readable, in the language it was written
     await addMessageOfOlderSave(page)
+    await page.goto('/#/')
+    await page.getByRole('button', { name: /^(play_arrow\s*)?(Continue|Continuar)$/ }).click()
+    await expect(page).toHaveURL(/#\/game$/, { timeout: 30_000 })
     await page.goto('/#/game/inbox')
     await page.getByText('Copa do Brasil: Fase 1 sorteada').first().click()
     await expect(page.getByText('• Flamengo vs Bahia')).toBeVisible()

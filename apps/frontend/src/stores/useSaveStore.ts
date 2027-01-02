@@ -430,6 +430,21 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
+  /** Leaves the career: nothing of it stays open until the manager comes back to it. */
+  function closeCareer(): void {
+    setActiveSaveId(null)
+    currentSave.value = null
+    playerClub.value = null
+  }
+
+  async function renameSave(id: string, newName: string): Promise<void> {
+    const name = newName.trim()
+    if (!name) return
+    await savesRepo.update(id, { name })
+    if (currentSave.value?.id === id) currentSave.value = { ...currentSave.value, name }
+    saves.value = saves.value.map((save) => (save.id === id ? { ...save, name } : save))
+  }
+
   async function listSaves() {
     saves.value = await savesRepo.getAll()
   }
@@ -523,6 +538,8 @@ export const useSaveStore = defineStore('save', () => {
     loadSave,
     needsConversion,
     listSaves,
+    closeCareer,
+    renameSave,
     deleteSave,
     importSave,
     hydrate,

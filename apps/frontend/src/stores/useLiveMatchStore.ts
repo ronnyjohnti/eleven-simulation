@@ -61,6 +61,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
   /** The match is being played on the screen, which it takes whole. */
   const isOnScreen = ref(false)
   const managedClubId = ref('')
+  /** The manager only wants the result of the match that is opening. */
+  const wantsResult = ref(false)
   const { activeDb } = useActiveDb()
   let session: MatchSimulationSession | null = null
   let managesTeam = false
@@ -206,6 +208,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     activeSaveId.value = saveId
     managedClubId.value = clubId
     managesTeam = [match.homeClubId, match.awayClubId].includes(clubId)
+    if (managesTeam) session.takeCharge(clubId)
     minute.value = 0
     isExtraTime.value = false
     events.value = []
@@ -223,7 +226,8 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     startTimer()
   }
 
-  function prepareMatch(): void {
+  function prepareMatch(onlyResult = false): void {
+    wantsResult.value = onlyResult
     stopTimer()
     session = null
     activeMatchId.value = ''
@@ -252,8 +256,11 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     await persistSnapshot()
   }
 
+  /** The assistant takes the team as it is and makes the changes that are left until the end. */
   function finishImmediately(): void {
     if (!session || finished.value) return
+    wantsResult.value = false
+    if (managesTeam) session.handOver(managedClubId.value)
     while (!session.finished) session.advanceMinute()
     syncSession()
     finished.value = true
@@ -322,6 +329,7 @@ export const useLiveMatchStore = defineStore('liveMatch', () => {
     isExtraTime,
     isPreparing,
     isOnScreen,
+    wantsResult,
     prepareMatch,
     startMatch,
     pause,

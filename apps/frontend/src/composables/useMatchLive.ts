@@ -364,7 +364,22 @@ export function useMatchLive() {
       (currentMinute.value === HALF_TIME ||
         (hasExtraTime.value && currentMinute.value === MATCH_MINUTES)),
   )
+  /** Who of the managed club has just been hurt and can still be replaced. */
+  const hurtPlayerId = computed(() => {
+    const left = liveMatch.changesLeft
+    if (!canChangeTeam.value || !left?.canStop || left.substitutions === 0) return ''
+    const hurt = liveMatch.events.find(
+      ({ type, minute, clubId }) =>
+        type === 'injury' && minute === liveMatch.minute && clubId === liveMatch.managedClubId,
+    )?.playerId
+    const isPlaying = teams.managedRows.value.some(({ id, hasLeft }) => id === hurt && !hasLeft)
+    return hurt && isPlaying ? hurt : ''
+  })
+  /** Why the tactics window opened by itself. */
   const breakLabel = computed(() => {
+    if (hurtPlayerId.value) {
+      return t('match.tacticsWindow.hurt', { player: playerName(hurtPlayerId.value) })
+    }
     if (!isBreak.value) return ''
     return t(
       currentMinute.value === HALF_TIME ? 'match.halftime' : 'match.tacticsWindow.extraTimeBreak',
@@ -520,7 +535,8 @@ export function useMatchLive() {
         )
         isLiveMatch.value = true
         followLiveMatch()
-        if (isBreak.value) openTactics()
+        if (liveMatch.wantsResult) skipToSummary()
+        else stopForManager()
       } else {
         if (m.events) allEvents.value = [...m.events].sort((a, b) => a.minute - b.minute)
         if (m.result) {
@@ -566,8 +582,13 @@ export function useMatchLive() {
       if (isLiveMatch.value) followLiveMatch()
     },
   )
-  watch(isBreak, (started) => {
-    if (started && !loading.value) openTactics()
+  /** The match waits for the manager in the breaks and when someone of his is hurt. */
+  function stopForManager() {
+    if (hurtPlayerId.value) openTactics(hurtPlayerId.value)
+    else if (isBreak.value) openTactics()
+  }
+  watch(currentMinute, () => {
+    if (!loading.value) stopForManager()
   })
 
   // The match takes the whole screen while it is played

@@ -26,7 +26,10 @@ const isReady = ref(false)
 
 onMounted(async () => {
   try {
-    await Promise.all([saveStore.hydrate(), router.isReady()])
+    await router.isReady()
+    // Outside the career nothing of it is opened
+    if (route.path.startsWith('/game')) await saveStore.hydrate()
+    else saveStore.closeCareer()
     if (!saveStore.currentSave && route.path.startsWith('/game')) {
       await router.replace({ name: 'saves' })
     }

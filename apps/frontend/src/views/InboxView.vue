@@ -279,6 +279,7 @@ async function handleCounterSubmit(counterData: CounterTerms): Promise<void> {
     if (activeMessage.value) {
       await inboxRepo.update(activeMessage.value.id, { selectedOptionId: 'countered' })
     }
+    isNegotiationOpen.value = false
     await loadInboxData()
   } catch (err) {
     modalError.value = errorText(err, 'transfers.actionFailed')

@@ -39,22 +39,22 @@ import { useI18n } from 'vue-i18n'
 import FileDrop from '@/components/app/FileDrop.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import { useThemeStore, type ThemePreference } from '@/stores/useThemeStore'
+import { THEMES, useThemeStore } from '@/stores/useThemeStore'
+import { THEME_ICONS } from '@/utils/themeIcons'
 import { errorText } from '@/utils/gameText'
 import ChoiceButtons from './ChoiceButtons.vue'
 
-const THEMES: { id: ThemePreference; icon: string }[] = [
-  { id: 'light', icon: 'light_mode' },
-  { id: 'dark', icon: 'dark_mode' },
-  { id: 'system', icon: 'devices' },
-]
 
 const { t } = useI18n()
 const themeStore = useThemeStore()
 
 const message = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 const themes = computed(() =>
-  THEMES.map((theme) => ({ ...theme, label: t(`settings.themes.${theme.id}`) })),
+  [...THEMES, 'system' as const].map((id) => ({
+    id,
+    icon: THEME_ICONS[id],
+    label: t(`settings.themes.${id}`),
+  })),
 )
 
 function fail(cause: unknown) {

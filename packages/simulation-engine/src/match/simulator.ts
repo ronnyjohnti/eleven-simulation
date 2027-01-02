@@ -72,12 +72,18 @@ export interface MatchSimulationSession {
   /** Everything the manager changes in one stop: all of it is accepted, or nothing is. */
   changeTeam(clubId: string, update: TeamUpdate): MatchEvent[]
   changesLeft(clubId: string): ChangesLeft
+  /** From now on only the manager changes this club: nobody comes on and nothing changes alone. */
+  takeCharge(clubId: string): void
+  /** The assistant changes players and style until the end, like the coach of any other club. */
+  handOver(clubId: string): void
 }
 
 export const MATCH_MINUTES = 90
 export const EXTRA_TIME_MINUTES = 120
 const MAX_SUBSTITUTIONS = 5
 const MAX_STOPS = 3
+/** Who is hurt and stays on the pitch has no more than this left. */
+const HURT_FITNESS = 35
 /** Stats that a match resumed from an older version does not have yet. */
 const COUNTED_STATS = [
   'homeCorners',
@@ -166,6 +172,8 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   private readonly days = new Map<string, number>()
   private readonly changeMinutes: { home: number[]; away: number[] }
   private currentMinute = 0
+  /** The club whose changes are all made by the manager. */
+  private clubInCharge: string | undefined
   private homeGoals = 0
   private awayGoals = 0
   private homePossessionTotal = 0
@@ -397,6 +405,18 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
     return countChangesLeft(state, this.allEvents, clubId, this.currentMinute + 1)
   }
 
+  takeCharge(clubId: string): void {
+    this.sideOf(clubId)
+    this.clubInCharge = clubId
+  }
+
+  handOver(clubId: string): void {
+    this.sideOf(clubId)
+    if (this.clubInCharge === clubId) this.clubInCharge = undefined
+    const tactics = clubId === this.home.clubId ? this.homeTactics : this.awayTactics
+    tactics.computerStyle = tactics.style
+  }
+
   substitute(clubId: string, outgoingPlayerId: string, incomingPlayerId: string): MatchEvent {
     return this.changeTeam(clubId, {
       substitutions: [{ outgoingPlayerId, incomingPlayerId }],
@@ -558,6 +578,10 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
       if (event.type === 'injury' && event.playerId) {
         if (event.clubId === this.home.clubId) this.homeInjured.add(event.playerId)
         if (event.clubId === this.away.clubId) this.awayInjured.add(event.playerId)
+        if (event.clubId === this.clubInCharge) {
+          const hurt = this.sideOf(event.clubId).players.get(event.playerId)
+          if (hurt) hurt.fitness = Math.min(hurt.fitness, HURT_FITNESS)
+        }
       }
     }
 
@@ -594,7 +618,7 @@ class MatchSimulationSessionImpl implements MatchSimulationSession {
   }
 
   private automaticChanges(minute: number, clubId: string): MatchEvent[] {
-    if (!this.canStop(minute, clubId)) return []
+    if (clubId === this.clubInCharge || !this.canStop(minute, clubId)) return []
     const { state, players, injured, sentOff } = this.sideOf(clubId)
     return processSubstitutions(minute, clubId, state, players, injured, sentOff)
   }

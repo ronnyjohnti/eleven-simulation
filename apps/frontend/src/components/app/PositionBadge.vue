@@ -75,25 +75,25 @@ function badgeColorClass(pos: string): string {
 
 <style scoped>
 .badge-goalkeeper {
-  color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) var(--position-text-strength), var(--position-text-shade));
   background: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-position-goalkeeper, #f97316) 38%, transparent);
 }
 
 .badge-defense {
-  color: color-mix(in srgb, var(--color-position-defense, #3b82f6) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-defense, #3b82f6) var(--position-text-strength), var(--position-text-shade));
   background: color-mix(in srgb, var(--color-position-defense, #3b82f6) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-position-defense, #3b82f6) 38%, transparent);
 }
 
 .badge-midfield {
-  color: color-mix(in srgb, var(--color-position-midfield, #22c55e) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-midfield, #22c55e) var(--position-text-strength), var(--position-text-shade));
   background: color-mix(in srgb, var(--color-position-midfield, #22c55e) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-position-midfield, #22c55e) 38%, transparent);
 }
 
 .badge-attack {
-  color: color-mix(in srgb, var(--color-position-attack, #ef4444) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-attack, #ef4444) var(--position-text-strength), var(--position-text-shade));
   background: color-mix(in srgb, var(--color-position-attack, #ef4444) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-position-attack, #ef4444) 38%, transparent);
 }

@@ -3,7 +3,7 @@
     <p class="text-xs text-on-surface-variant">{{ t('settings.data.exportSaveDesc') }}</p>
     <FactList v-if="facts.length > 0" :facts="facts" />
     <div class="flex flex-wrap gap-2">
-      <BaseButton :disabled="isExporting || !save" @click="save && exportSave(save.id)">
+      <BaseButton :disabled="isExporting || !save" @click="isNaming = true">
         {{ t('saves.export') }}
       </BaseButton>
       <RouterLink :to="{ name: 'saves' }">
@@ -55,6 +55,14 @@
     </p>
   </SectionPanel>
 
+  <ExportCareerDialog
+    v-if="isNaming && save"
+    :save="save"
+    :busy="isExporting"
+    @confirm="exportCareer"
+    @close="isNaming = false"
+  />
+
   <ConfirmDialog
     v-if="importing"
     :title="t('settings.data.importConfirm.title')"
@@ -75,6 +83,7 @@ import MeterBar from '@/components/app/MeterBar.vue'
 import SectionPanel from '@/components/app/SectionPanel.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FactList from '@/components/finances/FactList.vue'
+import ExportCareerDialog from '@/components/start/ExportCareerDialog.vue'
 import { useSaveFile } from '@/composables/useSaveFile'
 import { fetchBundledDatabase } from '@/services/bundled-database'
 import { importDatabase, requireDefinition, type ImportProgress } from '@/services/database-importer'
@@ -93,6 +102,8 @@ const message = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 /** The import waiting for the manager to confirm that the open career may change. */
 const importing = ref<(() => Promise<string>) | null>(null)
 
+/** The manager is choosing the name of the exported career. */
+const isNaming = ref(false)
 const save = computed(() => saveStore.currentSave)
 const facts = computed(() =>
   save.value
@@ -103,6 +114,11 @@ const facts = computed(() =>
       ]
     : [],
 )
+
+async function exportCareer(name: string) {
+  if (save.value) await exportSave(save.value.id, name)
+  isNaming.value = false
+}
 
 function requestImport(task: () => Promise<string>) {
   if (props.inCareer) importing.value = task

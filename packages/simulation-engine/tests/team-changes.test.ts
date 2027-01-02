@@ -140,6 +140,45 @@ describe('changes of the manager', () => {
   })
 })
 
+describe('who changes the team', () => {
+  const ownChanges = (session: Session) =>
+    session.events.filter(({ type, clubId }) => type === 'substitution' && clubId === 'a')
+  const seeds = Array.from({ length: 60 }, (_, index) => index + 1)
+
+  it('is only the manager while in charge, even with someone hurt', () => {
+    let injuries = 0
+    for (const seed of seeds) {
+      const session = createMatchSession(team('a'), team('b'), seed)
+      session.takeCharge('a')
+      playUntil(session, 90)
+      expect(ownChanges(session)).toEqual([])
+      const hurt = session.performances.filter(({ isHome, injured }) => isHome && injured)
+      injuries += hurt.length
+      expect(hurt.every(({ fitness }) => fitness! <= 35)).toBe(true)
+    }
+    expect(injuries).toBeGreaterThan(0)
+  })
+
+  it('is the assistant from the moment the team is handed over', () => {
+    let styles = 0
+    for (const seed of seeds) {
+      const session = createMatchSession(team('a'), team('b'), seed)
+      session.takeCharge('a')
+      playUntil(session, 50)
+      const { lineup } = session.tactics.home
+      session.handOver('a')
+      expect(session.tactics.home.lineup).toEqual(lineup)
+      playUntil(session, 90)
+      const changes = ownChanges(session)
+      expect(changes.length).toBeGreaterThan(0)
+      expect(changes.length).toBeLessThanOrEqual(5)
+      expect(changes.every(({ minute }) => minute > 50)).toBe(true)
+      if (session.tactics.home.style !== 'balanced') styles++
+    }
+    expect(styles).toBeGreaterThan(0)
+  })
+})
+
 describe('performances during the match', () => {
   it('follow the match, and end as the ones of the result', () => {
     const session = start()

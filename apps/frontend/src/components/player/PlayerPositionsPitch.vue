@@ -170,7 +170,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-goalkeeper, #f97316);
 }
 .text-position-goalkeeper {
-  color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) var(--position-text-strength), var(--position-text-shade));
 }
 .border-position-goalkeeper\/40 {
   border-color: color-mix(in srgb, var(--color-position-goalkeeper, #f97316) 40%, transparent);
@@ -180,7 +180,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-defense, #3b82f6);
 }
 .text-position-defense {
-  color: color-mix(in srgb, var(--color-position-defense, #3b82f6) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-defense, #3b82f6) var(--position-text-strength), var(--position-text-shade));
 }
 .border-position-defense\/40 {
   border-color: color-mix(in srgb, var(--color-position-defense, #3b82f6) 40%, transparent);
@@ -190,7 +190,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-midfield, #22c55e);
 }
 .text-position-midfield {
-  color: color-mix(in srgb, var(--color-position-midfield, #22c55e) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-midfield, #22c55e) var(--position-text-strength), var(--position-text-shade));
 }
 .border-position-midfield\/40 {
   border-color: color-mix(in srgb, var(--color-position-midfield, #22c55e) 40%, transparent);
@@ -200,7 +200,7 @@ const resolvedPositions = computed(() => {
   border-color: var(--color-position-attack, #ef4444);
 }
 .text-position-attack {
-  color: color-mix(in srgb, var(--color-position-attack, #ef4444) var(--position-text-strength), black);
+  color: color-mix(in srgb, var(--color-position-attack, #ef4444) var(--position-text-strength), var(--position-text-shade));
 }
 .border-position-attack\/40 {
   border-color: color-mix(in srgb, var(--color-position-attack, #ef4444) 40%, transparent);

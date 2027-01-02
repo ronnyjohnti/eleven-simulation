@@ -135,6 +135,11 @@ const esES: TranslationSchema = {
       '¿Estás seguro de que deseas eliminar esta partida? Esta acción no se puede deshacer.',
     lastPlayed: 'Última vez jugada: {date}',
     currentDate: 'Fecha en el juego: {date}',
+    exportDialog: {
+      title: 'Guardar y exportar partida',
+      hint: 'El nombre también cambia en tu lista de partidas.',
+      confirm: 'Guardar y exportar',
+    },
     file: {
       import: 'Importar partida',
       working: 'Espera...',
@@ -1003,6 +1008,8 @@ const esES: TranslationSchema = {
     defaultEventText: 'Equipos disputando la posesión en el centro del campo.',
     resumeMatch: 'Reanudar Partido',
     pauseMatch: 'Pausar Partido',
+    instantResult: 'Resultado inmediato',
+    instantResultHint: 'El equipo sale como lo alineaste, y el asistente se ocupa de los cambios y la táctica hasta el final.',
     skipToEnd: 'Saltar al Final',
     minuteByMinute: 'Minuto a Minuto',
     startingEvents: 'Iniciando jugadas del partido...',
@@ -1039,6 +1046,7 @@ const esES: TranslationSchema = {
       speed: 'Velocidad del partido',
     },
     tacticsWindow: {
+      hurt: '{player} se ha lesionado',
       extraTimeBreak: 'Antes de la prórroga',
       title: 'Ventana táctica',
       substitutions: 'Cambios',
@@ -2256,6 +2264,7 @@ const esES: TranslationSchema = {
     theme: 'Tema',
     themes: {
       light: 'Claro',
+      soft: 'Suave',
       dark: 'Oscuro',
       system: 'Automático',
     },
